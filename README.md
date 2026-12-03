@@ -142,7 +142,7 @@ Files HanaLima creates:
 - `~/Library/Application Support/HanaLima/` — `networks.json`, the installed helper, network sockets and DHCP leases, packet captures (`Captures/`)
 - `~/Library/LaunchAgents/org.izawa.HanaLima.net.<name>.plist` — one per virtual network
 - `~/Library/Logs/HanaLima/` — helper logs
-- `~/.hanalima/` — MCP: the socket to the app, `mcp.json`, the record of what the AI made and its jobs, and a log of the calls (sizes and times only)
+- `~/.hanalima/` — MCP: the socket to the app, `mcp.json`, the record of what the AI made and its jobs, and a log of the calls (the arguments and results themselves are not kept)
 - `<prefix>/lib/lima/lima-driver-hanalima` (`/opt/homebrew/lib/lima/` with Homebrew) — a link to the VM driver in the app, placed at every launch
 
 Lima's own files (`~/.lima`, the image cache in `~/Library/Caches/lima`, and `~/Library/LaunchAgents/io.lima-vm.autostart.<name>.plist` for start at login) are managed by `limactl`. **Storage → Usage** in the sidebar shows them.
