@@ -174,15 +174,17 @@ QEMU のメニューの View › Zoom To Fit をオンにすると、ウイン�
 
 ## 7. 残っている問題
 
-HanaLima の側:
+Lima は Windows のゲストを 2.2 から試験的な機能として扱っている（[Lima の文書](https://lima-vm.io/docs/usage/guests/windows/)）。文書には「Windows 11 の起動はときどき失敗するので、そのときは VM を消して最初から作り直す」とある。今回つまずいた点も、この範囲に入る。そこで HanaLima では、Windows のための仕組みを足さず、次の小さな手当てにとどめる。
 
-- **起動の結果の表示**: VM が動いたまま準備完了に至らないとき、「起動に失敗しました」とだけ出る。VM が動いていること、画面とログを見る先、止めるかどうかを示したい。
-- **作成画面の案内**: ISO の置き場所と名前、言語、仮想化方式が QEMU であること、swtpm、フォルダの共有が効かないこと、資源の目安を、Windows のテンプレートを選んだときに示したい。
-- **リモートデスクトップ**: トンネルを HanaLima が張り、接続先を示せるとよい。
-- **`sh -s` を使う機能**: OS の表示（docs/20）と今すぐ実行は、Windows では動かない。OS の表示は「未確認」のままになる。Windows では出さないか、PowerShell で読む。
+- **起動の結果の表示**: VM が動いたまま準備完了に至らないとき、「起動に失敗しました」とだけ出る。VM が動いていること、画面とログを見る先、止めるかどうかを示したい。これは Linux のゲストでも起こりうるので、Windows に限らない改善として扱う。
+- **作成画面**: Windows のテンプレートを選んだら仮想化方式を QEMU に切り替え、Lima の試験的な機能であることを 1 行示す。ISO の名前や言語の注意は、Lima のテンプレートと文書に任せる。
+- **`sh -s` を使う機能**: OS の表示（docs/20）と今すぐ実行は、Windows では動かない。Windows の VM ではこれらを出さない。
 
-Lima の問題（報告するかは未定）:
+リモートデスクトップのトンネルを HanaLima が張る案は採らない。手順は 6 章に書いたとおりで足りる。
 
-- autounattend.xml の `DriverPaths` が、virtio-win の CD を `E:` と決め打ちしている。今回の ISO では、インストーラーの中で `D:` だった。
+Lima の側で気づいた点と、関係する issue は次のとおり。新しい issue は立てていない。
+
+- autounattend.xml の `DriverPaths` が、virtio-win の CD を `E:` と決め打ちしている。今回の ISO では、インストーラーの中で `D:` だった。新しい ISO で応答ファイルがうまく効かない件（[lima-vm/lima#5759](https://github.com/lima-vm/lima/issues/5759)）と同じ根の可能性がある。
+- 画面が 800×600 に固定される件は [lima-vm/lima#5278](https://github.com/lima-vm/lima/issues/5278) で扱われている。
 - swtpm のソケットを約 1 秒しか待たない。
 - `limactl shell` が Windows に渡す引数の引用符を外す。
