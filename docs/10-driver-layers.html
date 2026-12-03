@@ -30,6 +30,10 @@
   .legend .h::before { background: var(--hana-soft); border-color: var(--hana); }
   .legend .v::before { background: var(--vz-soft); border-color: var(--vz); }
   .legend .g::before { background: transparent; border-color: var(--gone); border-style: dashed; }
+  .legend .n::before { background: var(--panel); border-color: var(--line); }
+  h3 { font-size: 16px; margin: 30px 0 8px; }
+  figure.wide { overflow-x: auto; }
+  figure.wide svg { min-width: 940px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   th, td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; }
   thead th { border-top: 0; background: color-mix(in srgb, var(--line) 35%, transparent); font-weight: 600; }
@@ -173,6 +177,112 @@
 </div>
 <p class="legend"><span class="h">HanaLima が持つ</span><span class="l">Lima が持つ</span><span class="v">macOS と Virtualization.framework</span></p>
 <p class="note">下の箱ほどハードウェアに近く、上の箱にサービスを提供する。矢印は、使う側から使われる側へ引いた。ゲストは仮想デバイスを使う側なので、Virtualization.framework の上に置いた。Lima からゲストへの SSH は、vsock ならドライバーが、そうでなければ usernet が中継する。ゲストエージェントとの通信は、ドライバーが中継する（どちらも図では省いた）。2026-12-03 に、この向きに描き直した。</p>
+
+<h3>仮想化方式が混在するときの全体</h3>
+<p>1 台の Mac には、仮想化方式（<code>vmType</code>）が vz、hanalima、qemu の VM を、同時に置ける。上の 2 つの図を重ね、QEMU と Hypervisor.framework を足すと、次の図になる。</p>
+<figure class="wide">
+<svg viewBox="0 0 1100 570" role="img" aria-label="仮想化方式が混在するときの層。いちばん上が HanaLima.app、その下が Lima。Lima の枠の中に qemu ドライバーと vz ドライバーがあり、lima-driver-hanalima は Lima の下の別プロセス。qemu ドライバーとそのゲストは QEMU の上、vz ドライバー、lima-driver-hanalima とそれぞれのゲストは Virtualization.framework の上にある。Virtualization.framework は Hypervisor.framework を使い、QEMU はゲストの CPU が Mac と同じときだけ使う。その下に macOS と Apple silicon がある。">
+  <text x="16" y="22" class="k">いまの全体 · vmType: qemu、vz、hanalima の VM を 1 台の Mac に置いたとき</text>
+  <!-- HanaLima -->
+  <rect x="16" y="34" width="1068" height="70" rx="10" class="box hana"/>
+  <text x="28" y="56" class="t hana-t">HanaLima.app（SwiftUI）</text>
+  <text x="28" y="76" class="m">VM の一覧 · 作成 · 設定 · コンソール · グループ · 仮想ネットワーク</text>
+  <text x="28" y="92" class="m">どの仮想化方式の VM も、同じ一覧に並ぶ</text>
+  <path d="M206 104 L 206 124" class="ln h" marker-end="url(#a3)"/>
+  <text x="214" y="120" class="m">limactl CLI（list / watch / create / edit / start / stop …）</text>
+  <!-- The app uses HanaLima's driver directly, past Lima -->
+  <path d="M894 104 L 894 228" class="ln h" marker-end="url(#a3)"/>
+  <text x="902" y="150" class="m hana-t">hanalima-ctl.sock</text>
+  <text x="902" y="166" class="m hana-t">serialv.sock</text>
+  <text x="902" y="182" class="m hana-t">一時停止 · 休止 · 画面</text>
+  <text x="902" y="198" class="m hana-t">Lima を通らない</text>
+  <!-- Lima: a band over every driver, with a leg that holds the two built-in drivers -->
+  <path d="M172 128 H840 Q850 128 850 138 V196 Q850 206 840 206 H590 Q580 206 580 216 V342 Q580 352 570 352 H172 Q162 352 162 342 V138 Q162 128 172 128 Z" class="box lima"/>
+  <text x="174" y="150" class="t lima-t">Lima · limactl / hostagent（VM ごとに 1 つ）</text>
+  <text x="174" y="168" class="m">イメージ · cloud-init · SSH · ポート転送 · 一覧 · 複製 · 設定の編集 · ゲストエージェントの相手</text>
+  <text x="174" y="184" class="m lima-t">qemu と vz のドライバーは hostagent の中 · 外部ドライバーには gRPC で依頼</text>
+  <rect x="174" y="226" width="184" height="114" rx="8" class="box lima"/>
+  <text x="186" y="248" class="t lima-t">qemu ドライバー</text>
+  <text x="186" y="266" class="m">hostagent のプロセス内</text>
+  <text x="186" y="282" class="m">QEMU の起動 · QMP</text>
+  <text x="186" y="298" class="m">NIC 0 = QEMU の SLIRP</text>
+  <text x="186" y="314" class="m">シリアル = serial*.sock</text>
+  <text x="186" y="330" class="m">スナップショット（停止中）</text>
+  <rect x="384" y="226" width="184" height="114" rx="8" class="box lima"/>
+  <text x="396" y="248" class="t lima-t">vz ドライバー</text>
+  <text x="396" y="266" class="m">hostagent のプロセス内</text>
+  <text x="396" y="282" class="m">VZ の構成と起動</text>
+  <text x="396" y="298" class="m">NIC 0 は外せない</text>
+  <text x="396" y="314" class="m">シリアル = ログだけ</text>
+  <text x="396" y="330" class="m">画面 = 閉じたら戻せない</text>
+  <path d="M780 206 L 780 228" class="ln l" marker-end="url(#a3)"/>
+  <text x="772" y="224" class="m" text-anchor="end">gRPC（Start / Stop …）</text>
+  <!-- HanaLima's driver: a process of its own, below Lima -->
+  <rect x="738" y="232" width="188" height="120" rx="10" class="box hana"/>
+  <text x="750" y="254" class="t hana-t">lima-driver-hanalima</text>
+  <text x="750" y="272" class="m">別プロセス · VM ごと</text>
+  <text x="750" y="288" class="m">VZ の構成と起動 · 画面</text>
+  <text x="750" y="304" class="m">隔離時は NIC 0 を未接続</text>
+  <text x="750" y="320" class="m">シリアル = 双方向</text>
+  <text x="750" y="336" class="m">一時停止 · 休止 · USB 機器</text>
+  <!-- Guests: each sits on what gives it its virtual devices -->
+  <rect x="16" y="232" width="134" height="120" rx="10" class="box"/>
+  <text x="26" y="254" class="t">ゲスト（qemu）</text>
+  <text x="26" y="272" class="m">Linux · Windows</text>
+  <text x="26" y="288" class="m">CPU は選べる</text>
+  <rect x="592" y="232" width="134" height="120" rx="10" class="box"/>
+  <text x="602" y="254" class="t">ゲスト（vz）</text>
+  <text x="602" y="272" class="m">Linux · macOS</text>
+  <text x="602" y="288" class="m">NIC 0（usernet）</text>
+  <text x="602" y="304" class="m">Mac と外へ届く</text>
+  <rect x="938" y="232" width="146" height="120" rx="10" class="box"/>
+  <text x="948" y="254" class="t">ゲスト（hanalima）</text>
+  <text x="948" y="272" class="m">Linux</text>
+  <text x="948" y="288" class="m">外から切り離せる</text>
+  <text x="948" y="304" class="m">hvc0 の getty</text>
+  <path d="M83 352 L 83 372" class="ln" marker-end="url(#a3)"/>
+  <text x="91" y="368" class="m">仮想デバイス</text>
+  <path d="M266 352 L 266 372" class="ln l" marker-end="url(#a3)"/>
+  <text x="274" y="368" class="m">起動 · QMP</text>
+  <path d="M476 352 L 476 372" class="ln l" marker-end="url(#a3)"/>
+  <text x="484" y="368" class="m">VZ API</text>
+  <path d="M659 352 L 659 372" class="ln" marker-end="url(#a3)"/>
+  <text x="667" y="368" class="m">仮想デバイス</text>
+  <path d="M838 352 L 838 372" class="ln h" marker-end="url(#a3)"/>
+  <text x="846" y="368" class="m">VZ API</text>
+  <path d="M1011 352 L 1011 372" class="ln" marker-end="url(#a3)"/>
+  <text x="1003" y="368" class="m" text-anchor="end">仮想デバイス</text>
+  <!-- QEMU and Virtualization.framework: the two that provide a VM and its devices -->
+  <rect x="16" y="376" width="354" height="50" rx="10" class="box"/>
+  <text x="28" y="397" class="t">QEMU（VM ごとに 1 プロセス）</text>
+  <text x="28" y="415" class="m">仮想デバイス · ゲストはこのプロセスの中で動く</text>
+  <rect x="382" y="376" width="702" height="50" rx="10" class="box vz"/>
+  <text x="394" y="397" class="t vz-t">Virtualization.framework</text>
+  <text x="600" y="397" class="m">VZVirtualMachine · 仮想デバイス</text>
+  <text x="394" y="415" class="m">ゲストは、VM ごとの専用プロセス（com.apple.Virtualization.VirtualMachine）で動く</text>
+  <path d="M60 426 L 60 488" class="ln" marker-end="url(#a3)"/>
+  <text x="68" y="456" class="m">CPU が違う:</text>
+  <text x="68" y="472" class="m">エミュレーション（tcg）</text>
+  <path d="M300 426 L 300 446" class="ln" marker-end="url(#a3)"/>
+  <text x="308" y="442" class="m">CPU が同じ: hvf</text>
+  <path d="M640 426 L 640 446" class="ln" marker-end="url(#a3)"/>
+  <text x="648" y="442" class="m">仮想 CPU の実行</text>
+  <!-- Hypervisor.framework, macOS, hardware: the providers at the bottom -->
+  <rect x="216" y="450" width="868" height="36" rx="10" class="box vz"/>
+  <text x="228" y="473" class="t vz-t">Hypervisor.framework</text>
+  <text x="440" y="473" class="m">仮想 CPU とメモリの割り当て</text>
+  <rect x="16" y="492" width="1068" height="30" rx="10" class="box vz"/>
+  <text x="28" y="512" class="t vz-t">macOS</text>
+  <text x="440" y="512" class="m">カーネルの仮想化機能 · vmnet · APFS</text>
+  <rect x="16" y="528" width="1068" height="30" rx="10" class="box"/>
+  <text x="28" y="548" class="t">Apple silicon</text>
+  <text x="440" y="548" class="m">CPU の仮想化拡張 · メモリ</text>
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+</svg>
+<figcaption>アプリ、Lima、macOS、ハードウェアは、どの VM にも共通である。VM ごとに変わるのは、ドライバーと、その下が Virtualization.framework か QEMU かの 2 点である。</figcaption>
+</figure>
+<p class="legend"><span class="h">HanaLima が持つ</span><span class="l">Lima が持つ</span><span class="v">macOS とそのフレームワーク</span><span class="n">そのほか（ゲスト、QEMU、ハードウェア）</span></p>
+<p class="note">QEMU は、ゲストの CPU が Mac と同じなら Hypervisor.framework を使い（hvf）、違えば命令を自分で変換する（tcg）。Virtualization.framework が Hypervisor.framework を使うことは、macOS 27.2.1 で VM のプロセスが Hypervisor.framework をリンクしていることから読み取った。QEMU の NIC 0 は QEMU 自身のユーザーモードのネットワーク（SLIRP）で、vz と hanalima の NIC 0 は Lima の usernet である（hanalima は、隔離すると未接続にする）。アプリが Lima を通らない経路は、ドライバーへの要求のほかにもある。たとえば、ディスクの移動と、vz と hanalima の VM のスナップショットは、VM のファイルを APFS で直接扱う。救出起動と ISO インストールは、ドライバーを <code>--hosted</code> で直接起動する。QEMU の VM のシリアルは、<code>serialv.sock</code> があれば直接開く（Windows のゲストには無い）。ゲスト専用ネットワークの観測と障害は、hanalima-netd の制御ソケットに直接頼む。NIC の接続先（usernet、hanalima-netd と vmnet）と、SSH やゲストエージェントの経路は、図では省いた。Lima には、ここに描いた 3 つのほかにもドライバーがある。2026-12-03 に足した。</p>
 
 <h2>2. 何がどちらの層に移ったか</h2>
 <table>
