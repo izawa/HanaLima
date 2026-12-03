@@ -60,84 +60,119 @@
 <h2>1. レイヤー図</h2>
 <div class="pair">
 <figure>
-<svg viewBox="0 0 520 470" role="img" aria-label="実装前: HanaLima は limactl の上に乗り、VM・ネットワーク・SSH・シリアルは Lima の vz ドライバーが持つ。">
+<svg viewBox="0 0 520 536" role="img" aria-label="実装前の層。上から HanaLima.app、Lima（hostagent の中に vz ドライバー）、Virtualization.framework、macOS、Apple silicon。ゲストの Linux は Virtualization.framework の上で、Lima の横にある。">
   <text x="16" y="22" class="k">実装前 · vmType: vz（Lima 2.2.1 の内部ドライバー）</text>
   <!-- HanaLima -->
-  <rect x="16" y="34" width="488" height="74" rx="10" class="box hana"/>
+  <rect x="16" y="34" width="356" height="90" rx="10" class="box hana"/>
   <text x="28" y="56" class="t hana-t">HanaLima.app（SwiftUI）</text>
-  <text x="28" y="76" class="m">limactl を呼ぶ GUI · 仮想ネットワーク(netd) · 外付けディスク · スナップショット</text>
-  <text x="28" y="92" class="m">複製 · 救出起動 · ISO インストール · VM 本体には触れない</text>
-    <path d="M260 108 L 260 128" class="ln h" marker-end="url(#a)"/>
-  <text x="268" y="124" class="m">limactl CLI（list/watch/create/edit/…）</text>
-  <!-- Lima -->
-  <rect x="16" y="132" width="488" height="150" rx="10" class="box lima"/>
-  <text x="28" y="154" class="t lima-t">Lima · limactl / hostagent</text>
-  <text x="28" y="174" class="m">イメージ · cloud-init · SSH · ポート転送 · list/watch · clone · edit</text>
-  <rect x="28" y="188" width="464" height="82" rx="8" class="box lima"/>
-  <text x="40" y="208" class="t lima-t">vz ドライバー（hostagent のプロセス内）</text>
-  <text x="40" y="226" class="m">VZ の構成と起動 · NIC 0 = usernet（外せない）· networks: の NIC</text>
-  <text x="40" y="242" class="m">シリアル = 書き込み専用のログ · 画面 = 閉じたら戻せない</text>
-  <text x="40" y="258" class="m">追加ディスク · virtiofs · vsock（2222、SSH の乗り換え）</text>
-  <path d="M260 282 L 260 302" class="ln l" marker-end="url(#a)"/>
-  <!-- VZ -->
-  <rect x="16" y="306" width="488" height="54" rx="10" class="box vz"/>
-  <text x="28" y="328" class="t vz-t">Virtualization.framework（macOS）</text>
-  <text x="28" y="346" class="m">VZVirtualMachine · 仮想デバイス · vmnet / NAT</text>
-  <path d="M260 360 L 260 380" class="ln" marker-end="url(#a)"/>
-  <!-- Guest -->
-  <rect x="16" y="384" width="488" height="70" rx="10" class="box"/>
-  <text x="28" y="406" class="t">ゲスト Linux</text>
-  <text x="28" y="424" class="m">eth0（usernet）· lima0…（HanaLima ネットワーク）· sshd · guestagent</text>
-  <text x="28" y="442" class="m">Mac の 127.0.0.1 · LAN · インターネットに必ず届く（docs/06）</text>
+  <text x="28" y="76" class="m">limactl を呼ぶ GUI · 仮想ネットワーク（netd）</text>
+  <text x="28" y="92" class="m">外付けディスク · スナップショット · 複製</text>
+  <text x="28" y="108" class="m">救出起動 · ISO インストール · VM 本体には触れない</text>
+  <path d="M60 124 L 60 144" class="ln h" marker-end="url(#a)"/>
+  <text x="68" y="140" class="m">limactl CLI（list / watch / create / edit …）</text>
+  <!-- Lima, with the vz driver inside the hostagent process -->
+  <rect x="16" y="148" width="356" height="248" rx="10" class="box lima"/>
+  <text x="28" y="170" class="t lima-t">Lima · limactl / hostagent</text>
+  <text x="28" y="188" class="m">イメージ · cloud-init · SSH · ポート転送</text>
+  <text x="28" y="204" class="m">一覧 · 複製 · 設定の編集 · ゲストエージェントの相手</text>
+  <rect x="28" y="266" width="332" height="118" rx="8" class="box lima"/>
+  <text x="40" y="288" class="t lima-t">vz ドライバー（hostagent のプロセス内）</text>
+  <text x="40" y="306" class="m">VZ の構成と起動 · networks: の NIC</text>
+  <text x="40" y="322" class="m">NIC 0 = usernet（外せない）</text>
+  <text x="40" y="338" class="m">シリアル = 書き込み専用のログ</text>
+  <text x="40" y="354" class="m">画面 = 閉じたら戻せない · 追加ディスク</text>
+  <text x="40" y="370" class="m">virtiofs · vsock（2222、SSH の乗り換え）</text>
+  <path d="M60 396 L 60 412" class="ln l" marker-end="url(#a)"/>
+  <text x="68" y="409" class="m">VZ API</text>
+  <!-- Guest: a consumer of the virtual hardware, so it sits on the framework -->
+  <rect x="384" y="266" width="120" height="130" rx="10" class="box"/>
+  <text x="394" y="288" class="t">ゲストの Linux</text>
+  <text x="394" y="306" class="m">eth0（usernet）</text>
+  <text x="394" y="322" class="m">lima0… · sshd</text>
+  <text x="394" y="338" class="m">guestagent</text>
+  <text x="394" y="354" class="m">Mac · LAN · 外へ</text>
+  <text x="394" y="370" class="m">必ず届く</text>
+  <text x="394" y="386" class="m">（docs/06）</text>
+  <path d="M444 396 L 444 412" class="ln" marker-end="url(#a)"/>
+  <text x="436" y="409" class="m" text-anchor="end">仮想デバイス</text>
+  <!-- Virtualization.framework, macOS, hardware: the providers at the bottom -->
+  <rect x="16" y="416" width="488" height="36" rx="10" class="box vz"/>
+  <text x="28" y="439" class="t vz-t">Virtualization.framework</text>
+  <text x="232" y="439" class="m">VZVirtualMachine · 仮想デバイス</text>
+  <rect x="16" y="458" width="488" height="30" rx="10" class="box vz"/>
+  <text x="28" y="478" class="t vz-t">macOS</text>
+  <text x="232" y="478" class="m">仮想化の機能 · vmnet</text>
+  <rect x="16" y="494" width="488" height="30" rx="10" class="box"/>
+  <text x="28" y="514" class="t">Apple silicon</text>
+  <text x="232" y="514" class="m">CPU の仮想化拡張 · メモリ</text>
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
 </svg>
 <figcaption>HanaLima は Lima の「外」。VM に関わる自由度は、Lima の vz ドライバーが決めた範囲に限られる。</figcaption>
 </figure>
 
 <figure>
-<svg viewBox="0 0 520 470" role="img" aria-label="実装後: HanaLima のドライバーが VM 本体を持ち、Lima は配管に専念する。シリアル・画面・側道・usernet の有無はドライバーが決める。">
+<svg viewBox="0 0 520 536" role="img" aria-label="実装後の層。上から HanaLima.app、Lima、lima-driver-hanalima、Virtualization.framework、macOS、Apple silicon。HanaLima.app は Lima を通らずにドライバーも直接使う。ゲストの Linux は Virtualization.framework の上で、ドライバーの横にある。">
   <text x="16" y="22" class="k">実装後 · vmType: hanalima（HanaLima の外部ドライバー）</text>
   <!-- HanaLima -->
-  <rect x="16" y="34" width="488" height="74" rx="10" class="box hana"/>
+  <rect x="16" y="34" width="356" height="90" rx="10" class="box hana"/>
   <text x="28" y="56" class="t hana-t">HanaLima.app（SwiftUI）</text>
-  <text x="28" y="76" class="m">これまでの機能はそのまま · vz ⇄ hanalima の切り替え</text>
-  <text x="28" y="94" class="m">コンソールタブ「シリアル」· 「画面を開く」· サムネイル</text>
-  <path d="M120 108 L 120 128" class="ln h" marker-end="url(#a2)"/>
-  <text x="128" y="124" class="m">limactl CLI</text>
-  <path d="M480 108 L 480 266" class="ln h dash"/>
-  <text x="296" y="156" class="m hana-t">側道 hanalima-ctl.sock</text>
-  <text x="296" y="172" class="m hana-t">status · openScreen</text>
-  <text x="296" y="188" class="m hana-t">screenshot · serialv.sock</text>
-  <text x="296" y="204" class="m hana-t">Lima を通らない経路</text>
+  <text x="28" y="76" class="m">これまでの機能 · vz ⇄ hanalima の切り替え</text>
+  <text x="28" y="92" class="m">「シリアル」· 「画面を開く」· サムネイル</text>
+  <path d="M60 124 L 60 144" class="ln h" marker-end="url(#a2)"/>
+  <text x="68" y="140" class="m">limactl CLI</text>
+  <!-- The app also uses the driver directly, past Lima -->
+  <path d="M260 124 L 260 262" class="ln h" marker-end="url(#a2)"/>
+  <text x="268" y="172" class="m hana-t">hanalima-ctl.sock</text>
+  <text x="268" y="188" class="m hana-t">serialv.sock</text>
+  <text x="268" y="204" class="m hana-t">Lima を通らない</text>
   <!-- Lima -->
-  <rect x="16" y="132" width="262" height="110" rx="10" class="box lima"/>
-  <text x="28" y="154" class="t lima-t">Lima · limactl / hostagent</text>
-  <text x="28" y="172" class="m">イメージ · cloud-init · SSH</text>
-  <text x="28" y="188" class="m">ポート転送 · list/watch · clone · edit</text>
-  <text x="28" y="204" class="m">ゲストエージェントの相手（ga.sock）</text>
-  <text x="28" y="226" class="m lima-t">VM 本体は持たない → gRPC で依頼</text>
-  <path d="M150 242 L 150 262" class="ln l" marker-end="url(#a2)"/>
-  <text x="158" y="258" class="m">gRPC（Configure/Start/Stop/…）</text>
+  <rect x="16" y="148" width="228" height="94" rx="10" class="box lima"/>
+  <text x="28" y="170" class="t lima-t">Lima · limactl / hostagent</text>
+  <text x="28" y="188" class="m">イメージ · cloud-init · SSH</text>
+  <text x="28" y="204" class="m">ポート転送 · 一覧 · 複製</text>
+  <text x="28" y="220" class="m">設定の編集 · ゲストエージェント</text>
+  <text x="28" y="236" class="m lima-t">VM は持たない → gRPC で依頼</text>
+  <path d="M60 242 L 60 262" class="ln l" marker-end="url(#a2)"/>
+  <text x="68" y="258" class="m">gRPC（Start / Stop …）</text>
   <!-- Driver -->
-  <rect x="16" y="266" width="488" height="98" rx="10" class="box hana"/>
-  <text x="28" y="288" class="t hana-t">lima-driver-hanalima（別プロセス。Helpers と lib/lima/ の写し）</text>
-  <text x="28" y="306" class="m">VZ の構成と起動 · NIC 0 = usernet は任意（隔離: 無接続）· networks: の NIC</text>
-  <text x="28" y="322" class="m">シリアル = 双方向 · 画面 = 自分のウインドウ（隠す/開き直す）</text>
-  <text x="28" y="338" class="m">SSH = usernet → vsock 22（usernet なしなら vsock だけ）· 追加ディスク</text>
-  <text x="28" y="354" class="m">vz と同じ disk/vz-efi/vz-identifier → edit 1 回で往復</text>
-  <path d="M260 364 L 260 380" class="ln h" marker-end="url(#a2)"/>
-  <!-- VZ + guest -->
-  <rect x="16" y="384" width="488" height="36" rx="10" class="box vz"/>
-  <text x="28" y="407" class="t vz-t">Virtualization.framework（macOS）</text>
-  <rect x="16" y="428" width="488" height="34" rx="10" class="box"/>
-  <text x="28" y="450" class="t">ゲスト</text>
-  <text x="110" y="450" class="m">eth0（隔離: 無接続）· sshd(vsock) · hvc0 の getty · 切り離せる</text>
+  <rect x="16" y="266" width="356" height="130" rx="10" class="box hana"/>
+  <text x="28" y="288" class="t hana-t">lima-driver-hanalima（別プロセス）</text>
+  <text x="28" y="306" class="m">VZ の構成と起動 · 画面 = 自分のウインドウ</text>
+  <text x="28" y="322" class="m">NIC 0 = usernet は任意（隔離: 無接続）</text>
+  <text x="28" y="338" class="m">networks: の NIC · 追加ディスク</text>
+  <text x="28" y="354" class="m">シリアル = 双方向 · SSH = usernet → vsock 22</text>
+  <text x="28" y="370" class="m">vz と同じ disk / vz-efi / vz-identifier</text>
+  <text x="28" y="386" class="m">→ limactl edit 1 回で vz と往復</text>
+  <path d="M60 396 L 60 412" class="ln h" marker-end="url(#a2)"/>
+  <text x="68" y="409" class="m">VZ API</text>
+  <!-- Guest: a consumer of the virtual hardware, so it sits on the framework -->
+  <rect x="384" y="266" width="120" height="130" rx="10" class="box"/>
+  <text x="394" y="288" class="t">ゲストの Linux</text>
+  <text x="394" y="306" class="m">eth0</text>
+  <text x="394" y="322" class="m">（隔離時は無接続）</text>
+  <text x="394" y="338" class="m">lima0… · sshd</text>
+  <text x="394" y="354" class="m">guestagent</text>
+  <text x="394" y="370" class="m">hvc0 の getty</text>
+  <text x="394" y="386" class="m">外から切り離せる</text>
+  <path d="M444 396 L 444 412" class="ln" marker-end="url(#a2)"/>
+  <text x="436" y="409" class="m" text-anchor="end">仮想デバイス</text>
+  <!-- Virtualization.framework, macOS, hardware: the providers at the bottom -->
+  <rect x="16" y="416" width="488" height="36" rx="10" class="box vz"/>
+  <text x="28" y="439" class="t vz-t">Virtualization.framework</text>
+  <text x="232" y="439" class="m">VZVirtualMachine · 仮想デバイス</text>
+  <rect x="16" y="458" width="488" height="30" rx="10" class="box vz"/>
+  <text x="28" y="478" class="t vz-t">macOS</text>
+  <text x="232" y="478" class="m">仮想化の機能 · vmnet</text>
+  <rect x="16" y="494" width="488" height="30" rx="10" class="box"/>
+  <text x="28" y="514" class="t">Apple silicon</text>
+  <text x="232" y="514" class="m">CPU の仮想化拡張 · メモリ</text>
   <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
 </svg>
-<figcaption>VM 本体の層が HanaLima 側に移った。Lima は「イメージ・cloud-init・SSH・ポート転送・一覧」の配管に専念し、ドライバーの中は HanaLima が自由に決められる。</figcaption>
+<figcaption>VM 本体の層が HanaLima 側に移った。Lima は「イメージ・cloud-init・SSH・ポート転送・一覧」を受け持ち、ドライバーの中は HanaLima が自由に決められる。</figcaption>
 </figure>
 </div>
-<p class="legend"><span class="h">HanaLima が持つ</span><span class="l">Lima が持つ</span><span class="v">macOS（Virtualization.framework）</span></p>
+<p class="legend"><span class="h">HanaLima が持つ</span><span class="l">Lima が持つ</span><span class="v">macOS と Virtualization.framework</span></p>
+<p class="note">下の箱ほどハードウェアに近く、上の箱にサービスを提供する。矢印は、使う側から使われる側へ引いた。ゲストは仮想デバイスを使う側なので、Virtualization.framework の上に置いた。Lima からゲストへの SSH は、vsock ならドライバーが、そうでなければ usernet が中継する。ゲストエージェントとの通信は、ドライバーが中継する（どちらも図では省いた）。2026-12-03 に、この向きに描き直した。</p>
 
 <h2>2. 何がどちらの層に移ったか</h2>
 <table>
