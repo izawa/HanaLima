@@ -464,21 +464,6 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">Console that waits</span><span class="ja">ゲストの準備を待って接続するコンソール</span></h3>
         <p><span class="en">An in-app terminal (SwiftTerm) that connects when the guest is actually ready, not when it merely says Running.</span><span class="ja">アプリ内のターミナルには SwiftTerm を使っています。VM が「Running」になった時点では接続せず、ゲストの準備が整うのを待ちます。</span></p>
       </div>
-      <div class="card reveal"><span class="status done">v0.22</span>
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg></div>
-        <h3><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></h3>
-        <p><span class="en">Drop a file or folder onto a running VM to send it, or fetch one from the guest to your Mac (<code>limactl copy</code>, over scp). HanaLima checks the guest first: it asks before overwriting or following symlinks, and never overwrites anything on the Mac. Isolated VMs too, with SSH over vsock.</span><span class="ja">実行中の VM にファイルかフォルダをドロップすると送れます。ゲストのものを Mac へ取り出すこともできます（<code>limactl copy</code> の scp）。コピーの前にゲストの状態を確かめ、上書きとシンボリックリンクの先の中身を送るときは確認を求めます。Mac の側では何も上書きしません。SSH が vsock を通るので、隔離した VM でも使えます。</span></p>
-      </div>
-      <div class="card reveal"><span class="status done">v0.22</span>
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div>
-        <h3><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></h3>
-        <p><span class="en">Every stop returns the VM's disk to how it was before the start: each start runs on an APFS clone of the disk, discarded at stop, so the disk itself never changes. Try something suspicious, then get a clean VM back. HanaLima asks before a stop or restart. Writes to shared folders and USB devices, and files fetched to the Mac, stay.</span><span class="ja">停止するたびに、VM のディスクを起動する前の状態に戻します。起動のたびにディスクの APFS のクローンで動き、停止するとクローンを捨てるので、元のディスクは変わりません。怪しいものを試したあとで、きれいな VM に戻せます。停止と再起動の前には確認を求めます。共有フォルダと USB 機器への書き込み、Mac へ取り出したファイルは残ります。</span></p>
-      </div>
-      <div class="card reveal"><span class="status done">v0.22</span>
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg></div>
-        <h3><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></h3>
-        <p><span class="en">Choose Check for Updates… when you are ready to update: HanaLima shows the newest release on GitHub and its notes, never checking on its own. It verifies the DMG's SHA-256, Developer ID signature and notarization, then replaces itself and relaunches; the old app goes to the Trash.</span><span class="ja">更新してもよいときに「アップデートを確認…」を選ぶと、GitHub で公開中の最新のバージョンと変更内容を見せます。HanaLima が勝手に確かめることはありません。DMG の SHA-256、Developer ID の署名、Apple の公証を確かめてから、アプリを入れ替えて起動し直します。古いアプリはゴミ箱に移します。</span></p>
-      </div>
       <div class="card reveal"><span class="status done">v0.2</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg></div>
         <h3><span class="en">Settings, form or YAML</span><span class="ja">設定はフォームか YAML で編集</span></h3>
@@ -602,6 +587,21 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M8 9l2 2 4-4"/></svg></div>
         <h3><span class="en">See which OS a VM runs</span><span class="ja">VM に入っている OS が分かる</span></h3>
         <p><span class="en">The Overview tab shows the OS and its version as read inside the guest, with when it was read: “Ubuntu 26.04.1 LTS (checked Nov 27, 2026 at 12:01)”. HanaLima reads it each time the VM becomes ready (os-release on Linux, <code>sw_vers</code> on macOS, <code>freebsd-version</code> on FreeBSD); it only reads, with no network or <code>sudo</code>, so isolated VMs work too. <strong>Check Now</strong> reads it again after you upgrade the OS in the guest. A stopped VM keeps what was read last, and a copy or a VM whose snapshot was restored starts as not checked. For VMs created from now on, Created From also shows the version the template stood for then: “template:ubuntu-lts (Ubuntu 24.04 LTS when created)”.</span><span class="ja">概要タブに、ゲストの中で読んだ OS とそのバージョンを、読んだ日時と一緒に出します（「Ubuntu 26.04.1 LTS（2026年11月27日 12:01 に確認）」）。VM が準備完了になるたびに読みます（Linux は os-release、macOS は <code>sw_vers</code>、FreeBSD は <code>freebsd-version</code>）。読むだけで、ネットワークも <code>sudo</code> も使わないので、隔離した VM でも読めます。ゲストで OS を更新したあとは「確認する」で読み直せます。止まっている VM には最後に読んだ値を出し、複製した VM とスナップショットを戻した VM は「未確認」から始まります。これから作る VM は、「作成元」にそのときテンプレートが指していたバージョンも出します（「template:ubuntu-lts（作成時は Ubuntu 24.04 LTS）」）。</span></p>
+      </div>
+      <div class="card reveal"><span class="status done">v0.22</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg></div>
+        <h3><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></h3>
+        <p><span class="en">Drop a file or folder onto a running VM to send it, or fetch one from the guest to your Mac (<code>limactl copy</code>, over scp). HanaLima checks the guest first: it asks before overwriting or following symlinks, and never overwrites anything on the Mac. Isolated VMs too, with SSH over vsock.</span><span class="ja">実行中の VM にファイルかフォルダをドロップすると送れます。ゲストのものを Mac へ取り出すこともできます（<code>limactl copy</code> の scp）。コピーの前にゲストの状態を確かめ、上書きとシンボリックリンクの先の中身を送るときは確認を求めます。Mac の側では何も上書きしません。SSH が vsock を通るので、隔離した VM でも使えます。</span></p>
+      </div>
+      <div class="card reveal"><span class="status done">v0.22</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div>
+        <h3><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></h3>
+        <p><span class="en">Every stop returns the VM's disk to how it was before the start: each start runs on an APFS clone of the disk, discarded at stop, so the disk itself never changes. Try something suspicious, then get a clean VM back. HanaLima asks before a stop or restart. Writes to shared folders and USB devices, and files fetched to the Mac, stay.</span><span class="ja">停止するたびに、VM のディスクを起動する前の状態に戻します。起動のたびにディスクの APFS のクローンで動き、停止するとクローンを捨てるので、元のディスクは変わりません。怪しいものを試したあとで、きれいな VM に戻せます。停止と再起動の前には確認を求めます。共有フォルダと USB 機器への書き込み、Mac へ取り出したファイルは残ります。</span></p>
+      </div>
+      <div class="card reveal"><span class="status done">v0.22</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg></div>
+        <h3><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></h3>
+        <p><span class="en">Choose Check for Updates… when you are ready to update: HanaLima shows the newest release on GitHub and its notes, never checking on its own. It verifies the DMG's SHA-256, Developer ID signature and notarization, then replaces itself and relaunches; the old app goes to the Trash.</span><span class="ja">更新してもよいときに「アップデートを確認…」を選ぶと、GitHub で公開中の最新のバージョンと変更内容を見せます。HanaLima が勝手に確かめることはありません。DMG の SHA-256、Developer ID の署名、Apple の公証を確かめてから、アプリを入れ替えて起動し直します。古いアプリはゴミ箱に移します。</span></p>
       </div>
     </div>
   </div>
