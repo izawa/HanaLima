@@ -21,6 +21,12 @@ public struct InstanceConfig: Hashable, Sendable {
     /// `vmOpts.hanalima.disposable`: HanaLima's driver only. true = boot on clones of the disk
     /// that are deleted at stop (`Disposable`); nil/false = off.
     public var disposable: Bool?
+    /// `vmOpts.hanalima.clipboard`: HanaLima's driver only. true = share the Mac's clipboard
+    /// with the guest's spice-vdagent (needs a display); nil/false = off.
+    public var clipboard: Bool?
+    /// The `vmOpts.hanalima` map Lima fills in from `_config` when lima.yaml has none of its own.
+    /// Lima takes an instance's map in place of that one, so writing one key must copy it first.
+    var inheritedDriverOpts: JSONValue?
     public var networks: [NetworkConfig]
     public var mounts: [MountConfig]
     public var portForwards: [PortForwardConfig]
@@ -55,8 +61,12 @@ public struct InstanceConfig: Hashable, Sendable {
         videoDisplay = effective?["video"]?["display"]?.stringValue ?? raw["video"]?["display"]?.stringValue
         vmType = effective?["vmType"]?.stringValue ?? raw["vmType"]?.stringValue
         usernet = raw["vmOpts"]?["hanalima"]?["usernet"]?.boolValue ?? effective?["vmOpts"]?["hanalima"]?["usernet"]?.boolValue
-        // What the driver gets (an override.yaml wins over the instance's own value).
-        disposable = effective?["vmOpts"]?["hanalima"]?["disposable"]?.boolValue ?? raw["vmOpts"]?["hanalima"]?["disposable"]?.boolValue
+        // What the driver gets: an override.yaml wins over the instance's own value, and its map
+        // replaces the instance's, so a key missing there is off even if lima.yaml has it.
+        let driverOpts = (effective ?? raw)["vmOpts"]?["hanalima"]
+        disposable = driverOpts?["disposable"]?.boolValue
+        clipboard = driverOpts?["clipboard"]?.boolValue
+        if raw["vmOpts"]?["hanalima"] == nil { inheritedDriverOpts = effective?["vmOpts"]?["hanalima"] }
 
         let nets = list("networks")
         networks = nets.entries.map { NetworkConfig(json: $0, stripDefaults: !nets.fromRaw) }
@@ -85,6 +95,12 @@ public struct InstanceConfig: Hashable, Sendable {
         if (disposable == true) != (original.disposable == true) {
             // Off is written as false: a true from Lima's default.yaml would otherwise still apply.
             exprs.append("\(Disposable.setExpression) = \(disposable == true)")
+        }
+        if (clipboard == true) != (original.clipboard == true) {
+            exprs.append(".vmOpts.hanalima.clipboard = \(clipboard == true)")
+        }
+        if let inherited = original.inheritedDriverOpts, exprs.contains(where: { $0.contains(".vmOpts.hanalima.") }) {
+            exprs.insert(".vmOpts.hanalima = \(inherited.jsonText)", at: 0)
         }
         func list(_ key: String, _ new: [JSONValue], _ old: [JSONValue]) {
             guard new != old else { return }

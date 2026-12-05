@@ -28,6 +28,18 @@ struct OverviewTab: View {
         instance.usesUsernet ? String(localized: "192.168.5.0/24 (標準)") : String(localized: "なし（隔離）")
     }
 
+    /// Where to paste a long command: the clipboard reaches only a desktop session, and only
+    /// with the driver's clipboard setting.
+    private var pasteNote: String {
+        guard instance.usesHanaLimaDriver else {
+            return String(localized: "画面には Mac のクリップボードから貼り付けできません。長いコマンドは、コンソールタブのシェルに貼り付けてください。")
+        }
+        if instance.config?["vmOpts"]?["hanalima"]?["clipboard"]?.boolValue == true {
+            return String(localized: "Mac のクリップボードを共有しています。デスクトップでは貼り付けられます（ゲストに spice-vdagent が要ります）。テキストのコンソールには貼り付けられないので、長いコマンドはコンソールタブのシェルか「シリアル」に貼り付けてください。")
+        }
+        return String(localized: "画面には Mac のクリップボードから貼り付けできません。デスクトップのゲストなら、設定タブで共有できます。長いコマンドは、コンソールタブのシェルか「シリアル」に貼り付けてください。")
+    }
+
     var body: some View {
         Form {
             Section("状態") {
@@ -69,10 +81,7 @@ struct OverviewTab: View {
                             Button("画面を開く") { model.openScreen(instance) }
                                 .help("仮想マシンの画面ウィンドウを前に出します（閉じていても開き直せます）。")
                         }
-                        Text(instance.usesHanaLimaDriver
-                             ? "画面には Mac のクリップボードから貼り付けできません（Virtualization.framework の制約）。長いコマンドは、コンソールタブのシェルか「シリアル」に貼り付けてください。"
-                             : "画面には Mac のクリップボードから貼り付けできません（Virtualization.framework の制約）。長いコマンドは、コンソールタブのシェルに貼り付けてください。")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text(pasteNote).font(.caption).foregroundStyle(.secondary)
                     } else {
                         Text("起動すると、ここに仮想マシンの画面が表示されます。").foregroundStyle(.secondary)
                     }

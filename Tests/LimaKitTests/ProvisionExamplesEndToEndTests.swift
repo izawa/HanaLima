@@ -105,6 +105,10 @@ struct ProvisionExamplesEndToEndTests {
                 #expect(try await sh("sudo nft list table inet hanalima | grep -c 'chain forward'") == "1")
                 #expect(try await sh("cat /proc/sys/net/ipv4/ip_forward") == "1")
                 #expect(try await sh("pgrep dnsmasq >/dev/null && echo ok") == "ok")
+            case .clipboard:
+                // Installed; the daemon runs only with the agent's port (HanaLima's driver with the clipboard
+                // setting), and the clipboard itself is checked by hand.
+                #expect(try await sh("command -v spice-vdagentd >/dev/null && echo ok") == "ok")
             }
         }
     }

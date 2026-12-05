@@ -2944,6 +2944,38 @@
         }
       }
     },
+    "Mac のクリップボードを共有": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share the Mac’s Clipboard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のクリップボードを共有"
+          }
+        }
+      }
+    },
+    "Mac のクリップボードを共有しています。デスクトップでは貼り付けられます（ゲストに spice-vdagent が要ります）。テキストのコンソールには貼り付けられないので、長いコマンドはコンソールタブのシェルか「シリアル」に貼り付けてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac’s clipboard is shared, so you can paste on the desktop (the guest needs spice-vdagent). A text console can’t take a paste: paste long commands into the shell or “Serial” in the Console tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のクリップボードを共有しています。デスクトップでは貼り付けられます（ゲストに spice-vdagent が要ります）。テキストのコンソールには貼り付けられないので、長いコマンドはコンソールタブのシェルか「シリアル」に貼り付けてください。"
+          }
+        }
+      }
+    },
     "Mac のファイルは仮想マシンから見えません。作業フォルダを選ぶと、そのフォルダだけを共有します（あとから「設定」タブの共有フォルダでも追加できます）。": {
       "localizations": {
         "en": {
@@ -10311,6 +10343,38 @@
         }
       }
     },
+    "デスクトップのゲスト（クリップボードの共有とカーソル）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desktop guest (clipboard sharing and pointer)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デスクトップのゲスト（クリップボードの共有とカーソル）"
+          }
+        }
+      }
+    },
+    "デスクトップ（GNOME など）を入れた仮想マシンのための準備です。spice-vdagent を入れ、クリップボードの共有がオンなら spice-vdagentd を動かします（apt・dnf）。休止から戻ったあとも共有が続くよう、セッション側の spice-vdagent を起こし直す設定を置きます。GNOME のマウスのカーソルが画面に出ないので、ハードウェアのカーソルを切ります（/etc/environment.d、次のログインから）。設定タブの「Mac のクリップボードを共有」と組み合わせて使います。デスクトップ自体は入れません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepares a virtual machine with a desktop (GNOME and the like). Installs spice-vdagent and, while clipboard sharing is on, runs spice-vdagentd (apt, dnf). Restarts the session’s spice-vdagent so sharing continues after a resume from hibernation. GNOME’s pointer doesn’t appear on the screen, so it turns off the hardware cursor (/etc/environment.d, from the next login). Use it together with “Share the Mac’s Clipboard” in the Settings tab. It doesn’t install a desktop."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デスクトップ（GNOME など）を入れた仮想マシンのための準備です。spice-vdagent を入れ、クリップボードの共有がオンなら spice-vdagentd を動かします（apt・dnf）。休止から戻ったあとも共有が続くよう、セッション側の spice-vdagent を起こし直す設定を置きます。GNOME のマウスのカーソルが画面に出ないので、ハードウェアのカーソルを切ります（/etc/environment.d、次のログインから）。設定タブの「Mac のクリップボードを共有」と組み合わせて使います。デスクトップ自体は入れません。"
+          }
+        }
+      }
+    },
     "デバッグ": {
       "localizations": {
         "en": {
@@ -13149,6 +13213,22 @@
         }
       }
     },
+    "休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。"
+          }
+        }
+      }
+    },
     "休止中の仮想マシン（%@）は、新しいバージョンのドライバーでは再開できないことがあります。そのときは保存した状態を捨てて起動します（ディスクは残ります）。": {
       "localizations": {
         "en": {
@@ -15261,6 +15341,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "前回: %@ · 成功"
+          }
+        }
+      }
+    },
+    "動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While it runs, the guest can read and replace the Mac’s clipboard."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。"
           }
         }
       }
@@ -18178,7 +18274,56 @@
         }
       }
     },
+    "画面がオフなので働きません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This has no effect while the display is off."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面がオフなので働きません。"
+          }
+        }
+      }
+    },
+    "画面には Mac のクリップボードから貼り付けできません。デスクトップのゲストなら、設定タブで共有できます。長いコマンドは、コンソールタブのシェルか「シリアル」に貼り付けてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screen can’t take a paste from the Mac’s clipboard. A desktop guest can share it from the Settings tab. Paste long commands into the shell or “Serial” in the Console tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面には Mac のクリップボードから貼り付けできません。デスクトップのゲストなら、設定タブで共有できます。長いコマンドは、コンソールタブのシェルか「シリアル」に貼り付けてください。"
+          }
+        }
+      }
+    },
+    "画面には Mac のクリップボードから貼り付けできません。長いコマンドは、コンソールタブのシェルに貼り付けてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screen can’t take a paste from the Mac’s clipboard. Paste long commands into the shell in the Console tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面には Mac のクリップボードから貼り付けできません。長いコマンドは、コンソールタブのシェルに貼り付けてください。"
+          }
+        }
+      }
+    },
     "画面には Mac のクリップボードから貼り付けできません（Virtualization.framework の制約）。長いコマンドは、コンソールタブのシェルか「シリアル」に貼り付けてください。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18195,6 +18340,7 @@
       }
     },
     "画面には Mac のクリップボードから貼り付けできません（Virtualization.framework の制約）。長いコマンドは、コンソールタブのシェルに貼り付けてください。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -18272,6 +18418,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "画面のコンソール（tty1）に、パスワードなしでユーザーをログインさせます（systemd は getty@tty1 のドロップイン、Alpine は agetty を入れて inittab を書き換え）。Lima はユーザーのパスワードをロックするので、これが無いと「救出起動」の画面からログインできません。画面を開ける人は誰でもこのユーザーのシェル（sudo 可）を使えます。Lima の鍵で SSH できるのと同じ範囲です。"
+          }
+        }
+      }
+    },
+    "画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。"
           }
         }
       }
@@ -20538,6 +20700,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "隔離"
+          }
+        }
+      }
+    },
+    "隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This virtual machine is isolated. If you try suspicious software in it, leave this off."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。"
           }
         }
       }

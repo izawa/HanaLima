@@ -74,6 +74,9 @@ struct InstanceSpec: Sendable {
     /// `vmOpts.hanalima.disposable` (default false): boot on clones of `disk` and `vz-efi` and
     /// delete them when the VM stops (`Disposable`, docs/22 B).
     var disposable: Bool
+    /// `vmOpts.hanalima.clipboard` (default false): with a display, a SPICE agent port that
+    /// shares the Mac's clipboard with the guest's spice-vdagent (docs/22 C).
+    var clipboard: Bool
     /// This boot's clones, when `disposable`; set by Start before the VM is configured.
     var working: Disposable.WorkingFiles?
     /// Set for a boot outside Lima (`--hosted`: the rescue boot, the installer; docs/07).
@@ -152,11 +155,17 @@ struct InstanceSpec: Sendable {
         rosettaBinFmt = (rosettaOpts?["binfmt"] as? Bool ?? rosettaOpts?["binFmt"] as? Bool) == true  // Lima's tag is lowercase
         let hanalimaOpts = (config["vmOpts"] as? [String: Any])?["hanalima"] as? [String: Any]
         usernet = hanalimaOpts?["usernet"] as? Bool ?? true
-        // Only a YAML boolean: "true" or 1 would mean one thing here and another in the app.
-        switch hanalimaOpts?["disposable"] {
-        case nil: disposable = false
-        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID(): disposable = value.boolValue
-        default: throw DriverError("hanalima: vmOpts.hanalima.disposable must be true or false")
+        disposable = try Self.strictBool(hanalimaOpts, "disposable")
+        clipboard = try Self.strictBool(hanalimaOpts, "clipboard")
+    }
+
+    /// Only a YAML boolean, default false: "true" or 1 would mean one thing here and another in
+    /// the app.
+    private static func strictBool(_ opts: [String: Any]?, _ key: String) throws -> Bool {
+        switch opts?[key] {
+        case nil: return false
+        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID(): return value.boolValue
+        default: throw DriverError("hanalima: vmOpts.hanalima.\(key) must be true or false")
         }
     }
 
@@ -182,9 +191,13 @@ struct InstanceSpec: Sendable {
         rosettaBinFmt = false
         usernet = true
         disposable = false
+        clipboard = false  // boot media never gets the installed guest's clipboard
         sharedUsernet = nil
         self.hosted = hosted
     }
+
+    /// The clipboard is shared through the window's guest session, so only with a display.
+    var sharesClipboard: Bool { clipboard && display }
 
     /// Lima's `units.RAMInBytes`: "2GiB", "512MiB", "4G", "1024M", plain bytes.
     static func bytes(_ s: String) throws -> UInt64 {

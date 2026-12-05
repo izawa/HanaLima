@@ -272,7 +272,7 @@ actor DriverCore {
                 // has nothing else keeping the VM, so there closing means power off.
                 let closeStops = spec.hosted != nil
                 let window = await MainActor.run {
-                    let w = DisplayWindow(title: title, machine: box, width: VZMachine.displayWidth, height: VZMachine.displayHeight)
+                    let w = DisplayWindow(title: title, machine: box)
                     if closeStops { w.onClose = { Task { try? await self.stop(deadline: 20) } } }
                     w.show()
                     return w
@@ -750,7 +750,9 @@ actor DriverCore {
     }
 
     /// What the restore must find unchanged: the machine identifier (a clone gets a new one),
-    /// the configuration VZ sees, and the disks and EFI variables.
+    /// the configuration VZ sees, and the disks and EFI variables. The clipboard line comes from
+    /// the current setting, so states saved before it existed resume while it stays off, and
+    /// turning it on or off while hibernated refuses the resume.
     private static func stateRecord(spec: InstanceSpec, size: Int64, xhci: Bool) throws -> SavedState.Record {
         let identifier = try Data(contentsOf: spec.identifierURL).base64EncodedString()
         let configuration = ([
@@ -760,7 +762,7 @@ actor DriverCore {
             "mounts=\(spec.mounts.map { "\($0.location):\($0.mountPoint):\($0.writable)" })",
             "nics=\(spec.nics.map { String(describing: $0) })",
             "disks=\(spec.disks.map(\.name))",
-        ] + (xhci ? [Self.xhciLine] : [])).joined(separator: "\n")
+        ] + (xhci ? [Self.xhciLine] : []) + (spec.sharesClipboard ? ["clipboard=true"] : [])).joined(separator: "\n")
         let urls = [spec.diskURL, spec.efiURL] + spec.disks.map(\.image)
         let files = try urls.map { url in
             guard let stamp = SavedState.FileStamp(url: url, instanceDir: spec.dir) else { throw DriverError("\(url.lastPathComponent) is missing") }

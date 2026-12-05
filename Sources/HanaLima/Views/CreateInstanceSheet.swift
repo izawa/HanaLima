@@ -407,7 +407,9 @@ struct CreateInstanceSheet: View {
             mountNone: !shareHome,
             mountOnly: shareHome ? [] : workFolderMount,
             setExpressions: (source == .iso ? InstallSupport.createExpressions : []) + virtualNetworkExpression
-                + (isolated && !(isolationPreset && prepareFirstBoot) ? [".vmOpts.hanalima.usernet = false"] : []),
+                + (isolated && !(isolationPreset && prepareFirstBoot) ? [".vmOpts.hanalima.usernet = false"] : [])
+                // Written, not left to Lima's default.yaml: the clipboard is opted into per VM afterwards.
+                + (isolationPreset ? [".vmOpts.hanalima.clipboard = false"] : []),
             // With QEMU the picker always decides: a template may name its own (windows-2025 is
             // x86_64), which would otherwise win while the picker said "same as this Mac".
             arch: vmType == .qemu ? arch : nil)

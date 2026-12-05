@@ -16,7 +16,22 @@ final class VZMachine: @unchecked Sendable {
     /// a machine of another queue (Lima's vz does the same); the box just carries it there.
     let displayMachine: Box?
 
-    struct Box: @unchecked Sendable { let machine: VZVirtualMachine }
+    struct Box: @unchecked Sendable {
+        let machine: VZVirtualMachine
+        let queue: DispatchQueue
+
+        /// Back to the configured size, after the window made the guest's display follow it.
+        func resetDisplaySize() {
+            queue.async { [machine] in
+                guard let display = machine.graphicsDevices.first?.displays.first else { return }
+                do {
+                    try display.reconfigure(sizeInPixels: CGSize(width: VZMachine.displayWidth, height: VZMachine.displayHeight))
+                } catch {
+                    log("display: couldn't go back to \(VZMachine.displayWidth)x\(VZMachine.displayHeight): \(error.localizedDescription)")
+                }
+            }
+        }
+    }
 
     /// The USB accessories this VM receives (docs/19), while it is the USB target and running.
     /// `AnyObject` because USBPassthrough needs macOS 27.
@@ -37,7 +52,7 @@ final class VZMachine: @unchecked Sendable {
         let delegate = Delegate(onStop: onStop)
         // VZVirtualMachine's properties are confined to its queue.
         queue.sync { vm.delegate = delegate }
-        displayMachine = spec.display ? Box(machine: vm) : nil
+        displayMachine = spec.display ? Box(machine: vm, queue: queue) : nil
         machine = vm
         self.delegate = delegate
     }
@@ -357,6 +372,17 @@ final class VZMachine: @unchecked Sendable {
             config.graphicsDevices = [graphics]
             config.keyboards = [VZUSBKeyboardConfiguration()]
             config.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
+        }
+        if spec.sharesClipboard {
+            // The guest's spice-vdagent finds the port by this name.
+            let port = VZVirtioConsolePortConfiguration()
+            port.name = VZSpiceAgentPortAttachment.spiceAgentPortName
+            let agent = VZSpiceAgentPortAttachment()
+            agent.sharesClipboard = true
+            port.attachment = agent
+            let device = VZVirtioConsoleDeviceConfiguration()
+            device.ports[0] = port
+            config.consoleDevices = [device]
         }
 
         config.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]

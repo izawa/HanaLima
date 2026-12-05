@@ -11,7 +11,9 @@ import Virtualization
 /// drops out of the Dock again when the window is hidden.
 ///
 /// Whether Mac shortcuts (Cmd-Tab, Shift-Cmd-4, …) go to the guest is a menu choice, kept in
-/// the driver's defaults for every VM; the default sends them to the guest, as before.
+/// the driver's defaults for every VM; the default sends them to the guest, as before. So is
+/// whether the guest's display follows the window's size; the default keeps Lima's 1920×1200,
+/// scaled into the window (a following display has small text on a Retina screen).
 @MainActor
 final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     private let window: NSWindow
@@ -21,16 +23,20 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     /// Menu items whose shortcuts go to the guest while it gets the Mac shortcuts.
     private var hostShortcutItems: [(item: NSMenuItem, key: String)] = []
     private var keyMonitor: Any?
+    private let machine: VZMachine.Box
     /// If set, closing the window calls this instead of hiding it (a hosted boot powers off).
     var onClose: (@MainActor () -> Void)?
 
-    init(title: String, machine: VZMachine.Box, width: Int, height: Int) {
-        let size = NSSize(width: CGFloat(width) / 2, height: CGFloat(height) / 2)
+    /// Half the display in points: one guest pixel per screen pixel on a Retina screen.
+    private static let openingSize = NSSize(width: CGFloat(VZMachine.displayWidth) / 2, height: CGFloat(VZMachine.displayHeight) / 2)
+
+    init(title: String, machine: VZMachine.Box) {
+        let size = Self.openingSize
         window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        self.machine = machine
         super.init()
         window.title = title
-        window.contentAspectRatio = NSSize(width: width, height: height)
         window.contentMinSize = NSSize(width: 640, height: 400)
         window.isReleasedWhenClosed = false
         window.delegate = self
@@ -42,6 +48,7 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         if let icon = Self.appIcon { NSApplication.shared.applicationIconImage = icon }
         NSApplication.shared.mainMenu = makeMainMenu()
         applySystemKeys(Self.sendsSystemKeys)
+        applyFollowsWindow(Self.followsWindow, initial: true)
         installKeyMonitor()
     }
 
@@ -52,6 +59,10 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     private static var sendsSystemKeys: Bool {
         UserDefaults.standard.object(forKey: sendsSystemKeysKey) as? Bool ?? true
     }
+
+    private static let followsWindowKey = "ResizeGuestDisplayToWindow"
+
+    private static var followsWindow: Bool { UserDefaults.standard.bool(forKey: followsWindowKey) }
 
     /// The menu bar while the window is in front. There is no Quit: quitting the driver would
     /// pull the power from the VM.
@@ -64,6 +75,9 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         let toggle = windowMenu.addItem(withTitle: Self.text("Mac のショートカットをゲストに送る", "Send Mac Shortcuts to Guest"),
                                         action: #selector(toggleSystemKeys(_:)), keyEquivalent: "")
         toggle.target = self
+        let follow = windowMenu.addItem(withTitle: Self.text("ウインドウに合わせて解像度を変える", "Resize Guest Display to Window"),
+                                        action: #selector(toggleFollowsWindow(_:)), keyEquivalent: "")
+        follow.target = self
         windowMenu.addItem(.separator())
         let minimize = windowMenu.addItem(withTitle: Self.text("しまう", "Minimize"),
                                           action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "")
@@ -81,6 +95,33 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         let sends = !view.capturesSystemKeys
         UserDefaults.standard.set(sends, forKey: Self.sendsSystemKeysKey)
         applySystemKeys(sends)
+    }
+
+    @objc private func toggleFollowsWindow(_ sender: NSMenuItem) {
+        let follows = !view.automaticallyReconfiguresDisplay
+        UserDefaults.standard.set(follows, forKey: Self.followsWindowKey)
+        applyFollowsWindow(follows)
+    }
+
+    /// Following, the window takes any shape and the guest gets its size. Not following, the
+    /// window keeps the display's 16:10 and the display goes back to its configured size.
+    private func applyFollowsWindow(_ follows: Bool, initial: Bool = false) {
+        guard initial || follows != view.automaticallyReconfiguresDisplay else { return }
+        view.automaticallyReconfiguresDisplay = follows
+        let ratio = NSSize(width: VZMachine.displayWidth, height: VZMachine.displayHeight)
+        if follows {
+            window.contentResizeIncrements = NSSize(width: 1, height: 1)  // clears the aspect ratio
+        } else {
+            window.contentAspectRatio = ratio
+            guard !initial else { return }
+            machine.resetDisplaySize()
+            // The size the window opens with, keeping its top-left corner.
+            var frame = window.contentRect(forFrameRect: window.frame)
+            let size = Self.openingSize
+            frame.origin.y += frame.height - size.height
+            frame.size = size
+            window.setFrame(window.frameRect(forContentRect: frame), display: true, animate: true)
+        }
     }
 
     /// Cmd-H and Cmd-M are the app's own shortcuts, which `capturesSystemKeys` doesn't cover;
@@ -103,10 +144,12 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     /// Another VM's window may have changed the choice.
     func windowDidBecomeKey(_ notification: Notification) {
         applySystemKeys(Self.sendsSystemKeys)
+        applyFollowsWindow(Self.followsWindow)
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(toggleSystemKeys(_:)) { item.state = view.capturesSystemKeys ? .on : .off }
+        if item.action == #selector(toggleFollowsWindow(_:)) { item.state = view.automaticallyReconfiguresDisplay ? .on : .off }
         return true
     }
 

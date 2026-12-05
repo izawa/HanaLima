@@ -8,7 +8,7 @@ import Foundation
 /// lima.yaml.
 public struct ProvisionExample: Identifiable, Sendable {
     public enum ID: String, CaseIterable, Sendable {
-        case basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway
+        case basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway, clipboard
     }
 
     public let id: ID
@@ -18,7 +18,7 @@ public struct ProvisionExample: Identifiable, Sendable {
 }
 
 public enum ProvisionExamples {
-    public static let all: [ProvisionExample] = [basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway]
+    public static let all: [ProvisionExample] = [basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway, clipboard]
 
     public static func example(_ id: ProvisionExample.ID) -> ProvisionExample {
         all.first { $0.id == id }!
@@ -161,6 +161,45 @@ public enum ProvisionExamples {
         else
           echo "HanaLima example: no apt, dnf or apk found" >&2
           exit 1
+        fi
+        """#),
+    ])
+
+    static let clipboard = ProvisionExample(id: .clipboard, distributions: ["Ubuntu", "Fedora"], entries: [
+        ProvisionConfig(mode: .system, script: #"""
+        #!/bin/sh
+        # HanaLima example: for a desktop guest, spice-vdagent (shares the Mac's clipboard) and a visible pointer.
+        set -eu
+        if ! command -v spice-vdagentd >/dev/null 2>&1; then
+          if command -v apt-get >/dev/null 2>&1; then
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y spice-vdagent
+          elif command -v dnf >/dev/null 2>&1; then
+            dnf install -y spice-vdagent
+          else
+            echo "HanaLima example: no apt or dnf found" >&2
+            exit 1
+          fi
+        fi
+        # A resume from hibernation reopens the port: the daemon fails and systemd restarts it, but the
+        # session agent ends cleanly and would stay gone. Restart it while the port exists.
+        dropin=/etc/systemd/user/spice-vdagent.service.d/hanalima.conf
+        if [ ! -f "$dropin" ]; then
+          mkdir -p "${dropin%/*}"
+          printf '[Unit]\nConditionPathExists=/dev/virtio-ports/com.redhat.spice.0\n\n[Service]\nRestart=always\nRestartSec=3\n' > "$dropin"
+          # A session already logged in (Run Now) reads it only after its manager reloads.
+          for user in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
+            systemctl --user -M "$user@" daemon-reload 2>/dev/null || true
+          done
+        fi
+        # GNOME (Mutter) draws the pointer on a hardware cursor plane, which the VM's screen doesn't
+        # show. Not in /etc/environment: Lima rewrites that file at every boot.
+        cursor=/etc/environment.d/90-hanalima-cursor.conf
+        [ -f "$cursor" ] || { mkdir -p "${cursor%/*}"; echo MUTTER_DEBUG_DISABLE_HW_CURSORS=1 > "$cursor"; }
+        # udev starts the daemon when the agent's port appears; on the boot that installs it, start it here.
+        if [ -e /dev/virtio-ports/com.redhat.spice.0 ] && ! systemctl is-active --quiet spice-vdagentd; then
+          systemctl start spice-vdagentd
         fi
         """#),
     ])

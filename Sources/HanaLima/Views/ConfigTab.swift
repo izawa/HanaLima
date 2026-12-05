@@ -205,6 +205,8 @@ private struct ConfigForm: View {
             if config.vmType?.lowercased() == "hanalima" {
                 DisposableSection(config: $config, wasOn: original.disposable == true, instance: instance)
                     .disabled(isLocked)
+                ClipboardSection(config: $config, original: original, instance: instance)
+                    .disabled(isLocked)
             }
             // Acts right away (not part of the draft), and handles its own lock.
             DiskLocationSection(instance: instance)
@@ -309,6 +311,46 @@ private struct DisposableSection: View {
             Text("停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。\n\n止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。\n\n使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。\n\n設定を保存すると有効になります。")
         }
     }
+}
+
+/// Clipboard sharing (docs/22 C): a SPICE agent port for the guest's spice-vdagent, from the
+/// next start. Allowed on isolated VMs too, with a note (2026-12-05, the user's call).
+private struct ClipboardSection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var config: InstanceConfig
+    let original: InstanceConfig
+    let instance: LimaInstance
+
+    var body: some View {
+        let isOn = config.clipboard == true
+        Section {
+            // Off goes back to what was saved (an explicit false stays false), so a round trip isn't an edit.
+            Toggle(isOn: Binding(get: { isOn }, set: { config.clipboard = $0 ? true : (original.clipboard == nil ? nil : false) })) {
+                Text("Mac のクリップボードを共有")
+                Text("画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。")
+            }
+            if isOn {
+                Label("動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。", systemImage: "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.secondary)
+                if config.usernet == false {
+                    Label("隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。", systemImage: "exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                if !Self.hasDisplay(config) {
+                    Text("画面がオフなので働きません。").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if Self.sharesClipboard(config) != Self.sharesClipboard(original), model.isHibernated(instance.name) {
+                Text("休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。")
+                    .font(.caption).foregroundStyle(.orange)
+            }
+        }
+    }
+
+    private static func hasDisplay(_ c: InstanceConfig) -> Bool { (c.videoDisplay ?? "none") != "none" }
+
+    /// What the driver attaches (and the hibernation record compares): the port needs a display.
+    private static func sharesClipboard(_ c: InstanceConfig) -> Bool { c.clipboard == true && hasDisplay(c) }
 }
 
 private struct NetworkSection: View {

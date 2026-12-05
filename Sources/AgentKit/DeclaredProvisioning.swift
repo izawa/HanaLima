@@ -9,6 +9,7 @@ public enum DeclaredProvisioning {
         switch id {
         case .gateway: "use the gateway field (gateway: {allow: [...]})"
         case .dotfiles: "it needs your repository and keys: run your own script with exec instead"
+        case .clipboard: "the clipboard is shared only by a VM setting a person turns on in HanaLima"
         default: nil
         }
     }
