@@ -182,6 +182,28 @@ public struct LimaClient: Sendable {
         runner.lines(Self.scriptArguments(name: name, asRoot: asRoot), input: Data(script.utf8), terminateOnCancel: true)
     }
 
+    /// `limactl copy` of one file or folder (see `FileTransfer`); one side is `instance:path`.
+    /// `interrupt` sends SIGINT, which limactl passes on to scp (SIGTERM ended limactl but left
+    /// scp copying, 2026-12-04), and the output goes on until limactl has exited. A copy stopped
+    /// this way may exit 0, so the caller has to remember that it stopped it.
+    public func copy(source: String, target: String) -> (lines: AsyncThrowingStream<OutputLine, Error>,
+                                                         interrupt: @Sendable () -> Void) {
+        runner.interruptibleLines(FileTransfer.copyArguments(source: source, target: target))
+    }
+
+    /// Looks at the guest side of a copy (see `FileTransfer.GuestProbe`): the folder a send
+    /// goes into, with the sent item's name, or a fetch's source with `itemName` nil.
+    public func probeGuest(in name: String, path: String, itemName: String?) async throws -> FileTransfer.GuestProbe {
+        var lines: [String] = []
+        for try await line in runScript(in: name, script: FileTransfer.probeScript(path: path, itemName: itemName), asRoot: false) {
+            if case .stdout(let s) = line { lines.append(s) }
+        }
+        guard let probe = FileTransfer.probe(stdout: lines) else {
+            throw CommandError(arguments: ["probe"], status: 1, stderr: lines.joined(separator: "\n"))
+        }
+        return probe
+    }
+
     static func scriptArguments(name: String, asRoot: Bool) -> [String] {
         ["shell", "--tty=false", name] + (asRoot ? ["sudo", "--"] : []) + ["sh", "-s"]
     }

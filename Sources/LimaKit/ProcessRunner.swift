@@ -52,7 +52,7 @@ public struct ProcessRunner: Sendable {
     public func run(_ arguments: [String]) async throws -> CommandOutput {
         var stdout = Data()
         var stderr = ""
-        for try await chunk in chunks(arguments) {
+        for try await chunk in chunks(arguments, handle: ProcessHandle()) {
             switch chunk {
             case .stdout(let d): stdout.append(d)
             case .stderr(let d): stderr += String(decoding: d, as: UTF8.self)
@@ -73,6 +73,22 @@ public struct ProcessRunner: Sendable {
     public func lines(_ arguments: [String], background: Bool = false,
                       extraEnvironment: [String: String] = [:], input: Data? = nil,
                       terminateOnCancel: Bool = false) -> AsyncThrowingStream<OutputLine, Error> {
+        lines(arguments, background: background, extraEnvironment: extraEnvironment, input: input,
+              handle: ProcessHandle(terminateOnCancel: terminateOnCancel))
+    }
+
+    /// `lines`, plus a way to stop the process that keeps the stream going until it has exited
+    /// (cancelling the consumer ends the stream at once, while the process may still run). The
+    /// stream then finishes without an error, whatever the exit status.
+    public func interruptibleLines(_ arguments: [String]) -> (lines: AsyncThrowingStream<OutputLine, Error>,
+                                                              interrupt: @Sendable () -> Void) {
+        let handle = ProcessHandle()
+        return (lines(arguments, handle: handle), { handle.cancel() })
+    }
+
+    private func lines(_ arguments: [String], background: Bool = false,
+                       extraEnvironment: [String: String] = [:], input: Data? = nil,
+                       handle: ProcessHandle) -> AsyncThrowingStream<OutputLine, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 var out = LineSplitter()
@@ -80,7 +96,7 @@ public struct ProcessRunner: Sendable {
                 do {
                     for try await chunk in chunks(arguments, background: background,
                                                   extraEnvironment: extraEnvironment, input: input,
-                                                  terminateOnCancel: terminateOnCancel) {
+                                                  handle: handle) {
                         switch chunk {
                         case .stdout(let d): out.feed(d).forEach { continuation.yield(.stdout($0)) }
                         case .stderr(let d): err.feed(d).forEach { continuation.yield(.stderr($0)) }
@@ -112,9 +128,8 @@ public struct ProcessRunner: Sendable {
 
     private func chunks(_ arguments: [String], background: Bool = false,
                         extraEnvironment: [String: String] = [:], input: Data? = nil,
-                        terminateOnCancel: Bool = false) -> AsyncThrowingStream<Chunk, Error> {
+                        handle: ProcessHandle) -> AsyncThrowingStream<Chunk, Error> {
         let (stream, continuation) = AsyncThrowingStream<Chunk, Error>.makeStream()
-        let handle = ProcessHandle(terminateOnCancel: terminateOnCancel)
         let executableURL = executableURL
         let environment = environment.merging(extraEnvironment) { _, new in new }
         let currentDirectoryURL = currentDirectoryURL

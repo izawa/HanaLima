@@ -1,0 +1,177 @@
+import Foundation
+
+/// Sending one file or folder to a running guest and fetching one back, with `limactl copy`
+/// (docs/22 A). Works over Lima's SSH, so also for isolated VMs (no shares, no NIC 0: SSH is
+/// on vsock). The checks here run before the copy; the copy itself is in `LimaClient.copy`.
+public enum FileTransfer {
+    public enum Direction: Sendable, Equatable {
+        case send, fetch
+    }
+
+    /// The guest folder a send goes into by default: the guest user's home.
+    public static let defaultGuestFolder = "~/"
+
+    /// Guest paths must be absolute or start at the guest's home. scp put a relative path
+    /// somewhere other than the home (Lima 2.3, 2026-12-04).
+    public static func isValidGuestPath(_ path: String) -> Bool {
+        path.hasPrefix("/") || path == "~" || path.hasPrefix("~/")
+    }
+
+    /// scp expands patterns and backslash escapes in a guest source path, so a fetch could copy
+    /// other items than the one checked. Checked by scalar: "*" followed by a combining mark
+    /// is one Character but still a "*" to scp.
+    public static func hasPatternCharacters(_ path: String) -> Bool {
+        path.unicodeScalars.contains { "*?[\\".unicodeScalars.contains($0) }
+    }
+
+    /// Whether the guest path (made real in the guest) is in a shared folder, or with
+    /// `orContains` has one inside it. Such transfers are refused: a share's files are on the
+    /// Mac already, and copying across one can write onto the source or into the copy itself.
+    public static func touchesShare(_ path: String, mountPoints: [String], orContains: Bool) -> Bool {
+        let path = trimmed(path)
+        return mountPoints.map(trimmed).contains { mount in
+            isWithin(path, mount) || (orContains && isWithin(mount, path))
+        }
+    }
+
+    /// Compared as bytes: a "/" followed by a combining mark is one Character to Swift but
+    /// still a separator in the guest.
+    private static func isWithin(_ path: String, _ folder: String) -> Bool {
+        let p = Array(path.utf8), f = Array(folder.utf8)
+        return p == f || folder == "/" || (p.count > f.count && p.starts(with: f) && p[f.count] == UInt8(ascii: "/"))
+    }
+
+    private static func trimmed(_ path: String) -> String {
+        var bytes = Array(path.utf8)
+        while bytes.count > 1, bytes.last == UInt8(ascii: "/") { bytes.removeLast() }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// limactl reads a Mac path with a colon as `<instance>:<path>`.
+    public static func isValidHostPath(_ path: String) -> Bool {
+        !path.unicodeScalars.contains(":")
+    }
+
+    /// The last component of a guest path ("/var/log/nginx/" → "nginx"), or nil for "/", "~"
+    /// and "~/" (there is no single item to fetch).
+    /// Split at "/" bytes, as the guest does (see `isWithin`).
+    public static func guestName(_ path: String) -> String? {
+        let trimmed = trimmed(path)
+        guard trimmed != "/", trimmed != "~",
+              let name = trimmed.utf8.split(separator: UInt8(ascii: "/")).last.map({ String(decoding: $0, as: UTF8.self) }),
+              name != ".", name != ".." else { return nil }
+        return name
+    }
+
+    /// Where an item named `name` ends up when sent into the guest folder `folder`.
+    public static func guestDestination(folder: String, name: String) -> String {
+        folder.hasSuffix("/") ? folder + name : folder + "/" + name
+    }
+
+    /// `limactl copy` arguments. scp, not the default rsync: rsync failed on a guest source
+    /// path with spaces. `-r` lets one call take either a file or a folder.
+    static func copyArguments(source: String, target: String) -> [String] {
+        ["copy", "--backend=scp", "-r", source, target]
+    }
+
+    /// The `instance:path` operand for the guest side.
+    public static func guestOperand(instance: String, path: String) -> String {
+        "\(instance):\(path)"
+    }
+
+    /// What the guest side looks like before a copy.
+    public enum GuestState: String, Sendable, Equatable {
+        /// Send: the folder exists and has nothing named like the item.
+        case free
+        /// Send: something with that name is there (scp overwrites a file, merges a folder).
+        case exists
+        /// Send: that name is a symbolic link (scp would write to what it points to).
+        case link
+        /// Send: the folder isn't there (scp would copy a folder under the folder's name).
+        case folderMissing
+        /// Fetch: the item is there.
+        case found
+        /// Fetch: the item isn't there.
+        case missing
+    }
+
+    /// The guest's answer: the state, and the real path (links resolved) of the send's folder
+    /// or the fetched item, for the share check.
+    public struct GuestProbe: Sendable, Equatable {
+        public let state: GuestState
+        public let realPath: String?
+    }
+
+    /// A script for `sh -s` in the guest that prints the state and then the real path. The
+    /// paths are single-quoted literals, and "~" is expanded to `$HOME` here. `itemName` is
+    /// the sent item's name; nil probes a fetch's source.
+    static func probeScript(path: String, itemName: String?) -> String {
+        let head = """
+        p=\(singleQuoted(path))
+        case "$p" in "~") p="$HOME" ;; "~/"*) p="$HOME/${p#"~/"}" ;; esac
+
+        """
+        guard let itemName else {
+            return head + """
+            if [ ! -e "$p" ] && [ ! -L "$p" ]; then echo missing; exit 0; fi
+            echo found; readlink -f "$p" || exit 1
+            """
+        }
+        return head + """
+        [ -d "$p" ] || { echo folderMissing; exit 0; }
+        t="$p/"\(singleQuoted(itemName))
+        if [ -L "$t" ]; then s=link; elif [ -e "$t" ]; then s=exists; else s=free; fi
+        echo "$s"; readlink -f "$p" || exit 1
+        """
+    }
+
+    /// nil unless the output is exactly the state and (when found) one absolute path: a real
+    /// path with a line break in it can't be told apart, so it is refused.
+    static func probe(stdout lines: [String]) -> GuestProbe? {
+        guard let state = lines.first.flatMap(GuestState.init(rawValue:)) else { return nil }
+        if [.folderMissing, .missing].contains(state) {
+            return lines.count == 1 ? GuestProbe(state: state, realPath: nil) : nil
+        }
+        guard lines.count == 2, lines[1].hasPrefix("/") else { return nil }
+        return GuestProbe(state: state, realPath: lines[1])
+    }
+
+    /// Escaped by scalar: a quote followed by a combining mark is one Character to Swift (and
+    /// so missed by `replacingOccurrences`) but still ends the quoting for sh.
+    static func singleQuoted(_ s: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in s.unicodeScalars {
+            if scalar == "'" { out.append(contentsOf: "'\\''".unicodeScalars) } else { out.append(scalar) }
+        }
+        return "'" + String(out) + "'"
+    }
+
+    /// Whether something (a dangling link included) is at `url` on the Mac.
+    public static func hostItemExists(_ url: URL) -> Bool {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil
+    }
+
+    /// Symbolic links in what a send copies: the item itself, or those inside a folder, as
+    /// "path → target" with the path relative to the folder (at most `limit`). scp copies what
+    /// a link points to, not the link, so these are shown before a send.
+    public static func symlinks(in folder: URL, limit: Int = 20) -> (paths: [String], more: Bool) {
+        if let target = try? FileManager.default.destinationOfSymbolicLink(atPath: folder.path) {
+            return (["\(folder.lastPathComponent) → \(target)"], false)
+        }
+        let isFolder = (try? folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        guard isFolder, let walker = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey], options: []) else { return ([], false) }
+        let base = folder.standardizedFileURL.path
+        var found: [String] = []
+        for case let url as URL in walker {
+            if Task.isCancelled { return (found, false) }
+            guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true else { continue }
+            if found.count == limit { return (found, true) }
+            let path = url.standardizedFileURL.path
+            let relative = path.hasPrefix(base + "/") ? String(path.dropFirst(base.count + 1)) : path
+            let target = (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)) ?? "?"
+            found.append("\(relative) → \(target)")
+        }
+        return (found, false)
+    }
+}

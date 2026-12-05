@@ -653,6 +653,13 @@ struct InstanceActionsMenu: View {
             .disabled(model.renameBlocker(name) != nil)
         Button("救出起動…") { model.rescueRequest = RescueRequest(name: name) }
             .disabled(model.rescueBlocker(name) != nil)
+        if model.offersTransfer(name) {
+            Divider()
+            Button("ゲストへ送る…") { model.transferRequest = TransferRequest(instance: name, direction: .send) }
+                .disabled(model.transferBlocker(name) != nil)
+            Button("ゲストから取り出す…") { model.transferRequest = TransferRequest(instance: name, direction: .fetch) }
+                .disabled(model.transferBlocker(name) != nil)
+        }
         Divider()
         if let instance {
             Button("Finder で表示") {

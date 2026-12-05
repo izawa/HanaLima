@@ -33,6 +33,7 @@ struct InstanceDetailView: View {
         return .overview
     }
     @State private var confirmDelete = false
+    @State private var dropTargeted = false
 
     var body: some View {
         let instance = model.instance(named: name)
@@ -58,6 +59,13 @@ struct InstanceDetailView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .overlay { if dropTargeted { DropTargetOverlay(name: name) } }
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty, instance != nil else { return false }
+            model.requestSend(to: name, sources: files)
+            return true
+        } isTargeted: { dropTargeted = $0 }
         .onChange(of: model.consoleRequest, initial: true) { _, request in
             guard request == name else { return }
             tab = .console
@@ -305,5 +313,29 @@ private struct DownloadProgressView: View {
             parts.append(String(localized: "残り 約 \(Formatting.remaining(seconds))"))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Shown over the VM's view while files are dragged onto it.
+private struct DropTargetOverlay: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+
+    var body: some View {
+        let blocker = model.transferBlocker(name)
+        RoundedRectangle(cornerRadius: 12)
+            .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [8, 5]))
+            .foregroundStyle(blocker == nil ? Color.accentColor : Color.secondary)
+            .background(RoundedRectangle(cornerRadius: 12).fill(.background.opacity(0.85)))
+            .overlay {
+                VStack(spacing: 8) {
+                    Image(systemName: "arrow.down.doc").font(.largeTitle)
+                    Text("「\(name)」へ送る").font(.title3)
+                    if let blocker { Text(blocker).font(.callout).foregroundStyle(.secondary) }
+                }
+                .foregroundStyle(blocker == nil ? Color.accentColor : Color.secondary)
+            }
+            .padding(12)
+            .allowsHitTesting(false)
     }
 }

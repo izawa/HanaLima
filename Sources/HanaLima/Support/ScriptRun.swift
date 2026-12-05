@@ -19,22 +19,50 @@ final class ScriptRun: Identifiable {
     let instance: String
     /// Show stderr in red (off for tools like ansible-playbook that write their log to stderr).
     let highlightsStderr: Bool
+    /// The line under the title (default: "run in <instance>").
+    let subtitle: String?
+    /// Added to "cancelled", e.g. that a copy may have left a partial file.
+    let cancelNote: String?
+    /// Offered as "Show in Finder" after a success.
+    let revealURL: URL?
+    /// For a command that prints nothing (scp): what the empty output says while it runs and
+    /// after a success. Such a run gets a smaller sheet.
+    let quiet: Quiet?
+    struct Quiet {
+        let running: String
+        let success: String
+    }
     private(set) var lines: [OutputLine] = []
     private(set) var state: State = .running
     private(set) var startedAt = Date.now
     private(set) var finishedAt: Date?
     private var task: Task<Void, Never>?
+    /// Stops the process but keeps reading until it has exited (see `start`).
+    private var interrupt: (@Sendable () -> Void)?
+    /// Set once the user asked to stop a run started with `interrupt`.
+    private(set) var isStopping = false
     static let maxLines = 5000
+    /// How long to wait for an interrupted process before interrupting it again.
+    static let stopDeadline: Duration = .seconds(15)
 
-    init(title: String, instance: String, highlightsStderr: Bool = true) {
+    init(title: String, instance: String, highlightsStderr: Bool = true,
+         subtitle: String? = nil, cancelNote: String? = nil, revealURL: URL? = nil, quiet: Quiet? = nil) {
         self.title = title
         self.instance = instance
         self.highlightsStderr = highlightsStderr
+        self.subtitle = subtitle
+        self.cancelNote = cancelNote
+        self.revealURL = revealURL
+        self.quiet = quiet
     }
 
     var isRunning: Bool { state == .running }
 
-    func start(_ stream: AsyncThrowingStream<OutputLine, Error>, completion: @escaping @MainActor (State) -> Void) {
+    /// Reads `stream` into `lines`. With `interrupt`, "cancel" calls it and the run ends when
+    /// the process does, so `completion` means it is gone.
+    func start(_ stream: AsyncThrowingStream<OutputLine, Error>, interrupt: (@Sendable () -> Void)? = nil,
+               completion: @escaping @MainActor (State) -> Void) {
+        self.interrupt = interrupt
         task = Task {
             var result: State = .finished(exit: 0)
             do {
@@ -49,7 +77,7 @@ final class ScriptRun: Identifiable {
             } catch {
                 result = Task.isCancelled ? .cancelled : .failed(error.localizedDescription)
             }
-            if Task.isCancelled { result = .cancelled }
+            if Task.isCancelled || isStopping { result = .cancelled }
             state = result
             finishedAt = .now
             completion(result)
@@ -57,8 +85,16 @@ final class ScriptRun: Identifiable {
     }
 
     func cancel() {
-        guard isRunning else { return }
-        task?.cancel()
+        guard isRunning, !isStopping else { return }
+        guard let interrupt else { task?.cancel(); return }
+        isStopping = true
+        interrupt()
+        // The run (and the operation it holds) lasts until the process is gone; a process
+        // still there after the deadline gets SIGINT again.
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.stopDeadline)
+            if self?.isRunning == true { interrupt() }
+        }
     }
 
     var text: String { lines.map(\.text).joined(separator: "\n") }
@@ -94,7 +130,7 @@ struct ScriptRunSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(run.title).font(.headline).lineLimit(1)
-                    Text("「\(run.instance)」で実行").font(.caption).foregroundStyle(.secondary)
+                    Text(run.subtitle ?? String(localized: "「\(run.instance)」で実行")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 status
@@ -116,22 +152,46 @@ struct ScriptRunSheet: View {
                     .padding(10)
                 }
                 .background(Color(nsColor: .textBackgroundColor))
+                .overlay {
+                    if run.lines.isEmpty, let note = quietNote {
+                        Text(note).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
+                    }
+                }
                 .onChange(of: run.lines.count) { _, _ in proxy.scrollTo("end") }
             }
             Divider()
             HStack {
-                Text(timing).font(.caption).foregroundStyle(.secondary)
+                // Ticks on its own: a quiet run has no output to redraw the sheet.
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Text(timing).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 if run.isRunning {
-                    Button("中止") { run.cancel() }
-                        .help("接続を切ります。ゲストで実行中のコマンドは、終わるまで動き続けることがあります。")
+                    Button("中止") { run.cancel() }.disabled(run.isStopping)
+                        .help(run.cancelNote == nil
+                              ? String(localized: "接続を切ります。ゲストで実行中のコマンドは、終わるまで動き続けることがあります。")
+                              : String(localized: "コピーを止めます。止まるまで数秒かかることがあります。"))
                 } else {
+                    if let url = run.revealURL, run.state == .finished(exit: 0) {
+                        Button("Finder で表示") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    }
                     Button("閉じる") { dismiss() }.keyboardShortcut(.defaultAction)
                 }
             }
             .padding(12)
         }
-        .frame(width: 720, height: 480)
+        .frame(width: 720, height: run.quiet == nil ? 480 : 280)
+    }
+
+    /// The empty output's note for a quiet run (nothing once it was cancelled or failed: the
+    /// header says so).
+    private var quietNote: String? {
+        guard let quiet = run.quiet else { return nil }
+        switch run.state {
+        case .running: return run.isStopping ? nil : quiet.running
+        case .finished(exit: 0): return quiet.success
+        default: return nil
+        }
     }
 
     private func isError(_ line: OutputLine) -> Bool {
@@ -142,13 +202,17 @@ struct ScriptRunSheet: View {
     @ViewBuilder private var status: some View {
         switch run.state {
         case .running:
-            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("実行中") }
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(run.isStopping ? String(localized: "中止しています…") : String(localized: "実行中"))
+            }
         case .finished(let exit) where exit == 0:
             Label("成功", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         case .finished(let exit):
             Label("失敗（終了コード \(exit)）", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
         case .cancelled:
-            Label("中止しました", systemImage: "stop.circle").foregroundStyle(.secondary)
+            Label(run.cancelNote.map { String(localized: "中止しました（\($0)）") } ?? String(localized: "中止しました"),
+                  systemImage: "stop.circle").foregroundStyle(.secondary).lineLimit(2)
         case .failed(let message):
             Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(.red).lineLimit(2)
         }

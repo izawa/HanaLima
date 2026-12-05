@@ -15,6 +15,7 @@ struct Operation: Sendable {
         case pause, resume
         case hibernate
         case rename
+        case transfer
 
         var label: String {
             switch self {
@@ -38,6 +39,7 @@ struct Operation: Sendable {
             case .resume: String(localized: "再開")
             case .hibernate: String(localized: "休止")
             case .rename: String(localized: "名前の変更")
+            case .transfer: String(localized: "ファイルの転送")
             }
         }
 
@@ -65,6 +67,7 @@ struct Operation: Sendable {
             case .resume: String(localized: "再開しています")
             case .hibernate: String(localized: "休止しています")
             case .rename: String(localized: "名前を変更中")
+            case .transfer: String(localized: "ファイルを転送中")
             }
         }
     }
@@ -232,6 +235,8 @@ final class AppModel {
     var rescueSession: RescueSession?
     /// A script running in a guest right now, shown in a sheet (see ScriptRun).
     var scriptRun: ScriptRun?
+    /// The send or fetch whose sheet is open (see AppModel+FileTransfer).
+    var transferRequest: TransferRequest?
     /// `ansible-playbook` on this Mac, once probed (see AppModel+Ansible).
     var ansibleState = AnsibleState()
     /// Sessions whose VM is being stopped after the window closed: a VZVirtualMachine must stay

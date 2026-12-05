@@ -157,6 +157,22 @@
         }
       }
     },
+    "%@ に取り出しました。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に取り出しました。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetched to %@."
+          }
+        }
+      }
+    },
     "%@ に接続中": {
       "localizations": {
         "en": {
@@ -992,6 +1008,22 @@
         }
       }
     },
+    "%lld 個以上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld or more"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個以上"
+          }
+        }
+      }
+    },
     "%lld 分": {
       "localizations": {
         "en": {
@@ -1148,6 +1180,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "/etc/example.conf"
+          }
+        }
+      }
+    },
+    "1 つずつ送ってください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send One Item at a Time"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 つずつ送ってください"
           }
         }
       }
@@ -1550,6 +1598,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Docker（rootful）"
+          }
+        }
+      }
+    },
+    "Finder からこの画面にドロップしても送れます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can also drop a file or folder from Finder onto this view."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder からこの画面にドロップしても送れます。"
           }
         }
       }
@@ -2655,6 +2719,38 @@
         }
       }
     },
+    "Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This involves a folder shared with the Mac, so it isn’t handled here. Copy the shared folder’s contents in Finder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。"
+          }
+        }
+      }
+    },
+    "Mac に途中までのファイルが残っていることがあります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a partial copy may be left on the Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac に途中までのファイルが残っていることがあります"
+          }
+        }
+      }
+    },
     "Mac の USB 機器をこの仮想マシンで受け取る": {
       "extractionState": "stale",
       "localizations": {
@@ -3524,6 +3620,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "VZ（Lima）"
+          }
+        }
+      }
+    },
+    "Windows のゲストとはファイルを送受信できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files can't be sent to or fetched from a Windows guest."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows のゲストとはファイルを送受信できません。"
           }
         }
       }
@@ -4428,6 +4540,38 @@
         }
       }
     },
+    "「%@」から %@ へ取り出します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetching from “%1$@” to %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」から %2$@ へ取り出します"
+          }
+        }
+      }
+    },
+    "「%@」から取り出す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch from “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」から取り出す"
+          }
+        }
+      }
+    },
     "「%@」が前の版の HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。": {
       "localizations": {
         "en": {
@@ -4536,6 +4680,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」とディスクを共有しているため起動できません。"
+          }
+        }
+      }
+    },
+    "「%@」の %@ に送りました。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」の %2$@ に送りました。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to %2$@ on “%1$@”."
+          }
+        }
+      }
+    },
+    "「%@」の %@ へ送ります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to %2$@ on “%1$@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」の %2$@ へ送ります"
           }
         }
       }
@@ -4956,6 +5132,22 @@
         }
       }
     },
+    "「%@」はゲストにすでにあります。上書きしますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” already exists in the guest. Overwrite it?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はゲストにすでにあります。上書きしますか？"
+          }
+        }
+      }
+    },
     "「%@」は前の版の HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。": {
       "localizations": {
         "en": {
@@ -5004,6 +5196,38 @@
         }
       }
     },
+    "「%@」へ送る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」へ送る"
+          }
+        }
+      }
+    },
+    "「%@」へ送れません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Send to “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」へ送れません"
+          }
+        }
+      }
+    },
     "「%@」を「%@」に変更しましたが、残りの処理に失敗しました": {
       "localizations": {
         "en": {
@@ -5032,6 +5256,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」を削除しますか？"
+          }
+        }
+      }
+    },
+    "「%@」を取り出す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を取り出す"
           }
         }
       }
@@ -5112,6 +5352,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」を複製し、ディスクをこのスナップショットの状態にします。「%2$@」自体は今の状態のままです。設定（CPU、メモリ、ネットワークなど）は今の「%3$@」のものです。"
+          }
+        }
+      }
+    },
+    "「%@」を送る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を送る"
           }
         }
       }
@@ -6272,6 +6528,22 @@
         }
       }
     },
+    "できあがるパス": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "できあがるパス"
+          }
+        }
+      }
+    },
     "どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、Rosetta と socket_vmnet のネットワークは使えません。HanaLima が無い環境では起動できなくなります。": {
       "extractionState": "stale",
       "localizations": {
@@ -7220,6 +7492,22 @@
         }
       }
     },
+    "ゲストから取り出す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch from Guest…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストから取り出す…"
+          }
+        }
+      }
+    },
     "ゲストでのマウント先": {
       "localizations": {
         "en": {
@@ -7252,6 +7540,22 @@
         }
       }
     },
+    "ゲストに「%@」がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” doesn’t exist in the guest."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに「%@」がありません。"
+          }
+        }
+      }
+    },
     "ゲストにファイルを書き込みます（実行はしません）。所有者は root:root、権限は 644 が既定です。": {
       "localizations": {
         "en": {
@@ -7264,6 +7568,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストにファイルを書き込みます（実行はしません）。所有者は root:root、権限は 644 が既定です。"
+          }
+        }
+      }
+    },
+    "ゲストにフォルダ「%@」がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest has no folder “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストにフォルダ「%@」がありません。"
           }
         }
       }
@@ -7284,6 +7604,38 @@
         }
       }
     },
+    "ゲストに途中までのファイルが残っていることがあります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a partial copy may be left in the guest"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに途中までのファイルが残っていることがあります"
+          }
+        }
+      }
+    },
+    "ゲストの「%@」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” in the guest is a symbolic link. Choose another destination so the copy doesn’t write to what it points to."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの「%@」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。"
+          }
+        }
+      }
+    },
     "ゲストのアドレス": {
       "localizations": {
         "en": {
@@ -7296,6 +7648,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストのアドレス"
+          }
+        }
+      }
+    },
+    "ゲストのパスは「/」か「~/」で始めてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the guest path with “/” or “~/”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのパスは「/」か「~/」で始めてください。"
+          }
+        }
+      }
+    },
+    "ゲストのパスは「/」か「~/」で始めます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest paths start with “/” or “~/”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのパスは「/」か「~/」で始めます。"
           }
         }
       }
@@ -7361,6 +7745,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストへ"
+          }
+        }
+      }
+    },
+    "ゲストへ送る…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to Guest…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストへ送る…"
+          }
+        }
+      }
+    },
+    "ゲストを確かめられませんでした: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t check the guest: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストを確かめられませんでした: %@"
           }
         }
       }
@@ -7525,6 +7941,22 @@
         }
       }
     },
+    "コピーしています。scp は進み具合を表示しません。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしています。scp は進み具合を表示しません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying. scp doesn’t show its progress."
+          }
+        }
+      }
+    },
     "コピーで変わること": {
       "localizations": {
         "en": {
@@ -7553,6 +7985,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "コピーに失敗しました: %@"
+          }
+        }
+      }
+    },
+    "コピーを止めます。止まるまで数秒かかることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the copy. It may take a few seconds to stop."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーを止めます。止まるまで数秒かかることがあります。"
           }
         }
       }
@@ -7969,6 +8417,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "シリアル番号（…%@）"
+          }
+        }
+      }
+    },
+    "シンボリックリンクの先の中身を送ります。送りますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send what the symbolic links point to?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シンボリックリンクの先の中身を送ります。送りますか？"
           }
         }
       }
@@ -9639,6 +10103,54 @@
         }
       }
     },
+    "ファイル": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル"
+          }
+        }
+      }
+    },
+    "ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter one file or folder. Guest paths start with “/” or “~/”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。"
+          }
+        }
+      }
+    },
+    "ファイルかフォルダを選択": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a file or folder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルかフォルダを選択"
+          }
+        }
+      }
+    },
     "ファイルの編集（yq）": {
       "localizations": {
         "en": {
@@ -9651,6 +10163,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルの編集（yq）"
+          }
+        }
+      }
+    },
+    "ファイルの転送": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer Files"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの転送"
           }
         }
       }
@@ -9732,6 +10260,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルを置き換えられませんでした: %@"
+          }
+        }
+      }
+    },
+    "ファイルを転送中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transferring files"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを転送中"
+          }
+        }
+      }
+    },
+    "フォルダを選択": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a folder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを選択"
           }
         }
       }
@@ -10697,6 +11257,22 @@
         }
       }
     },
+    "一度に送れるのは、ファイルかフォルダを 1 つだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can send only one file or folder at a time."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度に送れるのは、ファイルかフォルダを 1 つだけです。"
+          }
+        }
+      }
+    },
     "一度起動すると選べます。": {
       "extractionState": "stale",
       "localizations": {
@@ -10810,6 +11386,22 @@
         }
       }
     },
+    "一時停止中はファイルを送受信できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files can't be transferred while the VM is paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中はファイルを送受信できません。"
+          }
+        }
+      }
+    },
     "一時停止中は実行できません。": {
       "localizations": {
         "en": {
@@ -10906,6 +11498,22 @@
         }
       }
     },
+    "上書きして送る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite and Send"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上書きして送る"
+          }
+        }
+      }
+    },
     "不明": {
       "localizations": {
         "en": {
@@ -10982,6 +11590,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "中止しました"
+          }
+        }
+      }
+    },
+    "中止しました（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中止しました（%@）"
           }
         }
       }
@@ -12461,6 +13085,54 @@
         }
       }
     },
+    "保存先に「%@」がすでにあります。別の保存先を選ぶか、先に移動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” already exists at the destination. Choose another destination or move it first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先に「%@」がすでにあります。別の保存先を選ぶか、先に移動してください。"
+          }
+        }
+      }
+    },
+    "保存先のフォルダが見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The destination folder wasn’t found."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先のフォルダが見つかりません。"
+          }
+        }
+      }
+    },
+    "保存先（Mac）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save To (Mac)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先（Mac）"
+          }
+        }
+      }
+    },
     "保存場所": {
       "localizations": {
         "en": {
@@ -13085,6 +13757,22 @@
         }
       }
     },
+    "処理中はファイルを送受信できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files can't be transferred while another operation is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中はファイルを送受信できません。"
+          }
+        }
+      }
+    },
     "処理中は一時停止できません。": {
       "localizations": {
         "en": {
@@ -13598,6 +14286,70 @@
         }
       }
     },
+    "取り出す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り出す"
+          }
+        }
+      }
+    },
+    "取り出すもの（ゲスト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item (Guest)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り出すもの（ゲスト）"
+          }
+        }
+      }
+    },
+    "取り出すパスに「*」「?」「[」とバックスラッシュは使えません（scp がゲストで読み替えます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path to fetch can’t contain “*”, “?”, “[” or a backslash (scp reinterprets them in the guest)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り出すパスに「*」「?」「[」とバックスラッシュは使えません（scp がゲストで読み替えます）。"
+          }
+        }
+      }
+    },
+    "取り出すファイルかフォルダの名前まで指定してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the path down to the file or folder to fetch."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り出すファイルかフォルダの名前まで指定してください。"
+          }
+        }
+      }
+    },
     "取り外す": {
       "localizations": {
         "en": {
@@ -13890,6 +14642,22 @@
         }
       }
     },
+    "同じ名前のファイルは置き換わります。フォルダの場合、送り先にだけあるファイルは残ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files with the same name are replaced. For a folder, files that exist only at the destination are kept."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前のファイルは置き換わります。フォルダの場合、送り先にだけあるファイルは残ります。"
+          }
+        }
+      }
+    },
     "名前": {
       "localizations": {
         "en": {
@@ -13934,6 +14702,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前が長すぎます。"
+          }
+        }
+      }
+    },
+    "名前に「:」を含む場所は使えません（limactl が仮想マシンの名前と読み違えます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paths containing “:” can’t be used (limactl reads them as a VM name)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前に「:」を含む場所は使えません（limactl が仮想マシンの名前と読み違えます）。"
           }
         }
       }
@@ -17872,6 +18656,22 @@
         }
       }
     },
+    "起動が終わるとファイルを送受信できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files can be transferred once the VM finishes starting."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動が終わるとファイルを送受信できます。"
+          }
+        }
+      }
+    },
     "起動しています…": {
       "localizations": {
         "en": {
@@ -17943,6 +18743,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "起動するとここでシェルを使えます。"
+          }
+        }
+      }
+    },
+    "起動するとファイルを送受信できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the VM to transfer files."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動するとファイルを送受信できます。"
           }
         }
       }
@@ -18283,6 +19099,86 @@
         }
       }
     },
+    "送り先（ゲスト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destination (Guest)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送り先（ゲスト）"
+          }
+        }
+      }
+    },
+    "送る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送る"
+          }
+        }
+      }
+    },
+    "送るもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送るもの"
+          }
+        }
+      }
+    },
+    "送るものが見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item to send wasn’t found."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送るものが見つかりません。"
+          }
+        }
+      }
+    },
+    "送るフォルダにシンボリックリンクが %@ あります。リンクではなく、リンク先の中身を送ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder contains %@ symbolic links. What they point to is sent, not the links themselves."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送るフォルダにシンボリックリンクが %@ あります。リンクではなく、リンク先の中身を送ります。"
+          }
+        }
+      }
+    },
     "遅延 %lld ms": {
       "localizations": {
         "en": {
@@ -18423,6 +19319,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "開く"
+          }
+        }
+      }
+    },
+    "開始できませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t start."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始できませんでした。"
           }
         }
       }

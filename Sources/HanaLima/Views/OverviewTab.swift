@@ -47,6 +47,10 @@ struct OverviewTab: View {
                 AutostartToggle(name: instance.name, title: String(localized: "ログイン時に自動で起動"))
             }
 
+            if model.offersTransfer(instance.name) {
+                FileTransferSection(name: instance.name)
+            }
+
             OriginSection(instance: instance)
 
             if instance.usesVirtualization,
@@ -363,6 +367,29 @@ private struct GuestOSRow: View {
                         .help("ゲストの中で OS の名前と版を読み直します。")
                 }
             }
+        }
+    }
+}
+
+/// Send and fetch buttons (see TransferSheet). A drop on the VM's view also sends.
+private struct FileTransferSection: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+
+    var body: some View {
+        let blocker = model.transferBlocker(name)
+        Section("ファイル") {
+            HStack {
+                Button { model.transferRequest = TransferRequest(instance: name, direction: .send) } label: {
+                    Label("ゲストへ送る…", systemImage: "square.and.arrow.up")
+                }
+                Button { model.transferRequest = TransferRequest(instance: name, direction: .fetch) } label: {
+                    Label("ゲストから取り出す…", systemImage: "square.and.arrow.down")
+                }
+            }
+            .disabled(blocker != nil)
+            Text(blocker ?? String(localized: "Finder からこの画面にドロップしても送れます。"))
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 }

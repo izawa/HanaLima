@@ -94,6 +94,7 @@ struct ContentView: View {
         }
         .sheet(item: $model.copyRequest) { CopyInstanceSheet(source: $0.source, snapshot: $0.snapshot) }
         .sheet(item: $model.renameRequest) { RenameInstanceSheet(name: $0.name) }
+        .sheet(item: $model.transferRequest) { TransferSheet(request: $0) }
         .sheet(item: $model.groupRunRequest) { GroupRunSheet(request: $0) }
         .sheet(isPresented: Binding(get: { !model.agentHost.vmJobs.awaitingApproval.isEmpty }, set: { _ in })) {
             if let plan = model.agentHost.vmJobs.awaitingApproval.first {
@@ -127,6 +128,12 @@ struct ContentView: View {
                case .group(let group)? = DebugSnapshot.requestedSelection {
                 try? await Task.sleep(for: .seconds(1.5))  // the list must be loaded
                 model.requestGroupRun(action, group: group)
+            }
+            if let direction = DebugSnapshot.env["HANALIMA_SNAPSHOT_TRANSFER"],
+               case .instance(let name)? = DebugSnapshot.requestedSelection {
+                try? await Task.sleep(for: .seconds(1))  // the list must be loaded
+                model.transferRequest = TransferRequest(instance: name, direction: direction == "fetch" ? .fetch : .send,
+                                                        source: FileManager.default.homeDirectoryForCurrentUser)
             }
             if let source = DebugSnapshot.env["HANALIMA_SNAPSHOT_COPY"] {
                 try? await Task.sleep(for: .seconds(1))  // the list must be loaded
