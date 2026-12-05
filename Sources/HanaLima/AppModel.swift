@@ -477,6 +477,7 @@ final class AppModel {
                 }
             }
             readyInstances.formIntersection(list.map(\.name))
+            TerminalSessions.shared.keepOnly(running: list)
             hasListedOnce = true
             if list != instances {
                 instances = list

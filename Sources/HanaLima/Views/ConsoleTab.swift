@@ -29,6 +29,12 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     @ObservationIgnored private var startedAt = Date.distantPast
     @ObservationIgnored private var attempts = 0
     @ObservationIgnored private var retryTask: Task<Void, Never>?
+    /// Set by `terminate`: an exit we asked for is never retried.
+    @ObservationIgnored private var stoppedOnPurpose = false
+    /// Holds a session asked to end (a closed tab, a stopped VM) until its child is reaped.
+    @ObservationIgnored private var keptUntilExit: TerminalSession?
+    /// The child of the current launch (0: none).
+    @ObservationIgnored private var pid: pid_t = 0
     /// Asked before an automatic retry; false once the VM has stopped.
     @ObservationIgnored var shouldRetry: @MainActor () -> Bool = { false }
 
@@ -61,25 +67,48 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         env["TERM"] = "xterm-256color"
         env["LANG"] = env["LANG"] ?? "ja_JP.UTF-8"
         exitCode = nil
+        stoppedOnPurpose = false
         isRunning = true
         startedAt = .now
         attempts += 1
+        let previous = terminal.process?.shellPid ?? 0
         terminal.startProcess(executable: executable, args: args,
                               environment: env.map { "\($0.key)=\($0.value)" })
+        // SwiftTerm returns quietly when it can't open a pty, leaving the old pid in place. A
+        // child that exits at once may already read as not running, but has a new pid.
+        let started = terminal.process?.shellPid ?? 0
+        guard started != 0, terminal.process?.running == true || started != previous else {
+            pid = 0
+            isRunning = false
+            exitCode = -1  // tried: the console doesn't connect it again on its own
+            feed(String(localized: "\r\n[HanaLima] 端末を開けませんでした。\r\n"))
+            return
+        }
+        pid = started
+        // SwiftTerm leaves the pty open across exec: without this, every later tab's child
+        // would hold this one's pty until it exits.
+        if let fd = terminal.process?.childfd, fd >= 0 { _ = fcntl(fd, F_SETFD, FD_CLOEXEC) }
     }
 
     func terminate() {
         retryTask?.cancel()
         retryAttempt = nil
-        if isRunning { terminal.terminate() }
+        stoppedOnPurpose = true
+        // Not SwiftTerm's terminate(): it stops watching the child, which then is never reaped
+        // (a zombie) and never reports its exit.
+        guard isRunning, pid != 0 else { return }
+        keptUntilExit = self
+        kill(pid, SIGTERM)
     }
 
     private func handleExit(_ code: Int32?) {
         isRunning = false
+        keptUntilExit = nil
+        pid = 0
         exitCode = code
         // ssh exits with 255 when it can't connect, e.g. while the guest's sshd is still booting.
         let failedFast = code != 0 && Date.now.timeIntervalSince(startedAt) < Self.quickFailure
-        guard failedFast, attempts <= Self.maxRetries, shouldRetry(), let client else { return }
+        guard failedFast, !stoppedOnPurpose, attempts <= Self.maxRetries, shouldRetry(), let client else { return }
         retryAttempt = attempts
         feed(String(localized: "\r\n[HanaLima] 接続できませんでした。3 秒後に再試行します（\(attempts)/\(Self.maxRetries)）…\r\n"))
         let instance = instance
@@ -110,22 +139,74 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     }
 }
 
+/// One VM's console: its shell tabs and the serial console (there is one hvc0).
 @MainActor
 @Observable
-final class TerminalSessions {
-    static let shared = TerminalSessions()
-    private var sessions: [String: TerminalSession] = [:]
+final class VMConsole {
+    private(set) var tabs = ConsoleTabList()
+    /// Lima's host agent for the boot these shells belong to.
+    @ObservationIgnored fileprivate var hostAgentPID: Int?
 
-    func session(for name: String) -> TerminalSession {
-        if let s = sessions[name] { return s }
+    init(hostAgentPID: Int?) { self.hostAgentPID = hostAgentPID }
+    @ObservationIgnored private var shells: [Int: TerminalSession] = [:]
+    @ObservationIgnored private(set) lazy var serial = TerminalSession()
+
+    func shell(_ number: Int) -> TerminalSession {
+        if let s = shells[number] { return s }
         let s = TerminalSession()
-        sessions[name] = s
+        shells[number] = s
         return s
     }
 
-    /// Ends and forgets a session, so the next visit starts a fresh shell.
-    func discard(_ name: String) {
-        sessions.removeValue(forKey: name)?.terminate()
+    var selectedShell: TerminalSession { shell(tabs.selected) }
+
+    /// A new tab, selected; nil at the limit.
+    func addShell() -> TerminalSession? {
+        tabs.add().map(shell)
+    }
+
+    func closeShell(_ number: Int) {
+        guard tabs.canClose else { return }
+        tabs.close(number)
+        shells.removeValue(forKey: number)?.terminate()
+    }
+
+    func select(_ number: Int) { tabs.select(number) }
+
+    fileprivate var hasRunningShell: Bool { shells.values.contains(where: \.isRunning) || serial.isRunning }
+
+    fileprivate func terminateAll() {
+        shells.values.forEach { $0.terminate() }
+        serial.terminate()
+    }
+}
+
+/// Consoles by VM name, so switching tabs or VMs doesn't end the shells.
+@MainActor
+final class TerminalSessions {
+    static let shared = TerminalSessions()
+    private var consoles: [String: VMConsole] = [:]
+
+    func console(for instance: LimaInstance) -> VMConsole {
+        if let c = consoles[instance.name] { return c }
+        let c = VMConsole(hostAgentPID: instance.hostAgentPID)
+        consoles[instance.name] = c
+        return c
+    }
+
+    /// Ends the consoles of VMs that stopped, restarted (a new host agent) or are gone, so the
+    /// next visit opens a fresh shell (a rename, which needs a stopped VM, so never moves one).
+    func keepOnly(running instances: [LimaInstance]) {
+        let agents = Dictionary(instances.filter(\.isRunning).map { ($0.name, $0.hostAgentPID) },
+                                uniquingKeysWith: { a, _ in a })
+        for (name, console) in consoles {
+            guard let agent = agents[name] else { consoles.removeValue(forKey: name)?.terminateAll(); continue }
+            guard agent != console.hostAgentPID, agent != nil else { continue }
+            // A new boot: its shells have ended with the old one. One still running means this
+            // listing is the older of two overlapping refreshes; leave it alone.
+            if console.hostAgentPID == nil { console.hostAgentPID = agent }
+            else if !console.hasRunningShell { consoles.removeValue(forKey: name)?.terminateAll() }
+        }
     }
 }
 
@@ -157,7 +238,8 @@ struct ConsoleTab: View {
             }
         } else if instance.isRunning, let client = model.client {
             let serial = kind == .serial ? serialSocket : nil
-            let session = TerminalSessions.shared.session(for: serial == nil ? instance.name : instance.name + "/serial")
+            let console = TerminalSessions.shared.console(for: instance)
+            let session = serial == nil ? console.selectedShell : console.serial
             let ready = model.isReady(instance.name)
             if serial == nil && !ready && !session.isRunning && session.exitCode == nil {
                 // Lima lists the VM as Running as soon as it boots, but SSH comes up later.
@@ -198,11 +280,17 @@ struct ConsoleTab: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     Divider()
+                    if serial == nil {
+                        ShellTabStrip(console: console, canAdd: ready) {
+                            if let new = console.addShell() { connect(new, client) }
+                        }
+                        Divider()
+                    }
                     TerminalHost(terminal: session.terminal)
                         .padding(4)
                         .background(Color(nsColor: .textBackgroundColor))
                 }
-                .task(id: kind) {
+                .task(id: ObjectIdentifier(session)) {
                     if !session.isRunning && session.exitCode == nil && session.retryAttempt == nil {
                         connect(session, client)
                     }
@@ -216,11 +304,6 @@ struct ConsoleTab: View {
             } actions: {
                 Button("起動") { model.start(instance.name) }
                     .disabled(model.isBusy(instance.name))
-            }
-            .onAppear {
-                // A stale session from before the VM stopped should start fresh next time.
-                TerminalSessions.shared.discard(instance.name)
-                TerminalSessions.shared.discard(instance.name + "/serial")
             }
         }
     }
@@ -240,6 +323,89 @@ struct ConsoleTab: View {
             return String(localized: "接続を再試行しています（\(attempt) 回目の失敗）…")
         }
         return String(localized: "シェルは終了しました（終了コード \(session.exitCode.map(String.init) ?? "—")）")
+    }
+}
+
+/// The shell tabs of one VM, with a button for a new one (⌘T).
+private struct ShellTabStrip: View {
+    let console: VMConsole
+    /// False until the VM is ready for SSH.
+    let canAdd: Bool
+    let add: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            // Every tab stays in sight: names shrink to numbers when the window is narrow, and
+            // only a very narrow one scrolls (an overlay scroller may not show without a trackpad).
+            ViewThatFits(in: .horizontal) {
+                row(compact: false)
+                row(compact: true)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) { row(compact: true) }
+                        .onChange(of: console.tabs.selected) { _, number in
+                            withAnimation { proxy.scrollTo(number) }
+                        }
+                        .onAppear { proxy.scrollTo(console.tabs.selected) }
+                }
+            }
+            Spacer(minLength: 0)
+            if console.tabs.canAdd {
+                Button(action: add) { Image(systemName: "plus") }
+                    .buttonStyle(.borderless)
+                    .keyboardShortcut("t")
+                    .disabled(!canAdd)
+                    .help("新しいシェルのタブ（⌘T）")
+            } else {
+                Divider().frame(height: 14)
+                // A disabled button shows no tooltip, so the limit is said in text.
+                Text("タブは \(ConsoleTabList.limit) つまでです")
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .help("1 台の仮想マシンで開けるシェルのタブは \(ConsoleTabList.limit) つまでです。もっと要るときは、タブの中で tmux などを使ってください。")
+            }
+        }
+        .font(.callout)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+
+    private func row(compact: Bool) -> some View {
+        HStack(spacing: 2) {
+            ForEach(console.tabs.numbers, id: \.self) { number in
+                tab(number, compact: compact).id(number)
+            }
+        }
+    }
+
+    private func tab(_ number: Int, compact: Bool) -> some View {
+        let running = console.shell(number).isRunning
+        let selected = number == console.tabs.selected
+        return HStack(spacing: 4) {
+            Button { console.select(number) } label: { compact ? Text(verbatim: "\(number)") : Text("シェル \(number)") }
+                .accessibilityLabel(Text("シェル \(number)"))
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            if console.tabs.canClose {
+                Button { console.closeShell(number) } label: { Image(systemName: "xmark").font(.caption2) }
+                    .buttonStyle(.borderless)
+                    .help("タブを閉じる")
+            }
+        }
+        .foregroundStyle(running ? .primary : .secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(selected ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 5))
+        .help(tooltip(number, compact: compact, running: running))
+    }
+
+    /// One tooltip for the whole tab: an inner one would lose to the outer.
+    private func tooltip(_ number: Int, compact: Bool, running: Bool) -> String {
+        switch (compact, running) {
+        case (true, true): String(localized: "シェル \(number)")
+        case (true, false): String(localized: "シェル \(number)（切断しています）")
+        case (false, true): ""
+        case (false, false): String(localized: "切断しています")
+        }
     }
 }
 

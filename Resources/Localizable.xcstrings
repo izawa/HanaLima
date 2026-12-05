@@ -27,6 +27,22 @@
         }
       }
     },
+    "\r\n[HanaLima] 端末を開けませんでした。\r\n": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\r\n[HanaLima] Couldn’t open a terminal.\r\n"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\r\n[HanaLima] 端末を開けませんでした。\r\n"
+          }
+        }
+      }
+    },
     " ＋ ": {
       "comment": "Between sizes, as in 1.2 GB + external 300 MB",
       "localizations": {
@@ -1196,6 +1212,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 つずつ送ってください"
+          }
+        }
+      }
+    },
+    "1 台の仮想マシンで開けるシェルのタブは %lld つまでです。もっと要るときは、タブの中で tmux などを使ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine can have up to %lld shell tabs. For more, use tmux or a similar tool inside a tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 台の仮想マシンで開けるシェルのタブは %lld つまでです。もっと要るときは、タブの中で tmux などを使ってください。"
           }
         }
       }
@@ -8821,6 +8853,38 @@
         }
       }
     },
+    "シェル %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェル %lld"
+          }
+        }
+      }
+    },
+    "シェル %lld（切断しています）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell %lld (Disconnected)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェル %lld（切断しています）"
+          }
+        }
+      }
+    },
     "シェルの設定（~/.config/hanalima/shell.sh）を置き、~/.profile と ~/.bashrc から読み込みます。公開鍵（KEY）と dotfiles のリポジトリ（REPO）は、追加したあと「ユーザー」の項目を編集して書き入れてください。公開鍵は authorized_keys に追記するので、Lima の鍵は残ります。": {
       "localizations": {
         "en": {
@@ -9506,6 +9570,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "タグ"
+          }
+        }
+      }
+    },
+    "タブは %lld つまでです": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld tabs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タブは %lld つまでです"
+          }
+        }
+      }
+    },
+    "タブを閉じる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Tab"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タブを閉じる"
           }
         }
       }
@@ -14958,6 +15054,22 @@
         }
       }
     },
+    "切断しています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnected"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切断しています"
+          }
+        }
+      }
+    },
     "別の HanaLima が受け付けています": {
       "localizations": {
         "en": {
@@ -17404,6 +17516,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しいサイズ"
+          }
+        }
+      }
+    },
+    "新しいシェルのタブ（⌘T）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Shell Tab (⌘T)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいシェルのタブ（⌘T）"
           }
         }
       }
