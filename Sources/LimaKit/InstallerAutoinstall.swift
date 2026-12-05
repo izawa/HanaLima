@@ -86,11 +86,11 @@ public enum InstallerAutoinstall {
         let handle = try FileHandle(forWritingTo: { fm.createFile(atPath: output.path, contents: nil); return output }())
         try handle.truncate(atOffset: 128 << 20)
         try handle.close()
-        let attach = try run("/usr/bin/hdiutil", ["attach", "-imagekey", "diskimage-class=CRawDiskImage", "-nomount", output.path])
-        guard let device = attach.split(whereSeparator: \.isWhitespace).first.map(String.init) else {
-            throw ExternalDisk.Failure(message: "hdiutil attach: no device")
+        let attach = try run("/usr/sbin/diskutil", ["image", "attach", "--noMount", output.path])
+        guard let device = attach.split(whereSeparator: \.isWhitespace).first.map(String.init), device.hasPrefix("/dev/disk") else {
+            throw ExternalDisk.Failure(message: "diskutil image attach: no device")
         }
-        defer { _ = try? run("/usr/bin/hdiutil", ["detach", device]) }
+        defer { _ = try? run("/usr/sbin/diskutil", ["eject", device]) }
         _ = try run("/usr/sbin/diskutil", ["eraseDisk", "FAT32", "HLBOOT", "MBRFormat", device])
         let info = try run("/usr/sbin/diskutil", ["info", device + "s1"])
         guard let line = info.split(separator: "\n").first(where: { $0.contains("Mount Point:") }),

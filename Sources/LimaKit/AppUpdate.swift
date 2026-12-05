@@ -239,13 +239,13 @@ public enum AppUpdate {
     public static func mount(_ dmg: URL, in workDir: URL) throws -> URL {
         let point = workDir.appending(path: "mount-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: point, withIntermediateDirectories: true)
-        try run("/usr/bin/hdiutil", ["attach", "-readonly", "-nobrowse", "-noautoopen", "-noverify", "-mountpoint", point.path, dmg.path])
+        try run("/usr/sbin/diskutil", ["image", "attach", "--readOnly", "--nobrowse", "--mountPoint", point.path, dmg.path])
         return point
     }
 
     /// Unmounts and removes the (then empty) mount folder; rmdir never reaches into a mount.
     public static func detach(_ point: URL) {
-        if (try? run("/usr/bin/hdiutil", ["detach", point.path])) == nil { try? run("/usr/bin/hdiutil", ["detach", "-force", point.path]) }
+        if (try? run("/usr/sbin/diskutil", ["eject", point.path])) == nil { try? run("/usr/sbin/diskutil", ["eject", "force", point.path]) }
         rmdir(point.path)
     }
 

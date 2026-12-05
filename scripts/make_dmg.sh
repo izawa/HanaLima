@@ -21,8 +21,9 @@ if [[ -e "$MOUNT" ]]; then
 fi
 
 WORK="$(mktemp -d)"
+OURS=""   # set once this run's image is the one at $MOUNT: only then does cleanup eject it
 cleanup() {
-    [[ -d "$MOUNT" ]] && hdiutil detach "$MOUNT" -quiet -force || true
+    [[ -n "$OURS" && -d "$MOUNT" ]] && diskutil eject force "$MOUNT" >/dev/null || true
     rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -33,10 +34,19 @@ ditto "$APP" "$STAGING/$APP_NAME"
 ln -s /Applications "$STAGING/Applications"
 cp "$ART/background.tiff" "$STAGING/.background/background.tiff"
 
-# A writable image with room for .DS_Store, set up by Finder, then compressed.
-SIZE_MB=$(( $(du -sm "$STAGING" | cut -f1) + 20 ))
-hdiutil create -volname "$VOLNAME" -srcfolder "$STAGING" -fs HFS+ -format UDRW -size "${SIZE_MB}m" -ov "$WORK/rw.dmg" >/dev/null
-hdiutil attach "$WORK/rw.dmg" -readwrite -noverify -noautoopen -quiet
+# A writable APFS image with room for .DS_Store, filled, set up by Finder, then compressed.
+# (diskutil image: hdiutil create/attach/convert are deprecated in macOS 27.2.)
+SIZE_MB=$(( $(du -sm "$STAGING" | cut -f1) + 40 ))   # du counts MiB, so the size says MiB too
+diskutil image create blank --format RAW --fs APFS --size "${SIZE_MB}MiB" --volumeName "$VOLNAME" "$WORK/rw.dmg" >/dev/null
+# Where this image was mounted: another volume of the same name would put it at "$MOUNT 1".
+MOUNTED="$(diskutil image attach "$WORK/rw.dmg" | awk -F'\t' '/Apple_APFS_Volume/ {print $NF}')"
+if [[ "$MOUNTED" != "$MOUNT" ]]; then
+    [[ -n "$MOUNTED" ]] && diskutil eject force "$MOUNTED" >/dev/null || true
+    echo "✗ $MOUNT にマウントされませんでした（${MOUNTED:-マウントなし}）" >&2
+    exit 1
+fi
+OURS=1
+ditto "$STAGING" "$MOUNT"
 
 osascript <<APPLESCRIPT
 tell application "Finder"
@@ -72,8 +82,8 @@ SetFile -c icnC "$MOUNT/.VolumeIcon.icns"
 SetFile -a C "$MOUNT"
 [[ "$(GetFileInfo -a "$MOUNT")" == *C* ]] || { echo "✗ ボリュームにカスタムアイコンの印が付いていません" >&2; exit 1; }
 sync
-hdiutil detach "$MOUNT" -quiet
+diskutil eject "$MOUNT" >/dev/null
 
 rm -f "$OUT"
-hdiutil convert "$WORK/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "$OUT" >/dev/null
+diskutil image create from --format UDZO "$WORK/rw.dmg" "$OUT" >/dev/null
 echo "✓ $OUT"

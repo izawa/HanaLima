@@ -78,7 +78,7 @@
 - **公証が通らない。** `release.sh` が理由のログ(`notarytool log`)を出す。多いのは、署名に Hardened Runtime かタイムスタンプが無いこと、中の実行ファイルが署名されていないこと。
 - **ヘルパーの entitlement が消える。** `codesign --deep` で署名し直すと、ヘルパーの `com.apple.security.virtualization` が外れる。`build-app.sh` はヘルパーを 1 つずつ署名してから、最後にアプリを署名している。
 - **署名で「キーチェーンの鍵を使おうとしています」と聞かれる。** ログインパスワードを入れて「常に許可」を押す。
-- **`hdiutil create` が非推奨だという警告が出る。** 2026-11 の時点では動くので、そのままにしている。
+- **DMG は `diskutil image` で作る。** macOS 27.2 で `hdiutil` の create・attach・detach・convert が非推奨になり、警告が出るようになったため、2026-12-05 に `diskutil image create`・`attach` と `diskutil eject` に書き換えた。`diskutil image create blank` は HFS+ を作れないので、DMG の中のボリュームは APFS になった（v0.22.0 までは HFS+）。圧縮は UDZO の既定の強さで、`hdiutil convert` の `zlib-level=9` は指定できない。ISO を作る `hdiutil makehybrid` は非推奨になっておらず、代わりも無いのでそのまま使う。
 
 ## 証明書の期限
 

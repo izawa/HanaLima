@@ -13,7 +13,7 @@ struct ExternalDiskEndToEndTests {
     func diskMovesOutAndBack() async throws {
         let work = FileManager.default.temporaryDirectory.appending(path: "hanalima-e2e-extdisk-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        let apfs = try attach(image: work.appending(path: "apfs.sparseimage"), fs: "APFS", size: "8g",
+        let apfs = try attach(image: work.appending(path: "apfs.asif"), fs: "APFS", size: "8g",
                               mountPoint: work.appending(path: "apfs"))
         let exfat = try attach(image: work.appending(path: "exfat.dmg"), fs: "ExFAT", size: "100m",
                                mountPoint: work.appending(path: "exfat"))
@@ -97,26 +97,25 @@ struct ExternalDiskEndToEndTests {
 
     private func attach(image: URL, fs: String, size: String, mountPoint: URL) throws -> URL {
         try FileManager.default.createDirectory(at: mountPoint, withIntermediateDirectories: true)
-        var create = ["create", "-size", size, "-fs", fs, "-volname", "E2E\(fs)", image.path]
-        if fs == "APFS" { create.insert(contentsOf: ["-type", "SPARSE"], at: 1) }
-        try hdiutil(create)
-        try hdiutil(["attach", image.path, "-nobrowse", "-mountpoint", mountPoint.path])
+        // APFS in a sparse image (ASIF, by its extension), the others raw.
+        try diskutil(["image", "create", "blank", "--size", size, "--fs", fs, "--volumeName", "E2E\(fs)", image.path])
+        try diskutil(["image", "attach", "--nobrowse", "--mountPoint", mountPoint.path, image.path])
         return mountPoint
     }
 
     private func detach(_ mountPoint: URL) {
-        try? hdiutil(["detach", mountPoint.path, "-force"])
+        try? diskutil(["eject", "force", mountPoint.path])
     }
 
-    private func hdiutil(_ args: [String]) throws {
+    private func diskutil(_ args: [String]) throws {
         let p = Process()
-        p.executableURL = URL(filePath: "/usr/bin/hdiutil")
+        p.executableURL = URL(filePath: "/usr/sbin/diskutil")
         p.arguments = args
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         try p.run()
         p.waitUntilExit()
-        guard p.terminationStatus == 0 else { throw ExternalDisk.Failure(message: "hdiutil \(args.first ?? "") failed") }
+        guard p.terminationStatus == 0 else { throw ExternalDisk.Failure(message: "diskutil \(args.prefix(2).joined(separator: " ")) failed") }
     }
 }
 
