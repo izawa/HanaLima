@@ -9,12 +9,18 @@ import Virtualization
 /// The driver is a plain executable, so it has no Dock tile of its own: while the window is
 /// shown the process is a regular app (Cmd-Tab, keyboard focus) with HanaLima's icon, and it
 /// drops out of the Dock again when the window is hidden.
+///
+/// Whether Mac shortcuts (Cmd-Tab, Shift-Cmd-4, …) go to the guest is a menu choice, kept in
+/// the driver's defaults for every VM; the default sends them to the guest, as before.
 @MainActor
-final class DisplayWindow: NSObject, NSWindowDelegate {
+final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     private let window: NSWindow
     private let view = VZVirtualMachineView()
     /// Set by `dismiss()`: the VM is gone, nothing shows or captures any more.
     private(set) var isDismissed = false
+    /// Menu items whose shortcuts go to the guest while it gets the Mac shortcuts.
+    private var hostShortcutItems: [(item: NSMenuItem, key: String)] = []
+    private var keyMonitor: Any?
     /// If set, closing the window calls this instead of hiding it (a hosted boot powers off).
     var onClose: (@MainActor () -> Void)?
 
@@ -29,12 +35,84 @@ final class DisplayWindow: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
         view.virtualMachine = machine.machine
-        view.capturesSystemKeys = true
         view.autoresizingMask = [.width, .height]
         view.frame = NSRect(origin: .zero, size: size)
         window.contentView = view
         window.center()
         if let icon = Self.appIcon { NSApplication.shared.applicationIconImage = icon }
+        NSApplication.shared.mainMenu = makeMainMenu()
+        applySystemKeys(Self.sendsSystemKeys)
+        installKeyMonitor()
+    }
+
+    // MARK: Menu
+
+    private static let sendsSystemKeysKey = "SendSystemKeysToGuest"
+
+    private static var sendsSystemKeys: Bool {
+        UserDefaults.standard.object(forKey: sendsSystemKeysKey) as? Bool ?? true
+    }
+
+    /// The menu bar while the window is in front. There is no Quit: quitting the driver would
+    /// pull the power from the VM.
+    private func makeMainMenu() -> NSMenu {
+        let appMenu = NSMenu()
+        let hide = appMenu.addItem(withTitle: Self.text("HanaLima を隠す", "Hide HanaLima"),
+                                   action: #selector(NSApplication.hide(_:)), keyEquivalent: "")
+
+        let windowMenu = NSMenu(title: Self.text("ウインドウ", "Window"))
+        let toggle = windowMenu.addItem(withTitle: Self.text("Mac のショートカットをゲストに送る", "Send Mac Shortcuts to Guest"),
+                                        action: #selector(toggleSystemKeys(_:)), keyEquivalent: "")
+        toggle.target = self
+        windowMenu.addItem(.separator())
+        let minimize = windowMenu.addItem(withTitle: Self.text("しまう", "Minimize"),
+                                          action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "")
+        hostShortcutItems = [(hide, "h"), (minimize, "m")]
+
+        let menu = NSMenu()
+        for submenu in [appMenu, windowMenu] {
+            menu.addItem(withTitle: submenu.title, action: nil, keyEquivalent: "").submenu = submenu
+        }
+        NSApplication.shared.windowsMenu = windowMenu
+        return menu
+    }
+
+    @objc private func toggleSystemKeys(_ sender: NSMenuItem) {
+        let sends = !view.capturesSystemKeys
+        UserDefaults.standard.set(sends, forKey: Self.sendsSystemKeysKey)
+        applySystemKeys(sends)
+    }
+
+    /// Cmd-H and Cmd-M are the app's own shortcuts, which `capturesSystemKeys` doesn't cover;
+    /// they go to the guest too while it gets the Mac shortcuts.
+    private func applySystemKeys(_ sends: Bool) {
+        view.capturesSystemKeys = sends
+        for (item, key) in hostShortcutItems { item.keyEquivalent = sends ? "" : key }
+    }
+
+    /// The VM's view takes Command keys before the menu bar sees them. While the Mac keeps its
+    /// shortcuts, the menu gets the first look, and only what it doesn't handle goes to the guest.
+    private func installKeyMonitor() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, !self.view.capturesSystemKeys, event.window === self.window,
+                  event.modifierFlags.contains(.command) else { return event }
+            return NSApplication.shared.mainMenu?.performKeyEquivalent(with: event) == true ? nil : event
+        }
+    }
+
+    /// Another VM's window may have changed the choice.
+    func windowDidBecomeKey(_ notification: Notification) {
+        applySystemKeys(Self.sendsSystemKeys)
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleSystemKeys(_:)) { item.state = view.capturesSystemKeys ? .on : .off }
+        return true
+    }
+
+    /// The driver has no string catalog; its few menu titles follow the user's first language.
+    private static func text(_ japanese: String, _ english: String) -> String {
+        Locale.preferredLanguages.first?.hasPrefix("ja") == true ? japanese : english
     }
 
     var isShown: Bool { window.isVisible }
@@ -59,6 +137,8 @@ final class DisplayWindow: NSObject, NSWindowDelegate {
     /// Takes the VM out of the window before the window goes (a stopped VM renders nothing).
     func dismiss() {
         isDismissed = true
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
         view.virtualMachine = nil
         hide()
     }
