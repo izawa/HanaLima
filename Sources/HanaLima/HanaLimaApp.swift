@@ -12,6 +12,8 @@ struct HanaLimaApp: App {
         let model = AppModel()
         _model = State(initialValue: model)
         model.agentHost.launch()
+        UpdateController.shared.model = model
+        UpdateController.shared.removeLeftovers()
     }
 
     var body: some Scene {
@@ -25,6 +27,9 @@ struct HanaLimaApp: App {
         .defaultLaunchBehavior(AppSettings.opensWindowAtLaunch ? .automatic : .suppressed)
         .restorationBehavior(AppSettings.launchedByMCP ? .disabled : .automatic)
         .commands {
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesButton()
+            }
             CommandGroup(after: .newItem) {
                 Button("新規仮想マシン…") { model.createRequested = true }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -42,6 +47,14 @@ struct HanaLimaApp: App {
                 .environment(model)
         }
         .restorationBehavior(AppSettings.launchedByMCP ? .disabled : .automatic)
+        .windowResizability(.contentSize)
+
+        // "Check for Updates…": opened only from the menus.
+        Window("アップデート", id: "update") {
+            UpdateView()
+                .environment(model)
+        }
+        .restorationBehavior(.disabled)
         .windowResizability(.contentSize)
 
         // The rescue boot's screen (the VM run by HanaLima, see RescueSession).
@@ -118,17 +131,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The limactl it started may run on to its end; the job is marked interrupted.
     @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let jobs = AgentHost.current?.unfinishedJobs, !jobs.isEmpty else { return .terminateNow }
+        guard askAboutJobs() else { return .terminateCancel }
+        // The quit is certain now: an update swaps the app in, or cancels the quit (the update
+        // window shows why).
+        return UpdateController.shared.swapForInstall() ? .terminateNow : .terminateCancel
+    }
+
+    /// True to go on quitting: no AI job is running, or the person chose to stop them.
+    @MainActor private func askAboutJobs() -> Bool {
+        guard let jobs = AgentHost.current?.unfinishedJobs, !jobs.isEmpty else { return true }
         let alert = NSAlert()
         alert.messageText = String(localized: "AI のジョブが実行中です")
         alert.informativeText = String(localized: "終了すると、次のジョブは中断されます: \(jobs.map(\.summary).joined(separator: "、"))。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。")
         alert.addButton(withTitle: String(localized: "終了しない"))
         alert.addButton(withTitle: String(localized: "終了する"))
-        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         ProcessRunner.terminateBackgroundProcesses()
+        UpdateController.shared.finishAtQuit()
     }
 
     /// With the menu bar item shown, closing the window leaves HanaLima running there.

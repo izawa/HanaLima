@@ -1374,6 +1374,22 @@
         }
       }
     },
+    "AI のジョブが実行中です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An AI job is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI のジョブが実行中です。"
+          }
+        }
+      }
+    },
     "AI（MCP）": {
       "localizations": {
         "en": {
@@ -1554,6 +1570,54 @@
         }
       }
     },
+    "DMG の中に HanaLima が見つかりません。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DMG の中に HanaLima が見つかりません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk image doesn’t contain HanaLima."
+          }
+        }
+      }
+    },
+    "DMG の中の HanaLima の署名かバージョンを確かめられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature or version of the HanaLima in the DMG couldn’t be confirmed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DMG の中の HanaLima の署名かバージョンを確かめられません。"
+          }
+        }
+      }
+    },
+    "DMG をダウンロードできませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The DMG couldn’t be downloaded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DMG をダウンロードできませんでした。"
+          }
+        }
+      }
+    },
     "DNS の名前": {
       "localizations": {
         "en": {
@@ -1634,6 +1698,38 @@
         }
       }
     },
+    "GitHub で公開中のバージョンを確かめられませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The released version couldn’t be checked on GitHub."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub で公開中のバージョンを確かめられませんでした。"
+          }
+        }
+      }
+    },
+    "GitHub で公開中のバージョンを確認しています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the released version on GitHub…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub で公開中のバージョンを確認しています…"
+          }
+        }
+      }
+    },
     "HanaLima": {
       "localizations": {
         "ja": {
@@ -1689,6 +1785,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "HanaLima に割り当てられた機器"
+          }
+        }
+      }
+    },
+    "HanaLima のドライバーが動いています（ターミナルから起動した仮想マシンなど）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima’s driver is running (a virtual machine started from Terminal, for example)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima のドライバーが動いています（ターミナルから起動した仮想マシンなど）。"
           }
         }
       }
@@ -1850,6 +1962,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "HanaLima や Lima のネットワークにはつながっていません。"
+          }
+        }
+      }
+    },
+    "HanaLima を入れ替えられませんでした。今のバージョンのまま動いています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima couldn’t be replaced. The current version keeps running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima を入れ替えられませんでした。今のバージョンのまま動いています。"
           }
         }
       }
@@ -2364,6 +2492,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lima の user-v2 ネットワーク"
+          }
+        }
+      }
+    },
+    "Lima の vz と QEMU の仮想マシンは、動かしたままで構いません。古い HanaLima はゴミ箱に移します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virtual machines on Lima’s vz and QEMU can keep running. The old HanaLima is moved to the Trash."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lima の vz と QEMU の仮想マシンは、動かしたままで構いません。古い HanaLima はゴミ箱に移します。"
           }
         }
       }
@@ -3295,6 +3439,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rosetta で x86_64 バイナリを実行"
+          }
+        }
+      }
+    },
+    "SHA-256、Developer ID の署名、Apple の公証を確かめました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked the SHA-256, the Developer ID signature, and Apple’s notarization."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-256、Developer ID の署名、Apple の公証を確かめました。"
           }
         }
       }
@@ -4572,6 +4732,22 @@
         }
       }
     },
+    "「%@」が HanaLima のドライバーで動いています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is running on HanaLima’s driver."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」が HanaLima のドライバーで動いています。"
+          }
+        }
+      }
+    },
     "「%@」が前の版の HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。": {
       "localizations": {
         "en": {
@@ -4600,6 +4776,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」が既にあります。"
+          }
+        }
+      }
+    },
+    "「%@」で処理をしています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An operation is in progress on “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」で処理をしています。"
           }
         }
       }
@@ -4684,6 +4876,22 @@
         }
       }
     },
+    "「%@」に書き込む権限がないので、自分で入れ替えられません。管理者のアカウントで入れ替えてください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」に書き込む権限がないので、自分で入れ替えられません。管理者のアカウントで入れ替えてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima can’t replace itself because you don’t have permission to write to “%@”. Update it from an administrator account."
+          }
+        }
+      }
+    },
     "「%@」の %@ に送りました。": {
       "localizations": {
         "en": {
@@ -4728,6 +4936,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」の NIC（%2$@）に障害を入れる"
+          }
+        }
+      }
+    },
+    "「%@」のインストールが動いています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installation of “%@” is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」のインストールが動いています。"
           }
         }
       }
@@ -4936,6 +5160,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」の実行中はサイズを変更できません。"
+          }
+        }
+      }
+    },
+    "「%@」の救出起動が動いています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rescue boot of “%@” is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」の救出起動が動いています。"
           }
         }
       }
@@ -5452,6 +5692,22 @@
         }
       }
     },
+    "「アプリケーション」フォルダにある HanaLima だけが、自分で入れ替えられます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a HanaLima in the Applications folder can replace itself."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「アプリケーション」フォルダにある HanaLima だけが、自分で入れ替えられます。"
+          }
+        }
+      }
+    },
     "「ディスクを独立させる」は、同じドライブの上に APFS のクローン（書き込むまで中身を共有するコピー）を作るので、すぐに終わり、容量もほとんど使いません。「この Mac に戻す」でも、この仮想マシン専用のディスクになります。": {
       "localizations": {
         "en": {
@@ -5594,6 +5850,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "いま処理している仮想マシンが終わったら、次へ進まずに止めます。"
+          }
+        }
+      }
+    },
+    "お使いの HanaLima %@ は、公開中の最新のバージョン %@ より新しいビルドです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your HanaLima %1$@ is a newer build than the latest released version, %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "お使いの HanaLima %1$@ は、公開中の最新のバージョン %2$@ より新しいビルドです。"
+          }
+        }
+      }
+    },
+    "お使いの HanaLima %@ は、公開中の最新のバージョンと同じです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your HanaLima %@ is the same as the latest released version."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お使いの HanaLima %@ は、公開中の最新のバージョンと同じです。"
+          }
+        }
+      }
+    },
+    "お使いのバージョン %@ → 公開中のバージョン %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your version %1$@ → released version %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "お使いのバージョン %1$@ → 公開中のバージョン %2$@"
           }
         }
       }
@@ -5791,6 +6095,22 @@
         }
       }
     },
+    "このアプリのバージョン（%@）を読めません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app’s version (%@) can’t be read."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリのバージョン（%@）を読めません。"
+          }
+        }
+      }
+    },
     "このグループの一括操作が終わってから変更してください。": {
       "localizations": {
         "en": {
@@ -5979,6 +6299,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このビルドには HanaLima のドライバーが入っていません。"
+          }
+        }
+      }
+    },
+    "このビルドは Developer ID で署名されていないので、自分で入れ替えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build isn’t signed with Developer ID, so it can’t replace itself."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドは Developer ID で署名されていないので、自分で入れ替えられません。"
           }
         }
       }
@@ -6932,6 +7268,22 @@
         }
       }
     },
+    "もう一度確認": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度確認"
+          }
+        }
+      }
+    },
     "よく使う": {
       "localizations": {
         "en": {
@@ -6944,6 +7296,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "よく使う"
+          }
+        }
+      }
+    },
+    "アップデート": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Software Update"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデート"
+          }
+        }
+      }
+    },
+    "アップデートを確認…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートを確認…"
           }
         }
       }
@@ -7172,6 +7556,22 @@
         }
       }
     },
+    "インストールして再起動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install and Relaunch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストールして再起動"
+          }
+        }
+      }
+    },
     "インストールと仕上げが済んでいれば「インストール完了」を押してください。Lima の仮想マシンとして起動します。\n仕上げがまだなら「ディスクから起動」で、インストールした OS を起動して仕上げのコマンドを実行してください。": {
       "localizations": {
         "en": {
@@ -7392,6 +7792,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "グループが見つかりません"
+          }
+        }
+      }
+    },
+    "グループの一括操作が動いています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A group operation is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループの一括操作が動いています。"
           }
         }
       }
@@ -9014,6 +9430,54 @@
         }
       }
     },
+    "ダウンロード": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロード"
+          }
+        }
+      }
+    },
+    "ダウンロードした DMG が、公開されたものと一致しないか、署名と公証を確かめられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded DMG doesn’t match the release, or its signature and notarization couldn’t be confirmed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードした DMG が、公開されたものと一致しないか、署名と公証を確かめられません。"
+          }
+        }
+      }
+    },
+    "ダウンロードした DMG を開けませんでした。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードした DMG を開けませんでした。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded disk image couldn’t be opened."
+          }
+        }
+      }
+    },
     "ダウンロードしたイメージはありません": {
       "localizations": {
         "en": {
@@ -9058,6 +9522,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロードしたイメージ（キャッシュ）"
+          }
+        }
+      }
+    },
+    "ダウンロードしています（%@）…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading (%@)…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードしています（%@）…"
           }
         }
       }
@@ -9186,6 +9666,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスクから起動"
+          }
+        }
+      }
+    },
+    "ディスクかイメージのキャッシュの処理をしています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disk or image cache operation is in progress."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクかイメージのキャッシュの処理をしています。"
           }
         }
       }
@@ -11128,6 +11624,22 @@
         }
       }
     },
+    "リリースのページを開く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Release Page"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リリースのページを開く"
+          }
+        }
+      }
+    },
     "ルーター": {
       "localizations": {
         "en": {
@@ -11301,6 +11813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "・"
+          }
+        }
+      }
+    },
+    "・%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "・%@"
           }
         }
       }
@@ -12573,6 +13101,22 @@
         }
       }
     },
+    "休止中の仮想マシン（%@）は、新しいバージョンのドライバーでは再開できないことがあります。そのときは保存した状態を捨てて起動します（ディスクは残ります）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hibernated virtual machines (%@) may not resume with the new version’s driver. If so, they start after discarding the saved state (their disks stay)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止中の仮想マシン（%@）は、新しいバージョンのドライバーでは再開できないことがあります。そのときは保存した状態を捨てて起動します（ディスクは残ります）。"
+          }
+        }
+      }
+    },
     "休止中は名前を変更できません。起動して再開するか、保存した状態を捨ててください。": {
       "localizations": {
         "en": {
@@ -12879,16 +13423,16 @@
     },
     "使い捨ての仮想マシンは、確認の項目にチェックを付けたものだけを停止し、チェックの無いものは飛ばします。ほかの仮想マシンはすべて停止します。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使い捨ての仮想マシンは、確認の項目にチェックを付けたものだけを停止し、チェックの無いものは飛ばします。ほかの仮想マシンはすべて停止します。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Disposable virtual machines are stopped only if their item is checked; the others of them are skipped. All other virtual machines are stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンは、確認の項目にチェックを付けたものだけを停止し、チェックの無いものは飛ばします。ほかの仮想マシンはすべて停止します。"
           }
         }
       }
@@ -13773,6 +14317,22 @@
         }
       }
     },
+    "入れ替える前に、次のものを止めるか終わらせてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before the app is replaced, stop or finish the following:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入れ替える前に、次のものを止めるか終わらせてください。"
+          }
+        }
+      }
+    },
     "全員へ送った": {
       "localizations": {
         "en": {
@@ -13785,6 +14345,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "全員へ送った"
+          }
+        }
+      }
+    },
+    "公開中のものより新しいバージョンです": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newer Than the Released Version"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開中のものより新しいバージョンです"
           }
         }
       }
@@ -16589,6 +17165,22 @@
         }
       }
     },
+    "新しい HanaLima を「アプリケーション」フォルダに用意できませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new HanaLima couldn’t be prepared in the Applications folder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい HanaLima を「アプリケーション」フォルダに用意できませんでした。"
+          }
+        }
+      }
+    },
     "新しいサイズ": {
       "localizations": {
         "en": {
@@ -16617,6 +17209,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しいディスクを作成…"
+          }
+        }
+      }
+    },
+    "新しいバージョンが見つかりました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A New Version Is Available"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいバージョンが見つかりました"
           }
         }
       }
@@ -16970,6 +17578,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。"
+          }
+        }
+      }
+    },
+    "最新のバージョンです": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima Is Up to Date"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新のバージョンです"
           }
         }
       }
@@ -17777,6 +18401,22 @@
         }
       }
     },
+    "確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Check for Updates"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認できませんでした"
+          }
+        }
+      }
+    },
     "確認にチェックが無いので飛ばしました。": {
       "localizations": {
         "en": {
@@ -18137,6 +18777,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "縦の線がネットワークで、点のある所でつながっています。設定とリースから描いた図で、通信が届くかは確かめていません。"
+          }
+        }
+      }
+    },
+    "署名と公証を確かめ、新しい HanaLima を用意しています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the signature and notarization, and preparing the new HanaLima…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名と公証を確かめ、新しい HanaLima を用意しています…"
           }
         }
       }
@@ -18722,16 +19378,16 @@
     },
     "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It became disposable after the plan was made. Check it, then stop this virtual machine on its own."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。"
           }
         }
       }
