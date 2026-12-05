@@ -469,6 +469,11 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></h3>
         <p><span class="en">Drop a file or folder onto a running VM to send it, or fetch one from the guest to your Mac (<code>limactl copy</code>, over scp). HanaLima checks the guest first: it asks before overwriting or following symlinks, and never overwrites anything on the Mac. Isolated VMs too, with SSH over vsock.</span><span class="ja">実行中の VM にファイルかフォルダをドロップすると送れます。ゲストのものを Mac へ取り出すこともできます（<code>limactl copy</code> の scp）。コピーの前にゲストの状態を確かめ、上書きとシンボリックリンクの先の中身を送るときは確認を求めます。Mac の側では何も上書きしません。SSH が vsock を通るので、隔離した VM でも使えます。</span></p>
       </div>
+      <div class="card reveal"><span class="status next">v0.22</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div>
+        <h3><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></h3>
+        <p><span class="en">Every stop returns the VM's disk to how it was before the start: each start runs on an APFS clone of the disk, discarded at stop, so the disk itself never changes. Try something suspicious, then get a clean VM back. HanaLima asks before a stop or restart. Writes to shared folders and USB devices, and files fetched to the Mac, stay.</span><span class="ja">停止するたびに、VM のディスクを起動する前の状態に戻します。起動のたびにディスクの APFS のクローンで動き、停止するとクローンを捨てるので、元のディスクは変わりません。怪しいものを試したあとで、きれいな VM に戻せます。停止と再起動の前には確認を求めます。共有フォルダと USB 機器への書き込み、Mac へ取り出したファイルは残ります。</span></p>
+      </div>
       <div class="card reveal"><span class="status done">v0.2</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg></div>
         <h3><span class="en">Settings, form or YAML</span><span class="ja">設定はフォームか YAML で編集</span></h3>
@@ -834,7 +839,7 @@ scripts/make-app.sh --install --open</pre>
       <div class="milestone done"><div class="bar"></div><h3>v0.21</h3>
         <ul><li><span class="en">Show the guest OS version</span><span class="ja">ゲスト OS のバージョンを表示</span></li><li><span class="en">Show the OS version at VM creation</span><span class="ja">VM 作成時の OS のバージョンを表示</span></li></ul></div>
       <div class="milestone next"><div class="bar"></div><h3>v0.22</h3>
-        <ul><li><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></li></ul></div>
+        <ul><li><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></li><li><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></li></ul></div>
       <div class="milestone later"><div class="bar"></div><h3><span class="en">Release · later</span><span class="ja">配布 · 将来</span></h3>
         <ul><li><span class="en">Auto-update</span><span class="ja">自動アップデート</span></li><li><span class="en">Bundled limactl</span><span class="ja">limactl の同梱</span></li></ul></div>
     </div>
