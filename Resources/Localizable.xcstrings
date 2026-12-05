@@ -159,16 +159,16 @@
     },
     "%@ に取り出しました。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ に取り出しました。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Fetched to %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に取り出しました。"
           }
         }
       }
@@ -4686,16 +4686,16 @@
     },
     "「%@」の %@ に送りました。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "「%1$@」の %2$@ に送りました。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sent to %2$@ on “%1$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」の %2$@ に送りました。"
           }
         }
       }
@@ -5240,6 +5240,54 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」を「%2$@」に変更しましたが、残りの処理に失敗しました"
+          }
+        }
+      }
+    },
+    "「%@」を使い捨てにしますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make “%@” Disposable?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を使い捨てにしますか？"
+          }
+        }
+      }
+    },
+    "「%@」を停止しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を停止しますか？"
+          }
+        }
+      }
+    },
+    "「%@」を再起動しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を再起動しますか？"
           }
         }
       }
@@ -7252,6 +7300,22 @@
         }
       }
     },
+    "オン": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン"
+          }
+        }
+      }
+    },
     "キャッシュを削除できませんでした": {
       "localizations": {
         "en": {
@@ -7943,16 +8007,16 @@
     },
     "コピーしています。scp は進み具合を表示しません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コピーしています。scp は進み具合を表示しません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copying. scp doesn’t show its progress."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしています。scp は進み具合を表示しません。"
           }
         }
       }
@@ -9491,6 +9555,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスクを含む仮想マシン全体をコピーし、新しい仮想マシンとしてサイドバーに追加します。コピー元とコピーは、それぞれ独立して動きます。同じ仮想マシンをあとで今の状態に戻したいだけなら、「スナップショット」タブを使います。"
+          }
+        }
+      }
+    },
+    "ディスクを外付けに移した仮想マシンは使い捨てにできません。内蔵ディスクに戻してからオンにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine whose disk was moved to another drive can’t be disposable. Move the disk back to the internal drive first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクを外付けに移した仮想マシンは使い捨てにできません。内蔵ディスクに戻してからオンにしてください。"
           }
         }
       }
@@ -11273,6 +11353,22 @@
         }
       }
     },
+    "一度起動して、最初の起動の準備が終わってからオンにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the virtual machine once and let its first-boot setup finish, then turn this on."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度起動して、最初の起動の準備が終わってからオンにしてください。"
+          }
+        }
+      }
+    },
     "一度起動すると選べます。": {
       "extractionState": "stale",
       "localizations": {
@@ -12413,6 +12509,22 @@
         }
       }
     },
+    "休止の状態が残っています。再開するか、保存した状態を捨ててからオンにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hibernated state is saved. Resume the virtual machine or discard the saved state first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止の状態が残っています。再開するか、保存した状態を捨ててからオンにしてください。"
+          }
+        }
+      }
+    },
     "休止中": {
       "localizations": {
         "en": {
@@ -12681,6 +12793,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "作業フォルダ"
+          }
+        }
+      }
+    },
+    "使い捨て": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disposable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨て"
+          }
+        }
+      }
+    },
+    "使い捨てにする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make Disposable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨てにする"
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンです。止めると、この起動でゲストに加えた変更は消えます。残したいファイルは、先に Mac へ取り出してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a disposable virtual machine. Stopping it discards the changes made in the guest since it started. Fetch any files you want to keep to your Mac first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンです。止めると、この起動でゲストに加えた変更は消えます。残したいファイルは、先に Mac へ取り出してください。"
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンなので、この起動での変更を捨てて停止する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop it and discard the changes made since it started (disposable)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンなので、この起動での変更を捨てて停止する"
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンのディスクは移動できません（使い捨て用の複製をディスクの隣に作るため）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disposable virtual machine’s disk can’t be moved (its working copy is made next to the disk)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンのディスクは移動できません（使い捨て用の複製をディスクの隣に作るため）。"
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンは、確認の項目にチェックを付けたものだけを停止し、チェックの無いものは飛ばします。ほかの仮想マシンはすべて停止します。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンは、確認の項目にチェックを付けたものだけを停止し、チェックの無いものは飛ばします。ほかの仮想マシンはすべて停止します。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disposable virtual machines are stopped only if their item is checked; the others of them are skipped. All other virtual machines are stopped."
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンは休止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disposable virtual machine can’t hibernate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンは休止できません。"
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disposable virtual machine can’t hibernate (stopping it discards its changes)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。"
+          }
+        }
+      }
+    },
+    "使い捨ての仮想マシンは救出起動できません。使い捨てモードをオフにしてから使えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disposable virtual machine can’t use a rescue boot. Turn disposable mode off first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンは救出起動できません。使い捨てモードをオフにしてから使えます。"
+          }
+        }
+      }
+    },
+    "使い捨てモード": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disposable Mode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨てモード"
+          }
+        }
+      }
+    },
+    "使い捨てモードをオフにしてから戻します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn disposable mode off to restore a snapshot."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨てモードをオフにしてから戻します。"
           }
         }
       }
@@ -13341,6 +13629,22 @@
         }
       }
     },
+    "停止すると、この起動での変更を捨てます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping discards the changes made since it started."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止すると、この起動での変更を捨てます。"
+          }
+        }
+      }
+    },
     "停止すると名前を変更できます。": {
       "localizations": {
         "en": {
@@ -13369,6 +13673,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止すると複製できます。"
+          }
+        }
+      }
+    },
+    "停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。\n\n止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。\n\n使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。\n\n設定を保存すると有効になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every stop and restart discards what the guest changed on the boot disk and in the EFI store. Fetch any files you want to keep to your Mac before stopping.\n\nWhat stays after a stop: writes to shared folders that allow writing, writes to USB devices passed to the virtual machine, files fetched to your Mac, and anything sent over the network.\n\nA disposable virtual machine can’t hibernate, use a rescue boot, restore a snapshot, or move its disk. To keep the changes of a run, turn this off before starting it.\n\nThis takes effect when you save the settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。\n\n止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。\n\n使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。\n\n設定を保存すると有効になります。"
           }
         }
       }
@@ -16541,6 +16861,22 @@
         }
       }
     },
+    "書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes to shared folders that allow writing and to USB devices passed to the virtual machine are kept. To keep the changes of a run, turn this off before starting it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。"
+          }
+        }
+      }
+    },
     "最初の 1 回だけ NIC 0 を付けて起動する": {
       "localizations": {
         "en": {
@@ -16955,6 +17291,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "次の起動で一度だけ、入っているパッケージをすべて更新します（apt は full-upgrade と autoremove、dnf は upgrade、apk は upgrade）。「一度だけ実行する」の例で、済むと印を残して以後は何もしません。もう一度更新したいときは、項目の編集画面で「もう一度実行」を押します。"
+          }
+        }
+      }
+    },
+    "次の起動は、今のディスクの複製で動きます。変更は停止で捨てます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next start runs on a copy of the current disk. Changes are discarded at stop."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の起動は、今のディスクの複製で動きます。変更は停止で捨てます。"
           }
         }
       }
@@ -18368,6 +18720,22 @@
         }
       }
     },
+    "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It became disposable after the plan was made. Check it, then stop this virtual machine on its own."
+          }
+        }
+      }
+    },
     "記録を保存できませんでした": {
       "localizations": {
         "en": {
@@ -18859,6 +19227,22 @@
         }
       }
     },
+    "起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each start runs on a copy of the current disk, and the copy is discarded at stop. The current disk stays unchanged."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。"
+          }
+        }
+      }
+    },
     "起動のログを読む": {
       "localizations": {
         "en": {
@@ -19063,6 +19447,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "追加ディスク"
+          }
+        }
+      }
+    },
+    "追加ディスクがある仮想マシンは使い捨てにできません。外してからオンにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine with additional disks can’t be disposable. Remove them first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加ディスクがある仮想マシンは使い捨てにできません。外してからオンにしてください。"
           }
         }
       }

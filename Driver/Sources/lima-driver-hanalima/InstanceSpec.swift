@@ -71,6 +71,11 @@ struct InstanceSpec: Sendable {
     /// has only the NICs in `networks:` (or none), and SSH must go over vsock: the isolation
     /// profile (docs/06, docs/09).
     var usernet: Bool
+    /// `vmOpts.hanalima.disposable` (default false): boot on clones of `disk` and `vz-efi` and
+    /// delete them when the VM stops (`Disposable`, docs/22 B).
+    var disposable: Bool
+    /// This boot's clones, when `disposable`; set by Start before the VM is configured.
+    var working: Disposable.WorkingFiles?
     /// Set for a boot outside Lima (`--hosted`: the rescue boot, the installer; docs/07).
     var hosted: Hosted?
 
@@ -147,6 +152,12 @@ struct InstanceSpec: Sendable {
         rosettaBinFmt = (rosettaOpts?["binfmt"] as? Bool ?? rosettaOpts?["binFmt"] as? Bool) == true  // Lima's tag is lowercase
         let hanalimaOpts = (config["vmOpts"] as? [String: Any])?["hanalima"] as? [String: Any]
         usernet = hanalimaOpts?["usernet"] as? Bool ?? true
+        // Only a YAML boolean: "true" or 1 would mean one thing here and another in the app.
+        switch hanalimaOpts?["disposable"] {
+        case nil: disposable = false
+        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID(): disposable = value.boolValue
+        default: throw DriverError("hanalima: vmOpts.hanalima.disposable must be true or false")
+        }
     }
 
     /// A spec for a hosted boot: the instance's own disk, EFI store and identifier, usernet on
@@ -170,6 +181,7 @@ struct InstanceSpec: Sendable {
         rosetta = false
         rosettaBinFmt = false
         usernet = true
+        disposable = false
         sharedUsernet = nil
         self.hosted = hosted
     }
@@ -195,6 +207,9 @@ struct InstanceSpec: Sendable {
     var imageURL: URL { dir.appendingPathComponent("image") }
     var cidataURL: URL { dir.appendingPathComponent("cidata.iso") }
     var efiURL: URL { dir.appendingPathComponent("vz-efi") }
+    /// What VZ boots from: the disposable clones, or `disk` and `vz-efi` themselves.
+    var bootDiskURL: URL { working?.disk ?? diskURL }
+    var bootEFIURL: URL { working?.efi ?? efiURL }
     var identifierURL: URL { dir.appendingPathComponent("vz-identifier") }
     var serialLogURL: URL { dir.appendingPathComponent(hosted?.serialLog ?? "serialv.log") }
     /// The console both ways (`SerialConsole`); Lima's QEMU driver uses the same name.

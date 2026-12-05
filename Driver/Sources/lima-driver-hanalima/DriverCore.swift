@@ -49,6 +49,8 @@ actor DriverCore {
         var hibernating = false
         /// The VM has an xHCI controller (USB passthrough, docs/19); recorded with a saved state.
         var xhci = false
+        /// Disposable mode's clones this boot runs on; deleted when it ends.
+        var working: Disposable.WorkingFiles?
     }
 
     private var run: Run?
@@ -144,6 +146,10 @@ actor DriverCore {
             guard spec.sshOverVsock else { throw DriverError("hanalima: without usernet (vmOpts.hanalima.usernet: false) SSH must go over vsock; set ssh.overVsock to true") }
             guard spec.sharedUsernet == nil else { throw DriverError("hanalima: a lima: user-v2 network is usernet; it can't be combined with vmOpts.hanalima.usernet: false") }
         }
+        if spec.disposable {
+            // What the guest writes there would outlive the boot.
+            guard spec.disks.isEmpty else { throw DriverError("hanalima: disposable mode (vmOpts.hanalima.disposable) can't be used with additionalDisks") }
+        }
     }
 
     /// First-time provisioning: the machine identifier. A no-op on an existing instance.
@@ -172,12 +178,15 @@ actor DriverCore {
     /// Boots: usernet first, then the VM with its NIC on usernet. Returns once the VM runs; the
     /// returned stream yields once, when the guest stops (nil) or dies (the error).
     func start() async throws -> AsyncStream<Error?> {
-        let spec = try requireSpec()
+        var spec = try requireSpec()
         guard run == nil, !busy else { throw DriverError("already started") }
         busy = true
         defer { busy = false }
         // Before anything touches the disks: a hibernated state either matches them or Start fails.
         let savedState = try savedStateToRestore(spec: spec)
+        if spec.disposable, savedState != nil {
+            throw DriverError("disposable mode can't resume a hibernated state; discard it (delete \(SavedState.stateURL(instanceDir: spec.dir).path)) or turn disposable mode off")
+        }
         generation += 1
         var current = Run(generation: generation)
         // Every VM of this driver gets the controller on macOS 27, so choosing another USB target
@@ -185,6 +194,15 @@ actor DriverCore {
         current.xhci = spec.hosted == nil
             && (savedState == nil ? Self.usbAvailable : SavedState.record(instanceDir: spec.dir).map(Self.hasXHCI) ?? false)
         do {
+            if spec.disposable {
+                // Never boot the base: if the clones can't be made, the start fails.
+                spec.working = try Disposable.prepare(instanceDir: spec.dir)
+                current.working = spec.working
+                log("disposable mode: booting on \(spec.bootDiskURL.lastPathComponent), deleted when the VM stops")
+            } else {
+                // Clones from a disposable boot that crashed before the mode was turned off.
+                Disposable.removeLeftovers(instanceDir: spec.dir)
+            }
             try Data("\(ProcessInfo.processInfo.processIdentifier)".utf8).write(to: spec.pidURL)
             var handles: [FileHandle?] = [nil]
             if spec.usernet {
@@ -193,7 +211,7 @@ actor DriverCore {
                 if let shared = spec.sharedUsernet {
                     log("NIC 0 on Lima's user-v2 network \(shared.name) (\(shared.fdSocket))")
                 } else {
-                    current.usernet = try await Task.detached { try Usernet.start(spec: spec) }.value
+                    current.usernet = try await Task.detached { [spec] in try Usernet.start(spec: spec) }.value
                 }
                 let pair = try makeDatagramSocketPair()
                 current.usernetPass = try sendFileDescriptor(pair.remote.fileDescriptor, toUnixSocketAt: spec.usernetFDSocket)
@@ -513,6 +531,7 @@ actor DriverCore {
             for relay in run.relays { try? relay.close() }
             for disk in run.lockedDisks { try? FileManager.default.removeItem(at: disk.lock) }
             if let usernet = run.usernet { Usernet.terminate(usernet) }
+            if let working = run.working { Disposable.discard(working) }
             if let spec {
                 try? FileManager.default.removeItem(at: spec.pidURL)
                 try? FileManager.default.removeItem(at: spec.usernetPIDURL)
@@ -651,6 +670,7 @@ actor DriverCore {
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running || vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }
+        guard current.working == nil else { return .failure("a disposable VM can't hibernate: its disk is deleted when it stops") }
         if let why = vm.saveRestoreUnsupported { return .failure("this VM's configuration can't be saved: \(why)") }
         // The state file is about as large as the guest's RAM.
         let values = try? spec.dir.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
@@ -920,6 +940,7 @@ actor DriverCore {
 
     func snapshotApply(id: String) throws {
         try requireStoppedForSnapshot()
+        guard spec?.disposable != true else { throw DriverError("turn disposable mode off before applying a snapshot") }
         guard let snapshot = findSnapshot(id) else { throw DriverError("no snapshot \(id)") }
         try DiskSnapshot.restore(snapshot, of: instanceDir, into: instanceDir)
         log("snapshot \(snapshot.name) (\(snapshot.id)) applied")

@@ -18,6 +18,9 @@ public struct InstanceConfig: Hashable, Sendable {
     /// `vmOpts.hanalima.usernet`: HanaLima's driver only. false = no Lima user-mode network on
     /// NIC 0 (the isolation profile); nil/true = as Lima.
     public var usernet: Bool?
+    /// `vmOpts.hanalima.disposable`: HanaLima's driver only. true = boot on clones of the disk
+    /// that are deleted at stop (`Disposable`); nil/false = off.
+    public var disposable: Bool?
     public var networks: [NetworkConfig]
     public var mounts: [MountConfig]
     public var portForwards: [PortForwardConfig]
@@ -52,6 +55,8 @@ public struct InstanceConfig: Hashable, Sendable {
         videoDisplay = effective?["video"]?["display"]?.stringValue ?? raw["video"]?["display"]?.stringValue
         vmType = effective?["vmType"]?.stringValue ?? raw["vmType"]?.stringValue
         usernet = raw["vmOpts"]?["hanalima"]?["usernet"]?.boolValue ?? effective?["vmOpts"]?["hanalima"]?["usernet"]?.boolValue
+        // What the driver gets (an override.yaml wins over the instance's own value).
+        disposable = effective?["vmOpts"]?["hanalima"]?["disposable"]?.boolValue ?? raw["vmOpts"]?["hanalima"]?["disposable"]?.boolValue
 
         let nets = list("networks")
         networks = nets.entries.map { NetworkConfig(json: $0, stripDefaults: !nets.fromRaw) }
@@ -76,6 +81,10 @@ public struct InstanceConfig: Hashable, Sendable {
         if vmType != original.vmType, let vmType { exprs.append(".vmType = \(JSONValue.string(vmType).jsonText)") }
         if usernet != original.usernet {
             exprs.append(usernet == false ? ".vmOpts.hanalima.usernet = false" : "del(.vmOpts.hanalima.usernet)")
+        }
+        if (disposable == true) != (original.disposable == true) {
+            // Off is written as false: a true from Lima's default.yaml would otherwise still apply.
+            exprs.append("\(Disposable.setExpression) = \(disposable == true)")
         }
         func list(_ key: String, _ new: [JSONValue], _ old: [JSONValue]) {
             guard new != old else { return }

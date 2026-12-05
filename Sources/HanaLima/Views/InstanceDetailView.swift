@@ -251,7 +251,9 @@ private struct InstanceNoticeBanner: View {
             banner(icon: "exclamationmark.triangle.fill", color: .red,
                    text: String(localized: "NIC が、削除したネットワーク \(quoted(deleted)) を指しています。このままでは起動できません。")) {
                 Button(instance.isRunning ? "NIC を外して再起動" : "NIC を外す") {
-                    model.removeDeletedNICs(instance.name, thenStart: instance.isRunning)
+                    // A running disposable VM asks first (its run's changes go), then about the NICs.
+                    if instance.isRunning, model.isDisposable(instance.name) { model.restart(instance.name) }
+                    else { model.removeDeletedNICs(instance.name, thenStart: instance.isRunning) }
                 }
             }
         } else if instance.isRunning, !changed.isEmpty {

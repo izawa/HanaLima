@@ -87,6 +87,20 @@ struct ContentView: View {
                 } message: { prompt in
                     Text(prompt.message)
                 }
+                .background {
+                    // Its own view, for the same reason as above.
+                    Color.clear.alert(Text(verbatim: model.pendingDisposableStop.map {
+                                          $0.restart ? String(localized: "「\($0.name)」を再起動しますか？") : String(localized: "「\($0.name)」を停止しますか？")
+                                      } ?? ""),
+                                      isPresented: Binding(get: { model.pendingDisposableStop != nil },
+                                                           set: { if !$0 { model.pendingDisposableStop = nil } }),
+                                      presenting: model.pendingDisposableStop) { prompt in
+                        Button(prompt.restart ? "再起動" : "停止") { model.confirmDisposableStop(prompt) }
+                        Button("キャンセル", role: .cancel) {}
+                    } message: { prompt in
+                        Text(prompt.message)
+                    }
+                }
             }
         }
         .sheet(isPresented: $showCreate) {

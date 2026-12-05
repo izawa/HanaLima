@@ -11,6 +11,8 @@ extension AppModel {
         if !inst.usesVirtualization { return String(localized: "救出起動は VZ の仮想マシンだけで使えます。") }
         if inst.config?["os"]?.stringValue == "Darwin" { return String(localized: "macOS のゲストは救出起動できません。") }
         if inst.isRunning { return String(localized: "停止してから救出起動してください。") }
+        // The rescue boots the base disk itself: its changes would stay.
+        if isDisposable(name) { return String(localized: "使い捨ての仮想マシンは救出起動できません。使い捨てモードをオフにしてから使えます。") }
         if isBusy(name) { return String(localized: "操作中です。") }
         if pendingInstall(name) != nil { return String(localized: "OS のインストールが終わると使えます。") }
         if isHibernated(name) { return String(localized: "休止中は救出起動できません。保存した状態を捨ててから使えます。") }

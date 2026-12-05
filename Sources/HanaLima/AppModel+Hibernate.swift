@@ -12,6 +12,7 @@ extension AppModel {
     func hibernateBlocker(_ name: String) -> String? {
         guard let instance = instance(named: name), instance.isRunning else { return String(localized: "実行中ではありません。") }
         if !instance.usesHanaLimaDriver { return String(localized: "休止できるのは、HanaLima のドライバーで動く仮想マシンだけです。") }
+        if isDisposable(name) { return String(localized: "使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。") }
         if !isReady(name) { return String(localized: "起動の完了を待っています。") }
         if isBusy(name) { return String(localized: "処理中は休止できません。") }
         return nil

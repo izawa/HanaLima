@@ -6,11 +6,22 @@ import Testing
     private func member(
         _ name: String, running: Bool = false, busy: Bool = false, hibernated: Bool = false,
         ready: Bool = true, driver: Bool = true, memory: Int64 = 10, refusal: String? = nil,
-        deleted: [String] = [], conflict: String? = nil, otherRun: Bool = false
+        deleted: [String] = [], conflict: String? = nil, otherRun: Bool = false, disposable: Bool = false
     ) -> GroupMemberFacts {
         .init(name: name, id: UUID(), running: running, busy: busy, hibernated: hibernated,
               ready: ready, hanaLimaDriver: driver, memory: memory, refusal: refusal,
-              deletedNetworks: deleted, networkConflict: conflict, inOtherRun: otherRun)
+              deletedNetworks: deleted, networkConflict: conflict, inOtherRun: otherRun, disposable: disposable)
+    }
+
+    @Test func disposableVMsAskAtStopAndSkipHibernate() {
+        let members = [member("plain", running: true), member("throwaway", running: true, disposable: true)]
+        let stop = GroupPlan.make(.stop, members: members)
+        #expect(stop.steps.map(\.confirmations) == [[.discardDisposable: ""], [:]])
+        let hibernate = GroupPlan.make(.hibernate, members: members)
+        #expect(hibernate.steps.map(\.name) == ["plain"])
+        #expect(hibernate.skipped == [GroupPlan.Skip(name: "throwaway", reason: .disposable)])
+        // A start of a disposable VM asks nothing extra.
+        #expect(GroupPlan.make(.start, members: [member("throwaway", disposable: true)]).steps.first?.confirmations == [:])
     }
 
     @Test func startOrderSkipsAndPrecedence() {

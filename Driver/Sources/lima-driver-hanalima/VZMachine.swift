@@ -259,9 +259,9 @@ final class VZMachine: @unchecked Sendable {
                                 min(spec.memoryBytes, VZVirtualMachineConfiguration.maximumAllowedMemorySize))
 
         let loader = VZEFIBootLoader()
-        loader.variableStore = fm.fileExists(atPath: spec.efiURL.path)
-            ? VZEFIVariableStore(url: spec.efiURL)
-            : try VZEFIVariableStore(creatingVariableStoreAt: spec.efiURL)
+        loader.variableStore = fm.fileExists(atPath: spec.bootEFIURL.path)
+            ? VZEFIVariableStore(url: spec.bootEFIURL)
+            : try VZEFIVariableStore(creatingVariableStoreAt: spec.bootEFIURL)
         config.bootLoader = loader
 
         let platform = VZGenericPlatformConfiguration()
@@ -269,7 +269,7 @@ final class VZMachine: @unchecked Sendable {
         config.platform = platform
 
         var storage: [VZStorageDeviceConfiguration] = [VZVirtioBlockDeviceConfiguration(
-            attachment: try VZDiskImageStorageDeviceAttachment(url: spec.diskURL, readOnly: false,
+            attachment: try VZDiskImageStorageDeviceAttachment(url: spec.bootDiskURL, readOnly: false,
                                                                cachingMode: .automatic, synchronizationMode: .fsync))]
         // Lima's order: disk (vda), additional disks (vdb…, cidata's boot script formats and
         // mounts them by that name), then cidata.

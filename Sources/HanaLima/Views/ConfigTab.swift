@@ -121,7 +121,7 @@ struct ConfigTab: View {
             Button("保存") { save() }
                 .keyboardShortcut("s")
                 .buttonStyle(.borderedProminent)
-                .disabled(!isDirty || isLocked)
+                .disabled(!isDirty || isLocked || disposableBlocked)
         }
         .padding(12)
     }
@@ -138,6 +138,13 @@ struct ConfigTab: View {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    /// Disposable mode turned on in the draft, but something else (a disk moved meanwhile, a
+    /// disk added) rules it out.
+    private var disposableBlocked: Bool {
+        guard mode == .form, let draft, draft.disposable == true, original?.disposable != true else { return false }
+        return model.disposableBlocker(instance.name, config: draft) != nil
     }
 
     private func revert() {
@@ -195,6 +202,10 @@ private struct ConfigForm: View {
                 HardwareSection(config: $config, original: original, vmType: vmType)
             }
             .disabled(isLocked)
+            if config.vmType?.lowercased() == "hanalima" {
+                DisposableSection(config: $config, wasOn: original.disposable == true, instance: instance)
+                    .disabled(isLocked)
+            }
             // Acts right away (not part of the draft), and handles its own lock.
             DiskLocationSection(instance: instance)
             Group {
@@ -241,7 +252,11 @@ private struct HardwareSection: View {
             }
             if isVZ, AppModel.hasDriver || config.vmType?.lowercased() == "hanalima" {
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
-                                                   set: { config.vmType = $0 })) {
+                                                   set: {
+                                                       config.vmType = $0
+                                                       // Lima's vz would ignore it and write the disk.
+                                                       if $0 != "hanalima" { config.disposable = nil }
+                                                   })) {
                     Text("HanaLima のドライバー（VZ）").tag("hanalima")
                     Text("VZ（Lima）").tag("vz")
                 }
@@ -258,6 +273,41 @@ private struct HardwareSection: View {
     private func gib(_ key: WritableKeyPath<InstanceConfig, String?>, fallback: Int) -> Binding<Int> {
         Binding(get: { ByteSize.gibValue(config[keyPath: key]) ?? fallback },
                 set: { config[keyPath: key] = ByteSize.gib($0) })
+    }
+}
+
+/// Disposable mode (docs/22 B): part of the draft like the other settings; turning it on asks
+/// first, since it changes what a stop means.
+private struct DisposableSection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var config: InstanceConfig
+    /// Saved as on: then nothing rules it out (it is checked again at each start).
+    let wasOn: Bool
+    let instance: LimaInstance
+    @State private var confirming = false
+
+    var body: some View {
+        let isOn = config.disposable == true
+        let blocker = wasOn ? nil : model.disposableBlocker(instance.name, config: config)
+        Section {
+            Toggle(isOn: Binding(get: { isOn }, set: { if $0 { confirming = true } else { config.disposable = nil } })) {
+                Text("使い捨てモード")
+                Text("起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。")
+            }
+            .disabled(blocker != nil && !isOn)
+            if let blocker {
+                Text(blocker).font(.caption).foregroundStyle(.secondary)
+            } else if isOn {
+                Label("書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。", systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .alert("「\(instance.name)」を使い捨てにしますか？", isPresented: $confirming) {
+            Button("キャンセル", role: .cancel) {}
+            Button("使い捨てにする") { config.disposable = true }
+        } message: {
+            Text("停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。\n\n止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。\n\n使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。\n\n設定を保存すると有効になります。")
+        }
     }
 }
 

@@ -75,7 +75,7 @@ extension AppModel {
     /// if asked. The VM must be stopped.
     func moveDisk(_ name: String, to folder: URL, thenStart: Bool = false) {
         guard let inst = instance(named: name), !inst.isRunning, !isBusy(name), !hasDiskSnapshots(inst),
-              pendingInstall(name) == nil, !isHibernated(name) else { return }
+              pendingInstall(name) == nil, !isHibernated(name), !isDisposable(name) else { return }
         let dir = URL(filePath: inst.dir, directoryHint: .isDirectory)
         let target = ExternalDisk.target(in: folder, name: name)
         runFileOperation(.moveDisk, name: name) { progress in

@@ -90,7 +90,7 @@ extension AppModel {
                 ready: isReady(name), hanaLimaDriver: inst.usesHanaLimaDriver, memory: inst.memory ?? 0,
                 refusal: refusal,
                 deletedNetworks: deletedNetworkSockets(of: inst).map(Self.networkName(ofSocket:)),
-                networkConflict: conflict, inOtherRun: others.contains(id))
+                networkConflict: conflict, inOtherRun: others.contains(id), disposable: isDisposable(name))
         }
     }
 
@@ -143,7 +143,12 @@ extension AppModel {
             if inst.isRunning { return String(localized: "すでに実行中です。") }
             return diskUnusableReason(name)?.title
         case .stop:
-            return inst.isRunning ? nil : String(localized: "すでに停止しています。")
+            if !inst.isRunning { return String(localized: "すでに停止しています。") }
+            // Made disposable after the plan: its discard was never asked about.
+            if isDisposable(name), step.confirmations[.discardDisposable] == nil {
+                return String(localized: "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。")
+            }
+            return nil
         case .hibernate:
             return hibernateBlocker(name)
         }

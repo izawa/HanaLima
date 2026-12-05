@@ -45,7 +45,9 @@ struct GroupRunSheet: View {
                     Text(stepsHeader)
                 } footer: {
                     if plan.steps.contains(where: { !$0.confirmations.isEmpty }) {
-                        Text("確認の項目にチェックを付けた仮想マシンだけを起動します。チェックの無いものは飛ばします。")
+                        Text(plan.action == .stop
+                             ? String(localized: "使い捨ての仮想マシンは、確認の項目にチェックを付けたものだけを停止し、チェックの無いものは飛ばします。ほかの仮想マシンはすべて停止します。")
+                             : String(localized: "確認の項目にチェックを付けた仮想マシンだけを起動します。チェックの無いものは飛ばします。"))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -139,6 +141,7 @@ struct GroupRunSheet: View {
         case .hibernated: String(localized: "休止中です。")
         case .busy: String(localized: "ほかの処理の最中です。")
         case .notHanaLimaDriver: String(localized: "休止できるのは HanaLima のドライバーで動く仮想マシンだけです。")
+        case .disposable: String(localized: "使い捨ての仮想マシンは休止できません。")
         case .notReady: String(localized: "起動の完了を待っています。")
         case .inOtherRun: String(localized: "ほかのグループの一括操作の対象です。")
         case .refused(let why): why
@@ -236,6 +239,7 @@ extension GroupConfirmation {
         switch self {
         case .removeDeletedNICs: String(localized: "削除したネットワーク（\(detail)）の NIC を外して起動する")
         case .allowNetworkConflict: String(localized: "socket_vmnet と HanaLima の仮想ネットワークを同時に使って起動する")
+        case .discardDisposable: String(localized: "使い捨ての仮想マシンなので、この起動での変更を捨てて停止する")
         }
     }
 }

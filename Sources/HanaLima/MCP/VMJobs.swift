@@ -166,8 +166,10 @@ final class VMJobs {
     /// Files `draft` as a job: at once, after the person's approval, or (nothing to do) finished.
     private func file(_ draft: Plan, key: String, tool: String, input arguments: MCPKit.JSONValue) throws -> Job {
         // Nothing to do (all already running, say): no approval to ask for, just the reasons.
-        // VMs MCP made need no approval either (docs/14 §6.1), except to roll a disk back.
-        let needsApproval = draft.action == .snapshotRestore || draft.steps.contains { !state.ownsVM($0.id) }
+        // VMs MCP made need no approval either (docs/14 §6.1), except to roll a disk back or to
+        // stop a disposable VM (its run's changes go; the person ticks that in the sheet).
+        let needsApproval = draft.action == .snapshotRestore
+            || draft.steps.contains { !state.ownsVM($0.id) || $0.confirmations[.discardDisposable] != nil }
         if let error = state.saveError { throw Failure.invalid("HanaLima can't save its MCP state (\(error)); nothing was started") }
         let (job, _) = try store.submit(key: key, tool: tool, input: arguments, summary: draft.summary, needsApproval: needsApproval)
         var plan = draft
@@ -362,7 +364,10 @@ final class VMJobs {
         if action == .bootLogs { return nil }
         if model.isBusy(name) { return "busy with another operation" }
         switch action {
-        case .restart: return inst.isRunning ? model.diskUnusableReason(name)?.title : "not running"
+        case .restart:
+            if !inst.isRunning { return "not running" }
+            if model.isDisposable(name) { return "disposable (a restart discards its changes); restart it in the app, or stop it" }
+            return model.diskUnusableReason(name)?.title
         case .pause: return model.isPaused(name) ? "already paused" : model.pauseBlocker(name)
         case .resume: return model.isPaused(name) ? nil : "not paused"
         case .exec:
@@ -376,6 +381,7 @@ final class VMJobs {
             if action == .snapshotRestore, let tag {
                 let matches = DiskSnapshot.list(instanceDir: inst.instanceDir).filter { $0.name == tag }
                 if matches.count != 1 { return matches.isEmpty ? "no snapshot named \(tag)" : "\(matches.count) snapshots are named \(tag); restore one in the app" }
+                if model.isDisposable(name) { return "disposable; turn disposable mode off in the app first" }
             }
             return inst.usesVirtualization ? nil : "only vz and hanalima VMs (QEMU snapshots are made in the app)"
         // Checked as the step runs, so a copy that can't be made fails rather than being skipped.

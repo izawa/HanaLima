@@ -18,10 +18,12 @@ public struct GroupMemberFacts: Equatable, Sendable {
     public var deletedNetworks: [String]
     public var networkConflict: String?
     public var inOtherRun: Bool
+    /// Disposable mode (`Disposable`): a stop discards the run's changes, and it can't hibernate.
+    public var disposable: Bool
 
     public init(name: String, id: UUID, running: Bool, busy: Bool, hibernated: Bool,
                 ready: Bool, hanaLimaDriver: Bool, memory: Int64, refusal: String?,
-                deletedNetworks: [String], networkConflict: String?, inOtherRun: Bool) {
+                deletedNetworks: [String], networkConflict: String?, inOtherRun: Bool, disposable: Bool = false) {
         self.name = name
         self.id = id
         self.running = running
@@ -34,15 +36,16 @@ public struct GroupMemberFacts: Equatable, Sendable {
         self.deletedNetworks = deletedNetworks
         self.networkConflict = networkConflict
         self.inOtherRun = inOtherRun
+        self.disposable = disposable
     }
 }
 
 public enum GroupConfirmation: String, Sendable, Hashable, CaseIterable {
-    case removeDeletedNICs, allowNetworkConflict
+    case removeDeletedNICs, allowNetworkConflict, discardDisposable
 }
 
 public enum GroupSkipReason: Equatable, Sendable {
-    case alreadyRunning, alreadyStopped, hibernated, busy, notHanaLimaDriver, notReady, inOtherRun
+    case alreadyRunning, alreadyStopped, hibernated, busy, notHanaLimaDriver, notReady, inOtherRun, disposable
     case refused(String)
     case deletedNetworksWhileHibernated
 }
@@ -111,6 +114,7 @@ public struct GroupPlan: Equatable, Sendable {
                 else if !member.running { reason = .alreadyStopped }
                 else if action == .hibernate && !member.hanaLimaDriver { reason = .notHanaLimaDriver }
                 else if action == .hibernate && !member.ready { reason = .notReady }
+                else if action == .hibernate && member.disposable { reason = .disposable }
                 else { reason = nil }
             }
             if let reason {
@@ -125,6 +129,8 @@ public struct GroupPlan: Equatable, Sendable {
                 if let conflict = member.networkConflict {
                     confirmations[.allowNetworkConflict] = conflict
                 }
+            } else if action == .stop && member.disposable {
+                confirmations[.discardDisposable] = ""
             }
             plan.steps.append(Step(name: member.name, id: member.id, memory: member.memory,
                                    confirmations: confirmations, resumes: action == .start && member.hibernated))

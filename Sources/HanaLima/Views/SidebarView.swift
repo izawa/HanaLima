@@ -615,6 +615,8 @@ struct SidebarRow: View {
             parts.append(String(localized: "NIC の接続先なし"))
         } else if instance.isRunning, !(model.restartNeeded[name] ?? []).isEmpty {
             parts.append(String(localized: "再起動が必要"))
+        } else if model.isDisposable(name) {
+            parts.append(String(localized: "使い捨て"))
         } else if let vm = instance.vmType {
             parts.append(vm.uppercased())
         }

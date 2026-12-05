@@ -38,7 +38,8 @@ struct DiskLocationSection: View {
     var body: some View {
         let placement = model.diskPlacement(of: instance)
         let hasSnapshots = instance.vmType?.lowercased() != "qemu" && model.hasDiskSnapshots(instance)
-        let locked = instance.status != .stopped || model.isBusy(instance.name) || hasSnapshots || model.isHibernated(instance.name)
+        let disposable = model.isDisposable(instance.name)
+        let locked = instance.status != .stopped || model.isBusy(instance.name) || hasSnapshots || model.isHibernated(instance.name) || disposable
         Section {
             LabeledContent("保存場所") {
                 switch placement {
@@ -64,7 +65,9 @@ struct DiskLocationSection: View {
                 }
             }
             HStack {
-                if hasSnapshots {
+                if disposable {
+                    Text("使い捨ての仮想マシンのディスクは移動できません（使い捨て用の複製をディスクの隣に作るため）。").font(.caption).foregroundStyle(.secondary)
+                } else if hasSnapshots {
                     Text("スナップショットがあるあいだは移動できません（スナップショットはディスクと同じドライブに置くため）。").font(.caption).foregroundStyle(.secondary)
                 } else if locked {
                     Text("仮想マシンを停止すると移動できます。").font(.caption).foregroundStyle(.secondary)

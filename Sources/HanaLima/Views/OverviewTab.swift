@@ -44,6 +44,15 @@ struct OverviewTab: View {
                 if instance.protected == true {
                     LabeledContent("保護") { Text("削除禁止 (limactl protect)") }
                 }
+                if model.isDisposable(instance.name) {
+                    LabeledContent {
+                        Text("オン")
+                    } label: {
+                        Text("使い捨てモード")
+                        Text(instance.isRunning ? "停止すると、この起動での変更を捨てます。"
+                             : "次の起動は、今のディスクの複製で動きます。変更は停止で捨てます。")
+                    }
+                }
                 AutostartToggle(name: instance.name, title: String(localized: "ログイン時に自動で起動"))
             }
 

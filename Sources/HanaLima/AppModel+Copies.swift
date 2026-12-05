@@ -218,6 +218,9 @@ extension AppModel {
         if let owner = sharedDiskOwners[name] {
             return String(localized: "「\(owner)」とディスクを共有しています。先にディスクを独立させてください。")
         }
+        if kind == .snapshotApply, isDisposable(name) {
+            return String(localized: "使い捨てモードをオフにしてから戻します。")
+        }
         let dir = URL(filePath: inst.dir, directoryHint: .isDirectory)
         operations[name] = Operation(kind: kind)
         let failure = await Task.detached { () -> String? in

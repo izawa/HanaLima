@@ -230,7 +230,8 @@ private struct DiskSnapshotContent: View {
             HStack(alignment: .center) {
                 Spacer()
                 Button("戻す…") { restoring = selected }
-                    .disabled(selected == nil || !canOperate)
+                    .disabled(selected == nil || !canOperate || model.isDisposable(instance.name))
+                    .help(model.isDisposable(instance.name) ? String(localized: "使い捨てモードをオフにしてから戻します。") : "")
                 Button("新しい仮想マシン…") { selected.map(copyFrom) }
                     .disabled(selected == nil || model.copyBlocker(instance.name) != nil || shared)
                     .help("このスナップショットの状態から、新しい仮想マシンを作ります。")

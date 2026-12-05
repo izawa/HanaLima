@@ -248,6 +248,8 @@ final class AppModel {
     var pendingDeletedNetworkStart: ConflictPrompt?
     /// A hibernated VM's saved state waiting for the user to confirm discarding it.
     var pendingDiscard: DiscardPrompt?
+    /// A stop/restart of a disposable VM waiting for the user to confirm losing its changes.
+    var pendingDisposableStop: ConflictPrompt?
     /// Running instances whose HanaLima network was changed or deleted since they started:
     /// instance name → network names. They keep the old setup until restarted.
     var restartNeeded: [String: Set<String>] = [:]
@@ -610,15 +612,18 @@ final class AppModel {
     }
 
     func confirmConflictStart(_ prompt: ConflictPrompt) {
-        if prompt.restart { restart(prompt.name, confirmed: true) } else { start(prompt.name, confirmed: true) }
+        if prompt.restart { restart(prompt.name, confirmed: true, discardConfirmed: true) } else { start(prompt.name, confirmed: true) }
     }
 
-    func stop(_ name: String, force: Bool = false) {
-        guard let client else { return }
+    /// `discardConfirmed`: the user has accepted that a disposable VM's changes go (see
+    /// AppModel+Disposable).
+    func stop(_ name: String, force: Bool = false, discardConfirmed: Bool = false) {
+        guard let client, discardConfirmed || force || !askIfDisposable(name, restart: false) else { return }
         run(.stop, on: name, client.stop(name, force: force))
     }
 
-    func restart(_ name: String, confirmed: Bool = false) {
+    func restart(_ name: String, confirmed: Bool = false, discardConfirmed: Bool = false) {
+        guard discardConfirmed || !askIfDisposable(name, restart: true) else { return }
         guard !refuseIfDiskUnusable(name) else { return }
         guard let client, confirmed || !askIfDeletedNetworks(name, restart: true) else { return }
         guard confirmed || !askIfConflicting(name, restart: true) else { return }

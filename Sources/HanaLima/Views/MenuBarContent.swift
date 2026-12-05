@@ -87,7 +87,11 @@ struct MenuBarContent: View {
                 }
                 Button("休止") { model.hibernate(name) }.disabled(model.hibernateBlocker(name) != nil)
             }
-            Button("停止") { model.stop(name) }.disabled(busy)
+            Button("停止") {
+                model.stop(name)
+                showWindowIfConfirming()
+            }
+            .disabled(busy)
             Button("再起動") {
                 model.restart(name)
                 showWindowIfConfirming()
@@ -125,7 +129,8 @@ struct MenuBarContent: View {
 
     /// The socket_vmnet + virtual network confirmation is an alert in the main window.
     private func showWindowIfConfirming() {
-        if model.pendingConflictStart != nil || model.pendingDeletedNetworkStart != nil || model.pendingDiscard != nil { showMainWindow() }
+        if model.pendingConflictStart != nil || model.pendingDeletedNetworkStart != nil || model.pendingDiscard != nil
+            || model.pendingDisposableStop != nil { showMainWindow() }
     }
 
     private func showMainWindow() {
