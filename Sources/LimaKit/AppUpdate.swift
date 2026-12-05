@@ -174,6 +174,17 @@ public enum AppUpdate {
         guard let text = info?["CFBundleShortVersionString"] as? String, Version(text) == expected else {
             throw Failure("The new app isn't version \(expected).")
         }
+        if let minimum = info?["LSMinimumSystemVersion"] as? String {
+            let numbers = minimum.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
+            guard (1...3).contains(numbers.count), !numbers.contains(nil) else {
+                throw Failure("The new app has an unreadable minimum macOS version (\(minimum)).")
+            }
+            let parts = numbers.compactMap { $0 } + [0, 0]
+            let needed = OperatingSystemVersion(majorVersion: parts[0], minorVersion: parts[1], patchVersion: parts[2])
+            guard ProcessInfo.processInfo.isOperatingSystemAtLeast(needed) else {
+                throw Failure("The new app needs macOS \(minimum) or later.")
+            }
+        }
     }
 
     private static func check(_ url: URL, requirement: String, flags: SecCSFlags, what: String) throws {
@@ -266,20 +277,54 @@ public enum AppUpdate {
 
     /// Staged copies left beside `installed` by a HanaLima that has ended (a crash, a quit without
     /// installing). The name carries the staging process's ID; a live one keeps its copy.
-    public static func removeStaged(beside installed: URL, isAlive: (pid_t) -> Bool = { kill($0, 0) == 0 || errno == EPERM }) {
-        let parent = installed.deletingLastPathComponent()
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: parent.path)) ?? []
-        for name in names where name.hasPrefix(stagingPrefix) && name.hasSuffix(".app") {
-            let owner = name.dropFirst(stagingPrefix.count).split(separator: "-").first.flatMap { pid_t($0) }
-            if let owner, owner != getpid(), isAlive(owner) { continue }
-            try? FileManager.default.removeItem(at: parent.appending(path: name))
+    public static func removeStaged(beside installed: URL, isAlive: (pid_t) -> Bool = isAlive) {
+        removeAbandoned(in: installed.deletingLastPathComponent(), prefix: stagingPrefix, suffix: ".app", isAlive: isAlive) {
+            try? FileManager.default.removeItem(at: $0)
         }
+    }
+
+    /// A fresh folder for one download (the DMG and its mount), named like a staged copy.
+    public static func newWorkDir(in parent: URL = FileManager.default.temporaryDirectory) -> URL {
+        parent.appending(path: "\(workPrefix)\(getpid())-\(UUID().uuidString)", directoryHint: .isDirectory)
+    }
+    static let workPrefix = "HanaLima-update-"
+
+    /// Download folders (a DMG still mounted too) left by a HanaLima that ended mid-way.
+    public static func removeAbandonedWork(in parent: URL = FileManager.default.temporaryDirectory, isAlive: (pid_t) -> Bool = isAlive) {
+        removeAbandoned(in: parent, prefix: workPrefix, suffix: "", isAlive: isAlive, remove: cleanUp(workDir:))
+    }
+
+    public static func isAlive(_ pid: pid_t) -> Bool { kill(pid, 0) == 0 || errno == EPERM }
+
+    /// Removes entries named `<prefix><pid>-<UUID><suffix>` whose process has ended (this process
+    /// counts as alive); anything else with the prefix isn't ours and stays, links too.
+    private static func removeAbandoned(in parent: URL, prefix: String, suffix: String, isAlive: (pid_t) -> Bool, remove: (URL) -> Void) {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: parent.path)) ?? []
+        for name in names where name.hasPrefix(prefix) && name.hasSuffix(suffix) {
+            let core = name.dropFirst(prefix.count).dropLast(suffix.count)
+            guard let dash = core.firstIndex(of: "-"), let owner = pid_t(core[..<dash]), owner > 0,
+                  UUID(uuidString: String(core[core.index(after: dash)...])) != nil else { continue }
+            let url = parent.appending(path: name)
+            guard !isAlive(owner), !isLink(url) else { continue }
+            remove(url)
+        }
+    }
+
+    private static func isLink(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
+    }
+
+    /// The file's identity (device and inode): tells whether a path still names the same item.
+    public static func fileID(_ url: URL) -> [Int]? {
+        guard let a = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let dev = a[.systemNumber] as? Int, let ino = a[.systemFileNumber] as? Int else { return nil }
+        return [dev, ino]
     }
 
     /// Mounts an earlier step left in `workDir` (a quit while verifying), then the folder itself.
     public static func cleanUp(workDir: URL) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: workDir.path)) ?? []
-        for name in names where name.hasPrefix("mount-") { detach(workDir.appending(path: name)) }
+        for name in names where name.hasPrefix("mount-") && !isLink(workDir.appending(path: name)) { detach(workDir.appending(path: name)) }
         try? FileManager.default.removeItem(at: workDir)
     }
 

@@ -41,6 +41,9 @@ final class UpdateController {
 
     /// The running app's Developer ID team, read once (it doesn't change while the app runs).
     private static let team = AppUpdate.runningTeam()
+    /// The bundle this process was started from (read at launch): the swap replaces only that one,
+    /// not a copy another installer put there meanwhile.
+    private static let launchedBundle = AppUpdate.fileID(Bundle.main.bundleURL)
 
     /// Why this copy can't update itself (it can still check and show the release page).
     var installBlocker: String? {
@@ -127,7 +130,7 @@ final class UpdateController {
         let id = UUID()
         attempt = id
         phase = .downloading(release, fraction: 0)
-        let work = FileManager.default.temporaryDirectory.appending(path: "HanaLima-update-\(id.uuidString)", directoryHint: .isDirectory)
+        let work = AppUpdate.newWorkDir()
         workDir = work
         let installed = self.installed
         task = Task {
@@ -254,9 +257,16 @@ final class UpdateController {
         guard installRequested, let staged else { return true }
         guard blockers.isEmpty else { return false }
         do {
-            // The copy may have changed since it was verified: check it again just before.
+            // The copy may have changed since it was verified: check it again just before. And the
+            // installed app must still be the one running.
             if let team = Self.team, let stagedVersion { try AppUpdate.verifyApp(staged, team: team, expected: stagedVersion) }
             else { throw AppUpdate.Failure("The staged copy can't be checked.") }
+            let onDisk = NSDictionary(contentsOf: installed.appending(path: "Contents/Info.plist"))
+            guard let launched = Self.launchedBundle, AppUpdate.fileID(installed) == launched,
+                  onDisk?["CFBundleShortVersionString"] as? String == currentVersion,
+                  onDisk?["CFBundleVersion"] as? String == Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String else {
+                throw AppUpdate.Failure("The installed app has been replaced since HanaLima started.")
+            }
             try AppUpdate.swap(staged, with: installed)
         } catch {
             try? FileManager.default.removeItem(at: staged)
@@ -299,6 +309,10 @@ final class UpdateController {
 
     /// At launch: staged copies a HanaLima that has ended left beside this app.
     func removeLeftovers() {
+        _ = Self.launchedBundle
+        // Off the launch path (a detach can wait on a busy image); a new download is this
+        // process's, so it isn't touched.
+        Task.detached(priority: .utility) { AppUpdate.removeAbandonedWork() }
         guard AppUpdate.installBlocker(bundle: installed) == nil else { return }
         AppUpdate.removeStaged(beside: installed)
     }

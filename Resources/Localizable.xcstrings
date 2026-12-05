@@ -1572,16 +1572,16 @@
     },
     "DMG の中に HanaLima が見つかりません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DMG の中に HanaLima が見つかりません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The disk image doesn’t contain HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DMG の中に HanaLima が見つかりません。"
           }
         }
       }
@@ -4878,16 +4878,16 @@
     },
     "「%@」に書き込む権限がないので、自分で入れ替えられません。管理者のアカウントで入れ替えてください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」に書き込む権限がないので、自分で入れ替えられません。管理者のアカウントで入れ替えてください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HanaLima can’t replace itself because you don’t have permission to write to “%@”. Update it from an administrator account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」に書き込む権限がないので、自分で入れ替えられません。管理者のアカウントで入れ替えてください。"
           }
         }
       }
@@ -9464,16 +9464,16 @@
     },
     "ダウンロードした DMG を開けませんでした。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ダウンロードした DMG を開けませんでした。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The downloaded disk image couldn’t be opened."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードした DMG を開けませんでした。"
           }
         }
       }

@@ -15,8 +15,9 @@ struct UpdateView: View {
         .frame(width: 520)
         // The window follows the content's height as the phase changes (checking → found).
         .fixedSize(horizontal: false, vertical: true)
-        // Opened from the Window menu rather than the menu item: check then too.
-        .onAppear { if updater.phase == .idle { updater.check() } }
+        // Opened from the Window menu rather than the menu item: check then too (a download under
+        // way or a staged update stays; `check` leaves those alone).
+        .onAppear { updater.check() }
     }
 
     @ViewBuilder private var content: some View {
@@ -159,9 +160,11 @@ struct CheckForUpdatesButton: View {
 
     var body: some View {
         Button("アップデートを確認…") {
+            // A window that opens checks from `onAppear`; one already open checks again here.
+            let open = NSApp.windows.contains { $0.isVisible && $0.identifier?.rawValue.hasPrefix("update") == true }
             openWindow(id: "update")
             NSApp.activate()
-            UpdateController.shared.check()
+            if open { UpdateController.shared.check() }
         }
     }
 }

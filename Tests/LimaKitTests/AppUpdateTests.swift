@@ -84,6 +84,8 @@ import Testing
         #expect(try String(contentsOf: installed.appending(path: "Contents/mark"), encoding: .utf8) == "new")
         #expect(try String(contentsOf: staged.appending(path: "Contents/mark"), encoding: .utf8) == "old")
         AppUpdate.removeStaged(beside: installed)
+        #expect(fm.fileExists(atPath: staged.path))  // this process's copy stays while it runs
+        AppUpdate.removeStaged(beside: installed, isAlive: { _ in false })
         #expect(!fm.fileExists(atPath: staged.path))
         #expect(fm.fileExists(atPath: installed.path))
     }
@@ -129,12 +131,24 @@ import Testing
         let dir = FileManager.default.temporaryDirectory.appending(path: "upd-left-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let installed = dir.appending(path: "HanaLima.app")
-        for name in ["HanaLima.app", "\(AppUpdate.stagingPrefix)111-a.app", "\(AppUpdate.stagingPrefix)222-b.app", "\(AppUpdate.stagingPrefix)x.app"] {
+        let live = "\(AppUpdate.stagingPrefix)111-\(UUID().uuidString).app"
+        let ended = "\(AppUpdate.stagingPrefix)222-\(UUID().uuidString).app"
+        let foreign = "\(AppUpdate.stagingPrefix)backup.app"  // not a name the updater makes: kept
+        let link = "\(AppUpdate.stagingPrefix)333-\(UUID().uuidString).app"  // a link, even with our name: kept
+        for name in ["HanaLima.app", live, ended, foreign] {
             try FileManager.default.createDirectory(at: dir.appending(path: name), withIntermediateDirectories: true)
         }
+        try FileManager.default.createSymbolicLink(atPath: dir.appending(path: link).path, withDestinationPath: "/nonexistent")
         AppUpdate.removeStaged(beside: installed, isAlive: { $0 == 111 })
         let left = try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
-        #expect(left == ["\(AppUpdate.stagingPrefix)111-a.app", "HanaLima.app"])
+        #expect(left == [live, foreign, link, "HanaLima.app"].sorted())
+        // Download folders follow the same rule.
+        let work = dir.appending(path: "\(AppUpdate.workPrefix)111-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        AppUpdate.removeAbandonedWork(in: dir, isAlive: { $0 == 111 })
+        #expect(FileManager.default.fileExists(atPath: work.path))
+        AppUpdate.removeAbandonedWork(in: dir, isAlive: { _ in false })
+        #expect(!FileManager.default.fileExists(atPath: work.path))
     }
 
     @Test func noDriverRunsFromAnUnknownBundle() {
