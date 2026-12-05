@@ -1757,6 +1757,22 @@
         }
       }
     },
+    "HanaLima とターミナルの limactl delete で削除できなくなります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neither HanaLima nor limactl delete in Terminal can delete it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima とターミナルの limactl delete で削除できなくなります。"
+          }
+        }
+      }
+    },
     "HanaLima について": {
       "localizations": {
         "en": {
@@ -5096,6 +5112,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」の仮想マシンを、この順に起動します"
+          }
+        }
+      }
+    },
+    "「%@」の削除の禁止を外せませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t allow deleting “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」の削除の禁止を外せませんでした"
+          }
+        }
+      }
+    },
+    "「%@」の削除を禁止できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t prevent deleting “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」の削除を禁止できませんでした"
           }
         }
       }
@@ -14078,6 +14126,7 @@
       }
     },
     "保護": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -14701,6 +14750,22 @@
         }
       }
     },
+    "処理中は削除の禁止を切り替えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletion protection can’t be changed while an operation is in progress."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中は削除の禁止を切り替えられません。"
+          }
+        }
+      }
+    },
     "処理中は名前を変更できません。": {
       "localizations": {
         "en": {
@@ -15005,6 +15070,54 @@
         }
       }
     },
+    "削除を禁止": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prevent Deletion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除を禁止"
+          }
+        }
+      }
+    },
+    "削除を禁止した仮想マシンは名前を変更できません。Lima が名前の変更で削除の禁止を外すためです。概要タブで「削除を禁止」をオフにしてから変更してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virtual machines protected from deletion can’t be renamed, because Lima drops the protection when renaming. Turn off “Prevent Deletion” in the Overview tab first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除を禁止した仮想マシンは名前を変更できません。Lima が名前の変更で削除の禁止を外すためです。概要タブで「削除を禁止」をオフにしてから変更してください。"
+          }
+        }
+      }
+    },
+    "削除を禁止しています。概要タブで外せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletion is prevented. You can allow it in the Overview tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除を禁止しています。概要タブで外せます。"
+          }
+        }
+      }
+    },
     "削除中": {
       "localizations": {
         "en": {
@@ -15022,6 +15135,7 @@
       }
     },
     "削除禁止 (limactl protect)": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -15038,6 +15152,7 @@
       }
     },
     "削除禁止（limactl protect）の仮想マシンは名前を変更できません。Lima が名前の変更で削除禁止を外すためです。ターミナルで limactl unprotect %@ を実行してから変更してください。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {

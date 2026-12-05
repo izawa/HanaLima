@@ -266,6 +266,8 @@ final class AppModel {
     @ObservationIgnored var renameRecoveryTried: Set<UUID> = []
     /// VMs whose start-at-login registration is being changed (a rename waits for it).
     var autostartUpdating: Set<String> = []
+    /// VMs whose deletion protection is being changed; a rename meanwhile would drop it.
+    var protectionUpdating: Set<String> = []
     /// Where each instance's disk is. Kept as state (not read from the file system while
     /// drawing) so every view updates when a drive is plugged in or out.
     var diskPlacements: [String: DiskPlacement] = [:]
@@ -706,6 +708,28 @@ final class AppModel {
             alert = AlertMessage(title: enabled
                                      ? String(localized: "「\(name)」の自動起動を有効にできませんでした")
                                      : String(localized: "「\(name)」の自動起動を無効にできませんでした"),
+                                 message: error.localizedDescription)
+        }
+        await refresh()
+    }
+
+    /// Why the deletion protection of `name` can't be changed now, or nil.
+    func protectionBlocker(_ name: String) -> String? {
+        guard instance(named: name) != nil else { return "" }
+        return isBusy(name) || protectionUpdating.contains(name)
+            ? String(localized: "処理中は削除の禁止を切り替えられません。") : nil
+    }
+
+    func setProtected(_ name: String, enabled: Bool) async {
+        guard let client, protectionBlocker(name) == nil else { return }
+        protectionUpdating.insert(name)
+        defer { protectionUpdating.remove(name) }
+        do {
+            try await client.setProtected(name, enabled: enabled)
+        } catch {
+            alert = AlertMessage(title: enabled
+                                     ? String(localized: "「\(name)」の削除を禁止できませんでした")
+                                     : String(localized: "「\(name)」の削除の禁止を外せませんでした"),
                                  message: error.localizedDescription)
         }
         await refresh()

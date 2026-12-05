@@ -41,9 +41,6 @@ struct OverviewTab: View {
                 if let message = instance.message, !message.isEmpty {
                     LabeledContent("メッセージ") { Text(message).textSelection(.enabled) }
                 }
-                if instance.protected == true {
-                    LabeledContent("保護") { Text("削除禁止 (limactl protect)") }
-                }
                 if model.isDisposable(instance.name) {
                     LabeledContent {
                         Text("オン")
@@ -54,6 +51,7 @@ struct OverviewTab: View {
                     }
                 }
                 AutostartToggle(name: instance.name, title: String(localized: "ログイン時に自動で起動"))
+                ProtectionToggle(name: instance.name, isOn: instance.protected == true)
             }
 
             if model.offersTransfer(instance.name) {

@@ -94,6 +94,34 @@ struct AutostartToggle: View {
     }
 }
 
+/// Lima's deletion protection (`limactl protect`), on the Overview tab.
+struct ProtectionToggle: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+    let isOn: Bool
+    @State private var isUpdating = false
+
+    var body: some View {
+        HStack {
+            Toggle(isOn: Binding(
+                get: { isOn },
+                set: { enabled in
+                    isUpdating = true
+                    Task {
+                        await model.setProtected(name, enabled: enabled)
+                        isUpdating = false
+                    }
+                })) {
+                Text("削除を禁止")
+                Text("HanaLima とターミナルの limactl delete で削除できなくなります。")
+            }
+            .disabled(isUpdating || model.protectionBlocker(name) != nil)
+            .help(model.protectionBlocker(name) ?? "")
+            if isUpdating { ProgressView().controlSize(.small) }
+        }
+    }
+}
+
 /// What the MCP listener is doing, under its switch in Settings.
 private struct AgentHostStatus: View {
     let state: AgentHost.State

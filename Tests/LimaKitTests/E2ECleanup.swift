@@ -7,11 +7,14 @@ import LimaKit
 /// test process exits, which left test VMs behind (seen on 2026-10-12).
 enum E2ECleanup {
     /// `limactl delete --force` for each VM that exists (errors ignored), optionally after
-    /// turning off its start at login.
-    static func deleteInstances(_ names: [String], disableAutostart: Bool = false, environment: [String: String] = [:]) {
+    /// turning off its start at login or lifting its deletion protection. Lift it only for VMs
+    /// the test protected itself.
+    static func deleteInstances(_ names: [String], disableAutostart: Bool = false, unprotect: Bool = false,
+                                environment: [String: String] = [:]) {
         guard let limactl = LimaClient.locate() else { return }
         for name in names {
             if disableAutostart { run(limactl, ["autostart", "disable", name, "--tty=false"], environment: environment) }
+            if unprotect { run(limactl, ["unprotect", name, "--tty=false"], environment: environment) }
             run(limactl, ["delete", "--force", name, "--tty=false"], environment: environment)
         }
     }

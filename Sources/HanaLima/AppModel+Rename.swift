@@ -10,7 +10,7 @@ extension AppModel {
     func renameBlocker(_ name: String) -> String? {
         guard let inst = instance(named: name) else { return "" }
         if inst.isRunning { return String(localized: "停止すると名前を変更できます。") }
-        if isBusy(name) { return String(localized: "処理中は名前を変更できません。") }
+        if isBusy(name) || protectionUpdating.contains(name) { return String(localized: "処理中は名前を変更できません。") }
         // A copy reads its source's folder until it is done (`copy` marks only the copy busy).
         if autostartUpdating.contains(name) || operations.values.contains(where: { $0.kind == .clone && $0.isRunning }) {
             return String(localized: "処理中は名前を変更できません。")
@@ -30,7 +30,7 @@ extension AppModel {
         }
         switch InstanceRename.blocker(of: inst) {
         case .protected:
-            return String(localized: "削除禁止（limactl protect）の仮想マシンは名前を変更できません。Lima が名前の変更で削除禁止を外すためです。ターミナルで limactl unprotect \(name) を実行してから変更してください。")
+            return String(localized: "削除を禁止した仮想マシンは名前を変更できません。Lima が名前の変更で削除の禁止を外すためです。概要タブで「削除を禁止」をオフにしてから変更してください。")
         case .subfolder(let folder):
             return String(localized: "仮想マシンのフォルダにサブフォルダ「\(folder)」があるため、名前を変更できません（Lima が途中で失敗します）。")
         case .hibernated:

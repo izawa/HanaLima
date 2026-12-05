@@ -280,6 +280,12 @@ public struct LimaClient: Sendable {
         _ = try await runner.run(["autostart", enabled ? "enable" : "disable", name, "--tty=false"])
     }
 
+    /// Turns Lima's deletion protection (`limactl protect`/`unprotect`) on or off. Lima refuses
+    /// `limactl delete`, even with `--force`, while it is on.
+    public func setProtected(_ name: String, enabled: Bool) async throws {
+        _ = try await runner.run([enabled ? "protect" : "unprotect", name, "--tty=false"])
+    }
+
     /// Kills `limactl watch` processes orphaned by an earlier app instance that was force-quit
     /// (normal quits clean up via `ProcessRunner.terminateBackgroundProcesses()`). Only processes
     /// with our exact arguments whose parent has died (re-parented to launchd) are touched.

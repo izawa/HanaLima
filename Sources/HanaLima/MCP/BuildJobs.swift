@@ -307,6 +307,7 @@ final class BuildJobs {
         var vmIDs: [String: UUID] = [:]
         for name in vms {
             guard let id = model.metadata[name]?.id, state.ownsVM(id) else { throw Failure.invalid("\(name) was not made through MCP; delete it in the app") }
+            if model.instance(named: name)?.protected == true { throw Failure.invalid("\(name) is protected from deletion; the person can turn that off in the app") }
             vmIDs[name] = id
         }
         if let error = state.saveError { throw Failure.invalid("HanaLima can't save its MCP state (\(error)); nothing was started") }

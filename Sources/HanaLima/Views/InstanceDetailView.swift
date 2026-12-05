@@ -155,7 +155,7 @@ struct InstanceDetailView: View {
         Button(role: .destructive) { confirmDelete = true } label: {
             Label("削除", systemImage: "trash")
         }
-        .help("削除")
+        .help(instance?.protected == true ? String(localized: "削除を禁止しています。概要タブで外せます。") : String(localized: "削除"))
         .disabled(busy || instance == nil || instance?.protected == true)
     }
 
