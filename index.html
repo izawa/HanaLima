@@ -603,11 +603,6 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">See which OS a VM runs</span><span class="ja">VM に入っている OS が分かる</span></h3>
         <p><span class="en">The Overview tab shows the OS and its version as read inside the guest, with when it was read: “Ubuntu 26.04.1 LTS (checked Nov 27, 2026 at 12:01)”. HanaLima reads it each time the VM becomes ready (os-release on Linux, <code>sw_vers</code> on macOS, <code>freebsd-version</code> on FreeBSD); it only reads, with no network or <code>sudo</code>, so isolated VMs work too. <strong>Check Now</strong> reads it again after you upgrade the OS in the guest. A stopped VM keeps what was read last, and a copy or a VM whose snapshot was restored starts as not checked. For VMs created from now on, Created From also shows the version the template stood for then: “template:ubuntu-lts (Ubuntu 24.04 LTS when created)”.</span><span class="ja">概要タブに、ゲストの中で読んだ OS とそのバージョンを、読んだ日時と一緒に出します（「Ubuntu 26.04.1 LTS（2026年11月27日 12:01 に確認）」）。VM が準備完了になるたびに読みます（Linux は os-release、macOS は <code>sw_vers</code>、FreeBSD は <code>freebsd-version</code>）。読むだけで、ネットワークも <code>sudo</code> も使わないので、隔離した VM でも読めます。ゲストで OS を更新したあとは「確認する」で読み直せます。止まっている VM には最後に読んだ値を出し、複製した VM とスナップショットを戻した VM は「未確認」から始まります。これから作る VM は、「作成元」にそのときテンプレートが指していたバージョンも出します（「template:ubuntu-lts（作成時は Ubuntu 24.04 LTS）」）。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status later"><span class="en">later</span><span class="ja">将来</span></span>
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <h3><span class="en">Auto-update</span><span class="ja">自動アップデート</span></h3>
-        <p><span class="en">Releases are signed with Developer ID and notarized; auto-update comes once enough people use HanaLima. Until then, download the new DMG from Releases to update.</span><span class="ja">リリースは Developer ID で署名し、公証を通してあります。自動アップデートは、使う人が増えたら取り組みます。それまでは、Releases から新しい DMG をダウンロードして更新してください。</span></p>
-      </div>
     </div>
   </div>
 </section>
@@ -846,7 +841,7 @@ scripts/make-app.sh --install --open</pre>
       <div class="milestone next"><div class="bar"></div><h3>v0.22</h3>
         <ul><li><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></li><li><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></li><li><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></li></ul></div>
       <div class="milestone later"><div class="bar"></div><h3><span class="en">Release · later</span><span class="ja">配布 · 将来</span></h3>
-        <ul><li><span class="en">Auto-update</span><span class="ja">自動アップデート</span></li><li><span class="en">Bundled limactl</span><span class="ja">limactl の同梱</span></li></ul></div>
+        <ul><li><span class="en">Bundled limactl</span><span class="ja">limactl の同梱</span></li></ul></div>
     </div>
   </div>
 </section>
