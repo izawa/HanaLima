@@ -330,7 +330,9 @@ private struct OriginSection: View {
                     }
                 }
             }
-            GuestOSRow(instance: instance, observed: record?.lastObservedOS)
+            if !instance.isWindowsGuest {
+                GuestOSRow(instance: instance, observed: record?.lastObservedOS)
+            }
             if let created = record?.createdAt, record?.parent == nil {
                 LabeledContent("作成日時") { Text(created.formatted(date: .abbreviated, time: .shortened)) }
             }

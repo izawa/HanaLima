@@ -23,6 +23,8 @@ extension AppModel {
         // A watch event can come before the listing shows the VM running.
         if instance(named: name)?.isRunning != true { await refresh() }
         guard !isRenaming(name), !isPaused(name), let inst = instance(named: name), inst.isRunning else { return false }
+        // Windows has no `sh`: don't try to read its version.
+        guard !inst.isWindowsGuest else { return false }
         let id = metadata[name]?.id
         // Right after launch the app doesn't know yet whether the driver has the guest paused;
         // without an answer, don't risk a read that hangs.

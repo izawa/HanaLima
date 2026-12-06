@@ -33,7 +33,7 @@ struct TransferPlan {
 extension AppModel {
     /// Windows guests have no `sh` or POSIX paths: the transfer actions aren't shown for them.
     func offersTransfer(_ name: String) -> Bool {
-        instance(named: name)?.config?["os"]?.stringValue != "Windows"
+        instance(named: name)?.isWindowsGuest != true
     }
 
     /// Where the VM's shared folders appear in the guest (the effective config expands them).

@@ -95,7 +95,7 @@ struct ProvisionSection: View {
                             .truncationMode(.tail)
                     }
                     Spacer()
-                    if entry.isEditable, let instance {
+                    if entry.isEditable, let instance, !instance.isWindowsGuest {
                         Button("今すぐ実行…") { model.runProvisionNow([entry], in: instance.name, title: entry.summary) }
                             .disabled(!canRunNow)
                             .help(runNowHelp)
@@ -119,10 +119,12 @@ struct ProvisionSection: View {
                 Button("例から追加…") { showExamples = true }
             }
             .disabled(isLocked)
-            Text("「今すぐ実行」は、保存せずにその項目を実行中の仮想マシンで一度だけ実行し、出力を表示します。起動のたびに実行したいものは保存してください。")
-                .font(.caption).foregroundStyle(.secondary)
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            if instance?.isWindowsGuest != true {
+                Text("「今すぐ実行」は、保存せずにその項目を実行中の仮想マシンで一度だけ実行し、出力を表示します。起動のたびに実行したいものは保存してください。")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+            }
         } header: {
             Text("プロビジョニング")
         } footer: {
@@ -379,7 +381,7 @@ private struct ProvisionExamplesSheet: View {
                                     onAdd(example.entries.map(Self.fresh))
                                     dismiss()
                                 }
-                                if let instance {
+                                if let instance, !instance.isWindowsGuest {
                                     Button("今すぐ実行") {
                                         model.runProvisionNow(example.entries.map(Self.fresh), in: instance.name, title: example.title)
                                         dismiss()

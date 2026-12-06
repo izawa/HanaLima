@@ -75,6 +75,20 @@ import Testing
         #expect(try LimaInstance.decodeList(Data()).isEmpty)
         #expect(try LimaInstance.decodeList(Data("\n".utf8)).isEmpty)
     }
+
+    /// Only a `Windows` guest is a Windows guest; Linux, macOS (Darwin) and a missing `os`
+    /// are not.
+    @Test func windowsGuestIsDetectedFromConfigOS() throws {
+        func instance(os: String?) throws -> LimaInstance {
+            let config = os.map { "\"config\":{\"os\":\"\($0)\"}," } ?? ""
+            let json = "{\"name\":\"vm\",\"status\":\"Running\",\"dir\":\"/tmp/vm\",\(config)\"vmType\":\"vz\"}"
+            return try #require(LimaInstance.decodeList(Data(json.utf8)).first)
+        }
+        #expect(try instance(os: "Windows").isWindowsGuest)
+        #expect(try !instance(os: "Linux").isWindowsGuest)
+        #expect(try !instance(os: "Darwin").isWindowsGuest)
+        #expect(try !instance(os: nil).isWindowsGuest)
+    }
 }
 
 @Suite struct WatchEventTests {

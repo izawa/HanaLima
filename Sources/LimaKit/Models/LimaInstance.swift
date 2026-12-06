@@ -121,6 +121,11 @@ public struct LimaInstance: Codable, Sendable, Hashable, Identifiable {
     /// False for the isolation profile of HanaLima's driver (`vmOpts.hanalima.usernet: false`): no NIC 0.
     public var usesUsernet: Bool { !(usesHanaLimaDriver && config?["vmOpts"]?["hanalima"]?["usernet"]?.boolValue == false) }
 
+    /// A Windows guest, from the effective config's `os`. Windows has no `sh`, so the features
+    /// that run `sh -s` in the guest — file transfer, run-now, reading the OS version — aren't
+    /// offered for it (the app doesn't read Windows with PowerShell).
+    public var isWindowsGuest: Bool { config?["os"]?.stringValue == "Windows" }
+
     public var configURL: URL { URL(fileURLWithPath: dir).appending(path: "lima.yaml") }
     public var hostAgentStderrLogURL: URL { URL(fileURLWithPath: dir).appending(path: "ha.stderr.log") }
 }
