@@ -71,7 +71,7 @@ struct MirrorEndToEndTests {
         #expect(seen.contains { $0.contains("Reply 192.168.226.254 is-at") }, "netd's ARP reply: \(seen)")
         // C sends onto the segment no more.
         #expect(try await sh(c, "ping -c 2 -W 1 \(addressA) >/dev/null && echo ok || echo none") == "none")
-        #expect(try NetworkDaemonStatus.load(for: network.name)?.observation?.mirror?.id == mirror.id)
+        #expect(NetworkDaemonStatus.load(for: network.name)?.observation?.mirror?.id == mirror.id)
 
         // Stopped: C is an ordinary port again.
         #expect(throws: NetdControl.Failure.self) { try NetdControl.send(.init(op: .stopMirror), to: control) }
