@@ -223,6 +223,8 @@ final class AppModel {
     /// whose running helper is too old to report them.
     var observations: [String: ObservationSample] = [:]
     var olderHelpers: Set<String> = []
+    let wiresharkExecutable = WiresharkViewer.executableURL()
+    var liveViewer: WiresharkViewer?
     /// Counts saved or deleted networks, so a check running across one is thrown away.
     @ObservationIgnored var mapCheckNetworkChanges = 0
     /// The VM whose installer should open (see HostedProcess).

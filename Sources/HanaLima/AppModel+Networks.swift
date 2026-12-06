@@ -190,6 +190,7 @@ extension AppModel {
         virtualNetworks = remaining
         networkStates[name] = nil
         networkStatuses[name] = nil
+        if liveViewer?.network == name { stopViewingCapture() }  // its Stop button goes with the map's network
         // However it was deleted: a network made again under this name is the user's.
         agentHost.agentState.forgetNetwork(name)
         return nil

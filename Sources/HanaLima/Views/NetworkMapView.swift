@@ -54,15 +54,11 @@ struct NetworkMapView: View {
             }
         }
         .sheet(item: Bindable(model).mapCheckRequest) { MapCheckSheet(request: $0) }
-        .task {
-            // Guest-only networks' counters (docs/17), only while the map shows.
-            while !Task.isCancelled {
-                #if DEBUG
-                if DebugSnapshot.env["HANALIMA_SNAPSHOT_OBSERVE"] != nil { return }
-                #endif
-                model.pollObservations()
-                try? await Task.sleep(for: .seconds(1))
-            }
+        .task(id: model.liveViewer == nil) {
+            #if DEBUG
+            if DebugSnapshot.env["HANALIMA_SNAPSHOT_OBSERVE"] != nil { return }
+            #endif
+            if model.liveViewer == nil { await model.watchObservations() }
         }
         #if DEBUG
         .task {
@@ -694,11 +690,30 @@ private struct SegmentObservationView: View {
     }
 
     @ViewBuilder private func capture(_ capture: NetworkObservation.Capture?) -> some View {
+        // Also once the capture ended: Wireshark may still be taking in its end.
+        if model.liveViewer?.network == network, capture?.endedAt != nil || capture == nil {
+            Button("Wireshark への表示を止める") { model.stopViewingCapture() }
+        }
         if let capture, capture.endedAt == nil {
             Label("パケットを記録中", systemImage: "record.circle").foregroundStyle(.red)
             Text("\(Int(capture.frames)) フレーム・\(Formatting.byteCount(capture.bytes))・記録から落とした \(Int(capture.lost))")
                 .font(.caption).foregroundStyle(.secondary)
-            Button("記録を止める") { model.stopCapture(network, id: capture.id) }
+            HStack {
+                Button("記録を止める") { model.stopCapture(network, id: capture.id) }
+                if model.liveViewer?.network == network {
+                    Button("Wireshark への表示を止める") { model.stopViewingCapture() }
+                } else if model.wiresharkExecutable != nil {
+                    Button("Wireshark で見る") { model.viewCapture(network, capture: capture) }
+                        .disabled(model.liveViewer != nil)
+                }
+            }
+            if model.wiresharkExecutable == nil {
+                Text("Wireshark でその場で見るには、Wireshark.app が要ります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if model.liveViewer?.network != network {
+                Text("記録の最初から、Wireshark に流します。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         } else if !FileManager.default.fileExists(atPath: NetworkPaths.control(for: network).path) {
             // Registered by an older helper: no control socket until it is replaced.
             Text("パケットの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。")

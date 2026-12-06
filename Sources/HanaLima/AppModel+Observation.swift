@@ -23,6 +23,13 @@ struct ObservationSample: Equatable {
 }
 
 extension AppModel {
+    func watchObservations() async {
+        while !Task.isCancelled {
+            pollObservations()
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+
     /// Reads the status files of the guest-only networks.
     func pollObservations() {
         var samples: [String: ObservationSample] = [:]
@@ -44,6 +51,7 @@ extension AppModel {
         }
         if samples != observations { observations = samples }
         if older != olderHelpers { olderHelpers = older }
+        if let liveViewer { liveViewer.observe(samples[liveViewer.network]?.current) }
     }
 
     func startCapture(_ network: String) {
@@ -98,6 +106,30 @@ extension AppModel {
             }
             pollObservations()
         }
+    }
+
+    func viewCapture(_ network: String, capture: NetworkObservation.Capture) {
+        guard liveViewer == nil, let wiresharkExecutable, let sample = observations[network]?.current,
+              let current = sample.capture, current.id == capture.id, current.endedAt == nil else { return }
+        let failure = String(localized: "Wireshark で記録を表示できませんでした")
+        do {
+            let viewer = try WiresharkViewer(executable: wiresharkExecutable, network: network, runID: sample.runID, capture: current)
+            liveViewer = viewer
+            // Keep reading observations even after the map disappears.
+            let polling = Task { await watchObservations() }
+            Task {
+                let result = await viewer.follower.value
+                polling.cancel()
+                liveViewer = nil
+                if case .failed(let message) = result { alert = AlertMessage(title: failure, message: message) }
+            }
+        } catch {
+            alert = AlertMessage(title: failure, message: error.localizedDescription)
+        }
+    }
+
+    func stopViewingCapture() {
+        liveViewer?.follower.cancel()
     }
 
     func openCapture(_ capture: NetworkObservation.Capture) {

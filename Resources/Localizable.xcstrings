@@ -3960,6 +3960,70 @@
         }
       }
     },
+    "Wireshark でその場で見るには、Wireshark.app が要ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viewing it live needs Wireshark.app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wireshark でその場で見るには、Wireshark.app が要ります。"
+          }
+        }
+      }
+    },
+    "Wireshark で見る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View in Wireshark"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wireshark で見る"
+          }
+        }
+      }
+    },
+    "Wireshark で記録を表示できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t show the capture in Wireshark"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wireshark で記録を表示できませんでした"
+          }
+        }
+      }
+    },
+    "Wireshark への表示を止める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Showing in Wireshark"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wireshark への表示を止める"
+          }
+        }
+      }
+    },
     "XDP の開発環境": {
       "localizations": {
         "en": {
@@ -20145,6 +20209,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。"
+          }
+        }
+      }
+    },
+    "記録の最初から、Wireshark に流します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streams the capture into Wireshark from its start."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録の最初から、Wireshark に流します。"
           }
         }
       }
