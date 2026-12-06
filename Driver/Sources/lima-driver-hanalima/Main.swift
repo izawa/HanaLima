@@ -25,13 +25,18 @@ import NIOPosix
 struct LimaDriverHanaLima {
     static func main() {
         let args = Array(CommandLine.arguments.dropFirst())
+        // `limactl list` asks this of every instance; it needs neither the menus nor the settings.
         if args == ["--inspect-status"] {
             do { try inspectStatus() } catch { log("error: \(error)"); exit(1) }
             return
         }
-        // Headless until a window is shown (DisplayWindow switches the policy).
-        let app = NSApplication.shared
+        runFromBundle()
+        // Headless until a window is shown (DisplayWindow switches the policy). The first use of
+        // `shared` makes the application object of this class.
+        let app = DriverApplication.shared
         app.setActivationPolicy(.prohibited)
+        // A VM's screen has no use for window tabs (AppKit's Window menu items).
+        NSWindow.allowsAutomaticWindowTabbing = false
         Task.detached {
             do {
                 if args.count == 2, args[0] == "--inst-dir" {
@@ -50,6 +55,25 @@ struct LimaDriverHanaLima {
             }
         }
         app.run()
+    }
+
+    /// Terminal `limactl` and login autostart reach the driver through a link in
+    /// `<prefix>/lib/lima/` (DriverInstaller). Run as the link, the process has no bundle: AppKit's
+    /// menus come in English and the settings go to another defaults domain than when HanaLima
+    /// starts the driver. So the driver replaces itself with the file the link points to (the
+    /// same process: pid, arguments, environment and open files stay).
+    private static func runFromBundle() {
+        // The kernel's path of the running image has the links resolved. argv[0] isn't used for
+        // this: started through PATH it can be a bare name, which realpath would look up here.
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        guard let path = CommandLine.arguments.first,
+              proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0 else { return }
+        let real = String(cString: buffer)
+        guard real != path else { return }
+        // The new argv[0] is the real path, so the replaced process doesn't do this again.
+        var argv = ([real] + CommandLine.arguments.dropFirst()).map { strdup($0) } + [nil]
+        execv(real, &argv)
+        log("couldn't run as \(real), going on as \(path): \(String(cString: strerror(errno)))")
     }
 
     /// Go encodes the instance as a []byte in JSON (base64 in a string); answer the same way.

@@ -14,6 +14,11 @@ import Virtualization
 /// the driver's defaults for every VM; the default sends them to the guest, as before. So is
 /// whether the guest's display follows the window's size; the default keeps Lima's 1920×1200,
 /// scaled into the window (a following display has small text on a Retina screen).
+///
+/// The window can go full screen (green button, Window menu, Ctrl-Cmd-F or Globe-F). Full screen only takes
+/// the window's frame away; the display's size still follows the choice above, so a display
+/// that doesn't follow keeps 1920×1200 with black bars. Ctrl-Cmd-F and Globe-F always stay on the
+/// Mac, even while the guest gets the Mac shortcuts: they are the keyboard's way out.
 @MainActor
 final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     private let window: NSWindow
@@ -22,8 +27,24 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     private(set) var isDismissed = false
     /// Menu items whose shortcuts go to the guest while it gets the Mac shortcuts.
     private var hostShortcutItems: [(item: NSMenuItem, key: String)] = []
-    private var keyMonitor: Any?
     private let machine: VZMachine.Box
+    /// From `windowWillEnterFullScreen` until the window is back (or failed to go).
+    private var isFullScreen = false
+    /// Between `will` and `did` of a full-screen change; another toggle then is ignored.
+    private var isChangingFullScreen = false
+    /// The key code of a full-screen key press until that key is let go: a key still held when
+    /// the window changes Space can come again, not marked as a repeat.
+    private var fullScreenKeyHeld: UInt16?
+    /// Hiding a full-screen window leaves its Space empty, so it leaves full screen first.
+    private var hidesAfterFullScreen = false {
+        didSet { keepsItselfAlive = hidesAfterFullScreen ? self : nil }
+    }
+    private var activeObserver: NSObjectProtocol?
+    /// While a hide waits for full screen to end: the driver may drop the window when its VM stops.
+    private var keepsItselfAlive: DisplayWindow?
+    /// The display stopped following while full screen: the window gets its opening size back
+    /// when it leaves.
+    private var restoresOpeningSize = false
     /// If set, closing the window calls this instead of hiding it (a hosted boot powers off).
     var onClose: (@MainActor () -> Void)?
 
@@ -39,6 +60,8 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         window.title = title
         window.contentMinSize = NSSize(width: 640, height: 400)
         window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.backgroundColor = .black  // the bars beside a display that doesn't follow
         window.delegate = self
         view.virtualMachine = machine.machine
         view.autoresizingMask = [.width, .height]
@@ -49,7 +72,16 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         NSApplication.shared.mainMenu = makeMainMenu()
         applySystemKeys(Self.sendsSystemKeys)
         applyFollowsWindow(Self.followsWindow, initial: true)
-        installKeyMonitor()
+        (NSApplication.shared as? DriverApplication)?.keyEventFilter = { [weak self] in self?.takesKeyEvent($0) ?? false }
+        // A key let go in another app never comes back up here; one still held will.
+        activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
+                                                                object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let held = self.fullScreenKeyHeld,
+                      !CGEventSource.keyState(.combinedSessionState, key: held) else { return }
+                self.fullScreenKeyHeld = nil
+            }
+        }
     }
 
     // MARK: Menu
@@ -79,6 +111,11 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
                                         action: #selector(toggleFollowsWindow(_:)), keyEquivalent: "")
         follow.target = self
         windowMenu.addItem(.separator())
+        // AppKit's own item (the window titles it, in the languages the bundle declares), so the
+        // system's Globe-F reaches it too.
+        let fullScreen = windowMenu.addItem(withTitle: Self.text("フルスクリーンにする", "Enter Full Screen"),
+                                            action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        fullScreen.keyEquivalentModifierMask = [.control, .command]
         let minimize = windowMenu.addItem(withTitle: Self.text("しまう", "Minimize"),
                                           action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "")
         hostShortcutItems = [(hide, "h"), (minimize, "m")]
@@ -103,25 +140,80 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         applyFollowsWindow(follows)
     }
 
-    /// Following, the window takes any shape and the guest gets its size. Not following, the
-    /// window keeps the display's 16:10 and the display goes back to its configured size.
+    private func toggleFullScreen() {
+        guard !isChangingFullScreen else { return }
+        window.toggleFullScreen(nil)
+    }
+
+    /// Following, the guest gets the window's size. Not following, the display goes back to its
+    /// configured size, and so does the window (on leaving full screen, if it is full screen).
     private func applyFollowsWindow(_ follows: Bool, initial: Bool = false) {
         guard initial || follows != view.automaticallyReconfiguresDisplay else { return }
         view.automaticallyReconfiguresDisplay = follows
-        let ratio = NSSize(width: VZMachine.displayWidth, height: VZMachine.displayHeight)
-        if follows {
+        applyWindowShape()
+        if follows { restoresOpeningSize = false }
+        guard !follows, !initial else { return }
+        machine.resetDisplaySize()
+        if isFullScreen { restoresOpeningSize = true } else { restoreOpeningSize() }
+    }
+
+    /// The window keeps the display's 16:10 unless the guest follows it or it fills the screen.
+    private func applyWindowShape() {
+        if view.automaticallyReconfiguresDisplay || isFullScreen {
             window.contentResizeIncrements = NSSize(width: 1, height: 1)  // clears the aspect ratio
         } else {
-            window.contentAspectRatio = ratio
-            guard !initial else { return }
-            machine.resetDisplaySize()
-            // The size the window opens with, keeping its top-left corner.
-            var frame = window.contentRect(forFrameRect: window.frame)
-            let size = Self.openingSize
-            frame.origin.y += frame.height - size.height
-            frame.size = size
-            window.setFrame(window.frameRect(forContentRect: frame), display: true, animate: true)
+            window.contentAspectRatio = NSSize(width: VZMachine.displayWidth, height: VZMachine.displayHeight)
         }
+    }
+
+    /// The size the window opens with, keeping its top-left corner.
+    private func restoreOpeningSize(animate: Bool = true) {
+        restoresOpeningSize = false
+        var frame = window.contentRect(forFrameRect: window.frame)
+        let size = Self.openingSize
+        frame.origin.y += frame.height - size.height
+        frame.size = size
+        window.setFrame(window.frameRect(forContentRect: frame), display: true, animate: animate)
+    }
+
+    // MARK: Full screen
+
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        isFullScreen = true
+        isChangingFullScreen = true
+        applyWindowShape()
+    }
+
+    func windowDidEnterFullScreen(_ notification: Notification) {
+        isChangingFullScreen = false
+        if hidesAfterFullScreen { window.toggleFullScreen(nil) }
+    }
+
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+        windowIsBack()
+    }
+
+    func windowWillExitFullScreen(_ notification: Notification) {
+        isChangingFullScreen = true
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        windowIsBack()
+    }
+
+    /// Out of full screen, or it never got there.
+    private func windowIsBack() {
+        isFullScreen = false
+        isChangingFullScreen = false
+        applyWindowShape()
+        if restoresOpeningSize { restoreOpeningSize(animate: !hidesAfterFullScreen) }
+        if hidesAfterFullScreen { finishHiding() }
+    }
+
+    /// Still full screen: hide it anyway rather than keep it on screen.
+    func windowDidFailToExitFullScreen(_ window: NSWindow) {
+        isChangingFullScreen = false
+        if hidesAfterFullScreen { finishHiding() }
     }
 
     /// Cmd-H and Cmd-M are the app's own shortcuts, which `capturesSystemKeys` doesn't cover;
@@ -133,12 +225,37 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
 
     /// The VM's view takes Command keys before the menu bar sees them. While the Mac keeps its
     /// shortcuts, the menu gets the first look, and only what it doesn't handle goes to the guest.
-    private func installKeyMonitor() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, !self.view.capturesSystemKeys, event.window === self.window,
-                  event.modifierFlags.contains(.command) else { return event }
-            return NSApplication.shared.mainMenu?.performKeyEquivalent(with: event) == true ? nil : event
+    /// The full-screen keys are the Mac's either way. True when the event is the Mac's and isn't dispatched.
+    /// Called by `DriverApplication.sendEvent`: the view takes key events in an event monitor
+    /// of its own, which can run before any monitor of ours.
+    private func takesKeyEvent(_ event: NSEvent) -> Bool {
+        guard !isDismissed else { return false }
+        // The whole press is the Mac's, in whatever window it ends while the window changes Space.
+        if let held = fullScreenKeyHeld, event.keyCode == held {
+            if event.type == .keyUp { fullScreenKeyHeld = nil }
+            return true
         }
+        guard event.window === window else { return false }
+        switch event.type {
+        case .keyDown where Self.isFullScreenKey(event):
+            guard !event.isARepeat else { return false }  // the guest already has this key down
+            fullScreenKeyHeld = event.keyCode
+            toggleFullScreen()
+            return true
+        case .keyDown:
+            return !view.capturesSystemKeys && event.modifierFlags.contains(.command)
+                && NSApplication.shared.mainMenu?.performKeyEquivalent(with: event) == true
+        default:
+            return false
+        }
+    }
+
+    /// Ctrl-Cmd-F or Globe-F (the system's full-screen keys). F as the layout types it with
+    /// Command, as for menu shortcuts (a layout without Latin letters has Latin ones there).
+    private static func isFullScreenKey(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.shift, .control, .option, .command, .function])
+        return (flags == [.control, .command] || flags == .function)
+            && event.characters(byApplyingModifiers: .command)?.lowercased() == "f"
     }
 
     /// Another VM's window may have changed the choice.
@@ -153,9 +270,10 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         return true
     }
 
-    /// The driver has no string catalog; its few menu titles follow the user's first language.
+    /// The driver has no string catalog; its few menu titles follow the language the bundle was
+    /// opened in (its Info.plist declares en and ja), as AppKit's own items do.
     private static func text(_ japanese: String, _ english: String) -> String {
-        Locale.preferredLanguages.first?.hasPrefix("ja") == true ? japanese : english
+        Bundle.main.preferredLocalizations.first == "ja" ? japanese : english
     }
 
     var isShown: Bool { window.isVisible }
@@ -164,6 +282,7 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     @discardableResult
     func show() -> Bool {
         guard !isDismissed else { return false }
+        hidesAfterFullScreen = false
         let app = NSApplication.shared
         if app.activationPolicy() != .regular { app.setActivationPolicy(.regular) }
         window.makeKeyAndOrderFront(nil)
@@ -172,7 +291,15 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         return true
     }
 
+    /// A full-screen window leaves full screen first and is hidden when it is back.
     func hide() {
+        guard isFullScreen else { return finishHiding() }
+        hidesAfterFullScreen = true
+        if !isChangingFullScreen { window.toggleFullScreen(nil) }
+    }
+
+    private func finishHiding() {
+        hidesAfterFullScreen = false
         window.orderOut(nil)
         NSApplication.shared.setActivationPolicy(.accessory)
     }
@@ -180,8 +307,9 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     /// Takes the VM out of the window before the window goes (a stopped VM renders nothing).
     func dismiss() {
         isDismissed = true
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-        keyMonitor = nil
+        (NSApplication.shared as? DriverApplication)?.keyEventFilter = nil
+        if let activeObserver { NotificationCenter.default.removeObserver(activeObserver) }
+        activeObserver = nil
         view.virtualMachine = nil
         hide()
     }
@@ -228,5 +356,17 @@ final class DisplayWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
         let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
         let icns = executable.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/AppIcon.icns")
         return NSImage(contentsOf: icns)
+    }
+}
+
+/// The driver's application object, so that the display window sees key events before any
+/// event monitor does (`sendEvent` runs them).
+final class DriverApplication: NSApplication {
+    /// True when it took the event, which then isn't dispatched.
+    var keyEventFilter: ((NSEvent) -> Bool)?
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown || event.type == .keyUp, keyEventFilter?(event) == true { return }
+        super.sendEvent(event)
     }
 }
