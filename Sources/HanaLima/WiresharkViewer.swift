@@ -13,12 +13,14 @@ final class WiresharkViewer {
     let network: String
     let follower: Task<CaptureFollower.Result, Never>
     private let runID: String
+    private let captureID: String
     private var missingSince: ContinuousClock.Instant?
     private let finished = OSAllocatedUnfairLock(initialState: false)
 
     init(executable: URL, network: String, runID: String, capture: NetworkObservation.Capture) throws {
         self.network = network
         self.runID = runID
+        self.captureID = capture.id
 
         let pipe = Pipe()
         let output = pipe.fileHandleForWriting
@@ -33,7 +35,9 @@ final class WiresharkViewer {
         }
         let process = Process()
         process.executableURL = executable
-        process.arguments = ["-k", "-S", "-i", "-"]
+        // -n: no name lookups, so the guests' addresses don't reach the Mac's resolver even when
+        // the user's profile resolves names.
+        process.arguments = ["-n", "-k", "-S", "-i", "-"]
         process.standardInput = pipe.fileHandleForReading
         try process.run()
         try pipe.fileHandleForReading.close()
@@ -43,12 +47,15 @@ final class WiresharkViewer {
         }
     }
 
-    /// The follower ends on its own once the capture's file is final. A helper that is gone,
-    /// silent or replaced for ten seconds never finishes the file: the follower then stops at
-    /// what it has.
+    /// The follower ends on its own once it sees the capture's file renamed. It may miss the
+    /// rename (the user moved the final file on meanwhile): the helper's word that the capture
+    /// ended, or that another one began, ends it too; netd renames before it says so. A helper
+    /// that is gone, silent or replaced for ten seconds never finishes the file: the follower
+    /// then stops at what it has.
     func observe(_ sample: NetworkObservation?) {
         if let sample, sample.runID == runID, !sample.isStale(at: .now) {
             missingSince = nil
+            if sample.capture?.id != captureID || sample.capture?.endedAt != nil { finished.withLock { $0 = true } }
         } else if let missingSince {
             if missingSince.duration(to: .now) > .seconds(10) { finished.withLock { $0 = true } }
         } else {

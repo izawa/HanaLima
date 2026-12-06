@@ -55,6 +55,7 @@ struct NetworkMapView: View {
         }
         .sheet(item: Bindable(model).mapCheckRequest) { MapCheckSheet(request: $0) }
         .task(id: model.liveViewer == nil) {
+            model.wiresharkExecutable = WiresharkViewer.executableURL()
             #if DEBUG
             if DebugSnapshot.env["HANALIMA_SNAPSHOT_OBSERVE"] != nil { return }
             #endif

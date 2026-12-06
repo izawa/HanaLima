@@ -109,6 +109,7 @@ extension AppModel {
     }
 
     func viewCapture(_ network: String, capture: NetworkObservation.Capture) {
+        wiresharkExecutable = WiresharkViewer.executableURL()  // moved or removed since the map appeared
         guard liveViewer == nil, let wiresharkExecutable, let sample = observations[network]?.current,
               let current = sample.capture, current.id == capture.id, current.endedAt == nil else { return }
         let failure = String(localized: "Wireshark で記録を表示できませんでした")
