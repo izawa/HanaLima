@@ -195,6 +195,8 @@ final class GuestSwitch: @unchecked Sendable {
     private var closedPorts: [NetworkObservation.Port] = []
     private var capture: CaptureSession?
     private var departedMACs: [Int: [String]] = [:]
+    /// The mirror port's session; `table.mirror` is its port.
+    private var mirror: NetworkObservation.Mirror?
     /// netd's own DHCP, DNS and ARP; nil on an L2 network, which netd only switches.
     let responder: Responder?
 
@@ -233,10 +235,14 @@ final class GuestSwitch: @unchecked Sendable {
     func attach(_ port: GuestPort) { lock.withLock { ports[port.id] = port } }
 
     func detach(_ port: GuestPort) {
-        lock.withLock {
+        let ended: NetworkObservation.Mirror? = lock.withLock {
             ports[port.id] = nil
             departedMACs[port.id] = table.forget(port.id)  // `retire` labels the final counts with them
+            guard mirror?.port == port.id else { return nil }
+            defer { mirror = nil; table.mirror = nil }
+            return mirror
         }
+        if let ended { log("mirror \(ended.id) ended: client \(port.id) disconnected") }
     }
 
     /// Switches one frame that `source` sent.
@@ -248,23 +254,28 @@ final class GuestSwitch: @unchecked Sendable {
         let src = SwitchTable.mac(frame, at: 6)
         // Learn first, so a VM that reconnects (new port, same MAC) is found by its DHCP traffic
         // too, and a fault named by MAC finds a VM that just connected (docs/18). A blocked
-        // port's frames then go nowhere, not even to the responder.
-        let blocked: Bool = lock.withLock {
-            guard ports[source.id] != nil else { return false }
+        // port's frames then go nowhere, not even to the responder. The mirror port's frames go
+        // nowhere at all; the mirror gets a copy of everything else as offered, blocked or not.
+        let decision: (blocked: Bool, copy: (GuestPort, FaultTable.Verdict)?)? = lock.withLock {
+            guard ports[source.id] != nil else { return (false, nil) }
+            if table.mirror == source.id { return nil }
             table.learn(src, on: source.id)
-            return table.isBlocked(source.id, now: now)
+            return (table.isBlocked(source.id, now: now), mirrorCopy(from: source.id, now: now))
         }
-        if blocked {
+        guard let decision else { return }
+        if let (mirrorPort, verdict) = decision.copy { mirrorPort.deliver([UInt8](frame), verdict, now: now) }
+        if decision.blocked {
             source.count(\.droppedBlocked, frame.count)
             return
         }
         if let responder {
             if let reply = responder.dhcp.handle(frame) {
-                let (session, verdict): (CaptureSession?, FaultTable.Verdict) = lock.withLock {
+                let (session, verdict, copy): (CaptureSession?, FaultTable.Verdict, (GuestPort, FaultTable.Verdict)?) = lock.withLock {
                     answered.add(reply.count)
-                    return (capture, table.verdict(for: source.id, now: now))
+                    return (capture, table.verdict(for: source.id, now: now), mirrorCopy(from: nil, now: now))
                 }
                 reply.withUnsafeBytes { session?.offer($0) }
+                if let (mirrorPort, mirrorVerdict) = copy { mirrorPort.deliver(reply, mirrorVerdict, now: now) }
                 source.deliver(reply, verdict, now: now)
                 responder.leases.changed()
                 return
@@ -283,6 +294,40 @@ final class GuestSwitch: @unchecked Sendable {
         guard !targets.isEmpty else { return }
         let bytes = [UInt8](frame)
         for (target, verdict) in targets { target.deliver(bytes, verdict, now: now) }
+    }
+
+    /// The mirror port and what happens to a copy for it (call with `lock` held).
+    private func mirrorCopy(from source: Int?, now: ContinuousClock.Instant) -> (GuestPort, FaultTable.Verdict)? {
+        table.mirrorDelivery(from: source, now: now).flatMap { d in ports[d.port].map { ($0, d.verdict) } }
+    }
+
+    // MARK: Mirror
+
+    var mirrorState: NetworkObservation.Mirror? { lock.withLock { mirror } }
+
+    /// Makes `port` the mirror port; refused while one runs.
+    func startMirror(port: Int) throws -> NetworkObservation.Mirror {
+        let started: NetworkObservation.Mirror = try lock.withLock {
+            guard mirror == nil else { throw NetdControl.Failure(message: "a mirror is already running") }
+            guard ports[port] != nil else { throw NetdControl.Failure(message: "no such connection in this run") }
+            let started = NetworkObservation.Mirror(id: String(UUID().uuidString.prefix(8)).lowercased(), port: port, startedAt: .now)
+            mirror = started
+            table.mirror = port
+            return started
+        }
+        log("mirror \(started.id) started: client \(port)")
+        return started
+    }
+
+    /// Stops the mirror `id`; the port takes part in the switching again.
+    func stopMirror(id: String) throws {
+        let stopped: NetworkObservation.Mirror = try lock.withLock {
+            guard let current = mirror, id == current.id else { throw NetdControl.Failure(message: "no such mirror running") }
+            mirror = nil
+            table.mirror = nil
+            return current
+        }
+        log("mirror \(stopped.id) stopped")
     }
 
     // MARK: Faults (docs/18)
@@ -345,7 +390,8 @@ final class GuestSwitch: @unchecked Sendable {
             o.undelivered = undelivered
             o.capture = capture?.snapshot
             o.faults = table.faults.faults(at: .now)
-            o.capabilities = [NetworkObservation.faultsCapability]
+            o.mirror = mirror
+            o.capabilities = [NetworkObservation.faultsCapability, NetworkObservation.mirrorCapability]
             return o
         }
         // Outside the switch's lock: the responder's own lock guards the history.
@@ -921,7 +967,7 @@ if let guestSwitch {
     let control = standaloneControl.map(bindSocket) ?? (standaloneSocket == nil ? launchdSocket("Control") : nil)
     if let control {
         let name = config.name
-        Thread.detachNewThread { serveControl(control, guestSwitch: guestSwitch, network: name) }
+        Thread.detachNewThread { serveControl(control, guestSwitch: guestSwitch, network: name, runID: registry.runID) }
     } else {
         log("no control socket (an older registration?): counters only")
     }

@@ -846,6 +846,22 @@
         }
       }
     },
+    "%@（接続 %lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (connection %2$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（接続 %2$lld）"
+          }
+        }
+      }
+    },
     "%@（最新: %@）": {
       "localizations": {
         "en": {
@@ -1228,6 +1244,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 台の仮想マシンで開けるシェルのタブは %lld つまでです。もっと要るときは、タブの中で tmux などを使ってください。"
+          }
+        }
+      }
+    },
+    "1 台の仮想マシンの NIC に、このネットワークのすべてのフレームの写しを送ります。その仮想マシンの中の Wireshark などで、流れをその場で解析できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends a copy of every frame on this network to one virtual machine’s NIC, so Wireshark or a similar tool in that virtual machine can analyze the traffic as it happens."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 台の仮想マシンの NIC に、このネットワークのすべてのフレームの写しを送ります。その仮想マシンの中の Wireshark などで、流れをその場で解析できます。"
           }
         }
       }
@@ -5660,6 +5692,22 @@
         }
       }
     },
+    "「%@」をミラーにしますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make “%@” the mirror?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」をミラーにしますか？"
+          }
+        }
+      }
+    },
     "「%@」を使い捨てにしますか？": {
       "localizations": {
         "en": {
@@ -6367,6 +6415,22 @@
         }
       }
     },
+    "このネットワークのすべてのフレームの写しを、この NIC へ送っています。この NIC から送ったフレームは、どこにも届きません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy of every frame on this network goes to this NIC. Frames this NIC sends go nowhere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このネットワークのすべてのフレームの写しを、この NIC へ送っています。この NIC から送ったフレームは、どこにも届きません。"
+          }
+        }
+      }
+    },
     "このネットワークのヘルパーは古い版で、数を出せません。つながっている仮想マシンをすべて止めると、新しい版に入れ替わります。": {
       "localizations": {
         "en": {
@@ -6427,6 +6491,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このネットワークを使う仮想マシン（%@）は、次の起動から新しい設定を使います。"
+          }
+        }
+      }
+    },
+    "このネットワークを流れるすべてのフレームの写しを、中身ごとこの NIC に送ります。パスワードなどが含まれることがあります。ミラーのあいだ、この NIC は受け取るだけになり、送ったフレームはどこにも届きません。管理には別の NIC を使い、ゲストではパケットを取り込む道具を無差別モードで動かしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy of every frame on this network, contents included, goes to this NIC. It may contain passwords and other secrets. While it is the mirror, this NIC only receives; frames it sends go nowhere. Use another NIC to manage the guest, and run the capture tool in the guest in promiscuous mode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このネットワークを流れるすべてのフレームの写しを、中身ごとこの NIC に送ります。パスワードなどが含まれることがあります。ミラーのあいだ、この NIC は受け取るだけになり、送ったフレームはどこにも届きません。管理には別の NIC を使い、ゲストではパケットを取り込む道具を無差別モードで動かしてください。"
           }
         }
       }
@@ -11780,6 +11860,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "ポートフォワード（ホスト → ゲスト）"
+          }
+        }
+      }
+    },
+    "ミラーを始められませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t start the mirror"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラーを始められませんでした"
+          }
+        }
+      }
+    },
+    "ミラーを始める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Mirror"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラーを始める"
+          }
+        }
+      }
+    },
+    "ミラーを始める…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Mirror…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラーを始める…"
+          }
+        }
+      }
+    },
+    "ミラーを止められませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t stop the mirror"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラーを止められませんでした"
+          }
+        }
+      }
+    },
+    "ミラーを止める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Mirror"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラーを止める"
+          }
+        }
+      }
+    },
+    "ミラー中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirroring"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラー中"
+          }
+        }
+      }
+    },
+    "ミラー中: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirroring to %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラー中: %@"
           }
         }
       }

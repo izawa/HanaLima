@@ -54,6 +54,15 @@ extension AppModel {
         control(network, .init(op: .stopCapture, capture: id), failure: String(localized: "パケットの記録を止められませんでした"))
     }
 
+    /// Makes the port `port` of the helper's run `runID` the network's mirror port.
+    func startMirror(_ network: String, port: Int, runID: String) {
+        control(network, .init(op: .startMirror, port: port, runID: runID), failure: String(localized: "ミラーを始められませんでした"))
+    }
+
+    func stopMirror(_ network: String, id: String) {
+        control(network, .init(op: .stopMirror, mirrorID: id), failure: String(localized: "ミラーを止められませんでした"))
+    }
+
     /// Starts a fault (docs/18). The control socket starts the helper if needed, so a fault can
     /// be in place before the VMs boot.
     func startFault(_ network: String, _ spec: NetworkFault.Spec) {

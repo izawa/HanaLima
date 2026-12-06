@@ -93,6 +93,9 @@ struct NetworkMapView: View {
                     if let capture = model.observations[bus.name]?.current.capture, capture.endedAt == nil {
                         Label("記録中", systemImage: "record.circle").font(.caption2).foregroundStyle(.red)
                     }
+                    if model.observations[bus.name]?.current.mirror != nil {
+                        Label("ミラー中", systemImage: "rectangle.on.rectangle").font(.caption2).foregroundStyle(.purple)
+                    }
                     if let faults = model.observations[bus.name]?.current.faults, !faults.isEmpty {
                         Label("障害 \(faults.count)", systemImage: "bolt.horizontal.circle").font(.caption2).foregroundStyle(.orange)
                     }
@@ -673,6 +676,11 @@ private struct SegmentObservationView: View {
             SegmentFaultsView(network: network, map: map, bus: bus, sample: sample)
             Divider()
             capture(o.capture)
+            // Registered by an older helper, it has no control socket to start one.
+            if o.supportsMirror, FileManager.default.fileExists(atPath: NetworkPaths.control(for: network).path) {
+                Divider()
+                SegmentMirrorView(network: network, map: map, bus: bus, sample: sample)
+            }
         } else if model.olderHelpers.contains(network) {
             Text("このネットワークのヘルパーは古い版で、数を出せません。つながっている仮想マシンをすべて止めると、新しい版に入れ替わります。")
                 .font(.caption).foregroundStyle(.secondary)
@@ -712,6 +720,53 @@ private struct SegmentObservationView: View {
                 .controlSize(.small)
             }
         }
+    }
+}
+
+/// The mirror port (docs/17): one VM's NIC gets a copy of every frame of the segment, for a
+/// packet analyser in that VM, and sends nothing onto it meanwhile.
+private struct SegmentMirrorView: View {
+    @Environment(AppModel.self) private var model
+    let network: String
+    let map: NetworkMap
+    let bus: String
+    let sample: ObservationSample
+    /// The port picked from the menu, with the run of the helper its number belongs to.
+    @State private var candidate: (port: Int, runID: String)?
+
+    var body: some View {
+        let o = sample.current
+        if let mirror = o.mirror {
+            Label("ミラー中: \(name(of: mirror.port))", systemImage: "rectangle.on.rectangle").foregroundStyle(.purple)
+            Text("このネットワークのすべてのフレームの写しを、この NIC へ送っています。この NIC から送ったフレームは、どこにも届きません。")
+                .font(.caption).foregroundStyle(.secondary)
+            Button("ミラーを止める") { model.stopMirror(network, id: mirror.id) }
+        } else {
+            let live = o.ports.filter(\.connected)
+            Menu("ミラーを始める…") {
+                ForEach(live) { port in
+                    Button(String(localized: "\(ObservationText.portName(port, map: map, bus: bus))（接続 \(port.id)）")) {
+                        candidate = (port.id, o.runID)
+                    }
+                }
+            }
+            .fixedSize()
+            .disabled(live.isEmpty || sample.isStale)
+            .confirmationDialog("「\(candidate.map { name(of: $0.port) } ?? "")」をミラーにしますか？",
+                                isPresented: Binding(get: { candidate != nil }, set: { if !$0 { candidate = nil } })) {
+                Button("ミラーを始める") {
+                    if let candidate { model.startMirror(network, port: candidate.port, runID: candidate.runID) }
+                }
+            } message: {
+                Text("このネットワークを流れるすべてのフレームの写しを、中身ごとこの NIC に送ります。パスワードなどが含まれることがあります。ミラーのあいだ、この NIC は受け取るだけになり、送ったフレームはどこにも届きません。管理には別の NIC を使い、ゲストではパケットを取り込む道具を無差別モードで動かしてください。")
+            }
+            Text("1 台の仮想マシンの NIC に、このネットワークのすべてのフレームの写しを送ります。その仮想マシンの中の Wireshark などで、流れをその場で解析できます。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func name(of port: Int) -> String {
+        sample.current.ports.first { $0.id == port }.map { ObservationText.portName($0, map: map, bus: bus) } ?? String(localized: "接続 \(port)")
     }
 }
 

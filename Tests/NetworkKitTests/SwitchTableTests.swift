@@ -67,6 +67,27 @@ import Testing
         #expect(!table.isBlocked(5, now: now + .seconds(61)), "expired")
     }
 
+    @Test func theMirrorGetsCopiesOnly() throws {
+        var table = SwitchTable()
+        table.learn(a, on: 1)
+        table.learn(b, on: 3)
+        table.mirror = 3
+        // Not a destination, even for its own MAC or a broadcast.
+        #expect(table.deliveries(to: b, from: 1, ports: [1, 2, 3], now: now).deliveries.isEmpty)
+        #expect(table.deliveries(to: broadcast, from: 1, ports: [1, 2, 3], now: now).deliveries.map(\.port) == [2])
+        // One copy of everything but its own frames, untouched by delay and loss.
+        _ = try table.faults.start(.init(target: NetworkFault.Spec.everyone, delayMs: 100, seconds: 60), now: now)
+        #expect(table.mirrorDelivery(from: 1, now: now) == .init(port: 3, verdict: .pass(delay: .zero)))
+        #expect(table.mirrorDelivery(from: nil, now: now)?.port == 3, "netd's replies too")
+        #expect(table.mirrorDelivery(from: 3, now: now) == nil)
+        // A block on the mirror port stops the copies.
+        _ = try table.faults.stop(id: nil)
+        _ = try table.faults.start(.init(target: "52:55:55:00:00:02", block: true, seconds: 60), now: now)
+        #expect(table.mirrorDelivery(from: 1, now: now)?.verdict == .blocked)
+        table.mirror = nil
+        #expect(table.mirrorDelivery(from: 1, now: now) == nil)
+    }
+
     @Test func macsReadAsText() {
         #expect(SwitchTable.value("52:55:55:0a:00:01") == 0x5255_550a_0001)
         #expect(SwitchTable.value("bad") == nil)

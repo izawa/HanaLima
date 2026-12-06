@@ -105,12 +105,28 @@ public struct NetworkObservation: Codable, Sendable, Hashable {
     /// The DHCP exchanges netd answered, per client (nil from older helpers and on networks
     /// where netd serves no DHCP).
     public var dhcp: [DHCPClientHistory]?
-    /// What this helper can do beyond counting: `faults`, `dhcpHistory`.
+    /// The mirror port, while one runs.
+    public var mirror: Mirror?
+    /// What this helper can do beyond counting: `faults`, `dhcpHistory`, `mirror`.
     public var capabilities: [String]?
 
     public var supportsFaults: Bool { capabilities?.contains(Self.faultsCapability) == true }
+    public var supportsMirror: Bool { capabilities?.contains(Self.mirrorCapability) == true }
     public static let faultsCapability = "faults"
     public static let dhcpHistoryCapability = "dhcpHistory"
+    public static let mirrorCapability = "mirror"
+
+    /// A port (a VM's NIC) that gets a copy of every frame of the segment and nothing else, so
+    /// a packet analyser in that VM sees the traffic as it happens. What it sends goes nowhere.
+    /// Lives in the helper until stopped or the port disconnects.
+    public struct Mirror: Codable, Sendable, Hashable {
+        public var id: String
+        /// The port's connection number in this run of the helper.
+        public var port: Int
+        public var startedAt: Date
+
+        public init(id: String, port: Int, startedAt: Date) { self.id = id; self.port = port; self.startedAt = startedAt }
+    }
 
     public static let keepClosed = 32
 
@@ -237,7 +253,7 @@ public final class CaptureBuffer: @unchecked Sendable {
 /// The helper's control socket for guest-only networks (docs/17): one JSON line each way.
 public enum NetdControl {
     public struct Request: Codable, Sendable {
-        public enum Op: String, Codable, Sendable { case status, startCapture, stopCapture, startFault, stopFault }
+        public enum Op: String, Codable, Sendable { case status, startCapture, stopCapture, startFault, stopFault, startMirror, stopMirror }
         public var op: Op
         /// For stopCapture: the capture to stop.
         public var capture: String?
@@ -245,9 +261,16 @@ public enum NetdControl {
         public var fault: NetworkFault.Spec?
         /// For stopFault: the fault to remove (nil: all of them).
         public var faultID: String?
+        /// For startMirror: the port, and the run of the helper its number belongs to.
+        public var port: Int?
+        public var runID: String?
+        /// For stopMirror: the mirror to stop.
+        public var mirrorID: String?
 
-        public init(op: Op, capture: String? = nil, fault: NetworkFault.Spec? = nil, faultID: String? = nil) {
+        public init(op: Op, capture: String? = nil, fault: NetworkFault.Spec? = nil, faultID: String? = nil,
+                    port: Int? = nil, runID: String? = nil, mirrorID: String? = nil) {
             self.op = op; self.capture = capture; self.fault = fault; self.faultID = faultID
+            self.port = port; self.runID = runID; self.mirrorID = mirrorID
         }
     }
 
@@ -257,9 +280,12 @@ public enum NetdControl {
         public var capture: NetworkObservation.Capture?
         /// The faults in force after the request (fault requests and status).
         public var faults: [NetworkFault]?
+        /// The mirror running after the request (mirror requests and status).
+        public var mirror: NetworkObservation.Mirror?
 
-        public init(ok: Bool, error: String? = nil, capture: NetworkObservation.Capture? = nil, faults: [NetworkFault]? = nil) {
-            self.ok = ok; self.error = error; self.capture = capture; self.faults = faults
+        public init(ok: Bool, error: String? = nil, capture: NetworkObservation.Capture? = nil, faults: [NetworkFault]? = nil,
+                    mirror: NetworkObservation.Mirror? = nil) {
+            self.ok = ok; self.error = error; self.capture = capture; self.faults = faults; self.mirror = mirror
         }
     }
 

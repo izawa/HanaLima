@@ -135,7 +135,7 @@ final class CaptureSession: @unchecked Sendable {
 // MARK: - Control socket
 
 /// Answers the app on the control socket: one JSON request per connection, from the same user only.
-func serveControl(_ listener: Int32, guestSwitch: GuestSwitch, network: String) {
+func serveControl(_ listener: Int32, guestSwitch: GuestSwitch, network: String, runID: String) {
     let decoder = JSONDecoder()
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .iso8601
@@ -155,7 +155,7 @@ func serveControl(_ listener: Int32, guestSwitch: GuestSwitch, network: String) 
         if getpeereid(fd, &uid, &gid) != 0 || uid != getuid() {
             response = .init(ok: false, error: "not allowed")
         } else if let line = readLine(fd, limit: 4096), let request = try? decoder.decode(NetdControl.Request.self, from: line) {
-            response = handle(request, guestSwitch: guestSwitch, network: network)
+            response = handle(request, guestSwitch: guestSwitch, network: network, runID: runID)
         } else {
             response = .init(ok: false, error: "bad request")
         }
@@ -167,10 +167,10 @@ func serveControl(_ listener: Int32, guestSwitch: GuestSwitch, network: String) 
     }
 }
 
-private func handle(_ request: NetdControl.Request, guestSwitch: GuestSwitch, network: String) -> NetdControl.Response {
+private func handle(_ request: NetdControl.Request, guestSwitch: GuestSwitch, network: String, runID: String) -> NetdControl.Response {
     switch request.op {
     case .status:
-        return .init(ok: true, capture: guestSwitch.captureState, faults: guestSwitch.faultState)
+        return .init(ok: true, capture: guestSwitch.captureState, faults: guestSwitch.faultState, mirror: guestSwitch.mirrorState)
     case .startCapture:
         do {
             return .init(ok: true, capture: try guestSwitch.startCapture(network: network))
@@ -187,6 +187,14 @@ private func handle(_ request: NetdControl.Request, guestSwitch: GuestSwitch, ne
         do { return .init(ok: true, faults: try guestSwitch.startFault(spec)) } catch { return .init(ok: false, error: error.localizedDescription) }
     case .stopFault:
         do { return .init(ok: true, faults: try guestSwitch.stopFault(id: request.faultID)) } catch { return .init(ok: false, error: error.localizedDescription) }
+    case .startMirror:
+        // A port number means something only in the run of the helper that gave it out.
+        guard let port = request.port, request.runID == runID else { return .init(ok: false, error: "no such connection in this run") }
+        do { return .init(ok: true, mirror: try guestSwitch.startMirror(port: port)) } catch { return .init(ok: false, error: error.localizedDescription) }
+    case .stopMirror:
+        guard let id = request.mirrorID else { return .init(ok: false, error: "no mirror given") }
+        do { try guestSwitch.stopMirror(id: id) } catch { return .init(ok: false, error: error.localizedDescription) }
+        return .init(ok: true)
     }
 }
 

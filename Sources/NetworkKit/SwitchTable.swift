@@ -16,6 +16,9 @@ public struct SwitchTable: Sendable {
     private var owners: [UInt64: Int] = [:]
     private var learned: [Int: Int] = [:]
     public var faults: FaultTable
+    /// The mirror port (docs/17), or nil: it gets a copy of every frame and nothing else, and
+    /// what it sends goes nowhere.
+    public var mirror: Int?
 
     public init(faults: FaultTable = FaultTable()) { self.faults = faults }
 
@@ -45,12 +48,21 @@ public struct SwitchTable: Sendable {
     /// Where a frame to `destination` from `source` goes, among the connected `ports`: the
     /// owner of a known unicast address (not back to the sender), else every other port, in
     /// order, each with its own verdict. `flooded` is true when it went to every other port.
+    /// The mirror port is never one of them.
     public func deliveries(to destination: UInt64, from source: Int, ports: [Int], now: ContinuousClock.Instant) -> (deliveries: [Delivery], flooded: Bool) {
+        let ports = ports.filter { $0 != mirror }
         if destination & 0x0100_0000_0000 == 0, let owner = owners[destination] {
             guard owner != source, ports.contains(owner) else { return ([], false) }
             return ([Delivery(port: owner, verdict: verdict(for: owner, now: now))], false)
         }
         return (ports.filter { $0 != source }.sorted().map { Delivery(port: $0, verdict: verdict(for: $0, now: now)) }, true)
+    }
+
+    /// The copy for the mirror port of a frame from `source` (nil: one netd made): none from the
+    /// mirror itself. Faults don't delay or lose copies, but a block on the mirror port stops them.
+    public func mirrorDelivery(from source: Int?, now: ContinuousClock.Instant) -> Delivery? {
+        guard let mirror, mirror != source else { return nil }
+        return Delivery(port: mirror, verdict: isBlocked(mirror, now: now) ? .blocked : .pass(delay: .zero))
     }
 
     /// The fault in force for a port: one for the whole segment, or one for a MAC it learned.
