@@ -661,6 +661,14 @@ private struct SegmentObservationView: View {
                 }
                 .font(.caption)
             }
+            if let clients = o.dhcp {
+                Divider()
+                DHCPHistoryView(clients: clients, map: map, bus: bus)
+            } else if model.virtualNetworks.first(where: { $0.name == network })?.servesGuestDHCP == true {
+                Divider()
+                Text("DHCP のやり取りの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Divider()
             SegmentFaultsView(network: network, map: map, bus: bus, sample: sample)
             Divider()
@@ -755,6 +763,46 @@ private struct FaultControl: View {
 }
 
 /// The faults of a guest-only segment, and the button for one on the whole segment.
+/// netd's DHCP exchanges per client (docs/17): what it answered, not what arrived. A device
+/// behind a VM (a phone on a VM's access point) gets its own row by its MAC.
+private struct DHCPHistoryView: View {
+    let clients: [DHCPClientHistory]
+    let map: NetworkMap
+    let bus: String
+
+    var body: some View {
+        DisclosureGroup("DHCP のやり取り（\(clients.count)）") {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("netd が作った応答です。相手に届いたことまでは示しません。端末ごとに最近の \(DHCPHistory.perClient) 件を、\(DHCPHistory.maxClients) 台まで残します。")
+                    .foregroundStyle(.secondary)
+                if clients.isEmpty {
+                    Text("ヘルパーが起動してから、まだやり取りはありません。").foregroundStyle(.secondary)
+                }
+                ForEach(clients) { client in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name(client)).font(.callout.weight(.medium))
+                        ForEach(client.exchanges, id: \.sequence) { exchange in
+                            Text(Self.line(exchange)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .font(.caption)
+    }
+
+    private func name(_ client: DHCPClientHistory) -> String {
+        map.endpoint(on: bus, macs: [client.mac]).map { "\(ObservationText.label($0)) · \(client.mac)" } ?? client.mac
+    }
+
+    /// `12:03:21  REQUEST 192.168.233.5 → ACK 192.168.233.5`
+    static func line(_ e: DHCPExchange) -> String {
+        let asked = [e.message.name, e.requested].compactMap { $0 }.joined(separator: " ")
+        let answer = e.reply.map { [$0.name, e.address].compactMap { $0 }.joined(separator: " ") } ?? String(localized: "（応答なし）")
+        return "\(e.at.formatted(date: .omitted, time: .standard))  \(asked) → \(answer)"
+    }
+}
+
 private struct SegmentFaultsView: View {
     @Environment(AppModel.self) private var model
     let network: String

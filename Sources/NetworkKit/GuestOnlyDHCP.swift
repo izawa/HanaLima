@@ -31,6 +31,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     private let lock = NSLock()
     private var active: [String: Lease] = [:]
     private var declined: [IPv4: Date] = [:]
+    private var exchanges = DHCPHistory()
     /// Bumped on every change to the leases (grant, release, decline, expiry), so the caller
     /// knows when the lease file needs rewriting; ARP and ignored frames don't touch it.
     public private(set) var stateVersion = 0
@@ -104,18 +105,27 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         expire(at: time)
+        let (replyType, address) = decide(type[0], mac: mac, requested: requested, hostname: hostname, at: time)
+        if let message = DHCPExchange.Message(code: type[0]), message.isFromClient {
+            let xid = bootp[4..<8].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+            exchanges.record(mac: mac, at: time, xid: xid, message: message, requested: requested?.description,
+                             reply: replyType.flatMap(DHCPExchange.Message.init(code:)), address: address?.description)
+        }
+        return replyType.map { reply(bootp, type: $0, address: address) }
+    }
 
-        switch type[0] {
+    /// What to answer a client's message of `type` (option 53): the reply's type and address,
+    /// or nil for none. Updates the leases. Called with `lock` held.
+    private func decide(_ type: UInt8, mac: String, requested: IPv4?, hostname: String?, at time: Date) -> (UInt8?, IPv4?) {
+        switch type {
         case 1, 3:
-            let candidate = assigned(to: mac, requested: type[0] == 3 ? requested : nil)
-            if type[0] == 3, requested == nil || candidate != requested {
-                return reply(bootp, type: 6, address: nil)
-            }
-            guard let candidate else { return type[0] == 3 ? reply(bootp, type: 6, address: nil) : nil }
+            let candidate = assigned(to: mac, requested: type == 3 ? requested : nil)
+            if type == 3, requested == nil || candidate != requested { return (6, nil) }
+            guard let candidate else { return (nil, nil) }
             active[mac] = Lease(ip: candidate, name: hostname ?? active[mac]?.name ?? "",
                                 expires: time.addingTimeInterval(Double(leaseSeconds)))
             stateVersion += 1
-            return reply(bootp, type: type[0] == 1 ? 2 : 5, address: candidate)
+            return (type == 1 ? 2 : 5, candidate)
         case 4:
             if let requested, active[mac]?.ip == requested || reservations[mac] == requested {
                 declined[requested] = time.addingTimeInterval(Double(leaseSeconds))
@@ -129,10 +139,17 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             }
         case 8:
             if let hostname, active[mac] != nil { active[mac]?.name = hostname; stateVersion += 1 }
-            return reply(bootp, type: 5, address: nil)
+            return (5, nil)
         default: break
         }
-        return nil
+        return (nil, nil)
+    }
+
+    /// The recent exchanges per client, most recent first (docs/17). Not restored with the leases.
+    public var history: [DHCPClientHistory] {
+        lock.lock()
+        defer { lock.unlock() }
+        return exchanges.snapshot
     }
 
     /// Takes back the leases a previous run of the helper wrote (its lease file), so the VMs

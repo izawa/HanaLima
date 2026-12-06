@@ -102,11 +102,15 @@ public struct NetworkObservation: Codable, Sendable, Hashable {
     public var capture: Capture?
     /// The faults in force (docs/18); nil from older helpers.
     public var faults: [NetworkFault]?
-    /// What this helper can do beyond counting: `faults`.
+    /// The DHCP exchanges netd answered, per client (nil from older helpers and on networks
+    /// where netd serves no DHCP).
+    public var dhcp: [DHCPClientHistory]?
+    /// What this helper can do beyond counting: `faults`, `dhcpHistory`.
     public var capabilities: [String]?
 
     public var supportsFaults: Bool { capabilities?.contains(Self.faultsCapability) == true }
     public static let faultsCapability = "faults"
+    public static let dhcpHistoryCapability = "dhcpHistory"
 
     public static let keepClosed = 32
 

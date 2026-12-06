@@ -5,8 +5,8 @@ import Testing
 
 /// Observing a guest-only network (docs/17) with the real helper and two Alpine VMs: a capture
 /// started through the control socket before the VMs boot (launchd starts the helper for it)
-/// records their DHCP and a ping between them, and the status file counts each VM's frames.
-/// Needs `scripts/build-app.sh` first.
+/// records their DHCP and a ping between them, and the status file counts each VM's frames and
+/// shows each VM's DHCP exchange with netd, acknowledged with the address the guest has. Needs `scripts/build-app.sh` first.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct ObservationEndToEndTests {
     var network: VirtualNetwork {
@@ -53,7 +53,7 @@ struct ObservationEndToEndTests {
         }
         for vm in vms { _ = try await drain(client.start(vm)) }
         let b = try await lima0Address(vms[1])
-        _ = try await lima0Address(vms[0])
+        let a = try await lima0Address(vms[0])
         // A ping to find in the capture (busybox's ping has no -p for a pattern).
         #expect(try await sh(vms[0], "ping -c 3 -W 2 \(b) >/dev/null && echo ok") == "ok")
         try await Task.sleep(for: .seconds(2))
@@ -64,6 +64,15 @@ struct ObservationEndToEndTests {
         #expect(live.allSatisfy { $0.fromGuest.frames > 0 && $0.toGuest.frames > 0 })
         #expect(status.answered.frames > 0, "netd answered DHCP")
         #expect(status.capture?.id == capture.id && status.capture?.endedAt == nil)
+        #expect(status.capabilities?.contains(NetworkObservation.dhcpHistoryCapability) == true)
+        for (vm, address) in zip(vms, [a, b]) {
+            let mac = try await sh(vm, "cat /sys/class/net/lima0/address")
+            let exchanges = status.dhcp?.first { $0.mac == mac }?.exchanges ?? []
+            // The address the guest has was offered, then acknowledged.
+            let offer = exchanges.firstIndex { $0.message == .discover && $0.reply == .offer && $0.address == address }
+            let ack = exchanges.lastIndex { $0.message == .request && $0.reply == .ack && $0.address == address }
+            #expect(offer != nil && ack != nil && offer! < ack!, "\(vm) \(mac): \(exchanges)")
+        }
 
         let stopped = try NetdControl.send(.init(op: .stopCapture, capture: capture.id), to: control)
         #expect(stopped.capture?.reason == "stopped")

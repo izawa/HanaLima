@@ -121,7 +121,16 @@ extension AppModel {
             var c = NetworkObservation.Capture(id: "abcd1234", file: "/tmp/x.pcap", startedAt: .now.addingTimeInterval(-40))
             c.frames = 812; c.bytes = 96_000
             o.capture = c
-            o.capabilities = [NetworkObservation.faultsCapability]
+            o.capabilities = [NetworkObservation.faultsCapability, NetworkObservation.dhcpHistoryCapability]
+            o.dhcp = map.members(of: bus.id).compactMap { $0.ports.first { $0.bus == bus.id }?.macs.first }.enumerated().map { i, mac in
+                let ip = "192.168.233.\(10 + i)"
+                return DHCPClientHistory(mac: mac, exchanges: [
+                    .init(sequence: UInt64(2 * i + 1), at: .now.addingTimeInterval(-30), xid: 1, message: .discover, reply: .offer, address: ip),
+                    .init(sequence: UInt64(2 * i + 2), at: .now.addingTimeInterval(-29), xid: 1, message: .request, requested: ip, reply: .ack, address: ip),
+                ])
+            } + [DHCPClientHistory(mac: "a2:00:00:00:00:01", exchanges: [
+                .init(sequence: 99, at: .now.addingTimeInterval(-5), xid: 7, message: .discover, reply: .offer, address: "192.168.233.50"),
+            ])]
             if let mac = map.members(of: bus.id).first?.ports.first(where: { $0.bus == bus.id })?.macs.first {
                 o.faults = [NetworkFault(id: "f1", spec: .init(target: mac, delayMs: 100, lossPercent: 1, seconds: 300),
                                          startedAt: .now.addingTimeInterval(-60), expiresAt: .now.addingTimeInterval(240))]

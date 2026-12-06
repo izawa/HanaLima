@@ -336,7 +336,7 @@ final class GuestSwitch: @unchecked Sendable {
     }
 
     func observation(runID: String, sequence: UInt64, uptime: Double) -> NetworkObservation {
-        lock.withLock {
+        var o: NetworkObservation = lock.withLock {
             let live = ports.map { id, port in port.snapshot(macs: table.macs(of: id), connected: true) }
                 .sorted { $0.id < $1.id }
             var o = NetworkObservation(runID: runID, sequence: sequence, sampledAt: .now, uptime: uptime, ports: live + closedPorts)
@@ -348,6 +348,12 @@ final class GuestSwitch: @unchecked Sendable {
             o.capabilities = [NetworkObservation.faultsCapability]
             return o
         }
+        // Outside the switch's lock: the responder's own lock guards the history.
+        if let responder {
+            o.dhcp = responder.dhcp.history
+            o.capabilities?.append(NetworkObservation.dhcpHistoryCapability)
+        }
+        return o
     }
 
     var captureState: NetworkObservation.Capture? { lock.withLock { capture }?.snapshot }

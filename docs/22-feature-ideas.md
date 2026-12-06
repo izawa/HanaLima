@@ -99,7 +99,7 @@ GNOME は GPU の支援なし（Mesa のソフトウェア描画）で動いた�
 | 機能 | 中身 | 規模 | 出した側 |
 |---|---|---|---|
 | DHCP も DNS も答えない L2 モード | ネットワークごとに netd の DHCP と DNS を止める。家庭用ルーターや実機の DHCP サーバーをつなぎ、それ自身が配るアドレスを確かめる試験台にする。スイッチ・記録・障害はそのまま使える。 | 済（2026-12-06、`feature/guest-l2`。種類「ゲスト専用（L2）」） | Codex |
-| 端末ごとの DHCP のやり取りの記録 | MAC ごとに DISCOVER・OFFER・REQUEST・ACK を時刻つきで残し、画面に出す。端末が netd から DHCP を受けたかを、pcap を開かずに確かめられる。今は OFFER の時点でリースの表に載るので、表示では OFFER と ACK を分ける。 | 小 | Codex |
+| 端末ごとの DHCP のやり取りの記録 | MAC ごとに DISCOVER・OFFER・REQUEST・ACK を時刻つきで残し、画面に出す。端末が netd から DHCP を受けたかを、pcap を開かずに確かめられる。今は OFFER の時点でリースの表に載るので、表示では OFFER と ACK を分ける。 | 済（2026-12-07、`feature/dhcp-log`。docs/17 の 9 章） | Codex |
 | 障害の対象を細かくする | 今は MAC を指定しても、その MAC を学習したポート全体に障害がかかる（`SwitchTable.fault(for:now:)`）。そのため、AP の VM の後ろにいるスマホ 2 台のうち 1 台だけに損失を入れることはできない。宛先の MAC で判定するようにし（Codex）、プロトコルとポート（「DNS だけ」「TCP 443 だけ」）でも絞れるようにする（Claude）。E 節の Wi-Fi の表の「DNS だけを止める」はこれで作れる。 | 中 | 両方 |
 | ミラーポート | セグメントの全フレームの写しを、指定した VM のポートへ流す。VM の中の Wireshark・Zeek・Suricata で、その場で解析できる。今の pcap は、記録を止めてから読む。 | 中 | Claude |
 | pcap を Mac の Wireshark に流す | ファイルに書くのと同時に名前付きパイプへ流し、`wireshark -k -i <パイプ>` でその場で見る。 | 小 | Claude |

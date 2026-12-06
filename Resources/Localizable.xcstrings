@@ -1570,6 +1570,38 @@
         }
       }
     },
+    "DHCP のやり取りの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording DHCP exchanges needs a newer helper. It is replaced once every virtual machine on the network is stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP のやり取りの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。"
+          }
+        }
+      }
+    },
+    "DHCP のやり取り（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP Exchanges (%lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP のやり取り（%lld）"
+          }
+        }
+      }
+    },
     "DHCP サーバーのアドレス": {
       "localizations": {
         "en": {
@@ -4387,6 +4419,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS のゲストは救出起動できません。"
+          }
+        }
+      }
+    },
+    "netd が作った応答です。相手に届いたことまでは示しません。端末ごとに最近の %lld 件を、%lld 台まで残します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are the replies netd built; they don’t show that a reply arrived. The last %1$lld exchanges are kept for each of up to %2$lld devices."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "netd が作った応答です。相手に届いたことまでは示しません。端末ごとに最近の %1$lld 件を、%2$lld 台まで残します。"
           }
         }
       }
@@ -11412,6 +11460,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ヘルパーが終了した"
+          }
+        }
+      }
+    },
+    "ヘルパーが起動してから、まだやり取りはありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No exchanges since the helper started."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパーが起動してから、まだやり取りはありません。"
           }
         }
       }
@@ -21228,6 +21292,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "（作成時は %@）"
+          }
+        }
+      }
+    },
+    "（応答なし）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(no reply)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（応答なし）"
           }
         }
       }

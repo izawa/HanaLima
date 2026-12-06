@@ -398,4 +398,68 @@ import Testing
         #expect(server.leases.count == 4)
         #expect(Set(server.leases.map(\.ip)).count == 4)
     }
+
+    // MARK: History (docs/17)
+
+    @Test func historyTellsAnOfferFromAnAck() throws {
+        let clock = Clock()
+        let server = server(clock: clock)
+        _ = try #require(handle(server, Self.request(1)))
+        // The lease table has the address from the OFFER on; the history shows nothing was acknowledged.
+        #expect(server.leases.count == 1)
+        var first = try #require(server.history.first)
+        #expect(first.mac == "52:55:55:01:02:03")
+        #expect(first.exchanges.map(\.message) == [.discover] && first.exchanges[0].reply == .offer)
+        #expect(first.exchanges[0].address == "192.168.233.2" && first.exchanges[0].xid == 0x1234_5678)
+        clock.advance(1)
+        _ = try #require(handle(server, Self.request(3, requested: [192, 168, 233, 2])))
+        first = try #require(server.history.first)
+        #expect(first.exchanges.last == DHCPExchange(sequence: 2, at: clock.read(), xid: 0x1234_5678, message: .request,
+                                                    requested: "192.168.233.2", reply: .ack, address: "192.168.233.2"))
+    }
+
+    @Test func historyKeepsRefusalsAndSilence() throws {
+        let server = server()
+        // A NAK names no address, even though one was asked for.
+        _ = try #require(handle(server, Self.request(3, requested: [10, 0, 0, 9])))
+        _ = handle(server, Self.request(7, ciaddr: [192, 168, 233, 2]))
+        _ = try #require(handle(server, Self.request(8, ciaddr: [192, 168, 233, 2])))
+        let exchanges = try #require(server.history.first?.exchanges)
+        #expect(exchanges.map(\.message) == [.request, .release, .inform])
+        #expect(exchanges.map(\.reply) == [.nak, nil, .ack])
+        #expect(exchanges[0].requested == "10.0.0.9" && exchanges[0].address == nil)
+        // A DISCOVER with no address left is recorded, unanswered.
+        for byte in UInt8(10)..<14 { _ = handle(server, Self.request(1, mac: [2, 0, 0, 0, 0, byte])) }
+        _ = handle(server, Self.request(1, mac: Self.third))
+        let third = try #require(server.history.first)
+        #expect(third.mac == "52:55:55:01:02:05" && third.exchanges.map(\.reply) == [nil])
+        // A client's ACK means nothing to netd, nor does another server's REQUEST.
+        _ = handle(server, Self.request(5, mac: Self.second))
+        _ = handle(server, Self.request(3, mac: Self.second, requested: [192, 168, 233, 3], extra: [54, 4, 10, 0, 0, 1]))
+        #expect(!server.history.contains { $0.mac == "52:55:55:01:02:04" })
+    }
+
+    @Test func historyIsBounded() {
+        var history = DHCPHistory()
+        let now = Date()
+        for i in 0..<(DHCPHistory.perClient + 3) {
+            history.record(mac: "a", at: now, xid: UInt32(i), message: .discover, requested: nil, reply: .offer, address: nil)
+        }
+        #expect(history.snapshot.first?.exchanges.map(\.xid) == Array(3..<UInt32(DHCPHistory.perClient + 3)))
+        for i in 1..<DHCPHistory.maxClients {
+            history.record(mac: "m\(i)", at: now, xid: 0, message: .discover, requested: nil, reply: nil, address: nil)
+        }
+        // "a" came first but is heard from again: "m1" is now the stalest and makes room.
+        history.record(mac: "a", at: now, xid: 99, message: .request, requested: nil, reply: .ack, address: nil)
+        history.record(mac: "new", at: now, xid: 0, message: .discover, requested: nil, reply: nil, address: nil)
+        let snapshot = history.snapshot
+        #expect(snapshot.count == DHCPHistory.maxClients && !snapshot.contains { $0.mac == "m1" })
+        #expect(snapshot.map(\.mac).prefix(2) == ["new", "a"])
+    }
+
+    @Test func restoredLeasesBringNoHistory() {
+        let server = server()
+        server.restore([DHCPLease(name: "x", ip: "192.168.233.3", hwAddress: "1,52:55:55:1:2:3", expires: .distantFuture)])
+        #expect(server.leases.count == 1 && server.history.isEmpty)
+    }
 }
