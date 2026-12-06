@@ -3057,6 +3057,22 @@
         }
       }
     },
+    "Mac は参加しない・HanaLima は DHCP と DNS を配らない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac is not on it · HanaLima serves no DHCP or DNS"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac は参加しない・HanaLima は DHCP と DNS を配らない"
+          }
+        }
+      }
+    },
     "Mac 経由で外へ": {
       "localizations": {
         "en": {
@@ -7008,6 +7024,22 @@
         }
       }
     },
+    "つないだ VM や機器による": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depends on the VMs and devices on it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つないだ VM や機器による"
+          }
+        }
+      }
+    },
     "つながっている仮想マシンはありません。": {
       "localizations": {
         "en": {
@@ -8421,6 +8453,54 @@
         }
       }
     },
+    "ゲスト専用と同じく、HanaLima のヘルパーが VM のあいだでフレームを中継しますが、DHCP にも DNS にも答えません。アドレスは、このネットワークにつないだ VM の DHCP サーバーか、VM に渡した USB の Ethernet アダプターの先の実機（ルーターなど）が配ります。ゲストで手で設定してもかまいません。パケットの記録と障害はゲスト専用と同じく使えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like Guest-Only, HanaLima's helper relays frames between the VMs, but it answers neither DHCP nor DNS. Addresses come from a DHCP server on a VM attached to this network, or from a device (a router, say) behind a USB Ethernet adapter passed to a VM. Setting them by hand in the guests works too. Packet capture and faults work as on Guest-Only."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲスト専用と同じく、HanaLima のヘルパーが VM のあいだでフレームを中継しますが、DHCP にも DNS にも答えません。アドレスは、このネットワークにつないだ VM の DHCP サーバーか、VM に渡した USB の Ethernet アダプターの先の実機（ルーターなど）が配ります。ゲストで手で設定してもかまいません。パケットの記録と障害はゲスト専用と同じく使えます。"
+          }
+        }
+      }
+    },
+    "ゲスト専用・L2（DHCP と DNS を配らない）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest-Only L2 (no DHCP or DNS)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲスト専用・L2（DHCP と DNS を配らない）"
+          }
+        }
+      }
+    },
+    "ゲスト専用（L2）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest-only (L2)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲスト専用（L2）"
+          }
+        }
+      }
+    },
     "ゲスト専用（VM 同士のみ・Mac は参加しない）": {
       "localizations": {
         "en": {
@@ -9474,6 +9554,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "スワップファイル"
+          }
+        }
+      }
+    },
+    "セグメントの DHCP か手で設定（HanaLima からは見えない）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the segment’s DHCP or set by hand (not visible to HanaLima)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セグメントの DHCP か手で設定（HanaLima からは見えない）"
           }
         }
       }

@@ -178,7 +178,8 @@ if config.mode == .bridged { log("network \(config.name): bridged to \(config.br
 // MARK: - Guest-only switch
 
 /// A userspace Ethernet switch for a guest-only network: learns each VM's source MACs, delivers
-/// known unicast to its port, floods the rest, and answers DHCP/ARP for the server address.
+/// known unicast to its port, floods the rest, and (unless the network is L2) answers DHCP, DNS
+/// and ARP for the server address.
 /// Frames to a VM go through that VM's bounded outgoing queue (see Relay) so a VM that stops
 /// reading never stalls the others.
 final class GuestSwitch: @unchecked Sendable {
@@ -194,24 +195,39 @@ final class GuestSwitch: @unchecked Sendable {
     private var closedPorts: [NetworkObservation.Port] = []
     private var capture: CaptureSession?
     private var departedMACs: [Int: [String]] = [:]
-    let dhcp: GuestOnlyDHCP
-    let serverMAC: [UInt8]
-    /// Writes the lease file off the forwarding path.
-    let leases: LeaseFileWriter
+    /// netd's own DHCP, DNS and ARP; nil on an L2 network, which netd only switches.
+    let responder: Responder?
+
+    /// The server side of a guest-only network that netd addresses.
+    struct Responder {
+        let dhcp: GuestOnlyDHCP
+        let mac: [UInt8]
+        /// Writes the lease file off the forwarding path.
+        let leases: LeaseFileWriter
+
+        var macValue: UInt64 { mac.reduce(0) { $0 << 8 | UInt64($1) } }
+    }
 
     init(config: VirtualNetwork) {
+        let leasesFile = NetworkPaths.leases(for: config.name)
+        guard config.servesGuestDHCP else {
+            // Left from when netd addressed this network: it would name addresses that the
+            // segment's own DHCP server now hands out.
+            try? FileManager.default.removeItem(at: leasesFile)
+            responder = nil
+            return
+        }
         // A locally administered MAC for the DHCP/ARP responder, derived from the name.
         var hash: UInt32 = 2166136261
         for b in config.name.utf8 { hash = (hash ^ UInt32(b)) &* 16777619 }
-        serverMAC = [0x02, 0x68, 0x6c, UInt8(hash >> 16 & 0xff), UInt8(hash >> 8 & 0xff), UInt8(hash & 0xff)]
+        let mac: [UInt8] = [0x02, 0x68, 0x6c, UInt8(hash >> 16 & 0xff), UInt8(hash >> 8 & 0xff), UInt8(hash & 0xff)]
         let subnet = config.subnet ?? IPv4Subnet(cidr: "192.168.233.0/24")!
-        dhcp = GuestOnlyDHCP(subnet: subnet, serverIP: config.gatewayAddress ?? IPv4(subnet.network.value + 1),
-                             serverMAC: serverMAC, reservations: config.reservations, router: config.routerAddress)
-        let leasesFile = NetworkPaths.leases(for: config.name)
+        let dhcp = GuestOnlyDHCP(subnet: subnet, serverIP: config.gatewayAddress ?? IPv4(subnet.network.value + 1),
+                                 serverMAC: mac, reservations: config.reservations, router: config.routerAddress)
         // The leases of the last run: its VMs may still hold them (resumed from hibernation, or
         // running across a helper update) and won't ask again until they renew.
         if let text = try? String(contentsOf: leasesFile, encoding: .utf8) { dhcp.restore(DHCPLeases.parse(text)) }
-        leases = LeaseFileWriter(dhcp: dhcp, file: leasesFile)
+        responder = Responder(dhcp: dhcp, mac: mac, leases: LeaseFileWriter(dhcp: dhcp, file: leasesFile))
     }
 
     func attach(_ port: GuestPort) { lock.withLock { ports[port.id] = port } }
@@ -242,17 +258,19 @@ final class GuestSwitch: @unchecked Sendable {
             source.count(\.droppedBlocked, frame.count)
             return
         }
-        if let reply = dhcp.handle(frame) {
-            let (session, verdict): (CaptureSession?, FaultTable.Verdict) = lock.withLock {
-                answered.add(reply.count)
-                return (capture, table.verdict(for: source.id, now: now))
+        if let responder {
+            if let reply = responder.dhcp.handle(frame) {
+                let (session, verdict): (CaptureSession?, FaultTable.Verdict) = lock.withLock {
+                    answered.add(reply.count)
+                    return (capture, table.verdict(for: source.id, now: now))
+                }
+                reply.withUnsafeBytes { session?.offer($0) }
+                source.deliver(reply, verdict, now: now)
+                responder.leases.changed()
+                return
             }
-            reply.withUnsafeBytes { session?.offer($0) }
-            source.deliver(reply, verdict, now: now)
-            leases.changed()
-            return
+            if dst == responder.macValue { return }  // for the responder only; not switched
         }
-        if dst == Self.serverMACValue(serverMAC) { return }  // for the responder only; not switched
         let targets: [(GuestPort, FaultTable.Verdict)] = lock.withLock {
             let route = table.deliveries(to: dst, from: source.id, ports: Array(ports.keys), now: now)
             if route.flooded {
@@ -261,7 +279,7 @@ final class GuestSwitch: @unchecked Sendable {
             }
             return route.deliveries.compactMap { d in ports[d.port].map { ($0, d.verdict) } }
         }
-        if frame[12] == 0x08, frame[13] == 0x00 || frame[13] == 0x06 { leases.changed() }  // a RELEASE/DECLINE answers nothing
+        if frame[12] == 0x08, frame[13] == 0x00 || frame[13] == 0x06 { responder?.leases.changed() }  // a RELEASE/DECLINE answers nothing
         guard !targets.isEmpty else { return }
         let bytes = [UInt8](frame)
         for (target, verdict) in targets { target.deliver(bytes, verdict, now: now) }
@@ -305,8 +323,6 @@ final class GuestSwitch: @unchecked Sendable {
         let blocked = lock.withLock { table.blocked(among: Array(ports.keys), now: .now).compactMap { ports[$0] } }
         for port in blocked { port.purgeForBlock() }
     }
-
-    private static func serverMACValue(_ mac: [UInt8]) -> UInt64 { mac.reduce(0) { $0 << 8 | UInt64($1) } }
 
     // MARK: Observation (docs/17)
 
@@ -411,8 +427,10 @@ final class LeaseFileWriter: @unchecked Sendable {
 }
 
 let guestSwitch: GuestSwitch? = config.isGuestOnly ? GuestSwitch(config: config) : nil
-if let guestSwitch {
-    log("network \(config.name): guest-only switch, DHCP \(config.gateway)/\(config.prefixLength), no router, DNS for the leased names only, server MAC \(guestSwitch.serverMAC.map { String(format: "%02x", $0) }.joined(separator: ":"))")
+if let responder = guestSwitch?.responder {
+    log("network \(config.name): guest-only switch, DHCP \(config.gateway)/\(config.prefixLength), \(config.routerAddress.map { "router \($0)" } ?? "no router"), DNS for the leased names only, server MAC \(responder.mac.map { String(format: "%02x", $0) }.joined(separator: ":"))")
+} else if guestSwitch != nil {
+    log("network \(config.name): guest-only switch, L2 only (no DHCP, DNS or ARP from netd)")
 }
 
 // MARK: - Client registry (status file + idle exit)
@@ -884,7 +902,7 @@ final class Terminator: Sendable {
         for relay in relays { relay.shutdown() }
         holder.discard()
         guestSwitch?.finishCapture()
-        guestSwitch?.leases.flush()
+        guestSwitch?.responder?.leases.flush()
         try? FileManager.default.removeItem(at: statusFile)
         exit(code)
     }

@@ -25,10 +25,10 @@ public enum DHCPLeases {
     /// macOS's leases (vmnet networks) plus the lease files netd writes for guest-only networks.
     public static func load(from path: String = path) -> [DHCPLease] {
         var leases = (try? String(contentsOfFile: path, encoding: .utf8)).map(parse) ?? []
-        // Only networks that still exist as guest-only: a file left by a deleted or re-typed
-        // network must not answer for a subnet that is now someone else's.
+        // Only networks that still exist as guest-only with netd's DHCP: a file left by a
+        // deleted or re-typed network must not answer for a subnet that is now someone else's.
         let networks = (try? NetworkStore.load()) ?? []
-        for network in networks where network.isGuestOnly {
+        for network in networks where network.servesGuestDHCP {
             if let text = try? String(contentsOf: NetworkPaths.leases(for: network.name), encoding: .utf8) { leases += parse(text) }
         }
         return leases

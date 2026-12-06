@@ -169,6 +169,8 @@ private struct NetworkRow: View {
                 Group {
                     if network.isBridged {
                         Text("\(network.bridgedInterface) の LAN に接続・IP は LAN の DHCP から")
+                    } else if network.mode == .guestOnlyL2 {
+                        Text("Mac は参加しない・HanaLima は DHCP と DNS を配らない")
                     } else if network.isGuestOnly, !network.router.isEmpty {
                         Text("\(network.subnet?.description ?? "—")・VM 同士のみ・ルーター \(network.router)")
                     } else if network.isGuestOnly {
@@ -386,8 +388,12 @@ struct NetworkEditorSheet: View {
                         Text("ホストオンリー（ホストと VM のみ）").tag(VirtualNetwork.Mode.host)
                         Text("ブリッジ（LAN に直接接続）").tag(VirtualNetwork.Mode.bridged)
                         Text("ゲスト専用（VM 同士のみ・Mac は参加しない）").tag(VirtualNetwork.Mode.guestOnly)
+                        Text("ゲスト専用・L2（DHCP と DNS を配らない）").tag(VirtualNetwork.Mode.guestOnlyL2)
                     }
-                    if draft.isGuestOnly {
+                    if draft.mode == .guestOnlyL2 {
+                        Text("ゲスト専用と同じく、HanaLima のヘルパーが VM のあいだでフレームを中継しますが、DHCP にも DNS にも答えません。アドレスは、このネットワークにつないだ VM の DHCP サーバーか、VM に渡した USB の Ethernet アダプターの先の実機（ルーターなど）が配ります。ゲストで手で設定してもかまいません。パケットの記録と障害はゲスト専用と同じく使えます。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if draft.isGuestOnly {
                         Text("vmnet を使わず、HanaLima のヘルパーが VM のあいだでフレームを中継します。Mac にはインターフェースが生えず、DHCP は経路を配りません（下の「ルーター」に VM を指定したときだけ、その VM を経路にします）。VM から外に出る経路は、この NIC にはありません（Lima の標準の NIC 0 は別。VM を丸ごと切り離すなら、HanaLima のドライバーの隔離プロファイルと組み合わせます）。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -395,7 +401,7 @@ struct NetworkEditorSheet: View {
                 }
                 if draft.isBridged {
                     bridgeSection
-                } else {
+                } else if draft.hasOwnAddressing {
                     addressSection
                     reservationSection
                 }

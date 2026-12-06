@@ -260,12 +260,12 @@ public enum TopologyPlanner {
             result.problems.append(.init(code: code, path: path, message: message, alternative: alternative))
         }
         guard let network = facts.networks.first(where: { $0.name == target }) else {
-            let names = facts.networks.filter(\.isGuestOnly).map(\.name)
+            let names = facts.networks.filter(\.servesGuestDHCP).map(\.name)
             problem("INVALID", path + "/existing", "No network named \(target)", names.isEmpty ? nil : names.joined(separator: ", "))
             return
         }
-        guard network.isGuestOnly else {
-            problem("UNSUPPORTED", path + "/existing", "\(target) is a \(network.mode.rawValue) network; only guest-only networks can be attached to for now", nil)
+        guard network.servesGuestDHCP else {
+            problem("UNSUPPORTED", path + "/existing", "\(target) is a \(network.mode.rawValue) network; only guest-only networks with HanaLima's DHCP can be attached to for now", nil)
             return
         }
         for (vi, vm) in spec.vms.enumerated() {

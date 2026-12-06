@@ -506,6 +506,9 @@ private func attaching(_ target: String = "inner") -> TopologySpec {
     #expect(TopologyPlanner.plan(attaching("nope"), facts: f).problems.contains { $0.path == "/networks/0/existing" && $0.alternative == "inner" })
     f.networks.append(VirtualNetwork(name: "demo", mode: .shared, gateway: "192.168.200.1", prefixLength: 24))
     #expect(TopologyPlanner.plan(attaching("demo"), facts: f).problems.contains { $0.code == "UNSUPPORTED" })
+    // An L2 guest-only network hands out no leases to wait for or check by.
+    f.networks.append(VirtualNetwork(name: "bench", mode: .guestOnlyL2))
+    #expect(TopologyPlanner.plan(attaching("bench"), facts: f).problems.contains { $0.path == "/networks/0/existing" && $0.code == "UNSUPPORTED" })
 }
 
 @Test func attachingChecksMACsUseAndTheDeclarationItself() throws {

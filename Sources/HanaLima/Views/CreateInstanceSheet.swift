@@ -165,7 +165,7 @@ struct CreateInstanceSheet: View {
                     }
                     Picker("NIC 1", selection: $extraNIC) {
                         Text("なし").tag(ExtraNIC.none)
-                        ForEach(model.virtualNetworks.filter { !isolationPreset || $0.isGuestOnly }) { n in
+                        ForEach(model.virtualNetworks.filter { !isolationPreset || $0.servesGuestDHCP }) { n in
                             Text(n.menuDescription)
                                 .tag(ExtraNIC.virtual(n.name))
                         }
@@ -326,7 +326,7 @@ struct CreateInstanceSheet: View {
                 isolated = true
                 shareHome = false
                 rosetta = false
-                if case .virtual(let name) = extraNIC, model.virtualNetworks.first(where: { $0.name == name })?.isGuestOnly != true { extraNIC = .none }
+                if case .virtual(let name) = extraNIC, model.virtualNetworks.first(where: { $0.name == name })?.servesGuestDHCP != true { extraNIC = .none }
                 if extraNIC == .vzNAT { extraNIC = .none }
             } else {
                 prepareFirstBoot = false

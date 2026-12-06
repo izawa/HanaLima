@@ -13,12 +13,22 @@ public struct NetworkMap: Equatable, Sendable {
             case bridged(interface: String)
             /// `router`: the router address set on the network; `routerVM`: the VM holding it.
             case guestOnly(router: String?, routerVM: String?)
+            /// A guest-only network netd only switches: what's on it decides the addresses.
+            case guestOnlyL2
             /// A Lima network (`lima:<name>`), with its mode from networks.yaml.
             case lima(mode: String)
             /// A NIC whose HanaLima network has been deleted.
             case deleted
             /// A `socket:` NIC outside HanaLima's networks (set up by hand).
             case socket
+
+            /// netd is the switch (observation and faults, docs/17 and docs/18).
+            public var isGuestOnly: Bool {
+                switch self {
+                case .guestOnly, .guestOnlyL2: true
+                default: false
+                }
+            }
         }
 
         /// The socket path for HanaLima networks, `lima:<name>` for Lima's.
@@ -111,6 +121,7 @@ public struct NetworkMap: Equatable, Sendable {
             case .host: .hostOnly
             case .bridged: .bridged(interface: net.bridgedInterface)
             case .guestOnly: .guestOnly(router: net.routerAddress?.description, routerVM: nil)
+            case .guestOnlyL2: .guestOnlyL2
             }
             buses[net.socketPath] = Bus(id: net.socketPath, name: net.name, kind: kind,
                                         subnet: net.subnet.map { "\($0.network)/\(net.prefixLength)" },
@@ -141,12 +152,12 @@ public struct NetworkMap: Equatable, Sendable {
                 if let socket = nic.socket, !socket.isEmpty {
                     busID = socket
                     if let net = networks.first(where: { $0.socketPath == socket }) {
-                        // A bridge's addresses come from the LAN; reservations left from another mode don't apply.
-                        if !net.isBridged, let mac,
-                           let r = net.reservations.first(where: { DHCPReservation.normalizedMAC($0.mac) == mac }) {
+                        // A bridge's or an L2 network's addresses come from the segment; reservations
+                        // and leases left from another mode don't apply (no subnet, no active ones).
+                        if let mac, let r = net.activeReservations.first(where: { DHCPReservation.normalizedMAC($0.mac) == mac }) {
                             addresses.append(Address(ip: r.ip, source: .reservation))
                         }
-                        if inst.isRunning, !net.isBridged, let subnet = net.subnet,
+                        if inst.isRunning, let subnet = net.subnet,
                            let lease = DHCPLeases.address(mac: mac, instance: inst.name, in: subnet, leases: live),
                            !addresses.contains(where: { $0.ip == lease.ip }) {
                             addresses.append(Address(ip: lease.ip, source: lease.byMAC ? .lease : .leaseByName))

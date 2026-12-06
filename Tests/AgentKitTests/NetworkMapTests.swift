@@ -91,6 +91,20 @@ struct NetworkMapTests {
         #expect(outside.buses.first?.kind == .socket)
     }
 
+    @Test func anL2NetworkShowsNoAddressesOfNetd() {
+        // Switched from `lab`: its reservation, router and leases no longer say anything.
+        var bench = lab
+        bench.mode = .guestOnlyL2
+        let lease = DHCPLease(name: "lima-guest1", ip: "10.20.0.11", hwAddress: "1,52:55:55:0:0:2", expires: .distantFuture)
+        let map = NetworkMap.build(instances: [vm("gateway", nics: [nic(bench, "52:55:55:00:00:01")]),
+                                               vm("guest1", nics: [nic(bench, "52:55:55:00:00:02")])],
+                                   networks: [bench], limaNetworks: [], leases: [lease])
+        let bus = map.buses[0]
+        #expect(bus.kind == .guestOnlyL2 && bus.kind.isGuestOnly)
+        #expect(bus.subnet == nil && bus.gateway == nil && !bus.macOnSegment)
+        #expect(map.rows.allSatisfy { $0.routerOf.isEmpty && $0.ports.allSatisfy { $0.addresses.isEmpty } })
+    }
+
     @Test func ordersBusesForTheFewestCrossings() {
         func row(_ name: String, _ buses: [String]) -> NetworkMap.Row {
             .init(kind: .vm, name: name, running: true, vmType: nil, group: nil,

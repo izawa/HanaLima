@@ -83,7 +83,7 @@ extension AppModel {
     /// The reservation for `instance` on `network`, if any.
     func reservation(of instance: LimaInstance, on network: VirtualNetwork) -> DHCPReservation? {
         guard let mac = macAddress(of: instance, on: network) else { return nil }
-        return network.reservations.first { DHCPReservation.normalizedMAC($0.mac) == mac }
+        return network.activeReservations.first { DHCPReservation.normalizedMAC($0.mac) == mac }
     }
 
     /// The VM's current address on `network`, from the DHCP leases.

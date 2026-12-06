@@ -221,9 +221,9 @@ struct InspectTool {
     private func networks() -> String {
         var lines = ["# networks \(model.virtualNetworks.count)", "name\tmode\tsubnet\tgateway\trouter\tbridge\treservations\tvms"]
         for net in model.virtualNetworks {
-            lines.append([net.name, net.mode.rawValue, Self.subnet(net), net.isBridged ? "-" : net.gateway,
-                          net.router.isEmpty ? "-" : net.router, net.isBridged ? net.bridgedInterface : "-",
-                          "\(net.reservations.count)", model.instances(using: net).map(\.name).joined(separator: ",").nonEmpty ?? "-"]
+            lines.append([net.name, net.mode.rawValue, Self.subnet(net), net.gatewayAddress?.description ?? "-",
+                          net.routerAddress?.description ?? "-", net.isBridged ? net.bridgedInterface : "-",
+                          "\(net.activeReservations.count)", model.instances(using: net).map(\.name).joined(separator: ",").nonEmpty ?? "-"]
                 .joined(separator: "\t"))
         }
         return lines.joined(separator: "\n")
@@ -236,13 +236,13 @@ struct InspectTool {
                 out.append("# network \(name)\nerror\tnot found"); continue
             }
             var lines = ["# network \(name)", "mode\t\(net.mode.rawValue)\tsubnet\t\(Self.subnet(net))"]
-            if !net.isBridged { lines.append("dhcp_server\t\(net.gateway)") }
-            if !net.router.isEmpty { lines.append("router\t\(net.router)") }
+            if let server = net.gatewayAddress { lines.append("dhcp_server\t\(server)") }
+            if let router = net.routerAddress { lines.append("router\t\(router)") }
             if net.isBridged { lines.append("bridge\t\(net.bridgedInterface)") }
             if let state = model.networkStates[name] { lines.append("helper\t\(state)") }
-            if !net.reservations.isEmpty {
+            if !net.activeReservations.isEmpty {
                 lines.append("reservation\tmac\tip\tcomment")
-                lines += net.reservations.map { "reservation\t\($0.mac)\t\($0.ip)\t\($0.comment.nonEmpty ?? "-")" }
+                lines += net.activeReservations.map { "reservation\t\($0.mac)\t\($0.ip)\t\($0.comment.nonEmpty ?? "-")" }
             }
             for inst in model.instances(using: net) {
                 lines.append("vm\t\(inst.name)\t\(model.address(of: inst, on: net) ?? "-")")
@@ -383,7 +383,8 @@ struct InspectTool {
             "map": """
             ids are VM names for map and checks but network names for observation: ask for one kind per call. \
             map: buses (macOnBus false = the Mac has no interface there; gateway on a guestOnly bus is the \
-            helper's DHCP/DNS address, router the VM handed out as the default route) and one link per VM and bus, \
+            helper's DHCP/DNS address, router the VM handed out as the default route; a guestOnlyL2 bus is switched \
+            only, its addresses come from whatever is on it) and one link per VM and bus, \
             NIC 0 (nic0) and vzNAT. addresses: ip/source (reservation, lease, leaseByName = found by host name, not \
             tied to this NIC, observed = the guest reported it at the user's last check, observed-stale = since then the VM or its networks changed). Exits are exit:nic0 \
             and exit:vzNAT. check: the user's last check from the map (- = none, partial(n/m) = n of m NICs got \

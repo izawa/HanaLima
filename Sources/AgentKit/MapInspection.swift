@@ -138,6 +138,7 @@ public enum MapInspection {
         case .hostOnly: "host"
         case .bridged(let interface): "bridged(\(interface))"
         case .guestOnly: "guestOnly"
+        case .guestOnlyL2: "guestOnlyL2"
         case .lima(let mode): "lima(\(mode))"
         case .deleted: "deleted"
         case .socket: "socket"

@@ -400,7 +400,7 @@ private struct MapInspector: View {
 
     /// On a guest-only network: the NIC's counters and its fault.
     @ViewBuilder private func nicTraffic(row: NetworkMap.Row, bus: NetworkMap.Bus, mac: String, name: String) -> some View {
-        if row.kind == .vm, case .guestOnly = bus.kind {
+        if row.kind == .vm, bus.kind.isGuestOnly {
             if let sample = model.observations[bus.name] {
                 ForEach(ObservationText.ports(of: [mac], in: sample.current)) { counters in
                     PortCountersView(port: counters, sample: sample)
@@ -448,7 +448,7 @@ private struct MapInspector: View {
         LabeledContent("Mac", value: bus.macOnSegment ? String(localized: "参加している") : String(localized: "参加していない"))
         let members = map.members(of: bus.id).map(\.name)
         LabeledContent("仮想マシン", value: members.isEmpty ? "—" : members.joined(separator: ", "))
-        if case .guestOnly = bus.kind {
+        if bus.kind.isGuestOnly {
             Divider()
             SegmentObservationView(network: bus.name, map: map, bus: bus.id)
         }
@@ -462,6 +462,7 @@ enum MapText {
         case .hostOnly: String(localized: "ホストオンリー")
         case .bridged(let iface): String(localized: "ブリッジ \(iface)")
         case .guestOnly: String(localized: "ゲスト専用")
+        case .guestOnlyL2: String(localized: "ゲスト専用（L2）")
         case .lima(let mode): "Lima (\(mode))"
         case .deleted: String(localized: "削除したネットワーク")
         case .socket: String(localized: "ソケット")
@@ -477,6 +478,7 @@ enum MapText {
             if let vm { String(localized: "ルーター \(vm) 経由") }
             else if let router { String(localized: "ルーター \(router)（VM なし）") }
             else { String(localized: "外へは出ない") }
+        case .guestOnlyL2: String(localized: "つないだ VM や機器による")
         case .lima(let mode):
             switch mode {
             case "host": String(localized: "外へは出ない")
@@ -508,7 +510,11 @@ enum MapText {
     }
 
     static func unknownAddress(_ kind: NetworkMap.Bus.Kind, running: Bool) -> String {
-        if case .bridged = kind { return String(localized: "LAN の DHCP が配る（HanaLima からは見えない）") }
+        switch kind {
+        case .bridged: return String(localized: "LAN の DHCP が配る（HanaLima からは見えない）")
+        case .guestOnlyL2: return String(localized: "セグメントの DHCP か手で設定（HanaLima からは見えない）")
+        default: break
+        }
         return running ? String(localized: "不明") : String(localized: "停止中")
     }
 

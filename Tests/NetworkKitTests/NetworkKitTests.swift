@@ -87,6 +87,27 @@ import Testing
             == [.missingInterface])
     }
 
+    @Test func l2NetworkLeavesItsAddressingAlone() throws {
+        // Switched from a guest-only network: the old fields stay, unused.
+        let bench = VirtualNetwork(name: "bench", mode: .guestOnlyL2, gateway: "192.168.200.254",
+                                   reservations: [DHCPReservation(mac: "52:55:55:00:00:01", ip: "192.168.200.1")],
+                                   router: "192.168.200.1")
+        #expect(bench.isGuestOnly && !bench.servesGuestDHCP && !bench.hasOwnAddressing)
+        #expect(bench.subnet == nil && bench.gatewayAddress == nil && bench.routerAddress == nil)
+        #expect(bench.activeReservations.isEmpty && bench.reservations.count == 1)
+        #expect(bench.menuDescription == "bench（ゲスト専用（L2））")
+        // Nothing to check but the name, and its old subnet doesn't block another network.
+        #expect(bench.validate(against: []).isEmpty)
+        #expect(VirtualNetwork(name: "dev", gateway: "192.168.200.1").validate(against: [bench]).isEmpty)
+        #expect(VirtualNetwork.suggestedGateway(avoiding: [bench]) == "192.168.200.1")
+        let guestOnly = VirtualNetwork(name: "lab", mode: .guestOnly, gateway: "10.0.0.254", router: "10.0.0.1")
+        #expect(guestOnly.isGuestOnly && guestOnly.servesGuestDHCP && guestOnly.routerAddress?.description == "10.0.0.1")
+        // A mode of its own, so an older helper can't read it as a guest-only network with DHCP.
+        let json = String(decoding: try JSONEncoder().encode(bench), as: UTF8.self)
+        #expect(json.contains(#""mode":"guestOnlyL2""#))
+        #expect(try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8)) == bench)
+    }
+
     @Test func decodesFilesWithoutBridgedInterface() throws {
         let json = #"{"name":"dev","mode":"shared","gateway":"192.168.200.1","prefixLength":24}"#
         let n = try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8))

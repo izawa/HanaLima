@@ -101,6 +101,8 @@ public enum MapChecks {
                             add(bus: bus.id, mac: mac, .router(router))
                             if let outside { add(bus: bus.id, mac: mac, .outside(outside)) }
                         }
+                    case .guestOnlyL2:
+                        break  // nothing of netd's to ping; the peer below, by the address its guest reports
                     default:
                         continue
                     }

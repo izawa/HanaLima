@@ -27,6 +27,21 @@ struct MapChecksTests {
                           row("b", [port("lab", "02:00:00:00:00:05", ["10.0.0.12", "10.0.0.99"])], vzNATMAC: "02:00:00:00:00:06")])
     }
 
+    @Test func onAnL2NetworkOnlyThePeerIsPinged() {
+        let bench = NetworkMap.Bus(id: "bench", name: "bench", kind: .guestOnlyL2, subnet: nil, gateway: nil, macOnSegment: false)
+        let map = NetworkMap(buses: [bench], mac: self.map.mac,
+                             rows: [row("a", [port("bench", "02:00:00:00:00:11", [])]), row("b", [port("bench", "02:00:00:00:00:12", [])])])
+        // Nothing of netd's to ping, and the peer only by the address its guest reported.
+        #expect(MapChecks.plan(map, vms: ["a"], outside: "1.1.1.1") { _ in nil }["a", default: []].isEmpty)
+        let probes = MapChecks.plan(map, vms: ["a"], outside: nil, observed: ["b": ["02:00:00:00:00:12": ["10.9.0.2"]]]) { _ in nil }
+        #expect(probes["a"]?.map(\.target) == [.peer(vm: "b", ip: "10.9.0.2")])
+        // Checking the network reads both guests first: each pings the other.
+        let both = MapChecks.plan(map, vms: ["a", "b"], bus: "bench", outside: nil,
+                                  observed: ["a": ["02:00:00:00:00:11": ["10.9.0.1"]], "b": ["02:00:00:00:00:12": ["10.9.0.2"]]]) { _ in nil }
+        #expect(both["a"]?.map(\.target) == [.peer(vm: "b", ip: "10.9.0.2")])
+        #expect(both["b"]?.map(\.target) == [.peer(vm: "a", ip: "10.9.0.1")])
+    }
+
     @Test func plansProbesPerNIC() {
         let plans = MapChecks.plan(map, vms: ["gw", "a", "b"], outside: "1.1.1.1") { _ in "02:00:00:00:00:aa" }
         // The router pings no router; its peer is the next VM with one address on lab (b has two).

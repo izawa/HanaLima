@@ -903,14 +903,14 @@ actor DriverCore {
         log("couldn't run Lima's boot scripts in the restored guest; limactl start will wait for them")
     }
 
-    /// The DNS server (netd) of the first guest-only HanaLima network among `networks`.
-    /// netd's DNS on the first guest-only network, then that network's router VM if it has one
-    /// (netd refuses names it doesn't know, so the router's resolver gets the internet's).
+    /// netd's DNS on the first guest-only network that netd addresses (not L2), then that
+    /// network's router VM if it has one (netd refuses names it doesn't know, so the router's
+    /// resolver gets the internet's).
     private static func guestOnlyDNS(for networks: [[String: Any]]) -> [String]? {
         guard let known = try? NetworkStore.load() else { return nil }
         for nic in networks {
             guard let socket = nic["socket"] as? String,
-                  let network = known.first(where: { $0.socketPath == socket }), network.isGuestOnly else { continue }
+                  let network = known.first(where: { $0.socketPath == socket }), network.servesGuestDHCP else { continue }
             return [network.gateway] + (network.routerAddress.map { [$0.description] } ?? [])
         }
         return nil

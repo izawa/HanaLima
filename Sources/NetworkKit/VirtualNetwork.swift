@@ -17,6 +17,11 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         /// and, when `router` is set, that VM as the default route; `gateway` is just the DHCP
         /// server's address.
         case guestOnly
+        /// Guest-only, switching only: netd answers no DHCP, DNS or ARP, so whatever is on the
+        /// segment (a VM's DHCP server, hardware bridged in through a VM) owns the addressing.
+        /// A mode of its own rather than a flag, so a helper of an older build fails to start on
+        /// this entry instead of ignoring the flag and answering DHCP on that segment.
+        case guestOnlyL2
 
         public var id: String { rawValue }
     }
@@ -81,14 +86,23 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     }
 
     public var isBridged: Bool { mode == .bridged }
-    public var isGuestOnly: Bool { mode == .guestOnly }
+    /// netd is the switch (guest-only, with or without its DHCP and DNS).
+    public var isGuestOnly: Bool { mode == .guestOnly || mode == .guestOnlyL2 }
+    /// netd answers DHCP, DNS and ARP for its server address (guest-only, not L2).
+    public var servesGuestDHCP: Bool { mode == .guestOnly }
+    /// HanaLima decides the addresses (subnet, gateway, reservations): not a bridge, where the
+    /// LAN does, nor an L2 guest-only network, where the segment does. Otherwise those fields
+    /// are left as they were and unused.
+    public var hasOwnAddressing: Bool { mode != .bridged && mode != .guestOnlyL2 }
     /// Whether netd serves this network through vmnet (shared and host modes). Bridged uses the
     /// legacy per-VM interface; guest-only uses no vmnet at all.
     public var usesVmnetNetwork: Bool { mode == .shared || mode == .host }
-    /// nil in bridged mode: the LAN owns the addressing.
-    public var gatewayAddress: IPv4? { isBridged ? nil : IPv4(gateway) }
+    /// nil when the addressing isn't HanaLima's (bridged, L2).
+    public var gatewayAddress: IPv4? { hasOwnAddressing ? IPv4(gateway) : nil }
+    /// The reservations in force: none when the addressing isn't HanaLima's.
+    public var activeReservations: [DHCPReservation] { hasOwnAddressing ? reservations : [] }
     /// The routing VM's address on a guest-only network, if one is set.
-    public var routerAddress: IPv4? { isGuestOnly && !router.isEmpty ? IPv4(router) : nil }
+    public var routerAddress: IPv4? { servesGuestDHCP && !router.isEmpty ? IPv4(router) : nil }
     public var subnet: IPv4Subnet? { gatewayAddress.map { IPv4Subnet(containing: $0, prefixLength: prefixLength) } }
     public var netmask: String { IPv4.mask(prefixLength: prefixLength).description }
 
@@ -99,12 +113,17 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         case .host: String(localized: "ホストオンリー")
         case .bridged: String(localized: "ブリッジ")
         case .guestOnly: String(localized: "ゲスト専用")
+        case .guestOnlyL2: String(localized: "ゲスト専用（L2）")
         }
     }
 
     /// One-line description for menus, e.g. "dev（NAT 192.168.200.0/24）" or "lan（ブリッジ en0）".
     public var menuDescription: String {
-        isBridged ? String(localized: "\(name)（ブリッジ \(bridgedInterface)）") : String(localized: "\(name)（\(kindLabel) \(subnet?.description ?? "")）")
+        switch mode {
+        case .bridged: String(localized: "\(name)（ブリッジ \(bridgedInterface)）")
+        case .guestOnlyL2: String(localized: "\(name)（\(kindLabel)）")
+        default: String(localized: "\(name)（\(kindLabel) \(subnet?.description ?? "")）")
+        }
     }
 
     public var socketPath: String { NetworkPaths.socket(for: name).path }
@@ -155,10 +174,8 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         var errors: [ValidationError] = []
         if name.wholeMatch(of: /[a-z][a-z0-9-]{0,23}/) == nil || name.hasSuffix("-") { errors.append(.invalidName) }
         if others.contains(where: { $0.name == name }) { errors.append(.duplicateName) }
-        if isBridged {
-            if bridgedInterface.wholeMatch(of: /[a-z][a-z0-9]{0,14}/) == nil { errors.append(.missingInterface) }
-            return errors
-        }
+        if isBridged, bridgedInterface.wholeMatch(of: /[a-z][a-z0-9]{0,14}/) == nil { errors.append(.missingInterface) }
+        guard hasOwnAddressing else { return errors }
         guard Self.prefixLengths.contains(prefixLength) else { return errors + [.invalidPrefixLength] }
         guard let gw = gatewayAddress, let subnet else { return errors + [.invalidGateway] }
         if gw == subnet.network || gw == subnet.broadcast { errors.append(.gatewayIsNetworkOrBroadcast) }
