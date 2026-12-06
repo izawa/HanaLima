@@ -48,14 +48,15 @@ final class WiresharkViewer {
     }
 
     /// The follower ends on its own once it sees the capture's file renamed. It may miss the
-    /// rename (the user moved the final file on meanwhile): the helper's word that the capture
-    /// ended, or that another one began, ends it too; netd renames before it says so. A helper
+    /// rename (the user moved the final file on meanwhile): the helper's word that this capture
+    /// ended ends it too; netd renames before it says so. A newer capture alone doesn't: the old
+    /// writer may still be draining. A helper
     /// that is gone, silent or replaced for ten seconds never finishes the file: the follower
     /// then stops at what it has.
     func observe(_ sample: NetworkObservation?) {
         if let sample, sample.runID == runID, !sample.isStale(at: .now) {
             missingSince = nil
-            if sample.capture?.id != captureID || sample.capture?.endedAt != nil { finished.withLock { $0 = true } }
+            if sample.capture?.id == captureID, sample.capture?.endedAt != nil { finished.withLock { $0 = true } }
         } else if let missingSince {
             if missingSince.duration(to: .now) > .seconds(10) { finished.withLock { $0 = true } }
         } else {
