@@ -1,0 +1,79 @@
+# HanaLima: AI アシスタント向けの入口
+
+HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で作成・運用する macOS アプリです（macOS 26 以降、Apple シリコン）。このファイルは、利用者から「HanaLima でこんなことができるか、どう操作するか」と聞かれた AI アシスタントが、答えを探すための案内です。利用者向けの手順書はありません。画面の構成と設計の記録とソースを読んで答えてください。
+
+## 1. 利用者の版に合わせて読む
+
+利用者の版は、アプリのメニュー「HanaLima › HanaLima について」に出ます（英語の表示では「HanaLima › About HanaLima」）。分からなければ利用者に聞いてください。
+
+- v0.23 以降: タグ `v<版>`（例 `v0.23.0`）の同じパスにこのファイルと画面の地図があります。以後のファイルは、すべてそのタグから読みます。URL は `https://raw.githubusercontent.com/izawa/HanaLima/v<版>/<パス>`、手元の clone なら `git show v<版>:<パス>` です。
+- v0.22 以前: 画面の地図がありません。タグの `README.md`（日本語は `README.ja.md`）、`docs/04-design.md`、ソースを読みます。
+- 自分でビルドした開発版: `main` か、利用者の手元のコミットを読みます。
+
+`main` には、まだ公開していない機能が入っていることがあります。利用者の版のタグに無い機能は、その版では使えません。
+
+## 2. 読むファイル
+
+1. `docs/generated/ui-map.md`: 画面の地図（生成物）。画面の型ごとに、ボタン・スイッチ・メニュー・区画などの表示を、日本語と英語の両方で、ソースの行番号付きで並べています。「どこを押すか」はここで決めます。
+2. `docs/04-design.md` の「設計方針」の節: 機能ごとの条件、断る場合、扱わないこと。太字の 1 文が項目の見出しです。「対照設計で…を採った」「採らなかった」「ユーザー判断」「Codex のレビューで」などは決めた経緯で、機能の説明ではありません。「扱わないこと」「対象外」は、その版ではできないことです。
+3. `docs/generated/ui-messages.md`: エラー、確認、断る理由の文面（生成物）。利用者が見た文面から原因を探すときに使います。
+4. ソース: 地図とドキュメントで決まらないとき（いつ表示されるか、いつ押せるか）は、地図の行番号からソースを読みます。画面は `Sources/HanaLima/Views/`、押せる条件と断る理由は `Sources/HanaLima/AppModel+*.swift`、`limactl` に渡すものは `Sources/LimaKit/`、ネットワークは `Sources/NetworkKit/`、HanaLima のドライバーは `Driver/` です。
+5. `docs/NN-*.md`: 機能ごとの調査と設計の記録です。詳しい理由や実測が要るときだけ読みます。`docs/22-feature-ideas.md` はアイデアの一覧で、「済」の印の無いものは作っていません。`docs/03-development-log.md` は開発の記録です。
+
+## 3. 取り違えやすい言葉
+
+- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます。QEMU の VM は切り替えられません。
+- VM の「設定」タブ（VM ごとの CPU・メモリ・ネットワークなど）と、アプリの設定（メニューの「設定…」、⌘,）は別物です。
+- 一時停止はメモリを保ったまま止めること、休止はメモリの中身を Mac のファイルに書いて止めることです。
+- 複製は VM が増えること、スナップショットは同じ VM の過去の状態に戻すことです。
+- HanaLima のネットワーク（NAT・ホストオンリー・ブリッジ・ゲスト専用・ゲスト専用（L2））は、サイドバーの「ネットワーク」で作り、VM の「設定」タブの NIC でつなぎます。`lima:shared` などの Lima の従来方式は、HanaLima では導入しません。
+- AI からの操作（MCP）は、アプリの設定の「AI からの操作を受け付ける」をオンにしたときだけ使えます。道具の一覧は `Sources/MCPKit/ToolCatalog.swift` です。
+
+## 4. 目的からの索引
+
+検索語は `docs/04-design.md` の中を探す語です（docs/04 に項目が無いものは、読む文書を挙げています）。画面の型は `docs/generated/ui-map.md` の見出しです。
+
+| 目的 | docs/04 の検索語 | 画面の型 |
+|---|---|---|
+| VM を作る | テンプレートの一覧、作成画面 | CreateInstanceSheet |
+| インストーラーの ISO から作る | インストーラーの ISO | CreateInstanceSheet、InstallerSessionView |
+| CPU・メモリ・ディスクを変える | lima.yaml は | ConfigTab、HardwareSection |
+| 共有フォルダ、ホームを見せない | ホームフォルダの共有 | CreateInstanceSheet、MountSection |
+| ポート転送 | ポート転送 | PortForwardSection |
+| ネットワークを作る、固定 IP | ネットワークは 3 系統、DHCP 予約 | NetworkListView、NetworkEditorSheet |
+| ゲスト専用ネットワーク、ルーター VM | ゲスト専用、ルーター | NetworkEditorSheet |
+| DHCP で配る範囲、DNS の別名 | DHCP で配る範囲、DNS の別名 | NetworkEditorSheet |
+| 構成図、疎通の確認 | 構成図 | NetworkMapView、MapCheckSheet |
+| パケットの記録、障害、ミラー | （`docs/17-guest-only-observation.md`、`docs/18-guest-only-faults.md`） | SegmentObservationView、FaultSheet、SegmentMirrorView |
+| VM をネットワークから切り離す | 隔離プロファイル | CreateInstanceSheet、NetworkSection |
+| コンソールでシェルを開く | コンソールのシェル | ConsoleTab、ShellTabStrip |
+| VM の画面を開く | 画面はドライバーのプロセス | OverviewTab |
+| ファイルを送る・取り出す | ファイルの送受信 | TransferSheet、FileTransferSection |
+| 使い捨てにする | 使い捨てモード | DisposableSection |
+| 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |
+| スナップショット | VZ のスナップショット、Lima のスナップショット | SnapshotTab |
+| 複製する | VM の複製 | CopyInstanceSheet |
+| 名前を変える | VM の名前の変更 | RenameInstanceSheet |
+| 削除を禁止する | 削除の禁止 | ProtectionToggle |
+| ディスクを外付けに移す | ディスクを外付けドライブ | DiskLocationSection、MoveDiskSheet |
+| 追加ディスク | 追加ディスク | DiskListView、DiskSection |
+| 使用量、残ったデータの削除 | 使用量、持ち主のいないデータ | StorageView |
+| 起動時に何かを入れる | プロビジョニングの例、今すぐ実行、一度だけ実行 | ProvisionSection、ProvisionExamplesSheet |
+| Ansible | Ansible | AnsibleSection |
+| SSH で入れない VM を直す | 救出起動、シリアルコンソール | RescueSessionView、ConsoleTab |
+| ログイン時に自動で起動する | 自動起動 | MenuBarContent、SettingsView |
+| VM をグループでまとめて操作する | VM のグループ | SidebarView、GroupDetailView、GroupRunSheet |
+| USB 機器を VM に渡す | USB 機器を VM に渡す | USBRoutingView |
+| クリップボード、全画面 | クリップボードの共有、全画面表示 | ClipboardSection、ドライバーの画面のウインドウ |
+| ゲストの OS の版を見る | VM に入っている OS | GuestOSRow |
+| アップデートする | アップデートの確認 | UpdateView |
+| AI から操作する（MCP） | MCP で AI から操作 | SettingsView、AgentApprovalSheet |
+
+## 5. 答え方
+
+- どの版について答えたかを書きます。
+- 操作は、利用者の画面の言語の表示どおりに、押す順に書きます（英語の表示なら地図の「／」の右側を使います）。
+- その操作に要る状態（停止中であること、HanaLima のドライバーの VM であることなど）と、できない場合とその理由を添えます。
+- 根拠のファイル（タグ付きの URL か、パスと行番号）を示します。
+- 地図は画面の文字列の一覧で、キーボードショートカットやドラッグなどの操作は載っていません。地図とドキュメントに無いことは、読めるならタグのソースで確かめます。ソースにも無ければ無いと答え、ソースを読めなければ確かめられなかったと答えます。似た機能を勧めるときは、別の機能だと分かるように書きます。
+- ターミナルの `limactl` でできることを添えるときは、HanaLima の画面の操作と分けて書きます。

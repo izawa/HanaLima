@@ -12,14 +12,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 CATALOG="$ROOT/Resources/Localizable.xcstrings"
-OUT="$ROOT/.build/l10n/stringsdata"
 
-# Kept between runs: an up-to-date build doesn't recompile, so only changed files are re-extracted.
-# Delete .build/l10n to start over.
-mkdir -p "$OUT"
-# A separate scratch path, so the extra flags don't invalidate the normal build.
-swift build --scratch-path "$ROOT/.build/l10n/build" \
-    -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$OUT" >/dev/null
+OUT="$(scripts/extract-strings.sh)"
 
 if [[ ! -f "$CATALOG" ]]; then
     printf '{\n  "sourceLanguage" : "ja",\n  "strings" : {\n\n  },\n  "version" : "1.0"\n}\n' > "$CATALOG"

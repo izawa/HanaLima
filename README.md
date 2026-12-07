@@ -13,6 +13,8 @@ A native macOS app, built on the open-source [Lima](https://lima-vm.io/), for ma
 > [!IMPORTANT]
 > **HanaLima is an unofficial, independent project.** It is not affiliated with, endorsed by, or supported by the Lima project or the Cloud Native Computing Foundation (CNCF). "Lima" is used only to describe what this app works with. Please report HanaLima problems here, not to the Lima project.
 
+To find out how to do something in HanaLima, ask your AI assistant: “Read `https://raw.githubusercontent.com/izawa/HanaLima/main/llms.txt` and tell me how to … in HanaLima <version>.” `llms.txt` is a guide for AI assistants: it points them to a map of the app's screens (every button and menu, in English and Japanese) and to the design notes. Your version is in About HanaLima.
+
 > [!WARNING]
 > HanaLima is in early development. Builds signed with Developer ID and notarized by Apple are on the [Releases](https://github.com/izawa/HanaLima/releases/latest) page; you can also build it from source.
 
