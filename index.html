@@ -610,7 +610,7 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
       </div>
       <div class="card reveal"><span class="status next">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></div>
-        <h3><span class="en">Guest-only (L2): frames and nothing else</span><span class="ja">DHCP を配らないゲスト専用ネットワークを作る</span></h3>
+        <h3><span class="en">An L2 network with no DNS or DHCP</span><span class="ja">DNS も DHCP も無い L2 ネットワークを作る</span></h3>
         <p><span class="en">A guest-only network whose helper only switches frames, with no DHCP, no DNS and no ARP for an address of its own. Run your own DHCP server in a VM, or bring in a real device through a USB Ethernet adapter passed to a VM, and test it against the other VMs. Captures, faults and the mirror work as on any guest-only network.</span><span class="ja">ヘルパーがフレームの中継だけをするゲスト専用ネットワークです。DHCP にも DNS にも、自分のアドレスへの ARP にも答えません。VM で動かす DHCP サーバーや、VM に渡した USB の Ethernet アダプターの先の実機を、ほかの VM とつないで試せます。パケットの記録、障害、ミラーは、ほかのゲスト専用ネットワークと同じに使えます。</span></p>
       </div>
       <div class="card reveal"><span class="status next">v0.23</span>
