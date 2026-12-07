@@ -603,6 +603,31 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></h3>
         <p><span class="en">Choose Check for Updates… when you are ready to update: HanaLima shows the newest release on GitHub and its notes, never checking on its own. It verifies the DMG's SHA-256, Developer ID signature and notarization, then replaces itself and relaunches; the old app goes to the Trash.</span><span class="ja">ユーザが更新してもよいタイミングで「アップデートを確認…」を選ぶことで、GitHub で公開中の最新のバージョンと変更内容を確認できます。HanaLima が勝手に確かめることはありません。DMG の SHA-256、Developer ID の署名、Apple の公証を確かめてから、アプリを入れ替えて起動し直します。古いアプリはゴミ箱に移します。</span></p>
       </div>
+      <div class="card reveal wide"><span class="status next">v0.23</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg></div>
+        <h3><span class="en">Watch a guest-only network live</span><span class="ja">ゲスト専用ネットワークの通信をその場で見る</span></h3>
+        <p><span class="en">While a capture records, <strong>View in Wireshark</strong> streams it from its start into Wireshark on the Mac and keeps up as it grows; no names are looked up. <strong>Start Mirror…</strong> sends a copy of every frame on the network to one VM's NIC, for Wireshark, Zeek or Suricata in that VM; while it mirrors, the NIC only receives. The map also lists each client's recent DHCP exchanges with the helper's answers, so a VM stuck at OFFER stands out.</span><span class="ja">記録中に「Wireshark で見る」を押すと、記録を最初から Mac の Wireshark に流し、伸びた分もその場で表示します。名前は引きません。「ミラーを始める…」を押すと、ネットワークのすべてのフレームの写しを 1 台の VM の NIC に送り、その VM の中の Wireshark・Zeek・Suricata などで見られます。ミラーのあいだ、その NIC は受け取るだけになります。構成図には端末ごとの最近の DHCP のやり取りとヘルパーの応答も出るので、OFFER で止まった VM が分かります。</span></p>
+      </div>
+      <div class="card reveal"><span class="status next">v0.23</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></div>
+        <h3><span class="en">Guest-only (L2): frames and nothing else</span><span class="ja">DHCP を配らないゲスト専用ネットワークを作る</span></h3>
+        <p><span class="en">A guest-only network whose helper only switches frames, with no DHCP, no DNS and no ARP for an address of its own. Run your own DHCP server in a VM, or bring in a real device through a USB Ethernet adapter passed to a VM, and test it against the other VMs. Captures, faults and the mirror work as on any guest-only network.</span><span class="ja">ヘルパーがフレームの中継だけをするゲスト専用ネットワークです。DHCP にも DNS にも、自分のアドレスへの ARP にも答えません。VM で動かす DHCP サーバーや、VM に渡した USB の Ethernet アダプターの先の実機を、ほかの VM とつないで試せます。パケットの記録、障害、ミラーは、ほかのゲスト専用ネットワークと同じに使えます。</span></p>
+      </div>
+      <div class="card reveal"><span class="status next">v0.23</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 7V4h5v3"/></svg></div>
+        <h3><span class="en">Up to eight shells per VM</span><span class="ja">シェルのタブを VM ごとに 8 つまで開く</span></h3>
+        <p><span class="en">Open shell tabs in the Console with ＋ or ⌘T, up to eight per VM. They keep running while you switch tabs or VMs; the serial console stays a single view beside them.</span><span class="ja">コンソールで「＋」か ⌘T を押すと、シェルのタブを VM ごとに 8 つまで開けます。タブや VM を切り替えても、シェルは動いたまま残ります。シリアルコンソールはタブにせず、シェルとの切り替えに残します。</span></p>
+      </div>
+      <div class="card reveal"><span class="status next">v0.23</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></div>
+        <h3><span class="en">Clipboard and full screen for desktop guests</span><span class="ja">デスクトップのゲストでクリップボードを共有し、全画面で使う</span></h3>
+        <p><span class="en">On HanaLima's driver, a desktop guest can share the Mac's clipboard (a per-VM setting; the guest needs spice-vdagent, which a bundled provisioning example installs), resize its display to the window, and go full screen with the green button or ⌃⌘F. The full-screen keys stay with the Mac even when Mac shortcuts go to the guest.</span><span class="ja">HanaLima のドライバーで動かすデスクトップのゲストは、Mac のクリップボードを共有できます。VM ごとの設定で、ゲストには spice-vdagent が要ります（同梱のプロビジョニングの例で入ります）。画面の解像度をウインドウに合わせることも、緑のボタンか ⌃⌘F で全画面にすることもできます。全画面のキーは、Mac のショートカットをゲストに送る設定にしていても、Mac が受け取ります。</span></p>
+      </div>
+      <div class="card reveal"><span class="status next">v0.23</span>
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <h3><span class="en">Prevent deletion</span><span class="ja">削除の禁止を画面で切り替える</span></h3>
+        <p><span class="en">A switch on the Overview tab turns Lima's deletion protection (<code>limactl protect</code>) on and off. A protected VM can't be deleted, not even with <code>limactl delete --force</code>, and its Delete button is off.</span><span class="ja">概要タブのスイッチで、Lima の削除の禁止（<code>limactl protect</code>）を切り替えられます。禁止した VM は <code>limactl delete --force</code> でも削除できず、HanaLima の削除のボタンも押せなくなります。</span></p>
+      </div>
     </div>
   </div>
 </section>
@@ -840,6 +865,8 @@ scripts/make-app.sh --install --open</pre>
         <ul><li><span class="en">Show the guest OS version</span><span class="ja">ゲスト OS のバージョンを表示</span></li><li><span class="en">Show the OS version at VM creation</span><span class="ja">VM 作成時の OS のバージョンを表示</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3>v0.22</h3>
         <ul><li><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></li><li><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></li><li><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></li></ul></div>
+      <div class="milestone next"><div class="bar"></div><h3>v0.23</h3>
+        <ul><li><span class="en">Guest-only (L2) networks</span><span class="ja">ゲスト専用（L2）のネットワーク</span></li><li><span class="en">Wireshark, mirror port, DHCP exchanges</span><span class="ja">Wireshark・ミラーポート・DHCP のやり取り</span></li><li><span class="en">Shell tabs</span><span class="ja">シェルのタブ</span></li><li><span class="en">Clipboard and full screen</span><span class="ja">クリップボードと全画面</span></li><li><span class="en">Deletion protection switch</span><span class="ja">削除の禁止の切り替え</span></li></ul></div>
       <div class="milestone later"><div class="bar"></div><h3><span class="en">Release · later</span><span class="ja">配布 · 将来</span></h3>
         <ul><li><span class="en">Bundled limactl</span><span class="ja">limactl の同梱</span></li></ul></div>
     </div>
