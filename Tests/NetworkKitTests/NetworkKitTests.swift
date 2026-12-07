@@ -167,6 +167,79 @@ import Testing
         #expect(host.contains(#""mode":"host""#) && !host.contains("dhcpStart"))
     }
 
+    @Test func dnsAliasesAreCheckedAndWrittenUnderTheirOwnMode() throws {
+        var lab = VirtualNetwork(name: "lab", mode: .guestOnly, gateway: "10.0.0.1", prefixLength: 24,
+                                 dnsAliases: [DNSAlias(name: "API.Example.test.", mac: "52:55:55:0:0:1"),
+                                              DNSAlias(name: "sensor.hanalima", mac: "52:55:55:00:00:02")])
+        #expect(lab.validate(against: []).isEmpty)
+        #expect(lab.dnsAliasTable == ["api.example.test": "52:55:55:00:00:01", "sensor": "52:55:55:00:00:02"])
+        // A mode of its own, so an older helper refuses the entry instead of answering REFUSED for the names.
+        let json = String(decoding: try JSONEncoder().encode(lab), as: UTF8.self)
+        #expect(json.contains(#""mode":"guestOnlyAliased""#) && !json.contains("dhcpStart"))
+        #expect(VirtualNetwork.Mode(rawValue: "guestOnlyAliased") == nil)
+        #expect(try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8)) == lab)
+        // With a range too: still the aliased mode, which carries the range.
+        var ranged = lab
+        ranged.dhcpStart = "10.0.0.100"; ranged.dhcpEnd = "10.0.0.199"
+        let both = String(decoding: try JSONEncoder().encode(ranged), as: UTF8.self)
+        #expect(both.contains(#""mode":"guestOnlyAliased""#) && both.contains(#""dhcpStart":"10.0.0.100""#))
+        #expect(try JSONDecoder().decode(VirtualNetwork.self, from: Data(both.utf8)) == ranged)
+
+        // What would be read wrongly is refused: the aliased mode without aliases or with half a
+        // range, aliases on another mode.
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(both.utf8)) as? [String: Any])
+        for change in [["dnsAliases": [Any]()], ["dhcpEnd": ""], ["mode": "guestOnly"], ["mode": "guestOnlyRanged"], ["mode": "host"]] {
+            let broken = object.merging(change) { $1 }
+            #expect(throws: DecodingError.self, "\(change)") {
+                try JSONDecoder().decode(VirtualNetwork.self, from: try JSONSerialization.data(withJSONObject: broken))
+            }
+        }
+        var noAliases = object
+        noAliases["dnsAliases"] = nil
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(VirtualNetwork.self, from: try JSONSerialization.data(withJSONObject: noAliases))
+        }
+
+        // Names and MACs.
+        for name in ["", ".", "a..b", "-a.test", "a-.test", "a_b.test", "ä.test", "10.0.0.5", "x.123", String(repeating: "a", count: 64) + ".test", ".hanalima",
+                     Array(repeating: String(repeating: "a", count: 61), count: 4).joined(separator: ".")] {
+            lab.dnsAliases = [DNSAlias(name: name, mac: "52:55:55:00:00:01")]
+            #expect(lab.dnsAliasErrors().count == 1, "\(name)")
+        }
+        for mac in ["", "52:55:55:00:00", "00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff", "01:00:5e:00:00:01"] {
+            lab.dnsAliases = [DNSAlias(name: "api.test", mac: mac)]
+            #expect(lab.dnsAliasErrors().count == 1, "\(mac)")
+        }
+        lab.dnsAliases = [DNSAlias(name: "api.test", mac: "02:00:00:00:00:01"), DNSAlias(name: "x1.lab-2.test", mac: "52:55:55:00:00:01")]
+        #expect(lab.dnsAliasErrors().isEmpty, "locally administered MACs and digits in labels are fine")
+        // A name twice, as netd matches it.
+        lab.dnsAliases = [DNSAlias(name: "api.test", mac: "52:55:55:00:00:01"), DNSAlias(name: "API.test.hanalima", mac: "52:55:55:00:00:02")]
+        #expect(lab.dnsAliasErrors().count == 1)
+        lab.dnsAliases = (0...VirtualNetwork.maxDNSAliases).map { DNSAlias(name: "n\($0).test", mac: "52:55:55:00:00:01") }
+        #expect(lab.dnsAliasErrors().count == 1)
+
+        // Another mode leaves aliases unused and doesn't write them.
+        lab.mode = .guestOnlyL2
+        #expect(!lab.hasDNSAliases && lab.dnsAliasTable.isEmpty && lab.validate(against: []).isEmpty)
+        let l2 = String(decoding: try JSONEncoder().encode(lab), as: UTF8.self)
+        #expect(l2.contains(#""mode":"guestOnlyL2""#) && !l2.contains("dnsAliases"))
+    }
+
+    @Test func currentLeaseOfAMAC() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let leases = [
+            DHCPLease(name: "a", ip: "10.0.0.5", hwAddress: "1,52:55:55:0:0:1", expires: now + 10, network: "lab"),
+            DHCPLease(name: "a", ip: "10.0.0.6", hwAddress: "1,52:55:55:0:0:1", expires: now + 20, network: "lab"),
+            DHCPLease(name: "a", ip: "10.0.0.7", hwAddress: "1,52:55:55:0:0:1", expires: now + 30, network: "other"),
+            DHCPLease(name: "a", ip: "10.0.0.8", hwAddress: "1,52:55:55:0:0:1", expires: now + 40),  // macOS's, same subnet
+            DHCPLease(name: "b", ip: "10.0.0.9", hwAddress: "1,52:55:55:0:0:2", expires: now - 1, network: "lab"),
+        ]
+        #expect(DHCPLeases.current(mac: "52:55:55:00:00:01", on: "lab", leases: leases, at: now)?.ip == "10.0.0.6",
+                "the newest from this network's netd only")
+        #expect(DHCPLeases.current(mac: "52:55:55:00:00:02", on: "lab", leases: leases, at: now) == nil, "expired")
+        #expect(DHCPLeases.current(mac: "bad", on: "lab", leases: leases, at: now) == nil)
+    }
+
     @Test func decodesFilesWithoutBridgedInterface() throws {
         let json = #"{"name":"dev","mode":"shared","gateway":"192.168.200.1","prefixLength":24}"#
         let n = try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8))

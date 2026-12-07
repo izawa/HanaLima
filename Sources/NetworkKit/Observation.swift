@@ -253,7 +253,7 @@ public final class CaptureBuffer: @unchecked Sendable {
 /// The helper's control socket for guest-only networks (docs/17): one JSON line each way.
 public enum NetdControl {
     public struct Request: Codable, Sendable {
-        public enum Op: String, Codable, Sendable { case status, startCapture, stopCapture, startFault, stopFault, startMirror, stopMirror }
+        public enum Op: String, Codable, Sendable { case status, startCapture, stopCapture, startFault, stopFault, startMirror, stopMirror, reloadDNSAliases }
         public var op: Op
         /// For stopCapture: the capture to stop.
         public var capture: String?

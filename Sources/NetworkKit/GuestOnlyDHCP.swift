@@ -10,6 +10,9 @@ import Foundation
 /// REFUSED, which resolvers take as "ask the next server" (NXDOMAIN would be final), so a VM
 /// that also has Lima's usernet keeps resolving the internet there. The search domain lets
 /// systemd-resolved, which won't send single-label names to DNS, find `lima-<name>` too.
+/// DNS aliases (`VirtualNetwork.dnsAliases`) come first: such a name answers with the address
+/// its MAC leases now, and with no address (never REFUSED) while it leases none, so a client
+/// doesn't go on to a server that knows the name elsewhere.
 public final class GuestOnlyDHCP: @unchecked Sendable {
     private struct Lease {
         var ip: IPv4
@@ -34,14 +37,17 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     private var active: [String: Lease] = [:]
     private var declined: [IPv4: Date] = [:]
     private var exchanges = DHCPHistory()
+    /// DNS alias lookup key (`DNSAlias.key`) to MAC; replaced as a whole by `setAliases`.
+    private var aliases: [String: String]
     /// Bumped on every change to the leases (grant, release, decline, expiry), so the caller
     /// knows when the lease file needs rewriting; ARP and ignored frames don't touch it.
     public private(set) var stateVersion = 0
 
     public init(subnet: IPv4Subnet, serverIP: IPv4, serverMAC: [UInt8], reservations: [DHCPReservation],
-                router: IPv4? = nil, pool: ClosedRange<IPv4>? = nil, leaseTime: TimeInterval = 86400,
-                now: @escaping @Sendable () -> Date = { Date() }) {
+                router: IPv4? = nil, pool: ClosedRange<IPv4>? = nil, aliases: [String: String] = [:],
+                leaseTime: TimeInterval = 86400, now: @escaping @Sendable () -> Date = { Date() }) {
         self.subnet = subnet
+        self.aliases = aliases
         self.pool = pool
         self.serverIP = serverIP
         self.router = router
@@ -270,21 +276,33 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     /// At most this many A records answer one name (a guest could lease many MACs under it).
     static let maxAnswers = 8
 
-    /// The addresses a hostname the leases know resolves to, bare or under the search domain:
-    /// one per lease under that name (a VM with two NICs on the network has two), lowest first,
-    /// so the answer is the same every time.
-    private func lookup(_ name: String) -> [IPv4] {
+    /// Replaces the DNS aliases (lookup key to MAC) for the queries from now on.
+    public func setAliases(_ table: [String: String]) {
+        lock.withLock { aliases = table }
+    }
+
+    /// The addresses a name resolves to, nil if netd doesn't know it. A DNS alias answers with
+    /// its MAC's lease, or none. Otherwise a hostname the leases know, bare or under the search
+    /// domain: one address per lease under that name (a VM with two NICs on the network has
+    /// two), lowest first, so the answer is the same every time.
+    private func lookup(_ name: String) -> [IPv4]? {
+        // The alias key from the name as asked: `DNSAlias.key` takes the search domain off once.
+        let aliasKey = DNSAlias.key(name)
         var host = name.lowercased()
         while host.hasSuffix(".") { host.removeLast() }
         if host.hasSuffix("." + Self.searchDomain) { host.removeLast(Self.searchDomain.count + 1) }
-        guard !host.isEmpty else { return [] }
+        guard !host.isEmpty else { return nil }
         lock.lock()
         defer { lock.unlock() }
         expire(at: now())
-        return Array(active.values.filter { $0.name.lowercased() == host }.map(\.ip).sorted().prefix(Self.maxAnswers))
+        if let aliasKey, let mac = aliases[aliasKey] {
+            return active[mac].map { [$0.ip] } ?? []
+        }
+        let addresses = active.values.filter { $0.name.lowercased() == host }.map(\.ip).sorted().prefix(Self.maxAnswers)
+        return addresses.isEmpty ? nil : Array(addresses)
     }
 
-    /// One question, A or AAAA, answered from the leases; anything else REFUSED. The frame
+    /// One question, A or AAAA, answered from the aliases and leases; anything else REFUSED. The frame
     /// is addressed to the server's IP and UDP port 53 (checked by the caller).
     private func dnsReply(_ bytes: [UInt8], udp: Int, length: Int) -> [UInt8]? {
         let message = Array(bytes[(udp + 8)..<(udp + length)])
@@ -307,8 +325,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         var reply = Array(message[0..<2])
         let rd = message[2] & 1
         var answers: [[UInt8]] = []
-        let addresses = lookup(name)
-        if !addresses.isEmpty {
+        if let addresses = lookup(name) {
             reply += [0x84 | rd, 0]   // QR, AA; rcode NOERROR
             if qtype == 1 {
                 answers = addresses.map { [0xc0, 12, 0, 1, 0, 1] + Self.octets(Self.dnsTTL) + [0, 4] + Self.octets($0.value) }

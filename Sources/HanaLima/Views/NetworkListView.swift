@@ -193,6 +193,13 @@ private struct NetworkRow: View {
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 }
+                if network.hasDNSAliases {
+                    ForEach(network.dnsAliases, id: \.self) { alias in
+                        let lease = DHCPLeases.current(mac: alias.mac, on: network.name, leases: model.dhcpLeases)
+                        Text("別名 \(alias.name) → \(lease?.ip ?? String(localized: "リースなし"))")
+                            .font(.caption.monospaced()).foregroundStyle(.secondary)
+                    }
+                }
                 if !network.comment.isEmpty {
                     Text(network.comment).font(.caption).foregroundStyle(.secondary)
                 }
@@ -342,6 +349,81 @@ struct NetworkEditorSheet: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
+    /// NICs to offer for a DNS alias: the reserved ones and the ones leasing on this network now.
+    private var aliasCandidates: [(label: String, mac: String)] {
+        var seen = Set<String>()
+        var out: [(label: String, mac: String)] = []
+        for r in draft.reservations {
+            guard let mac = DHCPReservation.normalizedMAC(r.mac), seen.insert(mac).inserted else { continue }
+            out.append((r.comment.isEmpty ? r.ip : r.comment, mac))
+        }
+        if let original {
+            for lease in model.dhcpLeases where lease.network == original.name && (lease.expires ?? .distantFuture) > .now {
+                guard let mac = DHCPLeases.mac(of: lease), seen.insert(mac).inserted else { continue }
+                out.append((lease.limaInstance ?? (lease.name.isEmpty ? lease.ip : lease.name), mac))
+            }
+        }
+        return out
+    }
+
+    private var aliasSection: some View {
+        Section {
+            if draft.dnsAliases.isEmpty {
+                Text("別名はありません").foregroundStyle(.secondary)
+            }
+            ForEach(Array(draft.dnsAliases.indices), id: \.self) { i in
+                HStack {
+                    TextField("名前", text: $draft.dnsAliases[i].name, prompt: Text(verbatim: "api.example.test"))
+                        .font(.callout.monospaced())
+                    Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                    TextField("MAC アドレス", text: $draft.dnsAliases[i].mac, prompt: Text("52:55:55:xx:xx:xx"))
+                        .font(.callout.monospaced())
+                        .frame(width: 170)
+                    Menu {
+                        ForEach(aliasCandidates, id: \.mac) { c in
+                            Button("\(c.label)（\(c.mac)）") { draft.dnsAliases[i].mac = c.mac }
+                        }
+                    } label: {
+                        Image(systemName: "list.bullet")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .disabled(aliasCandidates.isEmpty)
+                    .help("この MAC アドレスを選ぶ")
+                    Text(currentAddress(of: draft.dnsAliases[i].mac))
+                        .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        .frame(width: 110, alignment: .leading)
+                    RemoveButton { draft.dnsAliases.remove(at: i) }
+                }
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+            }
+            Menu("別名を追加", systemImage: "plus") {
+                ForEach(aliasCandidates, id: \.mac) { c in
+                    Button("\(c.label)（\(c.mac)）") { draft.dnsAliases.append(DNSAlias(name: "", mac: c.mac)) }
+                }
+                if !aliasCandidates.isEmpty { Divider() }
+                Button("MAC アドレスを手動で入力") { draft.dnsAliases.append(DNSAlias(name: "", mac: "")) }
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .disabled(draft.dnsAliases.count >= VirtualNetwork.maxDNSAliases)
+        } header: {
+            Text("DNS の別名")
+        } footer: {
+            Text("このネットワークの DNS（DHCP サーバーのアドレス）に聞いた VM や機器に、その MAC アドレスがいま借りているアドレスを答えます。借りていないときはアドレスなしと答え、ほかのサーバーに聞き直させる答えは返しません。「.hanalima」を付けた名前でも引けます。別名だけの変更は、ヘルパーを止めずに反映します。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// The address `mac` leases on this network now, for the alias rows.
+    private func currentAddress(of mac: String) -> String {
+        guard let original, let lease = DHCPLeases.current(mac: mac, on: original.name, leases: model.dhcpLeases) else {
+            return String(localized: "リースなし")
+        }
+        return lease.ip
+    }
+
     private var addressSection: some View {
         Section("アドレス") {
             TextField(draft.isGuestOnly ? "DHCP サーバーのアドレス" : "ゲートウェイ（ホスト側）", text: $draft.gateway)
@@ -374,11 +456,11 @@ struct NetworkEditorSheet: View {
                 LabeledContent("DHCP") {
                     if draft.hasDHCPRange {
                         Text(draft.router.isEmpty
-                             ? "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
+                             ? "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前と DNS の別名だけに答えます）。経路は配りません。"
                              : "範囲の中から VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。")
                     } else if draft.isGuestOnly {
                         Text(draft.router.isEmpty
-                             ? "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
+                             ? "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前と DNS の別名だけに答えます）。経路は配りません。"
                              : "このアドレスとルーター以外を VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。")
                     } else {
                         Text("ゲートウェイ以外のアドレスを VM に自動で割り当てます")
@@ -422,6 +504,7 @@ struct NetworkEditorSheet: View {
                 } else if draft.hasOwnAddressing {
                     addressSection
                     reservationSection
+                    if draft.servesGuestDHCP { aliasSection }
                 }
                 if !errors.isEmpty && !(isNew && draft.name.isEmpty) {
                     Section {
@@ -442,7 +525,13 @@ struct NetworkEditorSheet: View {
                         .font(.callout).foregroundStyle(.red)
                     }
                 }
-                if let original, draft != original {
+                if let original, DNSAliasReload.changesOnlyAliases(from: original, to: draft), !model.staleHelpers.contains(original.name) {
+                    Section {
+                        Label("DNS の別名だけを変えたので、ヘルパーを止めずに読み直させます。仮想マシンの再起動は要りません。",
+                              systemImage: "info.circle")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                } else if let original, draft != original {
                     let users = model.instances(using: original)
                     let running = users.filter(\.isRunning).map(\.name)
                     let stopped = users.filter { !$0.isRunning }.map(\.name)

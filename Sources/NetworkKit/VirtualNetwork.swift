@@ -48,10 +48,13 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     /// reservation (reservations may lie outside). Both empty: the whole subnet.
     public var dhcpStart: String
     public var dhcpEnd: String
+    /// Guest-only mode: names netd's DNS answers with the address a MAC currently leases.
+    public var dnsAliases: [DNSAlias]
 
     public init(name: String, mode: Mode = .shared, gateway: String = "192.168.200.1",
                 prefixLength: Int = 24, comment: String = "", reservations: [DHCPReservation] = [],
-                bridgedInterface: String = "en0", router: String = "", dhcpStart: String = "", dhcpEnd: String = "") {
+                bridgedInterface: String = "en0", router: String = "", dhcpStart: String = "", dhcpEnd: String = "",
+                dnsAliases: [DNSAlias] = []) {
         self.name = name
         self.mode = mode
         self.gateway = gateway
@@ -62,38 +65,55 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         self.router = router
         self.dhcpStart = dhcpStart
         self.dhcpEnd = dhcpEnd
+        self.dnsAliases = dnsAliases
     }
 
-    enum CodingKeys: String, CodingKey { case name, mode, gateway, prefixLength, comment, reservations, bridgedInterface, router, dhcpStart, dhcpEnd }
+    enum CodingKeys: String, CodingKey {
+        case name, mode, gateway, prefixLength, comment, reservations, bridgedInterface, router, dhcpStart, dhcpEnd, dnsAliases
+    }
 
     /// How a guest-only network with a DHCP range is written in `networks.json`: a mode of its
     /// own rather than the range alone, so a helper of an older build fails to start on the
     /// entry instead of ignoring the range and leasing addresses kept for something else.
     static let rangedGuestOnly = "guestOnlyRanged"
+    /// Likewise for a guest-only network with DNS aliases (a range is optional there): an older
+    /// helper would answer REFUSED for the names, and the client would ask the next server.
+    static let aliasedGuestOnly = "guestOnlyAliased"
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
         let wireMode = try c.decode(String.self, forKey: .mode)
-        if wireMode == Self.rangedGuestOnly {
+        switch wireMode {
+        case Self.rangedGuestOnly, Self.aliasedGuestOnly:
             mode = .guestOnly
-            dhcpStart = try c.decode(String.self, forKey: .dhcpStart)
-            dhcpEnd = try c.decode(String.self, forKey: .dhcpEnd)
+            let aliased = wireMode == Self.aliasedGuestOnly
+            dhcpStart = try c.decodeIfPresent(String.self, forKey: .dhcpStart) ?? ""
+            dhcpEnd = try c.decodeIfPresent(String.self, forKey: .dhcpEnd) ?? ""
             // Empty ends would read as the whole subnet: refuse the entry instead.
-            if dhcpStart.isEmpty || dhcpEnd.isEmpty {
-                throw DecodingError.dataCorruptedError(forKey: .dhcpStart, in: c, debugDescription: "\(Self.rangedGuestOnly) needs both ends")
+            if (!aliased || c.contains(.dhcpStart) || c.contains(.dhcpEnd)) && (dhcpStart.isEmpty || dhcpEnd.isEmpty) {
+                throw DecodingError.dataCorruptedError(forKey: .dhcpStart, in: c, debugDescription: "\(wireMode) needs both ends of a DHCP range")
             }
-        } else {
+            dnsAliases = aliased ? try c.decode([DNSAlias].self, forKey: .dnsAliases) : []
+            if aliased ? dnsAliases.isEmpty : c.contains(.dnsAliases) {
+                throw DecodingError.dataCorruptedError(forKey: .dnsAliases, in: c, debugDescription: "DNS aliases go with mode \(Self.aliasedGuestOnly), and it needs one")
+            }
+        default:
             guard let known = Mode(rawValue: wireMode) else {
                 throw DecodingError.dataCorruptedError(forKey: .mode, in: c, debugDescription: "unknown mode \(wireMode)")
             }
-            // A range left on another mode would be ignored (and leased past): refuse it.
+            // A range or aliases left on another mode would be ignored (leased past, or answered
+            // REFUSED): refuse them.
             if c.contains(.dhcpStart) || c.contains(.dhcpEnd) {
                 throw DecodingError.dataCorruptedError(forKey: .dhcpStart, in: c, debugDescription: "a DHCP range needs mode \(Self.rangedGuestOnly)")
+            }
+            if c.contains(.dnsAliases) {
+                throw DecodingError.dataCorruptedError(forKey: .dnsAliases, in: c, debugDescription: "DNS aliases need mode \(Self.aliasedGuestOnly)")
             }
             mode = known
             dhcpStart = ""
             dhcpEnd = ""
+            dnsAliases = []
         }
         gateway = try c.decode(String.self, forKey: .gateway)
         prefixLength = try c.decode(Int.self, forKey: .prefixLength)
@@ -104,11 +124,12 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     }
 
     /// Writes `router` only when set, so helpers of older builds read the file unchanged, and a
-    /// DHCP range only on a guest-only network, under its own mode.
+    /// DHCP range or DNS aliases only on a guest-only network, under a mode of their own.
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(name, forKey: .name)
-        try c.encode(hasDHCPRange ? Self.rangedGuestOnly : mode.rawValue, forKey: .mode)
+        let wireMode = hasDNSAliases ? Self.aliasedGuestOnly : hasDHCPRange ? Self.rangedGuestOnly : mode.rawValue
+        try c.encode(wireMode, forKey: .mode)
         try c.encode(gateway, forKey: .gateway)
         try c.encode(prefixLength, forKey: .prefixLength)
         try c.encode(comment, forKey: .comment)
@@ -119,6 +140,7 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
             try c.encode(dhcpStart, forKey: .dhcpStart)
             try c.encode(dhcpEnd, forKey: .dhcpEnd)
         }
+        if hasDNSAliases { try c.encode(dnsAliases, forKey: .dnsAliases) }
     }
 
     public var isBridged: Bool { mode == .bridged }
@@ -141,6 +163,8 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     public var routerAddress: IPv4? { servesGuestDHCP && !router.isEmpty ? IPv4(router) : nil }
     /// A DHCP range is set (guest-only only; left unused in the other modes).
     public var hasDHCPRange: Bool { servesGuestDHCP && !(dhcpStart.isEmpty && dhcpEnd.isEmpty) }
+    /// DNS aliases are set (guest-only only; left unused in the other modes).
+    public var hasDNSAliases: Bool { servesGuestDHCP && !dnsAliases.isEmpty }
     /// The addresses netd's DHCP hands to VMs without a reservation: nil for the whole subnet.
     /// Meaningful once `dhcpRangeErrors()` is empty.
     public var dhcpRange: ClosedRange<IPv4>? {
@@ -188,6 +212,7 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         case missingInterface
         case invalidRouter
         case invalidDHCPRange(String)
+        case invalidDNSAlias(String)
 
         public var errorDescription: String? {
             switch self {
@@ -202,6 +227,7 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
             case .missingInterface: String(localized: "ブリッジするインターフェースを選んでください。")
             case .invalidRouter: String(localized: "ルーターは、このサブネットの中で DHCP サーバー以外のアドレスにしてください（空欄なら経路を配りません）。")
             case .invalidDHCPRange(let why): String(localized: "DHCP で配る範囲: \(why)")
+            case .invalidDNSAlias(let why): String(localized: "DNS の別名: \(why)")
             }
         }
     }
@@ -238,7 +264,45 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
                 errors.append(.invalidRouter)
             }
         }
-        return errors + dhcpRangeErrors()
+        return errors + dhcpRangeErrors() + dnsAliasErrors()
+    }
+
+    /// At most this many DNS aliases per network.
+    public static let maxDNSAliases = 64
+
+    /// What's wrong with the DNS aliases (also checked by netd before it answers them): each a
+    /// host name and a unicast MAC, no name twice (as netd matches them), and not too many.
+    public func dnsAliasErrors() -> [ValidationError] {
+        guard hasDNSAliases else { return [] }
+        var errors: [ValidationError] = []
+        if dnsAliases.count > Self.maxDNSAliases {
+            errors.append(.invalidDNSAlias(String(localized: "別名は \(Self.maxDNSAliases) 個までにしてください。")))
+        }
+        var names = Set<String>()
+        for alias in dnsAliases {
+            if let key = DNSAlias.key(alias.name) {
+                if !names.insert(key).inserted {
+                    errors.append(.invalidDNSAlias(String(localized: "名前「\(alias.name)」が重複しています。")))
+                }
+            } else {
+                errors.append(.invalidDNSAlias(String(localized: "「\(alias.name)」は名前として使えません（英数字とハイフンのラベルを「.」でつなぎます。例: api.example.test）。")))
+            }
+            if DNSAlias.unicastMAC(alias.mac) == nil {
+                errors.append(.invalidDNSAlias(String(localized: "MAC アドレス「\(alias.mac)」が正しくありません。")))
+            }
+        }
+        return errors
+    }
+
+    /// The aliases as netd answers them: the name's lookup key to the MAC. Meaningful once
+    /// `dnsAliasErrors()` is empty.
+    public var dnsAliasTable: [String: String] {
+        guard hasDNSAliases else { return [:] }
+        var table: [String: String] = [:]
+        for alias in dnsAliases {
+            if let key = DNSAlias.key(alias.name), let mac = DNSAlias.unicastMAC(alias.mac) { table[key] = mac }
+        }
+        return table
     }
 
     /// What's wrong with the DHCP range (also checked by netd before it serves one): both ends or
@@ -297,6 +361,47 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
             if !taken.contains(where: { $0.overlaps(candidate) }) { return "192.168.\(third).1" }
         }
         return "10.200.0.1"
+    }
+}
+
+/// A name in netd's DNS that follows a MAC: it answers with whatever that MAC leases now.
+public struct DNSAlias: Codable, Hashable, Sendable {
+    /// A host name, e.g. "api.example.test".
+    public var name: String
+    /// The NIC's MAC address, e.g. "52:55:55:12:34:56".
+    public var mac: String
+
+    public init(name: String, mac: String) {
+        self.name = name
+        self.mac = mac
+    }
+
+    /// How netd matches a name, the query's and the alias's alike: lowercase, without the root
+    /// dot or the search domain `.hanalima` (as for the leased names), so "sensor" also answers
+    /// "sensor.hanalima". nil unless letters, digits and hyphens in labels of 1-63 bytes, no
+    /// hyphen at either end of a label, 253 bytes at most with `.hanalima` on, and not an address
+    /// (the last label isn't all digits).
+    public static func key(_ name: String) -> String? {
+        var host = name.lowercased()
+        if host.hasSuffix(".") { host.removeLast() }
+        if host.hasSuffix("." + GuestOnlyDHCP.searchDomain) { host.removeLast(GuestOnlyDHCP.searchDomain.count + 1) }
+        // The name has to fit in DNS also with the search domain on, which netd answers too.
+        guard !host.isEmpty, host.utf8.count + 1 + GuestOnlyDHCP.searchDomain.utf8.count <= 253 else { return nil }
+        let labels = host.split(separator: ".", omittingEmptySubsequences: false)
+        for label in labels {
+            guard (1...63).contains(label.utf8.count), label.first != "-", label.last != "-",
+                  label.utf8.allSatisfy({ $0 == UInt8(ascii: "-") || (48...57).contains($0) || (97...122).contains($0) })
+            else { return nil }
+        }
+        guard labels.last?.utf8.contains(where: { !(48...57).contains($0) }) == true else { return nil }
+        return host
+    }
+
+    /// The normalized MAC if it names one NIC (not all zeros, not multicast or broadcast).
+    public static func unicastMAC(_ mac: String) -> String? {
+        guard let normalized = DHCPReservation.normalizedMAC(mac), normalized != "00:00:00:00:00:00",
+              let first = UInt8(normalized.prefix(2), radix: 16), first & 1 == 0 else { return nil }
+        return normalized
     }
 }
 

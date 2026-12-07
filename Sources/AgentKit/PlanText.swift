@@ -55,6 +55,7 @@ extension TopologyPlan {
                 "gateway": .string(n.gateway), "prefixLength": .int(n.prefixLength), "comment": .string(n.comment),
                 "bridgedInterface": .string(n.bridgedInterface), "router": .string(n.router),
                 "dhcpRange": n.dhcpRange.map { .string("\($0.lowerBound)-\($0.upperBound)") } ?? .null,
+                "dnsAliases": .array(n.dnsAliasTable.sorted { $0.key < $1.key }.map { .object(["name": .string($0.key), "mac": .string($0.value)]) }),
                 "reservations": .array(n.reservations.map { .object(["mac": .string($0.mac), "ip": .string($0.ip), "comment": .string($0.comment)]) })
             ])
         }

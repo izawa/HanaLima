@@ -8,9 +8,11 @@ public struct DHCPLease: Hashable, Sendable {
     public var ip: String
     public var hwAddress: String
     public var expires: Date?
+    /// The guest-only network whose netd granted it; nil for macOS's (vmnet) leases.
+    public var network: String?
 
-    public init(name: String, ip: String, hwAddress: String, expires: Date?) {
-        self.name = name; self.ip = ip; self.hwAddress = hwAddress; self.expires = expires
+    public init(name: String, ip: String, hwAddress: String, expires: Date?, network: String? = nil) {
+        self.name = name; self.ip = ip; self.hwAddress = hwAddress; self.expires = expires; self.network = network
     }
 
     /// The Lima instance name, if the hostname follows Lima's `lima-<name>` convention.
@@ -29,7 +31,9 @@ public enum DHCPLeases {
         // deleted or re-typed network must not answer for a subnet that is now someone else's.
         let networks = (try? NetworkStore.load()) ?? []
         for network in networks where network.servesGuestDHCP {
-            if let text = try? String(contentsOf: NetworkPaths.leases(for: network.name), encoding: .utf8) { leases += parse(text) }
+            if let text = try? String(contentsOf: NetworkPaths.leases(for: network.name), encoding: .utf8) {
+                leases += parse(text).map { var lease = $0; lease.network = network.name; return lease }
+            }
         }
         return leases
     }
@@ -67,6 +71,15 @@ public enum DHCPLeases {
             return (lease.ip, true)
         }
         return address(of: instance, in: subnet, leases: inSubnet.filter { Self.mac(of: $0) == nil }).map { ($0, false) }
+    }
+
+    /// The lease `mac` holds now from the netd of guest-only `network` (the newest unexpired
+    /// one), as that netd's DNS answers a DNS alias for the MAC; nil while it holds none.
+    public static func current(mac: String, on network: String, leases: [DHCPLease], at now: Date = .now) -> DHCPLease? {
+        guard let mac = DHCPReservation.normalizedMAC(mac) else { return nil }
+        return leases
+            .filter { $0.network == network && Self.mac(of: $0) == mac && ($0.expires ?? .distantFuture) > now }
+            .max { ($0.expires ?? .distantPast) < ($1.expires ?? .distantPast) }
     }
 
     /// bootpd writes `hw_address=1,52:55:55:…` (the hardware type first). Only type 1 is an

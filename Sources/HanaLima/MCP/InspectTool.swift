@@ -241,6 +241,13 @@ struct InspectTool {
             if let range = net.dhcpRange { lines.append("dhcp_range\t\(range.lowerBound)\t\(range.upperBound)") }
             if net.isBridged { lines.append("bridge\t\(net.bridgedInterface)") }
             if let state = model.networkStates[name] { lines.append("helper\t\(state)") }
+            if net.hasDNSAliases {
+                lines.append("dns_alias\tname\tmac\taddress")
+                lines += net.dnsAliases.map { alias in
+                    let lease = DHCPLeases.current(mac: alias.mac, on: net.name, leases: model.dhcpLeases)
+                    return "dns_alias\t\(alias.name)\t\(alias.mac)\t\(lease?.ip ?? "-")"
+                }
+            }
             if !net.activeReservations.isEmpty {
                 lines.append("reservation\tmac\tip\tcomment")
                 lines += net.activeReservations.map { "reservation\t\($0.mac)\t\($0.ip)\t\($0.comment.nonEmpty ?? "-")" }
@@ -411,8 +418,9 @@ struct InspectTool {
             Modes: shared (NAT via the Mac), host (host-only), bridged (the Mac's interface; made by the user only), \
             guestOnly (a switch between VMs inside netd; the Mac has no interface on it). A guestOnly network can name \
             a router: a VM address handed out by DHCP as the default route and second DNS server. The first DNS \
-            server (the network's DHCP server address) answers only `lima-<vm>` names and refuses the rest, so the \
-            resolver moves on to the router; busybox `nslookup` doesn't move on and fails, which is expected.
+            server (the network's DHCP server address) answers only `lima-<vm>` names and the network's DNS aliases \
+            (a name the user bound to a MAC: the address that MAC leases now, or no address) and refuses the rest, so \
+            the resolver moves on to the router; busybox `nslookup` doesn't move on and fails, which is expected.
             """,
             "ports": """
             A VM's portForwards (guestPort, hostPort; TCP) make a guest port reachable at the Mac's 127.0.0.1:hostPort, \

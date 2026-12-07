@@ -10,15 +10,20 @@ import Testing
 /// keeps the internet, resolve each other's `lima-<name>` through netd's DNS while the internet still resolves
 /// through usernet's, can't reach the server address with ICMP (only ARP answers), and the Mac
 /// has no interface on the subnet. The network hands out .100–.199 only (the reservation, .50,
-/// lies outside). Needs `scripts/build-app.sh` first. While it runs, `networks.json` holds a
-/// ranged entry that apps of v0.22 and earlier can't read, so don't open them meanwhile.
+/// lies outside). DNS aliases: a name bound to VM b's MAC answers b's address, one bound to a MAC
+/// that never leases answers no address (not REFUSED), and retargeting the first to VM a takes
+/// effect through the helper's reload, with the VMs still connected. Needs `scripts/build-app.sh`
+/// first. While it runs, `networks.json` holds an entry (DNS aliases) that apps of v0.22 and
+/// earlier can't read, so don't open them meanwhile.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct GuestOnlyEndToEndTests {
     let reservedMAC = "52:55:55:e2:e0:01"
+    let otherMAC = "52:55:55:e2:e0:02"
     var network: VirtualNetwork {
         VirtualNetwork(name: "e2e-guestonly", mode: .guestOnly, gateway: "192.168.233.1", prefixLength: 24,
                        reservations: [DHCPReservation(mac: reservedMAC, ip: "192.168.233.50", comment: "e2e")],
-                       router: "192.168.233.50", dhcpStart: "192.168.233.100", dhcpEnd: "192.168.233.199")
+                       router: "192.168.233.50", dhcpStart: "192.168.233.100", dhcpEnd: "192.168.233.199",
+                       dnsAliases: [DNSAlias(name: "api.e2e.test", mac: otherMAC), DNSAlias(name: "ghost.e2e.test", mac: "52:55:55:e2:e0:99")])
     }
     let vms = ["hanalima-e2e-guest-a", "hanalima-e2e-guest-b"]
     let agents = LaunchAgentManager()
@@ -49,7 +54,7 @@ struct GuestOnlyEndToEndTests {
         defer { E2ECleanup.deleteInstances(vms) }
         for (i, vm) in vms.enumerated() {
             _ = try await drain(client.create(CreateOptions(name: vm, template: "alpine", cpus: 1, memoryGiB: 1, diskGiB: 10, vmType: .vz)))
-            let nic = i == 0 ? #"{"socket":"\#(network.socketPath)","macAddress":"\#(reservedMAC)"}"# : #"{"socket":"\#(network.socketPath)"}"#
+            let nic = #"{"socket":"\#(network.socketPath)","macAddress":"\#(i == 0 ? reservedMAC : otherMAC)"}"#
             _ = try await drain(client.edit(vm, set: [".networks = [\(nic)]"]))
         }
         for vm in vms { _ = try await drain(client.start(vm)) }
@@ -79,6 +84,28 @@ struct GuestOnlyEndToEndTests {
         #expect(try await sh(vms[0], "nslookup lima-\(vms[1]).hanalima \(network.gateway) 2>/dev/null | grep -c 'Address: \(b)$'") == "1")
         #expect(try await sh(vms[0], "nslookup example.com \(network.gateway) >/dev/null 2>&1 && echo resolves || echo refused") == "refused")
         #expect(try await sh(vms[0], "nslookup dl-cdn.alpinelinux.org >/dev/null 2>&1 && echo ok") == "ok", "the internet still resolves")
+        // DNS aliases follow the MAC's lease; one whose MAC leases nothing has no address, and
+        // netd doesn't send the resolver on (busybox would print REFUSED).
+        let addressOf = { (name: String, vm: String) async throws -> String in
+            try await sh(vm, "nslookup \(name) \(network.gateway) 2>&1 | grep -v ':53$' | sed -n 's/^Address: *//p' | head -1")
+        }
+        #expect(try await addressOf("api.e2e.test", vms[0]) == b)
+        #expect(try await addressOf("api.e2e.test.hanalima", vms[0]) == b)
+        // busybox prints only the server for NOERROR without records ("server can't find …:
+        // REFUSED" for a refusal, "timed out" for no reply).
+        let ghost = try await sh(vms[0], "nslookup -type=a ghost.e2e.test \(network.gateway) 2>&1; true")
+        #expect(ghost.contains("Server:") && !ghost.contains("can't find") && !ghost.contains("timed out")
+                && ghost.firstMatch(of: /Address:\s*192\.168\.233\.\d+\s*$/.anchorsMatchLineEndings()) == nil, "\(ghost)")
+        // Retargeted to VM a as the app saves it: the running helper re-reads the aliases without
+        // restarting (both VMs stay connected).
+        let current = try NetworkStore.load()
+        var retargeted = current
+        let index = try #require(retargeted.firstIndex { $0.name == network.name })
+        retargeted[index].dnsAliases[0].mac = reservedMAC
+        #expect(DNSAliasReload.changesOnlyAliases(from: current[index], to: retargeted[index]))
+        #expect(DNSAliasReload.save(retargeted, previous: current, network: network.name, helper: Self.bundledHelper) == .saved)
+        #expect(try await addressOf("api.e2e.test", vms[1]) == a)
+        #expect(NetworkDaemonStatus.load(for: network.name)?.clients.count == 2, "still connected")
         // They reach each other; the server address answers ARP but nothing else.
         #expect(try await sh(vms[0], "ping -c 2 -W 2 \(b) >/dev/null && echo ok") == "ok")
         #expect(try await sh(vms[1], "ping -c 2 -W 2 \(a) >/dev/null && echo ok") == "ok")
@@ -94,6 +121,17 @@ struct GuestOnlyEndToEndTests {
         for vm in vms { _ = try await drain(client.stop(vm)) }
         try await Task.sleep(for: .seconds(2))
         #expect(NetworkDaemonStatus.load(for: network.name)?.clients.isEmpty ?? true)
+        // With the helper stopped (as after its idle exit), an alias-only save just writes the
+        // file it reads when it starts.
+        if case .running(let pid) = agents.state(of: network.name) {
+            kill(pid, SIGTERM)
+            for _ in 0..<50 { if case .running = agents.state(of: network.name) { try await Task.sleep(for: .milliseconds(200)) } }
+        }
+        #expect(agents.state(of: network.name) == .waiting)
+        var removed = retargeted
+        removed[index].dnsAliases.removeLast()
+        #expect(DNSAliasReload.save(removed, previous: retargeted, network: network.name, helper: Self.bundledHelper) == .saved)
+        #expect(try NetworkStore.network(named: network.name)?.dnsAliases.count == 1)
     }
 
     private func lima0Address(_ vm: String) async throws -> String {

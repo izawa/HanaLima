@@ -337,6 +337,7 @@ public enum TopologyPlanner {
         case .missingInterface: "Missing bridge interface"
         case .invalidRouter: "Router must be a usable address in the subnet, excluding the DHCP server"
         case .invalidDHCPRange: "Invalid DHCP range: both ends in the subnet, in order, with an address left to lease"
+        case .invalidDNSAlias: "Invalid DNS alias: a host name and a unicast MAC, each name once, at most 64"
         }
     }
 

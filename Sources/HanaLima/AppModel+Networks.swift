@@ -118,16 +118,32 @@ extension AppModel {
         guard Self.bundledHelper != nil || FileManager.default.isExecutableFile(atPath: NetworkPaths.installedHelper.path) else {
             return String(localized: "hanalima-netd がアプリに同梱されていません。scripts/build-app.sh でビルドした HanaLima.app から起動してください。")
         }
-        // A range is written only for guest-only networks: drop it here too, so what's in memory
-        // matches what the next launch reads.
+        // A range and aliases are written only for guest-only networks: drop them here too, so
+        // what's in memory matches what the next launch reads.
         var trimmed = network
-        if !trimmed.servesGuestDHCP { trimmed.dhcpStart = ""; trimmed.dhcpEnd = "" }
+        if !trimmed.servesGuestDHCP { trimmed.dhcpStart = ""; trimmed.dhcpEnd = ""; trimmed.dnsAliases = [] }
         let network = trimmed
         let before = virtualNetworks
         let previous = before.first { $0.name == network.name }
         var updated = before.filter { $0.name != network.name }
         updated.append(network)
         updated.sort { $0.name < $1.name }
+        if let previous, DNSAliasReload.changesOnlyAliases(from: previous, to: network) {
+            let networks = updated
+            let helper = Self.bundledHelper
+            switch await Task.detached(operation: { DNSAliasReload.save(networks, previous: before, network: network.name, helper: helper) }).value {
+            case .saved:
+                virtualNetworks = networks
+                await markRestartNeededForStaleHelpers()
+                return nil
+            case .failed(let reason, let restored):
+                return restored
+                    ? String(localized: "ヘルパーが DNS の別名を読み直せませんでした: \(reason)")
+                    : String(localized: "ヘルパーが DNS の別名を読み直せず、いまどちらの別名で答えているかも確かめられませんでした: \(reason)")
+            case .needsRestart:
+                break
+            }
+        }
         do {
             try NetworkStore.save(updated)
             if let helper = Self.bundledHelper { try HelperInstaller.installIfNeeded(from: helper) }

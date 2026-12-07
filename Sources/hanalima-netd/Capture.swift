@@ -195,7 +195,27 @@ private func handle(_ request: NetdControl.Request, guestSwitch: GuestSwitch, ne
         guard let id = request.mirrorID else { return .init(ok: false, error: "no mirror given") }
         do { try guestSwitch.stopMirror(id: id) } catch { return .init(ok: false, error: error.localizedDescription) }
         return .init(ok: true)
+    case .reloadDNSAliases:
+        return reloadDNSAliases(guestSwitch: guestSwitch, network: network)
     }
+}
+
+/// Re-reads this network's entry and takes its DNS aliases, so the app can retarget a name
+/// without restarting the helper (which would cut the VMs' links). Only the aliases change: on
+/// anything else the app restarts the helper, which reads the whole entry.
+private func reloadDNSAliases(guestSwitch: GuestSwitch, network: String) -> NetdControl.Response {
+    guard let dhcp = guestSwitch.responder?.dhcp else { return .init(ok: false, error: "netd answers no DNS on this network") }
+    let entry: VirtualNetwork
+    do {
+        guard let found = try NetworkStore.network(named: network) else { return .init(ok: false, error: "network \(network) not found") }
+        entry = found
+    } catch {
+        return .init(ok: false, error: error.localizedDescription)
+    }
+    guard entry.servesGuestDHCP, entry.dnsAliasErrors().isEmpty else { return .init(ok: false, error: "invalid DNS aliases") }
+    dhcp.setAliases(entry.dnsAliasTable)
+    log("network \(network): \(entry.dnsAliases.count) DNS alias(es) reloaded")
+    return .init(ok: true)
 }
 
 private func readLine(_ fd: Int32, limit: Int) -> Data? {

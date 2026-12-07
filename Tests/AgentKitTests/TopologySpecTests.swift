@@ -349,6 +349,9 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
     changed.networks[0].network.dhcpEnd = "10.20.0.199"
     #expect(changed.fingerprint != plan.fingerprint)
     changed = plan
+    changed.networks[0].network.dnsAliases = [DNSAlias(name: "api.test", mac: "52:55:55:00:00:01")]
+    #expect(changed.fingerprint != plan.fingerprint)
+    changed = plan
     changed.assumptions = [.init(path: "/x", reason: "a\tb\nc")]
     #expect(changed.fingerprint == plan.fingerprint)
     #expect(changed.text(planID: "p", expires: date).contains("assumption\t/x\ta\\tb\\nc"))

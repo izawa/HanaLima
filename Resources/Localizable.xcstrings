@@ -1778,6 +1778,54 @@
         }
       }
     },
+    "DNS の別名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS Aliases"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS の別名"
+          }
+        }
+      }
+    },
+    "DNS の別名: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS alias: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS の別名: %@"
+          }
+        }
+      }
+    },
+    "DNS の別名だけを変えたので、ヘルパーを止めずに読み直させます。仮想マシンの再起動は要りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the DNS aliases changed, so the helper reloads them while it keeps running. The virtual machines don’t need restarting."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS の別名だけを変えたので、ヘルパーを止めずに読み直させます。仮想マシンの再起動は要りません。"
+          }
+        }
+      }
+    },
     "DNS の名前": {
       "localizations": {
         "en": {
@@ -5756,6 +5804,22 @@
         }
       }
     },
+    "「%@」は名前として使えません（英数字とハイフンのラベルを「.」でつなぎます。例: api.example.test）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” can’t be used as a name (labels of letters, digits and hyphens joined by “.”, e.g. api.example.test)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は名前として使えません（英数字とハイフンのラベルを「.」でつなぎます。例: api.example.test）。"
+          }
+        }
+      }
+    },
     "「%@」は既に存在します。": {
       "localizations": {
         "en": {
@@ -6303,6 +6367,22 @@
         }
       }
     },
+    "この MAC アドレスを選ぶ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose this MAC address"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この MAC アドレスを選ぶ"
+          }
+        }
+      }
+    },
     "この Mac": {
       "localizations": {
         "en": {
@@ -6448,6 +6528,7 @@
       }
     },
     "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6459,6 +6540,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
+          }
+        }
+      }
+    },
+    "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前と DNS の別名だけに答えます）。経路は配りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addresses other than this one are handed out to VMs automatically. This server is the DNS (it answers only the VMs’ names and the DNS aliases). No route is handed out."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前と DNS の別名だけに答えます）。経路は配りません。"
           }
         }
       }
@@ -6555,6 +6652,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このデータは、いまは仮想マシンが使っています。"
+          }
+        }
+      }
+    },
+    "このネットワークの DNS（DHCP サーバーのアドレス）に聞いた VM や機器に、その MAC アドレスがいま借りているアドレスを答えます。借りていないときはアドレスなしと答え、ほかのサーバーに聞き直させる答えは返しません。「.hanalima」を付けた名前でも引けます。別名だけの変更は、ヘルパーを止めずに反映します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VMs and devices that ask this network’s DNS (the DHCP server’s address) get the address the MAC address currently leases. While it leases none, the answer has no address, never one that sends the client on to another server. The names also resolve with “.hanalima” appended. Changes to the aliases alone take effect without stopping the helper."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このネットワークの DNS（DHCP サーバーのアドレス）に聞いた VM や機器に、その MAC アドレスがいま借りているアドレスを答えます。借りていないときはアドレスなしと答え、ほかのサーバーに聞き直させる答えは返しません。「.hanalima」を付けた名前でも引けます。別名だけの変更は、ヘルパーを止めずに反映します。"
           }
         }
       }
@@ -11672,6 +11785,38 @@
         }
       }
     },
+    "ヘルパーが DNS の別名を読み直せず、いまどちらの別名で答えているかも確かめられませんでした: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper couldn’t reload the DNS aliases, and which aliases it answers with now couldn’t be confirmed: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパーが DNS の別名を読み直せず、いまどちらの別名で答えているかも確かめられませんでした: %@"
+          }
+        }
+      }
+    },
+    "ヘルパーが DNS の別名を読み直せませんでした: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper couldn’t reload the DNS aliases: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパーが DNS の別名を読み直せませんでした: %@"
+          }
+        }
+      }
+    },
     "ヘルパーが終了した": {
       "localizations": {
         "en": {
@@ -12340,6 +12485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "リリースのページを開く"
+          }
+        }
+      }
+    },
+    "リースなし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lease"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リースなし"
           }
         }
       }
@@ -15582,6 +15743,70 @@
         }
       }
     },
+    "別名 %@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alias %1$@ → %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "別名 %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "別名は %lld 個までにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use at most %lld aliases."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別名は %lld 個までにしてください。"
+          }
+        }
+      }
+    },
+    "別名はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No aliases"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別名はありません"
+          }
+        }
+      }
+    },
+    "別名を追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Alias"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別名を追加"
+          }
+        }
+      }
+    },
     "削除": {
       "localizations": {
         "en": {
@@ -16401,6 +16626,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前、ホスト名（lima-%@）、MAC アドレス、SSH の鍵は新しくなります。ディスクの中身（インストールしたソフトやファイル）はそのままです。"
+          }
+        }
+      }
+    },
+    "名前「%@」が重複しています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name “%@” is used twice."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前「%@」が重複しています。"
           }
         }
       }
@@ -19538,6 +19779,7 @@
       }
     },
     "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -19549,6 +19791,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
+          }
+        }
+      }
+    },
+    "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前と DNS の別名だけに答えます）。経路は配りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigns VMs addresses from the range. DNS is this server (answers VM names and DNS aliases only). No route is handed out."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前と DNS の別名だけに答えます）。経路は配りません。"
           }
         }
       }

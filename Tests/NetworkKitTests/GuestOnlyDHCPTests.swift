@@ -367,6 +367,47 @@ import Testing
         #expect(try #require(handle(server, Self.dnsQuery("lima-foo")))[42 + 3] == 5)
     }
 
+    @Test func dnsAliasesFollowTheirMACsLease() throws {
+        let clock = Clock()
+        let server = GuestOnlyDHCP(subnet: Self.subnet, serverIP: Self.serverIP, serverMAC: Self.serverMAC, reservations: [],
+                                   aliases: ["api.example.test": "52:55:55:01:02:03", "lima-bar": "52:55:55:01:02:04"],
+                                   leaseTime: 80, now: { clock.read() })
+        let rcode = { (reply: [UInt8]) in reply[42 + 3] & 15 }
+
+        // No lease yet: the name is netd's, with no address (not REFUSED, which would send the
+        // client on to a server that may know the name), authoritative.
+        let none = try #require(handle(server, Self.dnsQuery("api.example.test")))
+        #expect(none[42 + 2] == 0x85 && rcode(none) == 0 && none[42 + 7] == 0)
+
+        // The MAC leases: its address, under the name as asked, with `.hanalima` and in any case.
+        try lease(server, mac: Self.first, name: "mock")
+        for name in ["api.example.test", "API.Example.Test.", "api.example.test.hanalima"] {
+            let reply = try #require(handle(server, Self.dnsQuery(name)))
+            #expect(rcode(reply) == 0 && Self.aRecords(reply, question: name) == [[192, 168, 233, 2]], "\(name)")
+        }
+        // The search domain comes off once: twice is another name.
+        #expect(rcode(try #require(handle(server, Self.dnsQuery("api.example.test.hanalima.hanalima")))) == 5)
+        let aaaa = try #require(handle(server, Self.dnsQuery("api.example.test", type: 28)))
+        #expect(rcode(aaaa) == 0 && aaaa[42 + 7] == 0)
+        // An alias wins over a hostname a client sent: `lima-bar` follows its MAC, not whoever names itself so.
+        try lease(server, mac: Self.third, name: "lima-bar")
+        let bar = try #require(handle(server, Self.dnsQuery("lima-bar")))
+        #expect(rcode(bar) == 0 && bar[42 + 7] == 0)
+        // The leased name of the aliased MAC still answers too; other names are still REFUSED.
+        #expect(Self.aRecords(try #require(handle(server, Self.dnsQuery("mock"))), question: "mock") == [[192, 168, 233, 2]])
+        #expect(rcode(try #require(handle(server, Self.dnsQuery("www.example.test")))) == 5)
+
+        // Retargeted: the other MAC's address from the next query.
+        server.setAliases(["api.example.test": "52:55:55:01:02:05"])
+        #expect(Self.aRecords(try #require(handle(server, Self.dnsQuery("api.example.test"))), question: "api.example.test") == [[192, 168, 233, 3]])
+        #expect(Self.aRecords(try #require(handle(server, Self.dnsQuery("lima-bar"))), question: "lima-bar") == [[192, 168, 233, 3]],
+                "no longer an alias: the leased name again")
+        // The lease expires: no address again.
+        clock.advance(81)
+        let expired = try #require(handle(server, Self.dnsQuery("api.example.test")))
+        #expect(rcode(expired) == 0 && expired[42 + 7] == 0)
+    }
+
     private static func arp(target: [UInt8] = [192, 168, 233, 1]) -> [UInt8] {
         [UInt8](repeating: 255, count: 6) + first + [8, 6, 0, 1, 8, 0, 6, 4, 0, 1]
             + first + [192, 168, 233, 2] + [UInt8](repeating: 0, count: 6) + target
