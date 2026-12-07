@@ -182,6 +182,43 @@ import Testing
         #expect(Self.options(reserved)[53] == [6])
     }
 
+    /// A /29 with the range .3–.4: the reservation (.6) stays outside, everyone else gets the range.
+    private func ranged(clock: Clock = Clock()) -> GuestOnlyDHCP {
+        GuestOnlyDHCP(subnet: Self.subnet, serverIP: Self.serverIP, serverMAC: Self.serverMAC,
+                      reservations: [.init(mac: "52:55:55:A:B:C", ip: "192.168.233.6")],
+                      pool: IPv4("192.168.233.3")!...IPv4("192.168.233.4")!, leaseTime: 80, now: { clock.read() })
+    }
+
+    @Test func leasesOnlyFromTheRange() throws {
+        let server = ranged()
+        #expect(Self.yiaddr(try #require(handle(server, Self.request(3, requested: [192, 168, 233, 3])))) == [192, 168, 233, 3])
+        #expect(Self.yiaddr(try #require(handle(server, Self.request(1, mac: Self.second)))) == [192, 168, 233, 4])
+        #expect(handle(server, Self.request(1, mac: Self.third)) == nil, "the range is used up")
+        // The reservation is outside the range and still handed out.
+        #expect(Self.yiaddr(try #require(handle(server, Self.request(1, mac: Self.reserved)))) == Self.fixedIP)
+        // An address outside the range is refused, asked for by option 50 or by ciaddr (a renewal).
+        let fresh = ranged()
+        for request in [Self.request(3, mac: Self.third, requested: [192, 168, 233, 2]),
+                        Self.request(3, mac: Self.third, ciaddr: [192, 168, 233, 5])] {
+            #expect(Self.options(try #require(handle(fresh, request)))[53] == [6])
+        }
+    }
+
+    @Test func restoreDropsLeasesOutsideANewRange() throws {
+        let clock = Clock()
+        let old = server(clock: clock)
+        _ = try #require(handle(old, Self.request(3, requested: [192, 168, 233, 2], hostname: "lima-out")))
+        _ = try #require(handle(old, Self.request(3, mac: Self.second, requested: [192, 168, 233, 3], hostname: "lima-in")))
+        _ = try #require(handle(old, Self.request(3, mac: Self.reserved, requested: Self.fixedIP)))
+        let new = ranged(clock: clock)
+        new.restore(DHCPLeases.parse(old.leaseFileText()))
+        #expect(new.leases.map(\.ip) == ["192.168.233.3", "192.168.233.6"])
+        #expect(!new.leaseFileText().contains("lima-out"))
+        // The guest that lost its address is told so, and gets one from the range next.
+        #expect(Self.options(try #require(handle(new, Self.request(3, ciaddr: [192, 168, 233, 2]))))[53] == [6])
+        #expect(Self.yiaddr(try #require(handle(new, Self.request(1)))) == [192, 168, 233, 4])
+    }
+
     @Test func expiryDeclineAndInform() throws {
         let clock = Clock()
         let server = server(clock: clock)

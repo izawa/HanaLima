@@ -345,6 +345,10 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
     changed.networks[0].network.router = "10.20.0.2"
     #expect(changed.fingerprint != plan.fingerprint)
     changed = plan
+    changed.networks[0].network.dhcpStart = "10.20.0.100"
+    changed.networks[0].network.dhcpEnd = "10.20.0.199"
+    #expect(changed.fingerprint != plan.fingerprint)
+    changed = plan
     changed.assumptions = [.init(path: "/x", reason: "a\tb\nc")]
     #expect(changed.fingerprint == plan.fingerprint)
     #expect(changed.text(planID: "p", expires: date).contains("assumption\t/x\ta\\tb\\nc"))
@@ -489,6 +493,11 @@ private func attaching(_ target: String = "inner") -> TopologySpec {
     #expect(plan.problems.isEmpty, "\(plan.problems)")
     #expect(plan.approvals.isEmpty)  // MCP made it
     #expect(plan.networks.first?.action == .existing && plan.networks.first?.network == f.networks[0])  // left as it is
+    // A DHCP range someone gave the network stays: apply saves only the networks it creates.
+    f.networks[0].dhcpStart = "10.20.0.100"; f.networks[0].dhcpEnd = "10.20.0.199"
+    let ranged = TopologyPlanner.plan(attaching(), facts: f)
+    #expect(ranged.problems.isEmpty && ranged.networks.first?.network.dhcpRange != nil)
+    #expect(TopologyPlanner.plan(trial(), facts: f).networks.first.map { $0.action == .unchanged && $0.network.hasDHCPRange } == true)
     let worker = try #require(plan.vms.first)
     #expect(worker.nics.first?.network == "inner")  // the real name, not the ref
     #expect(worker.options.setExpressions.contains { $0.contains(VirtualNetwork(name: "inner").socketPath) })

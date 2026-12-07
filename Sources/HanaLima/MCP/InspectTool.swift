@@ -238,6 +238,7 @@ struct InspectTool {
             var lines = ["# network \(name)", "mode\t\(net.mode.rawValue)\tsubnet\t\(Self.subnet(net))"]
             if let server = net.gatewayAddress { lines.append("dhcp_server\t\(server)") }
             if let router = net.routerAddress { lines.append("router\t\(router)") }
+            if let range = net.dhcpRange { lines.append("dhcp_range\t\(range.lowerBound)\t\(range.upperBound)") }
             if net.isBridged { lines.append("bridge\t\(net.bridgedInterface)") }
             if let state = model.networkStates[name] { lines.append("helper\t\(state)") }
             if !net.activeReservations.isEmpty {

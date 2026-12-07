@@ -118,6 +118,11 @@ extension AppModel {
         guard Self.bundledHelper != nil || FileManager.default.isExecutableFile(atPath: NetworkPaths.installedHelper.path) else {
             return String(localized: "hanalima-netd がアプリに同梱されていません。scripts/build-app.sh でビルドした HanaLima.app から起動してください。")
         }
+        // A range is written only for guest-only networks: drop it here too, so what's in memory
+        // matches what the next launch reads.
+        var trimmed = network
+        if !trimmed.servesGuestDHCP { trimmed.dhcpStart = ""; trimmed.dhcpEnd = "" }
+        let network = trimmed
         let before = virtualNetworks
         let previous = before.first { $0.name == network.name }
         var updated = before.filter { $0.name != network.name }

@@ -108,6 +108,65 @@ import Testing
         #expect(try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8)) == bench)
     }
 
+    @Test func dhcpRangeIsCheckedAndWrittenUnderItsOwnMode() throws {
+        var lab = VirtualNetwork(name: "lab", mode: .guestOnly, gateway: "10.0.0.1", prefixLength: 24,
+                                 reservations: [DHCPReservation(mac: "52:55:55:00:00:01", ip: "10.0.0.50")],
+                                 router: "10.0.0.50", dhcpStart: "10.0.0.100", dhcpEnd: "10.0.0.199")
+        #expect(lab.validate(against: []).isEmpty, "a reservation and the router may lie outside the range")
+        #expect(lab.dhcpRange == IPv4("10.0.0.100")!...IPv4("10.0.0.199")!)
+        // A mode of its own, so an older helper refuses the entry instead of leasing the whole subnet.
+        let json = String(decoding: try JSONEncoder().encode(lab), as: UTF8.self)
+        #expect(json.contains(#""mode":"guestOnlyRanged""#) && json.contains(#""dhcpStart":"10.0.0.100""#))
+        #expect(VirtualNetwork.Mode(rawValue: "guestOnlyRanged") == nil)
+        #expect(try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8)) == lab)
+        // The ranged mode needs both ends.
+        var object = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        object["dhcpEnd"] = nil
+        let broken = try JSONSerialization.data(withJSONObject: object)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(VirtualNetwork.self, from: broken) }
+        // A range on the plain mode would be ignored by this build too: refused.
+        object["dhcpEnd"] = "10.0.0.199"; object["mode"] = "guestOnly"
+        let plain = try JSONSerialization.data(withJSONObject: object)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(VirtualNetwork.self, from: plain) }
+        object["mode"] = "guestOnlyRanged"; object["dhcpStart"] = ""; object["dhcpEnd"] = ""
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(VirtualNetwork.self, from: try JSONSerialization.data(withJSONObject: object))
+        }
+        // Without a usable subnet the range is an error, not "nothing to check".
+        var noSubnet = lab
+        noSubnet.gateway = "bad"
+        #expect(noSubnet.dhcpRangeErrors().count == 1)
+        noSubnet.gateway = "10.0.0.1"; noSubnet.prefixLength = 40
+        #expect(noSubnet.dhcpRangeErrors().count == 1)
+
+        for (start, end) in [("10.0.0.100", ""), ("", "10.0.0.199"), ("10.0.1.5", "10.0.0.199"), ("10.0.0.0", "10.0.0.9"),
+                             ("10.0.0.10", "10.0.0.255"), ("x", "10.0.0.9"), ("10.0.0.20", "10.0.0.10")] {
+            lab.dhcpStart = start; lab.dhcpEnd = end
+            #expect(lab.dhcpRangeErrors().count >= 1, "\(start)-\(end)")
+            #expect(lab.dhcpRange == nil || !lab.dhcpRangeErrors().isEmpty)
+        }
+        // One address is enough, unless the server, the router or a reservation takes it.
+        lab.dhcpStart = "10.0.0.9"; lab.dhcpEnd = "10.0.0.9"
+        #expect(lab.validate(against: []).isEmpty)
+        for taken in ["10.0.0.1", "10.0.0.50"] {
+            lab.dhcpStart = taken; lab.dhcpEnd = taken
+            #expect(lab.dhcpRangeErrors().count == 1, "\(taken)")
+        }
+        lab.dhcpStart = "10.0.0.49"; lab.dhcpEnd = "10.0.0.50"
+        #expect(lab.dhcpRangeErrors().isEmpty)
+
+        // Both empty: the whole subnet, written as before.
+        lab.dhcpStart = ""; lab.dhcpEnd = ""
+        #expect(lab.dhcpRange == nil && lab.validate(against: []).isEmpty)
+        #expect(String(decoding: try JSONEncoder().encode(lab), as: UTF8.self).contains(#""mode":"guestOnly""#))
+        // Another mode leaves a range unused and doesn't write it.
+        lab.dhcpStart = "10.0.0.100"; lab.dhcpEnd = "10.0.0.5"
+        lab.mode = .host
+        #expect(!lab.hasDHCPRange && lab.validate(against: []).isEmpty)
+        let host = String(decoding: try JSONEncoder().encode(lab), as: UTF8.self)
+        #expect(host.contains(#""mode":"host""#) && !host.contains("dhcpStart"))
+    }
+
     @Test func decodesFilesWithoutBridgedInterface() throws {
         let json = #"{"name":"dev","mode":"shared","gateway":"192.168.200.1","prefixLength":24}"#
         let n = try JSONDecoder().decode(VirtualNetwork.self, from: Data(json.utf8))

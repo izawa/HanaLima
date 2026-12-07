@@ -11,10 +11,21 @@ public struct SwitchTable: Sendable {
     }
 
     /// Learned MACs per port, so a guest spraying source addresses can't grow the table forever.
+    /// A full port makes room by dropping the source it heard from least recently, but never the
+    /// first MAC it learned (normally the VM's own NIC, by which the app names the port) nor a MAC
+    /// a fault names (a VM that bridges may have sent a client's frame before its own).
     public static let learnLimit = 32
 
+    /// What one port learned: its first MAC while that stays on the port, then the others, the
+    /// one heard from least recently first.
+    private struct Learned {
+        var first: UInt64?
+        var others: [UInt64] = []
+        var count: Int { (first == nil ? 0 : 1) + others.count }
+    }
+
     private var owners: [UInt64: Int] = [:]
-    private var learned: [Int: Int] = [:]
+    private var learned: [Int: Learned] = [:]
     public var faults: FaultTable
     /// The mirror port (docs/17), or nil: it gets a copy of every frame and nothing else, and
     /// what it sends goes nowhere.
@@ -22,13 +33,43 @@ public struct SwitchTable: Sendable {
 
     public init(faults: FaultTable = FaultTable()) { self.faults = faults }
 
-    /// Notes that `mac` (a unicast source) is behind `port`.
+    /// Notes that `mac` (a unicast source) is behind `port`: heard again, moved from another
+    /// port, or new, dropping the port's least recently heard source when it is full.
     public mutating func learn(_ mac: UInt64, on port: Int) {
-        guard mac & 0x0100_0000_0000 == 0, owners[mac] != port else { return }
-        let count = learned[port, default: 0]
-        guard count < Self.learnLimit else { return }
+        guard mac & 0x0100_0000_0000 == 0 else { return }
+        if owners[mac] == port {
+            guard let entry = learned[port], entry.first != mac, entry.others.last != mac else { return }
+            learned[port]?.others.removeAll { $0 == mac }
+            learned[port]?.others.append(mac)
+            return
+        }
+        if let previous = owners[mac] { remove(mac, from: previous) }
+        guard var entry = learned[port] else {
+            learned[port] = Learned(first: mac)
+            owners[mac] = port
+            return
+        }
+        // More than one goes when faults that kept the port over the limit have ended.
+        while entry.count >= Self.learnLimit, let stalest = stalest(in: entry.others) {
+            owners[entry.others.remove(at: stalest)] = nil
+        }
+        entry.others.append(mac)
+        learned[port] = entry
         owners[mac] = port
-        learned[port] = count + 1
+    }
+
+    /// The index of the least recently heard source that no fault names; nil when all are named,
+    /// so a port goes over the limit by at most the number of faults, until they end.
+    private func stalest(in others: [UInt64]) -> Int? {
+        guard !faults.isEmpty else { return others.isEmpty ? nil : 0 }
+        let named = faults.targetMACs
+        return others.firstIndex { !named.contains(Self.text($0)) }
+    }
+
+    /// Takes `mac` off `port` (it moved): a first MAC that leaves isn't replaced.
+    private mutating func remove(_ mac: UInt64, from port: Int) {
+        if learned[port]?.first == mac { learned[port]?.first = nil } else { learned[port]?.others.removeAll { $0 == mac } }
+        owners[mac] = nil
     }
 
     /// Forgets a port that disconnected; returns the MACs it had.

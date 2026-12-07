@@ -225,11 +225,15 @@ final class GuestSwitch: @unchecked Sendable {
         let mac: [UInt8] = [0x02, 0x68, 0x6c, UInt8(hash >> 16 & 0xff), UInt8(hash >> 8 & 0xff), UInt8(hash & 0xff)]
         let subnet = config.subnet ?? IPv4Subnet(cidr: "192.168.233.0/24")!
         let dhcp = GuestOnlyDHCP(subnet: subnet, serverIP: config.gatewayAddress ?? IPv4(subnet.network.value + 1),
-                                 serverMAC: mac, reservations: config.reservations, router: config.routerAddress)
+                                 serverMAC: mac, reservations: config.reservations, router: config.routerAddress,
+                                 pool: config.dhcpRange)
         // The leases of the last run: its VMs may still hold them (resumed from hibernation, or
         // running across a helper update) and won't ask again until they renew.
+        // Leases this network would no longer grant (the range or a reservation changed) are
+        // left out, and the file is rewritten now so it doesn't keep naming them.
         if let text = try? String(contentsOf: leasesFile, encoding: .utf8) { dhcp.restore(DHCPLeases.parse(text)) }
         responder = Responder(dhcp: dhcp, mac: mac, leases: LeaseFileWriter(dhcp: dhcp, file: leasesFile))
+        responder?.leases.changed()
     }
 
     func attach(_ port: GuestPort) { lock.withLock { ports[port.id] = port } }
@@ -478,9 +482,14 @@ final class LeaseFileWriter: @unchecked Sendable {
     }
 }
 
+// A range the app wouldn't save (the file edited by hand): refuse it rather than serve the
+// whole subnet, which may hold addresses kept for something else.
+if !config.dhcpRangeErrors().isEmpty {
+    fail("network \(config.name): invalid DHCP range \(config.dhcpStart)-\(config.dhcpEnd) for \(config.gateway)/\(config.prefixLength)")
+}
 let guestSwitch: GuestSwitch? = config.isGuestOnly ? GuestSwitch(config: config) : nil
 if let responder = guestSwitch?.responder {
-    log("network \(config.name): guest-only switch, DHCP \(config.gateway)/\(config.prefixLength), \(config.routerAddress.map { "router \($0)" } ?? "no router"), DNS for the leased names only, server MAC \(responder.mac.map { String(format: "%02x", $0) }.joined(separator: ":"))")
+    log("network \(config.name): guest-only switch, DHCP \(config.gateway)/\(config.prefixLength)\(config.dhcpRange.map { " range \($0.lowerBound)-\($0.upperBound)" } ?? ""), \(config.routerAddress.map { "router \($0)" } ?? "no router"), DNS for the leased names only, server MAC \(responder.mac.map { String(format: "%02x", $0) }.joined(separator: ":"))")
 } else if guestSwitch != nil {
     log("network \(config.name): guest-only switch, L2 only (no DHCP, DNS or ARP from netd)")
 }

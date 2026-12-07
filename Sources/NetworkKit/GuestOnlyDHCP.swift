@@ -23,6 +23,8 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     private let router: IPv4?
     private let reservations: [String: IPv4]
     private let reservedIPs: Set<IPv4>
+    /// The addresses for VMs without a reservation; nil: the whole subnet.
+    private let pool: ClosedRange<IPv4>?
     private let leaseSeconds: UInt32
     public static let searchDomain = "hanalima"
     static let dnsTTL: UInt32 = 30
@@ -37,9 +39,10 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     public private(set) var stateVersion = 0
 
     public init(subnet: IPv4Subnet, serverIP: IPv4, serverMAC: [UInt8], reservations: [DHCPReservation],
-                router: IPv4? = nil, leaseTime: TimeInterval = 86400,
+                router: IPv4? = nil, pool: ClosedRange<IPv4>? = nil, leaseTime: TimeInterval = 86400,
                 now: @escaping @Sendable () -> Date = { Date() }) {
         self.subnet = subnet
+        self.pool = pool
         self.serverIP = serverIP
         self.router = router
         self.serverMAC = Array((serverMAC + [UInt8](repeating: 0, count: 6)).prefix(6))
@@ -155,8 +158,8 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     /// Takes back the leases a previous run of the helper wrote (its lease file), so the VMs
     /// that still hold them keep their names in DNS and their addresses: a guest resumed from
     /// hibernation, or one that outlived a helper update, doesn't ask again until it renews.
-    /// Skips what this network would no longer grant: expired, outside the subnet, the server's
-    /// or someone else's reserved address, another address than the MAC's reservation, taken.
+    /// Skips what this network would no longer grant: expired, another address than the MAC's
+    /// reservation, one it wouldn't lease to a VM without one (`dynamic`), taken.
     public func restore(_ leases: [DHCPLease]) {
         let time = now()
         lock.lock()
@@ -165,7 +168,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             guard let expires = lease.expires, expires > time, let ip = IPv4(lease.ip),
                   let mac = DHCPLeases.mac(of: lease),
                   subnet.contains(ip), ip > subnet.network, ip < subnet.broadcast, ip != serverIP,
-                  reservations[mac].map({ $0 == ip }) ?? !reservedIPs.contains(ip),
+                  reservations[mac].map({ $0 == ip }) ?? dynamic(ip),
                   active[mac] == nil, !active.values.contains(where: { $0.ip == ip }) else { continue }
             active[mac] = Lease(ip: ip, name: lease.name, expires: expires)
             stateVersion += 1
@@ -202,19 +205,25 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     private func assigned(to mac: String, requested: IPv4?) -> IPv4? {
         if let fixed = reservations[mac] { return declined[fixed] == nil ? fixed : nil }
         if let lease = active[mac] { return lease.ip }
-        let occupied = Set(active.values.map(\.ip)).union(reservedIPs).union(declined.keys)
-        func available(_ ip: IPv4) -> Bool {
-            subnet.contains(ip) && ip > subnet.network && ip < subnet.broadcast && ip != serverIP && !occupied.contains(ip)
-        }
+        let occupied = Set(active.values.map(\.ip)).union(declined.keys)
+        func available(_ ip: IPv4) -> Bool { dynamic(ip) && !occupied.contains(ip) }
         if let requested { return available(requested) ? requested : nil }
         // Use a wide counter so even /0 and /32 cannot overflow at the endpoints.
-        var value = UInt64(subnet.network.value) + 1
-        while value < UInt64(subnet.broadcast.value) {
+        var value = pool.map { UInt64($0.lowerBound.value) } ?? UInt64(subnet.network.value) + 1
+        let end = pool.map { UInt64($0.upperBound.value) + 1 } ?? UInt64(subnet.broadcast.value)
+        while value < end {
             let ip = IPv4(UInt32(value))
             if available(ip) { return ip }
             value += 1
         }
         return nil
+    }
+
+    /// An address this server may lease to a VM without a reservation: a host of the subnet in
+    /// the pool, not the server's, the router's or a reserved one.
+    private func dynamic(_ ip: IPv4) -> Bool {
+        subnet.contains(ip) && ip > subnet.network && ip < subnet.broadcast && ip != serverIP
+            && !reservedIPs.contains(ip) && pool.map { $0.contains(ip) } != false
     }
 
     private func reply(_ request: [UInt8], type: UInt8, address: IPv4?) -> [UInt8] {

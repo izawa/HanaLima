@@ -1602,6 +1602,38 @@
         }
       }
     },
+    "DHCP で配る範囲": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP Range"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP で配る範囲"
+          }
+        }
+      }
+    },
+    "DHCP で配る範囲: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP range: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP で配る範囲: %@"
+          }
+        }
+      }
+    },
     "DHCP のやり取りの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。": {
       "localizations": {
         "en": {
@@ -1646,6 +1678,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "DHCP サーバーのアドレス"
+          }
+        }
+      }
+    },
+    "DHCP サーバーのアドレスとプレフィックス長を先に正しくしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix the DHCP server address and the prefix length first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP サーバーのアドレスとプレフィックス長を先に正しくしてください。"
+          }
+        }
+      }
+    },
+    "DHCP サーバー・ルーター・固定 IP のほかに、配れるアドレスがありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No address is left to hand out besides the DHCP server, the router, and the fixed IPs."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DHCP サーバー・ルーター・固定 IP のほかに、配れるアドレスがありません。"
           }
         }
       }
@@ -5608,6 +5672,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」は %2$@ です。APFS でないと、ディスクが名目のサイズ（%3$@）を丸ごと使ってしまいます。APFS でフォーマットしたドライブを選んでください。"
+          }
+        }
+      }
+    },
+    "「%@」は %@ の中のアドレスにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” must be an address in %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」は %2$@ の中のアドレスにしてください。"
           }
         }
       }
@@ -16565,6 +16645,22 @@
         }
       }
     },
+    "固定 IP（DHCP 予約）のない VM に配る範囲です。両方とも空欄ならサブネット全体から配ります。固定 IP は範囲の外にも指定できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addresses for VMs without a fixed IP (DHCP reservation). Leave both blank to use the whole subnet. Fixed IPs can lie outside the range."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定 IP（DHCP 予約）のない VM に配る範囲です。両方とも空欄ならサブネット全体から配ります。固定 IP は範囲の外にも指定できます。"
+          }
+        }
+      }
+    },
     "基本": {
       "localizations": {
         "en": {
@@ -19441,6 +19537,38 @@
         }
       }
     },
+    "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigns VMs addresses from the range. DNS is this server (answers VM names only). No route is handed out."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
+          }
+        }
+      }
+    },
+    "範囲の中から VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigns VMs addresses from the range. Hands out the router as the default route, and this server and the router as DNS."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲の中から VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。"
+          }
+        }
+      }
+    },
     "終わりました": {
       "localizations": {
         "en": {
@@ -19469,6 +19597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "終わりました（失敗 %lld 台）"
+          }
+        }
+      }
+    },
+    "終了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了"
           }
         }
       }
@@ -21216,6 +21360,22 @@
         }
       }
     },
+    "開始": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始"
+          }
+        }
+      }
+    },
     "開始できませんでした。": {
       "localizations": {
         "en": {
@@ -21228,6 +21388,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "開始できませんでした。"
+          }
+        }
+      }
+    },
+    "開始と終了の両方を入れてください（両方とも空欄ならサブネット全体から配ります）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter both the start and the end (leave both blank to use the whole subnet)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始と終了の両方を入れてください（両方とも空欄ならサブネット全体から配ります）。"
+          }
+        }
+      }
+    },
+    "開始は終了より前のアドレスにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The start must come before the end."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始は終了より前のアドレスにしてください。"
           }
         }
       }

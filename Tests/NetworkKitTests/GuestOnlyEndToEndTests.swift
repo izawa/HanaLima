@@ -9,14 +9,16 @@ import Testing
 /// default route of that NIC (the network names it as the router) while usernet's route on eth0
 /// keeps the internet, resolve each other's `lima-<name>` through netd's DNS while the internet still resolves
 /// through usernet's, can't reach the server address with ICMP (only ARP answers), and the Mac
-/// has no interface on the subnet. Needs `scripts/build-app.sh` first.
+/// has no interface on the subnet. The network hands out .100–.199 only (the reservation, .50,
+/// lies outside). Needs `scripts/build-app.sh` first. While it runs, `networks.json` holds a
+/// ranged entry that apps of v0.22 and earlier can't read, so don't open them meanwhile.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct GuestOnlyEndToEndTests {
     let reservedMAC = "52:55:55:e2:e0:01"
     var network: VirtualNetwork {
         VirtualNetwork(name: "e2e-guestonly", mode: .guestOnly, gateway: "192.168.233.1", prefixLength: 24,
                        reservations: [DHCPReservation(mac: reservedMAC, ip: "192.168.233.50", comment: "e2e")],
-                       router: "192.168.233.50")
+                       router: "192.168.233.50", dhcpStart: "192.168.233.100", dhcpEnd: "192.168.233.199")
     }
     let vms = ["hanalima-e2e-guest-a", "hanalima-e2e-guest-b"]
     let agents = LaunchAgentManager()
@@ -57,13 +59,13 @@ struct GuestOnlyEndToEndTests {
         }
         #expect(NetworkDaemonStatus.load(for: network.name)?.clients.count == 2)
 
-        // Addresses: the reservation lands, the other VM gets a different pool address.
+        // Addresses: the reservation lands outside the range, the other VM gets one in it.
         let a = try await lima0Address(vms[0])
         let b = try await lima0Address(vms[1])
         print("guest-only: a=\(a) b=\(b)")
         #expect(a == "192.168.233.50")
         #expect(b != a)
-        #expect(IPv4(b).map { network.subnet!.contains($0) } == true)
+        #expect(IPv4(b).map { network.dhcpRange!.contains($0) } == true)
         // The router (VM a) is the default route on lima0 for VM b; usernet's route on eth0 has
         // the lower metric, so the internet still goes there. VM a is the router itself and gets
         // the same option (a route to its own address is harmless on Linux). netd's DNS

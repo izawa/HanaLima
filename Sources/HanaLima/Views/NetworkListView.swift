@@ -354,11 +354,29 @@ struct NetworkEditorSheet: View {
             if draft.isGuestOnly {
                 TextField("ルーター（任意）", text: $draft.router, prompt: Text("ほかの VM の経路になる VM のアドレス"))
                     .font(.body.monospaced())
+                // A prefix length out of range (a hand-edited file) could overflow the prompts.
+                if let subnet = draft.subnet, VirtualNetwork.prefixLengths.contains(draft.prefixLength) {
+                    LabeledContent("DHCP で配る範囲") {
+                        HStack {
+                            TextField("開始", text: $draft.dhcpStart, prompt: Text(verbatim: IPv4(subnet.network.value + 1).description))
+                            Text(verbatim: "〜")
+                            TextField("終了", text: $draft.dhcpEnd, prompt: Text(verbatim: IPv4(subnet.broadcast.value - 1).description))
+                        }
+                        .labelsHidden()
+                        .font(.body.monospaced())
+                    }
+                    Text("固定 IP（DHCP 予約）のない VM に配る範囲です。両方とも空欄ならサブネット全体から配ります。固定 IP は範囲の外にも指定できます。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             if let subnet = draft.subnet {
                 LabeledContent("サブネット", value: subnet.description)
                 LabeledContent("DHCP") {
-                    if draft.isGuestOnly {
+                    if draft.hasDHCPRange {
+                        Text(draft.router.isEmpty
+                             ? "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
+                             : "範囲の中から VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。")
+                    } else if draft.isGuestOnly {
                         Text(draft.router.isEmpty
                              ? "このアドレス以外を VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。"
                              : "このアドレスとルーター以外を VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。")

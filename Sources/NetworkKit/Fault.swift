@@ -87,6 +87,9 @@ public struct FaultTable: Sendable {
 
     public var isEmpty: Bool { entries.isEmpty }
 
+    /// The MACs that faults name (expired ones too, until `expire` drops them).
+    public var targetMACs: Set<String> { Set(entries.map(\.fault.spec.target).filter { $0 != NetworkFault.Spec.everyone }) }
+
     /// The faults in force at `now`.
     public func faults(at now: ContinuousClock.Instant) -> [NetworkFault] {
         entries.filter { $0.deadline > now }.map(\.fault)

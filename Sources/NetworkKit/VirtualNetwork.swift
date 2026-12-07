@@ -44,10 +44,14 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     /// DHCP hands it out as the default route (option 3) and as a second DNS server after
     /// itself, and never leases it to anyone else. Empty: no route.
     public var router: String
+    /// Guest-only mode: the first and last address netd's DHCP hands to a VM without a
+    /// reservation (reservations may lie outside). Both empty: the whole subnet.
+    public var dhcpStart: String
+    public var dhcpEnd: String
 
     public init(name: String, mode: Mode = .shared, gateway: String = "192.168.200.1",
                 prefixLength: Int = 24, comment: String = "", reservations: [DHCPReservation] = [],
-                bridgedInterface: String = "en0", router: String = "") {
+                bridgedInterface: String = "en0", router: String = "", dhcpStart: String = "", dhcpEnd: String = "") {
         self.name = name
         self.mode = mode
         self.gateway = gateway
@@ -56,14 +60,41 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         self.reservations = reservations
         self.bridgedInterface = bridgedInterface
         self.router = router
+        self.dhcpStart = dhcpStart
+        self.dhcpEnd = dhcpEnd
     }
 
-    enum CodingKeys: String, CodingKey { case name, mode, gateway, prefixLength, comment, reservations, bridgedInterface, router }
+    enum CodingKeys: String, CodingKey { case name, mode, gateway, prefixLength, comment, reservations, bridgedInterface, router, dhcpStart, dhcpEnd }
+
+    /// How a guest-only network with a DHCP range is written in `networks.json`: a mode of its
+    /// own rather than the range alone, so a helper of an older build fails to start on the
+    /// entry instead of ignoring the range and leasing addresses kept for something else.
+    static let rangedGuestOnly = "guestOnlyRanged"
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
-        mode = try c.decode(Mode.self, forKey: .mode)
+        let wireMode = try c.decode(String.self, forKey: .mode)
+        if wireMode == Self.rangedGuestOnly {
+            mode = .guestOnly
+            dhcpStart = try c.decode(String.self, forKey: .dhcpStart)
+            dhcpEnd = try c.decode(String.self, forKey: .dhcpEnd)
+            // Empty ends would read as the whole subnet: refuse the entry instead.
+            if dhcpStart.isEmpty || dhcpEnd.isEmpty {
+                throw DecodingError.dataCorruptedError(forKey: .dhcpStart, in: c, debugDescription: "\(Self.rangedGuestOnly) needs both ends")
+            }
+        } else {
+            guard let known = Mode(rawValue: wireMode) else {
+                throw DecodingError.dataCorruptedError(forKey: .mode, in: c, debugDescription: "unknown mode \(wireMode)")
+            }
+            // A range left on another mode would be ignored (and leased past): refuse it.
+            if c.contains(.dhcpStart) || c.contains(.dhcpEnd) {
+                throw DecodingError.dataCorruptedError(forKey: .dhcpStart, in: c, debugDescription: "a DHCP range needs mode \(Self.rangedGuestOnly)")
+            }
+            mode = known
+            dhcpStart = ""
+            dhcpEnd = ""
+        }
         gateway = try c.decode(String.self, forKey: .gateway)
         prefixLength = try c.decode(Int.self, forKey: .prefixLength)
         comment = try c.decodeIfPresent(String.self, forKey: .comment) ?? ""
@@ -72,17 +103,22 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         router = try c.decodeIfPresent(String.self, forKey: .router) ?? ""
     }
 
-    /// Writes `router` only when set, so helpers of older builds read the file unchanged.
+    /// Writes `router` only when set, so helpers of older builds read the file unchanged, and a
+    /// DHCP range only on a guest-only network, under its own mode.
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(name, forKey: .name)
-        try c.encode(mode, forKey: .mode)
+        try c.encode(hasDHCPRange ? Self.rangedGuestOnly : mode.rawValue, forKey: .mode)
         try c.encode(gateway, forKey: .gateway)
         try c.encode(prefixLength, forKey: .prefixLength)
         try c.encode(comment, forKey: .comment)
         try c.encode(reservations, forKey: .reservations)
         try c.encode(bridgedInterface, forKey: .bridgedInterface)
         if !router.isEmpty { try c.encode(router, forKey: .router) }
+        if hasDHCPRange {
+            try c.encode(dhcpStart, forKey: .dhcpStart)
+            try c.encode(dhcpEnd, forKey: .dhcpEnd)
+        }
     }
 
     public var isBridged: Bool { mode == .bridged }
@@ -103,6 +139,14 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     public var activeReservations: [DHCPReservation] { hasOwnAddressing ? reservations : [] }
     /// The routing VM's address on a guest-only network, if one is set.
     public var routerAddress: IPv4? { servesGuestDHCP && !router.isEmpty ? IPv4(router) : nil }
+    /// A DHCP range is set (guest-only only; left unused in the other modes).
+    public var hasDHCPRange: Bool { servesGuestDHCP && !(dhcpStart.isEmpty && dhcpEnd.isEmpty) }
+    /// The addresses netd's DHCP hands to VMs without a reservation: nil for the whole subnet.
+    /// Meaningful once `dhcpRangeErrors()` is empty.
+    public var dhcpRange: ClosedRange<IPv4>? {
+        guard hasDHCPRange, let start = IPv4(dhcpStart), let end = IPv4(dhcpEnd), start <= end else { return nil }
+        return start...end
+    }
     public var subnet: IPv4Subnet? { gatewayAddress.map { IPv4Subnet(containing: $0, prefixLength: prefixLength) } }
     public var netmask: String { IPv4.mask(prefixLength: prefixLength).description }
 
@@ -143,6 +187,7 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         case invalidReservation(String)
         case missingInterface
         case invalidRouter
+        case invalidDHCPRange(String)
 
         public var errorDescription: String? {
             switch self {
@@ -156,6 +201,7 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
             case .invalidReservation(let why): String(localized: "固定 IP: \(why)")
             case .missingInterface: String(localized: "ブリッジするインターフェースを選んでください。")
             case .invalidRouter: String(localized: "ルーターは、このサブネットの中で DHCP サーバー以外のアドレスにしてください（空欄なら経路を配りません）。")
+            case .invalidDHCPRange(let why): String(localized: "DHCP で配る範囲: \(why)")
             }
         }
     }
@@ -191,6 +237,33 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
             if let r = IPv4(router), subnet.contains(r), r != subnet.network, r != subnet.broadcast, r != gw {} else {
                 errors.append(.invalidRouter)
             }
+        }
+        return errors + dhcpRangeErrors()
+    }
+
+    /// What's wrong with the DHCP range (also checked by netd before it serves one): both ends or
+    /// neither, inside the subnet, in order, and at least one address left once the server, the
+    /// router and the reservations are taken out.
+    public func dhcpRangeErrors() -> [ValidationError] {
+        guard hasDHCPRange else { return [] }
+        // Without a subnet nothing can be checked, and netd mustn't fall back to serving one whole.
+        guard Self.prefixLengths.contains(prefixLength), let gw = gatewayAddress, let subnet else {
+            return [.invalidDHCPRange(String(localized: "DHCP サーバーのアドレスとプレフィックス長を先に正しくしてください。"))]
+        }
+        guard !dhcpStart.isEmpty, !dhcpEnd.isEmpty else {
+            return [.invalidDHCPRange(String(localized: "開始と終了の両方を入れてください（両方とも空欄ならサブネット全体から配ります）。"))]
+        }
+        var errors: [ValidationError] = []
+        for text in [dhcpStart, dhcpEnd] {
+            if let ip = IPv4(text), subnet.contains(ip), ip != subnet.network, ip != subnet.broadcast {} else {
+                errors.append(.invalidDHCPRange(String(localized: "「\(text)」は \(subnet.description) の中のアドレスにしてください。")))
+            }
+        }
+        guard errors.isEmpty, let start = IPv4(dhcpStart), let end = IPv4(dhcpEnd) else { return errors }
+        guard start <= end else { return [.invalidDHCPRange(String(localized: "開始は終了より前のアドレスにしてください。"))] }
+        let taken = Set([gw] + [IPv4(router)].compactMap { $0 } + reservations.compactMap { IPv4($0.ip) })
+        if UInt64(end.value - start.value) + 1 <= UInt64(taken.filter { (start...end).contains($0) }.count) {
+            errors.append(.invalidDHCPRange(String(localized: "DHCP サーバー・ルーター・固定 IP のほかに、配れるアドレスがありません。")))
         }
         return errors
     }

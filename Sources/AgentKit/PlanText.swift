@@ -54,6 +54,7 @@ extension TopologyPlan {
                 "action": .string(entry.action.rawValue), "name": .string(n.name), "mode": .string(n.mode.rawValue),
                 "gateway": .string(n.gateway), "prefixLength": .int(n.prefixLength), "comment": .string(n.comment),
                 "bridgedInterface": .string(n.bridgedInterface), "router": .string(n.router),
+                "dhcpRange": n.dhcpRange.map { .string("\($0.lowerBound)-\($0.upperBound)") } ?? .null,
                 "reservations": .array(n.reservations.map { .object(["mac": .string($0.mac), "ip": .string($0.ip), "comment": .string($0.comment)]) })
             ])
         }
