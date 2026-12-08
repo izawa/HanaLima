@@ -13,7 +13,7 @@ VM とネットワークを GUI で管理する macOS アプリです。オー�
 > [!IMPORTANT]
 > **HanaLima は非公式の個人プロジェクトです。** Lima プロジェクトおよび Cloud Native Computing Foundation (CNCF) とは関係がなく、公認も支援も受けていません。「Lima」という名前はアプリが何を扱うかを説明するためだけに使っています。HanaLima の問題の報告先はこのリポジトリです。Lima プロジェクトへの報告は避けてください。
 
-HanaLima でしたいことがあるときは、使っている AI アシスタントに「`https://raw.githubusercontent.com/izawa/HanaLima/main/llms.txt` を読んで、HanaLima <版> で〜するにはどうするか教えて」と頼んでください。`llms.txt` は AI 向けの案内で、画面の地図（ボタンやメニューの名前の日英の一覧）と設計の記録の読み方が書いてあります。版はメニューの「HanaLima について」に出ます。
+HanaLima でしたいことがあるときは、使っている AI アシスタントに「`https://raw.githubusercontent.com/izawa/HanaLima/main/llms.txt` を読んで、HanaLima <バージョン> で〜するにはどうするか教えて」と頼んでください。`llms.txt` は AI 向けの案内で、画面の地図（ボタンやメニューの名前の日英の一覧）と設計の記録の読み方が書いてあります。バージョンはメニューの「HanaLima について」に出ます。
 
 > [!WARNING]
 > HanaLima はまだ開発の初期段階です。Developer ID で署名し、Apple の公証を通したものを [Releases](https://github.com/izawa/HanaLima/releases/latest) で配布しています。ソースからビルドすることもできます。
