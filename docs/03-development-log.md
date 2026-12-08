@@ -235,6 +235,14 @@ macOS 27 の新しい API を調べる途中で、HanaLima に ASIF 形式のデ
 
 HanaLima は変えていない。設定タブで ASIF のディスクの拡張を止める案は、ASIF の VM を使う人が出てからにする。
 
+## 38. Lima 2.3.1 への更新（2026-12-08）
+
+Homebrew の Lima を 2.3.0 から 2.3.1 に上げた（`lima-additional-guestagents` も同じ版。qemu も 11.1.4 になった）。リリースノートとソースの差分を読み、HanaLima に関わる変更は 1 つだけだった。
+- イメージのダウンロードが、途中から再開できるようになった。書きかけのファイルは、キャッシュのフォルダ（`download/by-url-sha256/<URL の SHA-256>/`）の `data.part` という固定の名前になり、中断しても残る。2.3.0 までは `data.tmp.<pid>.<n>` だった。HanaLima はこのファイルの大きさから進み具合を出す（`limactl` は端末でないと進み具合を出さない）ので、`data.tmp.` だけを見ていると 2.3.1 では何も出ない。`DownloadMonitor` を両方の名前を見るように直した。前の中断で残った `data.part` は、更新時刻が見張りを始める前なら数えない（`data.tmp.` と同じ規則）。単体テストで確かめ、実際のダウンロードの表示はまだ見ていない。
+- 変わっていないもの: ドライバーの gRPC（`driver.proto`）、`limactl list` の JSON（表の列の幅だけが変わった）。
+- HanaLima の動きに関わらない変更: 新しく登録する自動起動の plist に `ExitTimeOut 60` が付く。ドライバーが任意で実装できるゲストの SSH のホスト鍵の読み取り（gRPC には無いので HanaLima のドライバーは関係ない）。usernet が配る検索ドメインが 6 個・256 文字までになった。起動スクリプトが nerdctl を毎回展開しなくなった。テンプレートに `experimental/ubuntu-27.04` が足された。
+- 更新のあと、`/opt/homebrew/lib/lima/lima-driver-hanalima` のリンクはそのまま残り、`limactl info` の vmTypes に `hanalima` が出た。E2E は EndToEnd（名前が一致する 27 スイート）、Driver、DriverSnapshot、Network、DHCPReservation、MCP がすべて通過した。
+
 ## 2026-10-09 時点の状態（`e105f0c`）
 - テスト: 単体 66 件。E2E は 7 スイート（`HANALIMA_E2E=1`）。
 - 試験用の資源: VM `hanalima-dev`（Alpine。NIC は `demo` のみ、固定 IP 192.168.200.10）、仮想ネットワーク `demo`（192.168.200.0/24）、追加ディスク `hanalima-demo`、socket_vmnet 1.2.2 インストール済み。

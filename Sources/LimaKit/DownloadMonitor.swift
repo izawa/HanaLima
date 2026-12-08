@@ -52,8 +52,9 @@ struct SpeedMeter {
 }
 
 /// limactl prints no download progress when stdout isn't a TTY, so we infer it from the
-/// partially written cache file: `<cache>/download/by-url-sha256/<sha256(url)>/data.tmp.<pid>.<n>`
-/// (see `pkg/downloader` in Lima).
+/// partially written cache file in `<cache>/download/by-url-sha256/<sha256(url)>/`: `data.part`
+/// since Lima 2.3.1 (kept across runs so an interrupted download resumes), `data.tmp.<pid>.<n>`
+/// before (see `pkg/downloader` in Lima).
 public enum DownloadMonitor {
     public static var cacheRoot: URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -74,13 +75,17 @@ public enum DownloadMonitor {
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: keys) else { return nil }
-        let temps = files.filter { $0.lastPathComponent.hasPrefix("data.tmp.") }
+        let temps = files.filter { isPartial($0.lastPathComponent) }
             .compactMap { url -> (Date, Int64)? in
                 guard let v = try? url.resourceValues(forKeys: Set(keys)),
                       let date = v.contentModificationDate, date >= since, let size = v.fileSize else { return nil }
                 return (date, Int64(size))
             }
         return temps.max { $0.0 < $1.0 }?.1
+    }
+
+    static func isPartial(_ name: String) -> Bool {
+        name == "data.part" || name.hasPrefix("data.tmp.")
     }
 
     /// Content-Length via HEAD, or, for servers that refuse HEAD, the total in the

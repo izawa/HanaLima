@@ -407,4 +407,26 @@ import Testing
         try FileManager.default.moveItem(at: dir.appending(path: "data.tmp.222.1"), to: dir.appending(path: "data"))
         #expect(DownloadMonitor.partialSize(for: remote, since: now, cacheRoot: root) == nil)
     }
+
+    /// Lima 2.3.1 keeps one `data.part` so an interrupted download resumes; a part left by an
+    /// earlier run counts again once the resumed download appends to it.
+    @Test func readsResumablePartFile() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "hanalima-dl-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let remote = "https://example.com/os.img"
+        let dir = DownloadMonitor.cacheDirectory(for: remote, cacheRoot: root)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let part = dir.appending(path: "data.part")
+        try Data(count: 30).write(to: part)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: part.path)
+        let now = Date(timeIntervalSinceNow: -5)
+        #expect(DownloadMonitor.partialSize(for: remote, since: now, cacheRoot: root) == nil)
+        let handle = try FileHandle(forWritingTo: part)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(count: 12))
+        try handle.close()
+        #expect(DownloadMonitor.partialSize(for: remote, since: now, cacheRoot: root) == 42)
+        try FileManager.default.moveItem(at: part, to: dir.appending(path: "data"))
+        #expect(DownloadMonitor.partialSize(for: remote, since: now, cacheRoot: root) == nil)
+    }
 }
