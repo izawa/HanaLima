@@ -435,12 +435,12 @@
 - 318　文字列　開始と終了の両方を入れてください（両方とも空欄ならサブネット全体から配ります）。 ／ Enter both the start and the end (leave both blank to use the whole subnet).
 - 323　文字列　「…」は … の中のアドレスにしてください。 ／ “…” must be an address in ….
 - 327　文字列　開始は終了より前のアドレスにしてください。 ／ The start must come before the end.
-- 330　文字列　DHCP サーバー・ルーター・固定 IP のほかに、配れるアドレスがありません。 ／ No address is left to hand out besides the DHCP server, the router, and the fixed IPs.
-- 340　文字列　MAC アドレス「…」が正しくありません。 ／ “…” is not a valid MAC address.
-- 344　文字列　IP アドレス「…」が正しくありません。 ／ “…” is not a valid IP address.
-- 348　文字列　… は … の中で、ゲートウェイ以外のアドレスにしてください。 ／ … must be inside … and not the gateway.
-- 350　文字列　MAC アドレス … が重複しています。 ／ MAC address … is used more than once.
-- 351　文字列　IP アドレス … が重複しています。 ／ IP address … is used more than once.
+- 329　文字列　DHCP サーバー・ルーター・固定 IP のほかに、配れるアドレスがありません。 ／ No address is left to hand out besides the DHCP server, the router, and the fixed IPs.
+- 351　文字列　MAC アドレス「…」が正しくありません。 ／ “…” is not a valid MAC address.
+- 355　文字列　IP アドレス「…」が正しくありません。 ／ “…” is not a valid IP address.
+- 359　文字列　… は … の中で、ゲートウェイ以外のアドレスにしてください。 ／ … must be inside … and not the gateway.
+- 361　文字列　MAC アドレス … が重複しています。 ／ MAC address … is used more than once.
+- 362　文字列　IP アドレス … が重複しています。 ／ IP address … is used more than once.
 
 ## ValidationError（Sources/NetworkKit/VirtualNetwork.swift:203）
 

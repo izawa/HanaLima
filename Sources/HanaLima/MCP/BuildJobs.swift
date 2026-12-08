@@ -208,9 +208,26 @@ final class BuildJobs {
         // 4. Check what can be checked without running anything in the guests.
         jobs.setCurrent(id, nil)
         for vm in plan.vms where !failed.contains(vm.name) && jobs.job(id)?.results.contains(where: { $0.target == vm.name }) != true {
-            let error = await verify(vm)
+            let error = await verify(vm, in: plan)
             record(vm.name, error)
             if error != nil { failed.insert(vm.name) }
+        }
+        // guestOnlyL2 NICs, all within one wait. A guest may send nothing on one until it is
+        // configured, which looks the same as a NIC that isn't connected: say so, don't fail it.
+        let passed = Set(jobs.job(id)?.results.filter { $0.outcome == "done" }.map(\.target) ?? [])
+        var silent = plan.vms.filter { passed.contains($0.name) }.flatMap { vm in
+            vm.nics.filter { plan.isL2($0.network) }.map { (vm.name, $0) }
+        }
+        for _ in 0..<30 where !silent.isEmpty {
+            if jobs.job(id)?.cancelRequested == true { return finish(id) }
+            var heard: [String: Set<String>] = [:]
+            for network in Set(silent.map(\.1.network)) { heard[network] = await Self.heardMACs(on: network) }
+            silent.removeAll { _, nic in DHCPReservation.normalizedMAC(nic.mac).map { heard[nic.network]?.contains($0) == true } == true }
+            if !silent.isEmpty { try? await Task.sleep(for: .seconds(1)) }
+        }
+        for (vm, nic) in silent {
+            jobs.record(id, JobTargetResult(target: "\(vm) l2:\(nic.network)", outcome: "unverified",
+                                            message: "no frame from the NIC seen on the switch; a guest that sends nothing looks the same"))
         }
         // 5. Traffic, from inside the guests (docs/14 §2.3). A check that didn't pass is
         //    "unverified", not "can't reach": ICMP may be filtered, the site may be down.
@@ -231,17 +248,20 @@ final class BuildJobs {
             }
         }
         // Only a topology with a router has a way out to check.
-        if plan.verifyOutside == nil, plan.networks.contains(where: { !$0.network.router.isEmpty }) {
+        if plan.verifyOutside == nil, plan.networks.contains(where: { $0.network.routerAddress != nil }) {
             jobs.record(id, JobTargetResult(target: "- outside", outcome: "unverified", message: "no verifyOutside given"))
         }
         // The short answer counts rows; say which are the traffic checks, so the client
         // needn't ask for the details or check again itself.
-        let checks = jobs.job(id)?.results.filter { $0.target.contains(" ") } ?? []
+        let checks = jobs.job(id)?.results.filter { $0.target.contains(" ") && !$0.target.contains(" l2:") } ?? []
         let verified = checks.filter { $0.outcome == "done" }.count
         let attached = plan.networks.filter { $0.action == .existing }.count
         jobs.setNote(id, "built \(plan.networks.count - attached) network(s)" + (attached > 0 ? " and attached to \(attached) existing" : "")
             + ", \(plan.vms.count) VM(s); traffic checks verified \(verified) of \(checks.count)"
-            + (plan.verifyOutside.map { " (outside: \($0))" } ?? ""))
+            + (plan.verifyOutside.map { " (outside: \($0))" } ?? "")
+            + (plan.networks.contains { $0.network.mode == .guestOnlyL2 }
+               ? "; guestOnlyL2 NICs checked by a frame on the switch only (their addresses are set in the guests)"
+                 + (silent.isEmpty ? "" : ", \(silent.count) silent") : ""))
         finish(id)
     }
 
@@ -270,22 +290,36 @@ final class BuildJobs {
     }
 
     /// Ready, NIC 0 as planned, and each NIC with a planned address holds a DHCP lease for it
-    /// (others: any lease).
-    private func verify(_ vm: TopologyPlan.PlannedVM) async -> String? {
+    /// (others: any lease). NICs on guestOnlyL2 networks, where nothing is leased, are checked
+    /// afterwards for all VMs at once.
+    private func verify(_ vm: TopologyPlan.PlannedVM, in plan: TopologyPlan) async -> String? {
         guard model.isReady(vm.name), let inst = model.instance(named: vm.name) else { return "not ready" }
         let wantsUsernet = !vm.bootstrapUsernet && !vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false")
         if inst.usesUsernet != wantsUsernet { return wantsUsernet ? "NIC 0 is missing" : "NIC 0 is still attached" }
+        var missing: [TopologyPlan.PlannedNIC] = []
         for _ in 0..<30 {
             await model.refreshNetworkStates()
-            let missing = vm.nics.filter { nic in
-                guard let net = model.virtualNetworks.first(where: { $0.name == nic.network }) else { return true }
+            missing = vm.nics.filter { nic in
+                // A network whose mode changed since the plan fails, rather than pass by the other check.
+                guard let net = model.virtualNetworks.first(where: { $0.name == nic.network }),
+                      (net.mode == .guestOnlyL2) == plan.isL2(nic.network) else { return true }
+                if plan.isL2(nic.network) { return false }
                 let address = model.address(of: inst, on: net)
                 return nic.ip.map { address != $0 } ?? (address == nil)
             }
             if missing.isEmpty { return nil }
             try? await Task.sleep(for: .seconds(1))
         }
-        return "no DHCP lease seen for its NICs"
+        return "no DHCP lease seen, or the network changed since the plan, on: " + missing.map(\.network).joined(separator: ", ")
+    }
+
+    /// The MACs that connected ports of an L2 network's switch have heard, in a fresh sample of
+    /// its helper (a Linux guest sends on a link that comes up, IPv6 neighbor discovery at least).
+    /// Nothing less counts: the config only says what was asked for, and another VM's port says
+    /// nothing about this NIC.
+    @concurrent private nonisolated static func heardMACs(on network: String) async -> Set<String> {
+        guard case .sample(let o) = NetworkObservation.Reading.load(network: network), !o.isStale(at: .now) else { return [] }
+        return Set(o.ports.filter(\.connected).flatMap(\.macs).compactMap(DHCPReservation.normalizedMAC))
     }
 
     // MARK: - delete

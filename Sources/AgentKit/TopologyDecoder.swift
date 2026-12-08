@@ -1,6 +1,7 @@
 import Foundation
 import LimaKit
 import MCPKit
+import NetworkKit
 
 extension TopologySpec {
     public static func decode(_ json: MCPKit.JSONValue) -> (spec: TopologySpec?, problems: [PlanProblem]) {
@@ -16,12 +17,21 @@ extension TopologySpec {
                                 usernet: reader.boolean(d, "usernet", at: "/defaults"))
         let networks: [Network] = reader.array(root, "networks", at: "").enumerated().map { i, value in
             let path = "/networks/\(i)"
-            let o = reader.object(value, at: path, keys: ["ref", "mode", "cidr", "router", "existing"])
+            let o = reader.object(value, at: path, keys: ["ref", "mode", "cidr", "router", "existing", "dhcpStart", "dhcpEnd", "dnsAliases"])
             let existing = reader.string(o, "existing", at: path)
-            return Network(ref: reader.string(o, "ref", at: path, required: true) ?? "",
-                           mode: reader.string(o, "mode", at: path, required: existing == nil) ?? "",
-                           cidr: reader.string(o, "cidr", at: path, required: existing == nil) ?? "",
-                           router: reader.string(o, "router", at: path), existing: existing)
+            let mode = reader.string(o, "mode", at: path, required: existing == nil) ?? ""
+            let aliases: [Network.Alias] = reader.array(o, "dnsAliases", at: path).enumerated().map { j, value in
+                let p = path + "/dnsAliases/\(j)"
+                let alias = reader.object(value, at: p, keys: ["name", "vm"])
+                return .init(name: reader.string(alias, "name", at: p, required: true) ?? "",
+                             vm: reader.string(alias, "vm", at: p, required: true) ?? "")
+            }
+            return Network(ref: reader.string(o, "ref", at: path, required: true) ?? "", mode: mode,
+                           cidr: reader.string(o, "cidr", at: path,
+                                               required: existing == nil && mode != VirtualNetwork.Mode.guestOnlyL2.rawValue) ?? "",
+                           router: reader.string(o, "router", at: path), existing: existing,
+                           dhcpStart: reader.string(o, "dhcpStart", at: path), dhcpEnd: reader.string(o, "dhcpEnd", at: path),
+                           dnsAliases: aliases)
         }
         let vms: [VM] = reader.array(root, "vms", at: "").enumerated().map { i, value in
             let path = "/vms/\(i)"
@@ -105,14 +115,45 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
     if spec.vms.count > 16 { invalid("/vms", "At most 16 VMs are supported") }
     if spec.networks.count > 4 { invalid("/networks", "At most 4 networks are supported") }
     resources(spec.defaults.cpus, spec.defaults.memoryGiB, spec.defaults.diskGiB, at: "/defaults")
-    for (i, network) in spec.networks.enumerated() where network.existing != nil {
-        for (key, given) in [("mode", !network.mode.isEmpty), ("cidr", !network.cidr.isEmpty), ("router", network.router != nil)] where given {
-            invalid("/networks/\(i)/" + key, "An existing network is used as it is: give existing alone")
+    for (i, network) in spec.networks.enumerated() {
+        let path = "/networks/\(i)/"
+        let addressing = [("router", network.router != nil), ("dhcpStart", network.dhcpStart != nil),
+                          ("dhcpEnd", network.dhcpEnd != nil), ("dnsAliases", !network.dnsAliases.isEmpty)]
+        if network.existing != nil {
+            for (key, given) in [("mode", !network.mode.isEmpty), ("cidr", !network.cidr.isEmpty)] + addressing where given {
+                invalid(path + key, "An existing network is used as it is: give existing alone")
+            }
+        } else if network.isL2 {
+            for (key, given) in [("cidr", !network.cidr.isEmpty)] + addressing where given {
+                invalid(path + key, "A guestOnlyL2 network hands out no addresses: its VMs or devices do")
+            }
+        } else if network.mode != VirtualNetwork.Mode.guestOnly.rawValue {
+            problems.append(.init(code: "UNSUPPORTED", path: path + "mode", message: "Only guestOnly and guestOnlyL2 are supported",
+                                  alternative: "guestOnly or guestOnlyL2; bridges and other modes are made in the app"))
+        } else if (network.dhcpStart == nil) != (network.dhcpEnd == nil) {
+            invalid(path + (network.dhcpStart == nil ? "dhcpStart" : "dhcpEnd"), "Give dhcpStart and dhcpEnd together, or neither")
+        } else {
+            // An empty string would mean "no range" to the network: only leaving both out may.
+            for (key, value) in [("dhcpStart", network.dhcpStart), ("dhcpEnd", network.dhcpEnd)] where value.map({ IPv4($0) == nil }) == true {
+                invalid(path + key, "Not an IPv4 address: \(value!)")
+            }
         }
     }
-    for (i, network) in spec.networks.enumerated() where network.existing == nil && network.mode != "guestOnly" {
-        problems.append(.init(code: "UNSUPPORTED", path: "/networks/\(i)/mode", message: "Only guestOnly is supported",
-                              alternative: "guestOnly; bridges and other modes are made in the app"))
+    let l2 = Set(spec.networks.filter(\.isL2).map(\.ref))
+    for (i, vm) in spec.vms.enumerated() {
+        for (j, nic) in vm.nics.enumerated() where l2.contains(nic.network) && nic.ip != nil {
+            invalid("/vms/\(i)/nics/\(j)/ip", "A guestOnlyL2 network hands out no addresses: set it in the guest")
+        }
+        if vm.gatewayAllow != nil, vm.nics.contains(where: { l2.contains($0.network) }) {
+            problems.append(.init(code: "UNSUPPORTED", path: "/vms/\(i)/gateway",
+                                  message: "The gateway example serves every NIC with an address, which would include the guestOnlyL2 one",
+                                  alternative: "leave the gateway VM off the guestOnlyL2 network"))
+        }
+    }
+    if spec.verifyOutside != nil, !spec.networks.isEmpty, spec.networks.allSatisfy(\.isL2) {
+        problems.append(.init(code: "UNSUPPORTED", path: "/verifyOutside",
+                              message: "guestOnlyL2 networks have no way out to check",
+                              alternative: "leave verifyOutside out"))
     }
     var hostPortClaims: [Int: String] = [:]
     for (i, vm) in spec.vms.enumerated() {

@@ -1,4 +1,5 @@
 import Foundation
+import NetworkKit
 
 public struct TrafficCheck: Equatable, Sendable {
     public var vm: String
@@ -37,7 +38,8 @@ public enum TopologyVerification {
             fi
             """)
         }
-        for entry in plan.networks {
+        // netd answers no DHCP or DNS on an L2 network: its addresses are the guests' to set.
+        for entry in plan.networks where entry.network.mode != .guestOnlyL2 {
             let network = entry.network
             let members = plan.vms.filter { vm in vm.nics.contains { $0.network == network.name } }
             let router = members.first { vm in

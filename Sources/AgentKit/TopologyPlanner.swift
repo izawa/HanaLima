@@ -154,6 +154,18 @@ public enum TopologyPlanner {
                 let taken = Set(facts.networks.map(\.name)).union(spec.networks.map(\.ref))
                 problem("CONFLICT", path + "/ref", "name taken", freeName(declaration.ref, avoiding: taken, limit: 24))
             }
+            // L2: netd only switches frames, so there is no subnet, server or address to plan.
+            if declaration.isL2 {
+                if owned, let existing, existing.mode != .guestOnlyL2 {
+                    problem("CONFLICT", path + "/mode", "\(declaration.ref) exists as a \(existing.mode.rawValue) network; MCP doesn't change existing networks")
+                }
+                let network = owned ? existing! : VirtualNetwork(name: declaration.ref, mode: .guestOnlyL2)
+                for error in network.validate(against: facts.networks.filter { !(owned && $0.name == declaration.ref) }) {
+                    problem("INVALID", path, validationMessage(error))
+                }
+                result.networks.append(.init(action: owned ? .unchanged : .create, network: network))
+                continue
+            }
             guard let requestedSubnet = IPv4Subnet(cidr: declaration.cidr) else {
                 problem("INVALID", path + "/cidr", "Invalid IPv4 CIDR")
                 continue
@@ -185,9 +197,16 @@ public enum TopologyPlanner {
                         freeSubnet(avoiding: facts.networks.compactMap(\.subnet) + declaredSubnets))
             }
             let nics = result.vms.flatMap { vm in vm.nics.filter { $0.network == declaration.ref }.map { (vm.name, $0) } }
+            // The server takes the highest free address, outside the declared range if one is left there.
+            let pool = declaration.dhcpStart.flatMap(IPv4.init).flatMap { start in
+                declaration.dhcpEnd.flatMap(IPv4.init).flatMap { start <= $0 ? start...$0 : nil }
+            }
             let used = Set(nics.compactMap { $0.1.ip.flatMap(IPv4.init) })
+            let hosts = subnet.network.value + 1..<subnet.broadcast.value
+            let avoidPool = pool.map { pool in hosts.contains { !used.contains(IPv4($0)) && !pool.contains(IPv4($0)) } } ?? false
             var serverValue = subnet.broadcast.value - 1
-            while serverValue > subnet.network.value && used.contains(IPv4(serverValue)) { serverValue -= 1 }
+            while serverValue > subnet.network.value,
+                  used.contains(IPv4(serverValue)) || (avoidPool && pool?.contains(IPv4(serverValue)) == true) { serverValue -= 1 }
             guard serverValue > subnet.network.value else {
                 problem("INVALID", path + "/cidr", "No usable address remains for the DHCP server")
                 continue
@@ -218,8 +237,33 @@ public enum TopologyPlanner {
             if owned, let existing, IPv4(existing.router) != IPv4(router) {
                 problem("CONFLICT", path + "/router", "\(declaration.ref) exists with router \(existing.router.isEmpty ? "none" : existing.router); MCP doesn't change existing networks")
             }
-            let network = owned ? existing! : VirtualNetwork(name: declaration.ref, mode: .guestOnly, gateway: server,
-                                                              prefixLength: subnet.prefixLength, reservations: reservations, router: router)
+            var expected = VirtualNetwork(name: declaration.ref, mode: .guestOnly, gateway: server,
+                                          prefixLength: subnet.prefixLength, reservations: reservations, router: router)
+            expected.dhcpStart = declaration.dhcpStart.map { IPv4($0)?.description ?? $0 } ?? ""
+            expected.dhcpEnd = declaration.dhcpEnd.map { IPv4($0)?.description ?? $0 } ?? ""
+            // An alias names a declared VM; its MAC on this network is known before the VM exists.
+            for (j, alias) in declaration.dnsAliases.enumerated() {
+                let p = path + "/dnsAliases/\(j)"
+                guard let nic = result.vms.first(where: { $0.name == alias.vm })?.nics.first(where: { $0.network == declaration.ref }) else {
+                    problem("INVALID", p + "/vm", "Must name a declared VM with a NIC on \(declaration.ref)")
+                    continue
+                }
+                // netd answers an alias before a leased name: the build's checks reach peers by lima-<vm>.
+                if let key = DNSAlias.key(alias.name), spec.vms.contains(where: { "lima-" + $0.ref == key }) {
+                    problem("INVALID", p + "/name", "\(alias.name) would hide a VM's own name", "another name")
+                }
+                expected.dnsAliases.append(DNSAlias(name: alias.name, mac: nic.mac))
+            }
+            if owned, let existing {
+                if existing.dhcpRange != expected.dhcpRange {
+                    problem("CONFLICT", path + "/dhcpStart", "\(declaration.ref) exists with another DHCP range; MCP doesn't change existing networks",
+                            existing.dhcpRange.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "none")
+                }
+                if existing.dnsAliasTable != expected.dnsAliasTable {
+                    problem("CONFLICT", path + "/dnsAliases", "\(declaration.ref) exists with other DNS aliases; MCP doesn't change existing networks")
+                }
+            }
+            let network = owned ? existing! : expected
             if owned {
                 for reservation in reservations where !network.reservations.contains(where: {
                     DHCPReservation.normalizedMAC($0.mac) == reservation.mac && IPv4($0.ip) == IPv4(reservation.ip)
@@ -236,11 +280,33 @@ public enum TopologyPlanner {
                 }
             }
             // An overlap was already reported above, with a free subnet as the alternative.
-            for error in network.validate(against: others) {
-                if case .overlaps = error, overlaps { continue }
-                problem("INVALID", path, validationMessage(error))
+            // The declared range and aliases are checked as declared, also against an owned network.
+            var errors = expected.validate(against: others)
+            if owned { errors += network.validate(against: others).filter { !errors.contains($0) } }
+            for error in errors {
+                switch error {
+                case .overlaps where overlaps: continue
+                case .invalidDHCPRange: problem("INVALID", path + "/dhcpStart", validationMessage(error))
+                case .invalidDNSAlias: problem("INVALID", path + "/dnsAliases", validationMessage(error))
+                default: problem("INVALID", path, validationMessage(error))
+                }
+            }
+            let dynamic = nics.filter { $0.1.ip == nil }.count
+            // Counted on the network that will be used: an owned one keeps its other reservations.
+            if errors.isEmpty, let left = network.leasableAddressCount, dynamic > left {
+                problem("INVALID", path + (network.hasDHCPRange ? "/dhcpStart" : "/cidr"),
+                        "\(dynamic) NICs take an address by DHCP, but only \(left) are left to lease", "a wider range, or fixed ips")
             }
             result.networks.append(.init(action: owned ? .unchanged : .create, network: network))
+        }
+        // verifyOutside answered by an alias (declared, or on a network attached to) on a network
+        // of a VM that checks it would reach a VM and pass without ever leaving.
+        let routed = Set(result.networks.filter { $0.network.routerAddress != nil }.map(\.network.name))
+        let probing = Set(result.vms.filter { $0.nics.contains { routed.contains($0.network) } }.flatMap { $0.nics.map(\.network) })
+        if let outside = spec.verifyOutside.flatMap(DNSAlias.key),
+           let net = result.networks.first(where: { probing.contains($0.network.name) && $0.network.dnsAliasTable[outside] != nil }) {
+            problem("INVALID", "/verifyOutside", "\(spec.verifyOutside!) is a DNS alias on \(net.network.name): the outside check would reach a VM",
+                    "a host outside")
         }
         let routers = Set(spec.networks.compactMap(\.router))
         result.vms = result.vms.filter { routers.contains($0.name) } + result.vms.filter { !routers.contains($0.name) }

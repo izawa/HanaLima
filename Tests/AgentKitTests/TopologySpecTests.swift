@@ -79,7 +79,7 @@ private func trial(bootstrap: Bool = true) -> TopologySpec {
     #expect(TopologySpec.decode(["vms": [["ref": "a", "usernet": false]]]).problems.contains { $0.path == "/vms/0/nics" })
     #expect(TopologySpec.decode(["vms": [["ref": "a", "usernet": true]]]).problems.isEmpty)
     let mode = TopologySpec.decode(["networks": [["ref": "n", "mode": "bridged", "cidr": "10.20.0.0/24"]]])
-    #expect(mode.problems.contains { $0.code == "UNSUPPORTED" && $0.alternative == "guestOnly; bridges and other modes are made in the app" })
+    #expect(mode.problems.contains { $0.code == "UNSUPPORTED" && $0.alternative == "guestOnly or guestOnlyL2; bridges and other modes are made in the app" })
     #expect(TopologySpec.decode(["defaults": ["cpus": 0, "memoryGiB": -1, "diskGiB": 0]]).problems.count == 3)
 }
 

@@ -437,8 +437,11 @@ struct InspectTool {
             verifyOutside (a host name), defaults, networks (at most 4), vms (at most 16), assumptions \
             [{path, reason}]. defaults: template, cpus (at least 1), memoryGiB (at least 1), diskGiB (10-4096), \
             usernet; VMs always run on HanaLima's driver, with no shared folders. network: ref (up to 24 \
-            characters), mode (guestOnly), cidr (private, /16-/28), router (a VM ref with an ip on it); or ref and \
-            existing alone. vm: ref (the VM's name, up to 76 characters), template, cpus, memoryGiB, diskGiB, \
+            characters), mode (guestOnly), cidr (private, /16-/28), router (a VM ref with an ip on it), dhcpStart and \
+            dhcpEnd (full addresses in the subnet, both or neither; enough for the NICs without an ip), dnsAliases \
+            [{name (a host name, not lima-<a declared VM>), vm (a declared VM with a NIC on this network)}] (at most \
+            64); or ref and mode guestOnlyL2 alone (no cidr, router, range, aliases, NIC ip, or gateway VM on it); or \
+            ref and existing alone. vm: ref (the VM's name, up to 76 characters), template, cpus, memoryGiB, diskGiB, \
             usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts, CIDRs or \
             *]}, provision [example ids], portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
             proto: tcp}] (at most 32). A template alias (alpine) is pinned to a versioned template when the catalog \
@@ -463,7 +466,12 @@ struct InspectTool {
             a router: a VM address handed out by DHCP as the default route and second DNS server. The first DNS \
             server (the network's DHCP server address) answers only `lima-<vm>` names and the network's DNS aliases \
             (a name the user bound to a MAC: the address that MAC leases now, or no address) and refuses the rest, so \
-            the resolver moves on to the router; busybox `nslookup` doesn't move on and fails, which is expected.
+            the resolver moves on to the router; busybox `nslookup` doesn't move on and fails, which is expected. \
+            A declaration can give a new guestOnly network a DHCP range (NICs without an ip lease from it; fixed ips may \
+            lie outside it) and DNS aliases to its VMs: netd answers an alias with the address that VM's NIC leases now, \
+            only to guests that ask netd (Alpine with NIC 0 uses usernet's DNS; ask the server address directly). \
+            guestOnlyL2 is a switch only: netd answers no DHCP, DNS or ARP, so the guests (a DHCP server among them, or \
+            static addresses set with exec) decide the addresses. An existing network is attached to as it is.
             """,
             "ports": """
             A VM's portForwards (guestPort, hostPort; TCP) make a guest port reachable at the Mac's 127.0.0.1:hostPort, \
@@ -497,7 +505,9 @@ struct InspectTool {
             "verify": """
             After apply, each client checks inside the guest that its default route is the router, that it \
             reaches the router and one peer by name (lima-<vm>), and, with verifyOutside, the outside by HTTP. \
-            A check that doesn't pass is unverified, not proof of no connectivity (ICMP may be filtered).
+            A check that doesn't pass is unverified, not proof of no connectivity (ICMP may be filtered). \
+            On a guestOnlyL2 network the build checks only that each NIC is connected to the switch: no lease is \
+            awaited and nothing is pinged, since the guests set the addresses.
             """,
             "gateway": """
             The gateway example makes a router VM do NAT and DNS for a guestOnly network and pass only hosts \

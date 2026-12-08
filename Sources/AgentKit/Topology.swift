@@ -21,7 +21,7 @@ public struct TopologySpec: Equatable, Sendable {
     }
     public struct Network: Equatable, Sendable {
         public var ref: String
-        /// Only "guestOnly" in stage 2.
+        /// "guestOnly", or "guestOnlyL2" (netd only switches frames: no cidr, router, range or aliases).
         public var mode: String
         public var cidr: String
         /// The `ref` of the VM that routes for this network, if any.
@@ -29,9 +29,23 @@ public struct TopologySpec: Equatable, Sendable {
         /// The name of a guest-only network that exists already, to attach new VMs to (DHCP only);
         /// mode, cidr and router are then not given.
         public var existing: String?
-        public init(ref: String, mode: String = "", cidr: String = "", router: String? = nil, existing: String? = nil) {
+        /// The addresses DHCP hands to NICs without an ip (both or neither).
+        public var dhcpStart: String?
+        public var dhcpEnd: String?
+        /// Names netd's DNS answers with the address a declared VM's NIC on this network leases.
+        public var dnsAliases: [Alias]
+        public init(ref: String, mode: String = "", cidr: String = "", router: String? = nil, existing: String? = nil,
+                    dhcpStart: String? = nil, dhcpEnd: String? = nil, dnsAliases: [Alias] = []) {
             self.ref = ref; self.mode = mode; self.cidr = cidr; self.router = router; self.existing = existing
+            self.dhcpStart = dhcpStart; self.dhcpEnd = dhcpEnd; self.dnsAliases = dnsAliases
         }
+        public struct Alias: Equatable, Sendable {
+            public var name: String
+            /// The `ref` of a VM with a NIC on this network.
+            public var vm: String
+            public init(name: String, vm: String) { self.name = name; self.vm = vm }
+        }
+        public var isL2: Bool { mode == VirtualNetwork.Mode.guestOnlyL2.rawValue }
         /// The network's real name.
         public var name: String { existing ?? ref }
     }
@@ -186,6 +200,10 @@ public struct TopologyPlan: Equatable, Sendable {
         public var network: VirtualNetwork
         /// An existing network the user made (attaching to it needs their approval).
         public var theUsers = false
+    }
+    /// Whether `network` is planned as guestOnlyL2 (nothing leased; checked by its switch).
+    public func isL2(_ network: String) -> Bool {
+        networks.contains { $0.network.name == network && $0.network.mode == .guestOnlyL2 }
     }
     public struct PlannedVM: Equatable, Sendable {
         public var action: Action

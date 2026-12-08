@@ -9,17 +9,28 @@ extension TopologyPlan {
                      "action\ttarget\tdetail"]
         for entry in networks {
             let n = entry.network
+            guard n.mode != .guestOnlyL2 else {
+                lines.append(row(entry.action.rawValue, n.name, "guestOnlyL2 (switch only: no DHCP or DNS from HanaLima)"))
+                continue
+            }
             var detail = "\(n.mode.rawValue) \(n.subnet?.description ?? "?")"
             if !n.router.isEmpty { detail += " router=\(n.router)" }
             if entry.action == .existing { detail += entry.theUsers ? " (the user's; DHCP only)" : " (made through MCP; DHCP only)" }
             detail += " dhcp=\(n.gateway)"
+            if let range = n.dhcpRange { detail += " range=\(range.lowerBound)-\(range.upperBound)" }
+            if n.hasDNSAliases {
+                let vmByMAC = Dictionary(vms.flatMap { vm in vm.nics.filter { $0.network == n.name }.map { ($0.mac, vm.name) } },
+                                         uniquingKeysWith: { first, _ in first })
+                detail += " aliases=" + n.dnsAliases.map { "\($0.name)→\(vmByMAC[$0.mac] ?? $0.mac)" }.joined(separator: ",")
+            }
             lines.append(row(entry.action.rawValue, n.name, detail))
         }
+        let l2 = Set(networks.filter { $0.network.mode == .guestOnlyL2 }.map(\.network.name))
         for vm in vms {
             var detail = vm.template
             if let cpus = vm.options.cpus { detail += " \(cpus)cpu" }
             if let memory = vm.options.memoryGiB { detail += " \(Self.number(memory))GiB" }
-            detail += " nics=" + vm.nics.map { "\($0.network):\($0.ip ?? "dhcp")" }.joined(separator: ",")
+            detail += " nics=" + vm.nics.map { "\($0.network):\(l2.contains($0.network) ? "l2" : $0.ip ?? "dhcp")" }.joined(separator: ",")
             let off = vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false")
             detail += " usernet=" + (vm.bootstrapUsernet ? "bootstrap→off" : off ? "off" : "on")
             if vm.options.setExpressions.contains(where: { $0.hasPrefix(".provision += ") && $0.contains("/etc/hanalima/gateway.conf") }) {
@@ -41,7 +52,12 @@ extension TopologyPlan {
             if let alternative = p.alternative { columns.append("alternative: " + alternative) }
             lines.append(columns.map(Self.cell).joined(separator: "\t"))
         }
-        lines.append(row("verify", "config, boot, DHCP lease, traffic (outside: \(verifyOutside ?? "not checked; give verifyOutside"))"))
+        if !networks.isEmpty, l2.count == networks.count {
+            lines.append(row("verify", "config, boot, connection (guestOnlyL2: no DHCP lease or traffic check)"))
+        } else {
+            lines.append(row("verify", "config, boot, DHCP lease, traffic (outside: \(verifyOutside ?? "not checked; give verifyOutside"))"
+                             + (l2.isEmpty ? "" : "; guestOnlyL2: connection only")))
+        }
         return lines.joined(separator: "\n")
     }
 

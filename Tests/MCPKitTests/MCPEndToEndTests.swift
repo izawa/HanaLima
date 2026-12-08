@@ -30,6 +30,8 @@ struct MCPEndToEndTests {
             let names = ["hanalima-e2e-mgw", "hanalima-e2e-mc1", "hanalima-e2e-mc2"]
             let copyName = "hanalima-e2e-mcopy", joiner = "hanalima-e2e-mc3"
             let made = names + [joiner, copyName]  // what cleanup removes
+            // A range, an alias or an L2 network left in networks.json keeps older apps from reading it.
+            let madeNetworks = ["e2e-mcp", "e2e-mcl2"]
             let process = Process()
             process.executableURL = app.appending(path: "Contents/MacOS/HanaLima")
             process.environment = ProcessInfo.processInfo.environment.merging([
@@ -43,12 +45,11 @@ struct MCPEndToEndTests {
             defer {
                 do {
                     let remaining = try existingVMs(limactl).filter { made.contains($0) }
-                    if !remaining.isEmpty {
-                        // Only include networks actually created before a possible build failure.
-                        let networks = try storedNames("networks", supportFile("networks.json"))
+                    // Only networks actually created before a possible build failure.
+                    let networks = try storedNames("networks", supportFile("networks.json")).filter { madeNetworks.contains($0) }
+                    if !remaining.isEmpty || !networks.isEmpty {
                         let reply = try client.call("delete", arguments: [
-                            "key": UUID().uuidString, "vms": remaining,
-                            "networks": networks.contains("e2e-mcp") ? ["e2e-mcp"] : [],
+                            "key": UUID().uuidString, "vms": remaining, "networks": networks,
                         ])
                         let finished = try client.wait(reply.text, seconds: 120)
                         try require(try jobHeader(finished).state == .succeeded, finished)
@@ -88,11 +89,14 @@ struct MCPEndToEndTests {
               "group":"hanalima-e2e-mcp",
               "defaults":{"template":"alpine","cpus":1,"memoryGiB":1,"diskGiB":10},
               "verifyOutside":"example.com",
-              "networks":[{"ref":"e2e-mcp","mode":"guestOnly","cidr":"10.29.0.0/24","router":"hanalima-e2e-mgw"}],
+              "networks":[{"ref":"e2e-mcp","mode":"guestOnly","cidr":"10.29.0.0/24","router":"hanalima-e2e-mgw",
+                           "dhcpStart":"10.29.0.100","dhcpEnd":"10.29.0.199",
+                           "dnsAliases":[{"name":"api.e2e-mcp.test","vm":"hanalima-e2e-mc2"}]},
+                          {"ref":"e2e-mcl2","mode":"guestOnlyL2"}],
               "vms":[
                 {"ref":"hanalima-e2e-mgw","nics":[{"network":"e2e-mcp","ip":"10.29.0.1"}],"gateway":{"allow":["*"]}},
                 {"ref":"hanalima-e2e-mc1","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"}],"portForwards":[{"guestPort":8000,"hostPort":38471}]},
-                {"ref":"hanalima-e2e-mc2","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"}],"provision":["swap"]}
+                {"ref":"hanalima-e2e-mc2","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"},{"network":"e2e-mcl2"}],"provision":["swap"]}
               ]
             }
             """#
@@ -110,7 +114,24 @@ struct MCPEndToEndTests {
             let applied = try client.call("apply", arguments: ["plan": planID, "key": UUID().uuidString])
             let built = try client.wait(applied.text, seconds: 20 * 60)
             try require(try jobHeader(built).state == .succeeded, built)
-            try require(built.split(separator: "\n").contains { $0.hasPrefix("note\t") && $0.contains("verified 9 of 9") }, built)
+            try require(built.split(separator: "\n").contains { $0.hasPrefix("note\t") && $0.contains("verified 9 of 9")
+                && $0.contains("guestOnlyL2 NICs checked by a frame on the switch only") }, built)  // 9 of 9: no silent L2 NIC
+
+            // The range and the alias: the clients lease from .100–.199, and netd answers the alias
+            // with mc2's lease (asked directly: Alpine with NIC 0 would use usernet's DNS).
+            let detail = try client.call("inspect", arguments: ["topics": ["networks"], "ids": ["e2e-mcp"]]).text.split(separator: "\n")
+            let server = try require(detail.first { $0.hasPrefix("dhcp_server\t") }?.split(separator: "\t").last, detail.joined(separator: "\n"))
+            let leased = detail.filter { $0.hasPrefix("vm\t") && !$0.contains(names[0]) }.compactMap { $0.split(separator: "\t").last }
+            try require(leased.count == 2 && leased.allSatisfy { ip in Int(ip.split(separator: ".").last ?? "").map { (100...199).contains($0) } == true },
+                        detail.joined(separator: "\n"))
+            let aliasRow = try require(detail.first { $0.hasPrefix("dns_alias\tapi.e2e-mcp.test\t") }, detail.joined(separator: "\n"))
+            let aliasIP = String(aliasRow.split(separator: "\t").last ?? "")
+            try require(detail.contains { $0 == "vm\t\(names[2])\t\(aliasIP)" }, detail.joined(separator: "\n"))
+            let looked = try client.call("exec", arguments: [
+                "key": UUID().uuidString, "targets": [names[1]], "wait": 60,
+                "script": "nslookup api.e2e-mcp.test \(server)",
+            ]).text
+            try require(looked.contains("Address: \(aliasIP)") || looked.contains("Address 1: \(aliasIP)"), looked)
 
             let executed = try client.call("exec", arguments: [
                 "key": UUID().uuidString, "targets": [names[1]],
@@ -193,12 +214,12 @@ struct MCPEndToEndTests {
                         && copyRow.contains("parent\t\(names[0])"), copyRow)
 
             let deleted = try client.call("delete", arguments: [
-                "key": UUID().uuidString, "vms": made, "networks": ["e2e-mcp"],
+                "key": UUID().uuidString, "vms": made, "networks": madeNetworks,
             ])
             let finished = try client.wait(deleted.text, seconds: 120)
             try require(try jobHeader(finished).state == .succeeded, finished)
             try require(try Set(existingVMs(limactl)).isDisjoint(with: made), "limactl still lists test VMs")
-            try require(try !storedNames("networks", supportFile("networks.json")).contains("e2e-mcp"), "Network e2e-mcp remains")
+            try require(try Set(storedNames("networks", supportFile("networks.json"))).isDisjoint(with: madeNetworks), "Test networks remain")
             try require(try !storedNames("groups", supportFile("groups.json")).contains("hanalima-e2e-mcp"), "Test group remains")
         } catch {
             Issue.record("MCP E2E failed: \(error). App log: \(log.path)")
@@ -212,6 +233,11 @@ private struct E2EFailure: Error, CustomStringConvertible {
 
 private func require(_ condition: Bool, _ message: String) throws {
     if !condition { throw E2EFailure(description: message) }
+}
+
+private func require<T>(_ value: T?, _ message: String) throws -> T {
+    guard let value else { throw E2EFailure(description: message) }
+    return value
 }
 
 private struct Client {

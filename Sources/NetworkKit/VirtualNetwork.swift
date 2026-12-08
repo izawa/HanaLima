@@ -311,7 +311,7 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
     public func dhcpRangeErrors() -> [ValidationError] {
         guard hasDHCPRange else { return [] }
         // Without a subnet nothing can be checked, and netd mustn't fall back to serving one whole.
-        guard Self.prefixLengths.contains(prefixLength), let gw = gatewayAddress, let subnet else {
+        guard Self.prefixLengths.contains(prefixLength), gatewayAddress != nil, let subnet else {
             return [.invalidDHCPRange(String(localized: "DHCP サーバーのアドレスとプレフィックス長を先に正しくしてください。"))]
         }
         guard !dhcpStart.isEmpty, !dhcpEnd.isEmpty else {
@@ -325,11 +325,22 @@ public struct VirtualNetwork: Codable, Hashable, Sendable, Identifiable {
         }
         guard errors.isEmpty, let start = IPv4(dhcpStart), let end = IPv4(dhcpEnd) else { return errors }
         guard start <= end else { return [.invalidDHCPRange(String(localized: "開始は終了より前のアドレスにしてください。"))] }
-        let taken = Set([gw] + [IPv4(router)].compactMap { $0 } + reservations.compactMap { IPv4($0.ip) })
-        if UInt64(end.value - start.value) + 1 <= UInt64(taken.filter { (start...end).contains($0) }.count) {
+        if leasable(start...end) == 0 {
             errors.append(.invalidDHCPRange(String(localized: "DHCP サーバー・ルーター・固定 IP のほかに、配れるアドレスがありません。")))
         }
         return errors
+    }
+
+    /// How many addresses DHCP can hand to NICs without a reservation: the range (or the whole
+    /// subnet) less the server, the router and the reservations. nil without a valid subnet.
+    public var leasableAddressCount: UInt64? {
+        guard let subnet, gatewayAddress != nil, subnet.broadcast.value > subnet.network.value + 1 else { return nil }
+        return leasable(dhcpRange ?? IPv4(subnet.network.value + 1)...IPv4(subnet.broadcast.value - 1))
+    }
+
+    private func leasable(_ pool: ClosedRange<IPv4>) -> UInt64 {
+        let taken = Set([gatewayAddress, IPv4(router)].compactMap { $0 } + reservations.compactMap { IPv4($0.ip) })
+        return UInt64(pool.upperBound.value - pool.lowerBound.value) + 1 - UInt64(taken.filter(pool.contains).count)
     }
 
     private func reservationErrors(gateway: IPv4, subnet: IPv4Subnet) -> [ValidationError] {
