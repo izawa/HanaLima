@@ -63,7 +63,7 @@
   <div class="wrap hero-grid">
     <div>
       <img class="hero-icon" src="assets/img/icon-512.png" width="96" height="96" alt="HanaLima icon">
-      <span class="eyebrow">● v0.22.0 · macOS 26+ · Lima 2.3+ · MIT</span>
+      <span class="eyebrow">● v0.23.0 · macOS 26+ · Lima 2.3+ · MIT</span>
       <h1>
         <span class="en">VMs and networks,<br>point and click.<br><span class="grad">Bridges without sudo.</span></span>
         <span class="ja"><span class="nb">VM と</span><span class="nb">ネットワークを</span><br><span class="nb">GUI で</span><span class="nb">管理できます。</span><br><span class="grad"><span class="nb">ブリッジにも</span><span class="nb">sudo は要りません。</span></span></span>
@@ -603,42 +603,42 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></h3>
         <p><span class="en">Choose Check for Updates… when you are ready to update: HanaLima shows the newest release on GitHub and its notes, never checking on its own. It verifies the DMG's SHA-256, Developer ID signature and notarization, then replaces itself and relaunches; the old app goes to the Trash.</span><span class="ja">ユーザが更新してもよいタイミングで「アップデートを確認…」を選ぶことで、GitHub で公開中の最新のバージョンと変更内容を確認できます。HanaLima が勝手に確かめることはありません。DMG の SHA-256、Developer ID の署名、Apple の公証を確かめてから、アプリを入れ替えて起動し直します。古いアプリはゴミ箱に移します。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.23</span>
+      <div class="card reveal wide"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg></div>
         <h3><span class="en">Watch a guest-only network live</span><span class="ja">ゲスト専用ネットワークの通信をその場で見る</span></h3>
         <p><span class="en">While a capture records, <strong>View in Wireshark</strong> streams it from its start into Wireshark on the Mac and keeps up as it grows; no names are looked up. <strong>Start Mirror…</strong> sends a copy of every frame on the network to one VM's NIC, for Wireshark, Zeek or Suricata in that VM; while it mirrors, the NIC only receives. The map also lists each client's recent DHCP exchanges with the helper's answers, so a VM stuck at OFFER stands out.</span><span class="ja">記録中に「Wireshark で見る」を押すと、記録を最初から Mac の Wireshark に流し、伸びた分もその場で表示します。名前は引きません。「ミラーを始める…」を押すと、ネットワークのすべてのフレームの写しを 1 台の VM の NIC に送り、その VM の中の Wireshark・Zeek・Suricata などで見られます。ミラーのあいだ、その NIC は受け取るだけになります。構成図には端末ごとの最近の DHCP のやり取りとヘルパーの応答も出るので、OFFER で止まった VM が分かります。</span></p>
       </div>
-      <div class="card reveal"><span class="status next">v0.23</span>
+      <div class="card reveal"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></div>
         <h3><span class="en">An L2 network with no DNS or DHCP</span><span class="ja">DNS も DHCP も無い L2 ネットワークを作る</span></h3>
         <p><span class="en">A guest-only network whose helper only switches frames, with no DHCP, no DNS and no ARP for an address of its own. Run your own DHCP server in a VM, or bring in a real device through a USB Ethernet adapter passed to a VM, and test it against the other VMs. Captures, faults and the mirror work as on any guest-only network.</span><span class="ja">ヘルパーがフレームの中継だけをするゲスト専用ネットワークです。DHCP にも DNS にも、自分のアドレスへの ARP にも答えません。VM で動かす DHCP サーバーや、VM に渡した USB の Ethernet アダプターの先の実機を、ほかの VM とつないで試せます。パケットの記録、障害、ミラーは、ほかのゲスト専用ネットワークと同じに使えます。</span></p>
       </div>
-      <div class="card reveal"><span class="status next">v0.23</span>
+      <div class="card reveal"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h7"/><path d="M4 12h7"/><path d="M4 17h7"/><path d="M14 12h6"/><path d="M17 9l3 3-3 3"/></svg></div>
         <h3><span class="en">DNS names that follow a MAC address</span><span class="ja">名前を MAC アドレスに結ぶ DNS の別名</span></h3>
         <p><span class="en">On a guest-only network whose helper serves DHCP, bind a name to a MAC address, and the helper's DNS answers it with the address that MAC currently leases. Name devices that announce no host name, or edit the MAC to move a name such as <code>api.example.com</code> between a real device and a VM standing in for it, without disconnecting the VMs. The DHCP pool can also be narrowed to a range, such as <code>.100</code>–<code>.199</code>.</span><span class="ja">ヘルパーが DHCP を配るゲスト専用ネットワークで、名前を MAC アドレスに結ぶと、ヘルパーの DNS は、その名前に、その MAC がいま借りているアドレスで答えます。ホスト名を名乗らない機器にも名前を付けられます。MAC を書き換えれば、<code>api.example.com</code> のような名前の先を、実機と模擬の VM のあいだで、VM をつないだまま切り替えられます。DHCP で配るアドレスを <code>.100</code>〜<code>.199</code> のような範囲に絞ることもできます。</span></p>
       </div>
-      <div class="card reveal"><span class="status next">v0.23</span>
+      <div class="card reveal"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 7V4h5v3"/></svg></div>
         <h3><span class="en">Up to eight shells per VM</span><span class="ja">シェルのタブを VM ごとに 8 つまで開く</span></h3>
         <p><span class="en">Open shell tabs in the Console with ＋ or ⌘T, up to eight per VM. They keep running while you switch tabs or VMs; the serial console stays a single view beside them.</span><span class="ja">コンソールで「＋」か ⌘T を押すと、シェルのタブを VM ごとに 8 つまで開けます。タブや VM を切り替えても、シェルは動いたまま残ります。シリアルコンソールはタブにせず、シェルとの切り替えに残します。</span></p>
       </div>
-      <div class="card reveal"><span class="status next">v0.23</span>
+      <div class="card reveal"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></div>
         <h3><span class="en">Clipboard and full screen for desktop guests</span><span class="ja">デスクトップのゲストでクリップボードを共有し、全画面で使う</span></h3>
         <p><span class="en">On HanaLima's driver, a desktop guest can share the Mac's clipboard (a per-VM setting; the guest needs spice-vdagent, which a bundled provisioning example installs), resize its display to the window, and go full screen with the green button or ⌃⌘F. The full-screen keys stay with the Mac even when Mac shortcuts go to the guest.</span><span class="ja">HanaLima のドライバーで動かすデスクトップのゲストは、Mac のクリップボードを共有できます。VM ごとの設定で、ゲストには spice-vdagent が要ります（同梱のプロビジョニングの例で入ります）。画面の解像度をウインドウに合わせることも、緑のボタンか ⌃⌘F で全画面にすることもできます。全画面のキーは、Mac のショートカットをゲストに送る設定にしていても、Mac が受け取ります。</span></p>
       </div>
-      <div class="card reveal"><span class="status next">v0.23</span>
+      <div class="card reveal"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
         <h3><span class="en">Prevent deletion</span><span class="ja">削除の禁止を画面で切り替える</span></h3>
         <p><span class="en">A switch on the Overview tab turns Lima's deletion protection (<code>limactl protect</code>) on and off. A protected VM can't be deleted, not even with <code>limactl delete --force</code>, and its Delete button is off.</span><span class="ja">概要タブのスイッチで、Lima の削除の禁止（<code>limactl protect</code>）を切り替えられます。禁止した VM は <code>limactl delete --force</code> でも削除できず、HanaLima の削除のボタンも押せなくなります。</span></p>
       </div>
-      <div class="card reveal"><span class="status next">v0.23</span>
+      <div class="card reveal"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M8 10l2 2 4-4"/></svg></div>
         <h3><span class="en">More for AI through MCP</span><span class="ja">AI からの操作（MCP）でできることを増やす</span></h3>
         <p><span class="en"><code>inspect</code> also returns each VM's guest OS version, deletion protection and disposable mode, and each client's DHCP exchanges. A declaration can give a new guest-only network a DHCP range and DNS aliases that point at its VMs, or make an L2 network. <code>vm check</code> runs the network map's traffic checks as a job. <code>vm fetch_file</code> copies one file from a guest to the Mac, into a folder you choose in HanaLima each time; the AI isn't told where it went.</span><span class="ja"><code>inspect</code> で、VM のゲスト OS のバージョン、削除の禁止、使い捨てモードと、端末ごとの DHCP のやり取りも読めます。宣言で、新しいゲスト専用ネットワークに DHCP で配る範囲と、宣言の VM を指す DNS の別名を書けます。L2 のネットワークも作れます。<code>vm check</code> で、構成図の疎通の検査をジョブとして走らせます。<code>vm fetch_file</code> で、ゲストのファイルを 1 つ Mac に取り出します。保存先は毎回あなたが HanaLima の画面で選び、AI にはその場所を伝えません。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.23</span>
+      <div class="card reveal wide"><span class="status done">v0.23</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
         <h3><span class="en">Ask your AI assistant how to use HanaLima</span><span class="ja">使っている AI アシスタントに HanaLima の使い方を聞く</span></h3>
         <p><span class="en">Instead of a user manual, the repository has <code>llms.txt</code>, an entry point for AI assistants. Give it to your assistant along with your question (the README has an example). The assistant reads the UI map, the design notes and the source from your version's tag, and answers with the buttons and menus as your screen labels them, in Japanese or English. The UI map lists the labels of every screen with their source lines; it is generated from the source, and a release stops if it is out of date. This is separate from MCP: any assistant that can read web pages or files can use it.</span><span class="ja">利用者向けの手順書の代わりに、リポジトリ直下に AI アシスタント向けの入口 <code>llms.txt</code> を置きます。使っている AI に、聞きたいことと一緒にこのファイルを渡してください（頼み方の例は README にあります）。AI は、利用者のバージョンのタグから画面の地図、設計の記録、ソースを読み、画面の表示どおりのボタンやメニューの名前で答えます。画面の地図は、画面ごとの表示を日本語と英語で、ソースの行番号付きで並べたものです。ソースから作り、古いままではリリースできません。AI からの操作（MCP）とは別の仕組みで、Web ページかファイルを読める AI なら使えます。</span></p>
@@ -880,7 +880,7 @@ scripts/make-app.sh --install --open</pre>
         <ul><li><span class="en">Show the guest OS version</span><span class="ja">ゲスト OS のバージョンを表示</span></li><li><span class="en">Show the OS version at VM creation</span><span class="ja">VM 作成時の OS のバージョンを表示</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3>v0.22</h3>
         <ul><li><span class="en">Send and fetch files</span><span class="ja">ファイルの送受信</span></li><li><span class="en">Disposable mode</span><span class="ja">使い捨てモード</span></li><li><span class="en">Check for updates</span><span class="ja">アップデートの確認</span></li></ul></div>
-      <div class="milestone next"><div class="bar"></div><h3>v0.23</h3>
+      <div class="milestone done"><div class="bar"></div><h3>v0.23</h3>
         <ul><li><span class="en">L2 networks with no DNS or DHCP</span><span class="ja">DNS も DHCP も無い L2 ネットワーク</span></li><li><span class="en">DNS aliases and DHCP range</span><span class="ja">DNS の別名と DHCP で配る範囲</span></li><li><span class="en">Wireshark, mirror port, DHCP exchanges</span><span class="ja">Wireshark・ミラーポート・DHCP のやり取り</span></li><li><span class="en">Shell tabs</span><span class="ja">シェルのタブ</span></li><li><span class="en">Clipboard and full screen</span><span class="ja">クリップボードと全画面</span></li><li><span class="en">Deletion protection switch</span><span class="ja">削除の禁止の切り替え</span></li><li><span class="en">MCP: checks, file fetch, new network kinds</span><span class="ja">MCP の疎通の検査・ファイルの取り出し・新しいネットワーク</span></li><li><span class="en">A guide for AI assistants (llms.txt)</span><span class="ja">AI アシスタント向けの案内（llms.txt）</span></li></ul></div>
       <div class="milestone later"><div class="bar"></div><h3><span class="en">Release · later</span><span class="ja">配布 · 将来</span></h3>
         <ul><li><span class="en">Bundled limactl</span><span class="ja">limactl の同梱</span></li></ul></div>
