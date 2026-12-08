@@ -8,6 +8,8 @@ struct TransferRequest: Identifiable {
     let direction: FileTransfer.Direction
     /// For a send: the dropped file or folder.
     var source: URL? = nil
+    /// A fetch an MCP client asked for (docs/14): the guest path is its, the folder the person's.
+    var agentPlan: VMJobs.Plan? = nil
 }
 
 /// One copy, checked and confirmed in the sheet.
@@ -69,7 +71,9 @@ extension AppModel {
     }
 
     /// Starts the copy as an operation (so start/stop wait) and returns its output for the sheet.
-    func startTransfer(_ plan: TransferPlan) -> ScriptRun? {
+    /// `recursive` false copies one file only; `finished` follows limactl's exit.
+    func startTransfer(_ plan: TransferPlan, recursive: Bool = true,
+                       finished: (@MainActor (ScriptRun.State) -> Void)? = nil) -> ScriptRun? {
         guard let client, transferBlocker(plan.instance) == nil else { return nil }
         let guest = FileTransfer.guestOperand(instance: plan.instance, path: plan.guestPath)
         let run: ScriptRun
@@ -91,12 +95,13 @@ extension AppModel {
                             revealURL: destination,
                             quiet: .init(running: copying,
                                          success: String(localized: "\(destination.path) に取り出しました。")))
-            copy = client.copy(source: guest, target: plan.hostURL.path)
+            copy = client.copy(source: guest, target: plan.hostURL.path, recursive: recursive)
         }
         let name = plan.instance
         operations[name] = Operation(kind: .transfer)
         // The operation lasts until limactl has exited, also after "cancel" (see ScriptRun).
-        run.start(copy.lines, interrupt: copy.interrupt) { [weak self] _ in
+        run.start(copy.lines, interrupt: copy.interrupt) { [weak self] state in
+            finished?(state)
             guard let self, self.operations[name]?.kind == .transfer else { return }
             self.operations[name] = nil
         }

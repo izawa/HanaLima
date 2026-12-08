@@ -56,25 +56,25 @@
 - 24　文字列　… の…に失敗しました ／ …: … failed
 - 91　文字列　画面を開けませんでした ／ Couldn't Open the Screen
 
-## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:33）
+## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 
-- 50　文字列　Windows のゲストとはファイルを送受信できません。 ／ Files can't be sent to or fetched from a Windows guest.
-- 52　文字列　起動するとファイルを送受信できます。 ／ Start the VM to transfer files.
-- 53　文字列　一時停止中はファイルを送受信できません。 ／ Files can't be transferred while the VM is paused.
-- 54　文字列　処理中はファイルを送受信できません。 ／ Files can't be transferred while another operation is running.
-- 55　文字列　起動が終わるとファイルを送受信できます。 ／ Files can be transferred once the VM finishes starting.
-- 62　文字列　「…」へ送れません ／ Can’t Send to “…”
-- 64　文字列　1 つずつ送ってください ／ Send One Item at a Time
-- 65　文字列　一度に送れるのは、ファイルかフォルダを 1 つだけです。 ／ You can send only one file or folder at a time.
-- 77　文字列　コピーしています。scp は進み具合を表示しません。 ／ Copying. scp doesn’t show its progress.
-- 80　文字列　「…」を送る ／ Send “…”
-- 81　文字列　「…」の … へ送ります ／ Sending to … on “…”
-- 82　文字列　ゲストに途中までのファイルが残っていることがあります ／ a partial copy may be left in the guest
-- 84　文字列　「…」の … に送りました。 ／ Sent to … on “…”.
-- 88　文字列　「…」を取り出す ／ Fetch “…”
-- 89　文字列　「…」から … へ取り出します ／ Fetching from “…” to …
-- 90　文字列　Mac に途中までのファイルが残っていることがあります ／ a partial copy may be left on the Mac
-- 93　文字列　… に取り出しました。 ／ Fetched to ….
+- 52　文字列　Windows のゲストとはファイルを送受信できません。 ／ Files can't be sent to or fetched from a Windows guest.
+- 54　文字列　起動するとファイルを送受信できます。 ／ Start the VM to transfer files.
+- 55　文字列　一時停止中はファイルを送受信できません。 ／ Files can't be transferred while the VM is paused.
+- 56　文字列　処理中はファイルを送受信できません。 ／ Files can't be transferred while another operation is running.
+- 57　文字列　起動が終わるとファイルを送受信できます。 ／ Files can be transferred once the VM finishes starting.
+- 64　文字列　「…」へ送れません ／ Can’t Send to “…”
+- 66　文字列　1 つずつ送ってください ／ Send One Item at a Time
+- 67　文字列　一度に送れるのは、ファイルかフォルダを 1 つだけです。 ／ You can send only one file or folder at a time.
+- 81　文字列　コピーしています。scp は進み具合を表示しません。 ／ Copying. scp doesn’t show its progress.
+- 84　文字列　「…」を送る ／ Send “…”
+- 85　文字列　「…」の … へ送ります ／ Sending to … on “…”
+- 86　文字列　ゲストに途中までのファイルが残っていることがあります ／ a partial copy may be left in the guest
+- 88　文字列　「…」の … に送りました。 ／ Sent to … on “…”.
+- 92　文字列　「…」を取り出す ／ Fetch “…”
+- 93　文字列　「…」から … へ取り出します ／ Fetching from “…” to …
+- 94　文字列　Mac に途中までのファイルが残っていることがあります ／ a partial copy may be left on the Mac
+- 97　文字列　… に取り出しました。 ／ Fetched to ….
 
 ## GroupAction（Sources/HanaLima/AppModel+GroupRun.swift:35）
 
@@ -290,6 +290,14 @@
 ## AppModel（Sources/HanaLima/Install/InstallSession.swift:68）
 
 - 107　文字列　記録を保存できませんでした ／ Couldn’t Save the Record
+
+## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
+
+- 334　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 336　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
+- 338　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
+- 340　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 361　文字列　開始できませんでした。 ／ Couldn’t start.
 
 ## AppModel（Sources/HanaLima/Rescue/AppModel+Rescue.swift:4）
 

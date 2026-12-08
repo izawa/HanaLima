@@ -37,6 +37,8 @@ struct MCPEndToEndTests {
             process.environment = ProcessInfo.processInfo.environment.merging([
                 "HANALIMA_MCP_HOME": home.path, "HANALIMA_MCP_ACCEPT": "1",
                 "HANALIMA_MCP_AUTO_APPROVE": "1", "HANALIMA_MCP_LAUNCH": "1",
+                // fetch_file's folder, which the person picks in the app otherwise.
+                "HANALIMA_MCP_FETCH_FOLDER": home.appending(path: "fetched").path,
             ]) { _, new in new }
             process.standardOutput = logHandle
             process.standardError = logHandle
@@ -187,6 +189,17 @@ struct MCPEndToEndTests {
             try require(try jobHeader(ran).state == .succeeded && ran.contains(" reached"), ran)
             let rechecked = try client.call("inspect", arguments: ["topics": ["checks"], "ids": [names[1]]]).text
             try require(!rechecked.contains("notChecked") && rechecked.contains("\treached"), rechecked)
+            // One guest file fetched into the folder (picked by the person, here the test's); a folder is refused.
+            try files.createDirectory(at: home.appending(path: "fetched"), withIntermediateDirectories: true)
+            let fetched = try client.call("vm", arguments: ["key": UUID().uuidString, "action": "fetch_file",
+                                                            "targets": [names[1]], "path": "/etc/alpine-release", "wait": 60]).text
+            try require(try jobHeader(fetched).state == .succeeded && !fetched.contains(home.path), fetched)
+            let release = try String(contentsOf: home.appending(path: "fetched/alpine-release"), encoding: .utf8)
+            try require(release.first?.isNumber == true, release)
+            let folder = try client.call("vm", arguments: ["key": UUID().uuidString, "action": "fetch_file",
+                                                           "targets": [names[1]], "path": "/etc/apk", "wait": 60]).text
+            try require(try jobHeader(folder).state == .failed
+                        && !files.fileExists(atPath: home.appending(path: "fetched/apk").path), folder)
             // A second build attaches a new client to the network the first made (MCP's: no approval),
             // by DHCP, and checks it routes through the existing router.
             let joinSpec = #"""

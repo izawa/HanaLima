@@ -239,7 +239,9 @@ public final class JobStore {
     public nonisolated static func text(_ job: Job, detail: Bool) -> String {
         var lines = ["job \(job.id)\t\(job.state.rawValue)\tseq=\(job.seq)\t\(job.summary)"]
         if job.state == .awaitingApproval {
-            lines.append("waiting\tapproval in the HanaLima app (ask the user)")
+            lines.append(job.summary.hasPrefix("fetch_file ")
+                         ? "waiting\tthe user to pick a Mac folder in the HanaLima app (ask them)"
+                         : "waiting\tapproval in the HanaLima app (ask the user)")
         }
         if let current = job.current { lines.append("current\t\(current)") }
         if let note = job.note { lines.append("note\t\(note)") }

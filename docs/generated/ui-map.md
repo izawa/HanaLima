@@ -123,7 +123,7 @@
   - 162　ボタン　アップデートを確認… ／ Check for Updates…
 
 ## ContentView（Sources/HanaLima/Views/ContentView.swift:4）
-中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DiskListView、GroupDetailView、GroupRunSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
+中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DiskListView、GroupDetailView、GroupRunSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
 
 - `body`
   - 15　文字列　limactl を確認しています… ／ Checking limactl…
@@ -148,6 +148,26 @@
   - 98　文字列　再起動 ／ Restart
   - 98　文字列　停止 ／ Stop
   - 99　ボタン　キャンセル ／ Cancel
+
+## ScriptRunSheet（Sources/HanaLima/Support/ScriptRun.swift:124）
+元: ContentView、ProvisionSection、TransferSheet
+
+- `body`
+  - 133　文字列　「…」で実行 ／ Running in “…”
+  - 170　ボタン　中止 ／ Cancel
+  - 172　文字列　接続を切ります。ゲストで実行中のコマンドは、終わるまで動き続けることがあります。 ／ Disconnects. A command already running in the guest may keep running until it finishes.
+  - 173　文字列　コピーを止めます。止まるまで数秒かかることがあります。 ／ Stops the copy. It may take a few seconds to stop.
+  - 176　ボタン　Finder で表示 ／ Show in Finder
+  - 178　ボタン　閉じる ／ Close
+- `status`
+  - 207　文字列　中止しています… ／ Stopping…
+  - 207　文字列　実行中 ／ Running
+  - 210　ラベル　成功 ／ Succeeded
+  - 212　ラベル　失敗（終了コード …） ／ Failed (exit code …)
+  - 214　文字列　中止しました（…） ／ Cancelled (…)
+  - 214　文字列　中止しました ／ Cancelled
+- 224　文字列　… 秒経過 ／ … s elapsed
+- 224　文字列　… 秒で終了 ／ Finished in … s
 
 ## AgentApprovalSheet（Sources/HanaLima/Views/AgentApprovalSheet.swift:6）
 元: ContentView
@@ -177,6 +197,7 @@
 - 118　文字列　起動のログを読む ／ Read the Start Logs
 - 119　文字列　「…」として複製 ／ Copy as “…”
 - 120　文字列　疎通の検査 ／ Traffic Check
+- 121　文字列　ファイルの取り出し ／ Fetch a File
 
 ## BuildApprovalSheet（Sources/HanaLima/Views/BuildApprovalSheet.swift:5）
 元: ContentView
@@ -192,14 +213,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:166）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:174）
 元: ContentView
 
 - `body`
-  - 172　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 178　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 180　文　brew install lima lima-additional-guestagents
-  - 185　ボタン　再確認 ／ Check Again
+  - 180　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 186　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 188　文　brew install lima lima-additional-guestagents
+  - 193　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -874,26 +895,6 @@
 - 330　文字列　画面のコンソール（tty1）とシリアルコンソール（hvc0）に、パスワードなしでユーザーをログインさせます（systemd は getty@tty1 と serial-getty@hvc0 のドロップイン、Alpine は agetty を入れて inittab を書き換え）。Lima はユーザーのパスワードをロックするので、これが無いと「救出起動」の画面や、HanaLima のドライバーの仮想マシンのコンソールタブの「シリアル」からログインできません。画面やシリアルを開ける人は誰でもこのユーザーのシェル（sudo 可）を使えます。Lima の鍵で SSH できるのと同じ範囲です。 ／ Logs the user in without a password on the screen console (tty1) and the serial console (hvc0): drop-ins for getty@tty1 and serial-getty@hvc0 on systemd, agetty and a rewritten inittab on Alpine. Lima locks the user's password, so without this you can't log in from the rescue boot's screen or from the “Serial” console of a VM on HanaLima's driver. Anyone who can open the screen or the serial gets this user's shell (with sudo), the same as anyone with Lima's SSH key.
 - 332　文字列　デスクトップ（GNOME など）を入れた仮想マシンのための準備です。spice-vdagent を入れ、クリップボードの共有がオンなら spice-vdagentd を動かします（apt・dnf）。休止から戻ったあとも共有が続くよう、セッション側の spice-vdagent を起こし直す設定を置きます。GNOME のマウスのカーソルが画面に出ないので、ハードウェアのカーソルを切ります（/etc/environment.d、次のログインから）。設定タブの「Mac のクリップボードを共有」と組み合わせて使います。デスクトップ自体は入れません。 ／ Prepares a virtual machine with a desktop (GNOME and the like). Installs spice-vdagent and, while clipboard sharing is on, runs spice-vdagentd (apt, dnf). Restarts the session’s spice-vdagent so sharing continues after a resume from hibernation. GNOME’s pointer doesn’t appear on the screen, so it turns off the hardware cursor (/etc/environment.d, from the next login). Use it together with “Share the Mac’s Clipboard” in the Settings tab. It doesn’t install a desktop.
 - 334　文字列　この VM を、ゲスト専用ネットワークの経路役にします。ネットワークの「ルーター」にこの VM のアドレスを指定すると、後ろの VM はこの VM を通って外に出て（この VM 自身の経路への NAT）、DNS もこの VM に聞きます。通せる先は /etc/hanalima/gateway.conf の許可リストだけです。ホスト名は、後ろの VM がこの VM で名前を引いたときに覚え（dnsmasq の nftset）、アドレスや CIDR はそのまま、「*」はすべて通します。落としたパケットは「hanalima-gateway」の前置きでログに残ります。nftables と dnsmasq を入れます。リストを変えたら「今すぐ実行」か再起動で反映します。 ／ Makes this VM the router of a guest-only network. Name this VM's address as the network's “Router”, and the VMs behind it go out through it (NAT to this VM's own route) and ask it for DNS. Only the allow list in /etc/hanalima/gateway.conf gets through: host names are learned when a VM behind resolves them here (dnsmasq's nftset), addresses and CIDRs pass as written, and “*” allows everything. Dropped packets are logged with the prefix “hanalima-gateway”. Installs nftables and dnsmasq. After editing the list, “Run now” or a reboot applies it.
-
-## ScriptRunSheet（Sources/HanaLima/Support/ScriptRun.swift:124）
-元: ProvisionSection、TransferSheet
-
-- `body`
-  - 133　文字列　「…」で実行 ／ Running in “…”
-  - 170　ボタン　中止 ／ Cancel
-  - 172　文字列　接続を切ります。ゲストで実行中のコマンドは、終わるまで動き続けることがあります。 ／ Disconnects. A command already running in the guest may keep running until it finishes.
-  - 173　文字列　コピーを止めます。止まるまで数秒かかることがあります。 ／ Stops the copy. It may take a few seconds to stop.
-  - 176　ボタン　Finder で表示 ／ Show in Finder
-  - 178　ボタン　閉じる ／ Close
-- `status`
-  - 207　文字列　中止しています… ／ Stopping…
-  - 207　文字列　実行中 ／ Running
-  - 210　ラベル　成功 ／ Succeeded
-  - 212　ラベル　失敗（終了コード …） ／ Failed (exit code …)
-  - 214　文字列　中止しました（…） ／ Cancelled (…)
-  - 214　文字列　中止しました ／ Cancelled
-- 224　文字列　… 秒経過 ／ … s elapsed
-- 224　文字列　… 秒で終了 ／ Finished in … s
 
 ## ProvisionEditorSheet（Sources/HanaLima/Views/ProvisionSection.swift:165）
 中: CodeEditor ／ 元: ProvisionSection
@@ -1772,44 +1773,51 @@
 中: ScriptRunSheet ／ 元: ContentView
 
 - `form`
-  - 45　文字列　送るもの ／ Item
-  - 45　文字列　ファイルかフォルダを選択 ／ Choose a file or folder
-  - 46　入力欄　送り先（ゲスト） ／ Destination (Guest)
-  - 49　入力欄　取り出すもの（ゲスト） ／ Item (Guest)
-  - 51　文字列　保存先（Mac） ／ Save To (Mac)
-  - 51　文字列　フォルダを選択 ／ Choose a folder
-  - 53　項目　できあがるパス ／ Result
-  - 58　文字列　「…」へ送る ／ Send to “…”
-  - 58　文字列　「…」から取り出す ／ Fetch from “…”
-  - 61　文字列　ゲストのパスは「/」か「~/」で始めます。 ／ Guest paths start with “/” or “~/”.
-  - 62　文字列　ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。 ／ Enter one file or folder. Guest paths start with “/” or “~/”.
-  - 77　ボタン　キャンセル ／ Cancel
-  - 78　文字列　送る ／ Send
-  - 78　文字列　取り出す ／ Fetch
-  - 95　ボタン　キャンセル ／ Cancel
+  - 47　文字列　送るもの ／ Item
+  - 47　文字列　ファイルかフォルダを選択 ／ Choose a file or folder
+  - 48　入力欄　送り先（ゲスト） ／ Destination (Guest)
+  - 51　項目　取り出すファイル（ゲスト） ／ File to Fetch (Guest)
+  - 54　文字列　保存先（Mac） ／ Save To (Mac)
+  - 54　文字列　フォルダを選択 ／ Choose a folder
+  - 56　入力欄　取り出すもの（ゲスト） ／ Item (Guest)
+  - 58　文字列　保存先（Mac） ／ Save To (Mac)
+  - 58　文字列　フォルダを選択 ／ Choose a folder
+  - 60　項目　できあがるパス ／ Result
+  - 66　文　AI が「…」からファイルの取り出しを求めています ／ AI Asks to Fetch a File from “…”
+  - 68　文字列　「…」へ送る ／ Send to “…”
+  - 68　文字列　「…」から取り出す ／ Fetch from “…”
+  - 73　文　MCP クライアントからの依頼です。保存先のフォルダを選んで「取り出す」を押すと、このファイルを 1 つ Mac に写します（フォルダは写しません）。保存先のパスは AI に伝えません。 ／ This request comes from an MCP client. Choose a folder and click Fetch to copy this one file to the Mac (folders aren’t copied). The folder’s path isn’t told to the AI.
+  - 76　文字列　ゲストのパスは「/」か「~/」で始めます。 ／ Guest paths start with “/” or “~/”.
+  - 77　文字列　ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。 ／ Enter one file or folder. Guest paths start with “/” or “~/”.
+  - 94　ボタン　許可しない ／ Don’t Allow
+  - 96　ボタン　キャンセル ／ Cancel
+  - 98　文字列　送る ／ Send
+  - 98　文字列　取り出す ／ Fetch
+  - 117　ボタン　キャンセル ／ Cancel
 - `hostRow`
-  - 111　ボタン　選択… ／ Choose…
-- 143　文字列　名前に「:」を含む場所は使えません（limactl が仮想マシンの名前と読み違えます）。 ／ Paths containing “:” can’t be used (limactl reads them as a VM name).
-- 147　文字列　ゲストのパスは「/」か「~/」で始めてください。 ／ Start the guest path with “/” or “~/”.
-- 151　文字列　取り出すパスに「*」「?」「[」とバックスラッシュは使えません（scp がゲストで読み替えます）。 ／ The path to fetch can’t contain “*”, “?”, “[” or a backslash (scp reinterprets them in the guest).
-- 155　文字列　取り出すファイルかフォルダの名前まで指定してください。 ／ Enter the path down to the file or folder to fetch.
-- 159　文字列　送るものが見つかりません。 ／ The item to send wasn’t found.
-- 164　文字列　保存先のフォルダが見つかりません。 ／ The destination folder wasn’t found.
-- 169　文字列　保存先に「…」がすでにあります。別の保存先を選ぶか、先に移動してください。 ／ “…” already exists at the destination. Choose another destination or move it first.
-- 181　文字列　ゲストを確かめられませんでした: … ／ Couldn’t check the guest: …
-- 204　文字列　ゲストにフォルダ「…」がありません。 ／ The guest has no folder “…”.
-- 205　文字列　ゲストに「…」がありません。 ／ “…” doesn’t exist in the guest.
-- 206　文字列　ゲストの「…」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。 ／ “…” in the guest is a symbolic link. Choose another destination so the copy doesn’t write to what it points to.
-- 216　文字列　Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。 ／ This involves a folder shared with the Mac, so it isn’t handled here. Copy the shared folder’s contents in Finder.
-- 225　文字列　開始できませんでした。 ／ Couldn’t start.
-- 232　文字列　「…」はゲストにすでにあります。上書きしますか？ ／ “…” already exists in the guest. Overwrite it?
-- 234　文字列　シンボリックリンクの先の中身を送ります。送りますか？ ／ Send what the symbolic links point to?
-- 238　文字列　上書きして送る ／ Overwrite and Send
-- 239　文字列　送る ／ Send
-- 245　文字列　同じ名前のファイルは置き換わります。フォルダの場合、送り先にだけあるファイルは残ります。 ／ Files with the same name are replaced. For a folder, files that exist only at the destination are kept.
-- 248　文字列　… 個以上 ／ … or more
-- 248　文字列　… 個 ／ …
-- 249　文字列　送るフォルダにシンボリックリンクが … あります。リンクではなく、リンク先の中身を送ります。 ／ The folder contains … symbolic links. What they point to is sent, not the links themselves.
+  - 133　ボタン　選択… ／ Choose…
+- 165　文字列　名前に「:」を含む場所は使えません（limactl が仮想マシンの名前と読み違えます）。 ／ Paths containing “:” can’t be used (limactl reads them as a VM name).
+- 169　文字列　ゲストのパスは「/」か「~/」で始めてください。 ／ Start the guest path with “/” or “~/”.
+- 173　文字列　取り出すパスに「*」「?」「[」とバックスラッシュは使えません（scp がゲストで読み替えます）。 ／ The path to fetch can’t contain “*”, “?”, “[” or a backslash (scp reinterprets them in the guest).
+- 177　文字列　取り出すファイルかフォルダの名前まで指定してください。 ／ Enter the path down to the file or folder to fetch.
+- 181　文字列　送るものが見つかりません。 ／ The item to send wasn’t found.
+- 186　文字列　保存先のフォルダが見つかりません。 ／ The destination folder wasn’t found.
+- 191　文字列　保存先に「…」がすでにあります。別の保存先を選ぶか、先に移動してください。 ／ “…” already exists at the destination. Choose another destination or move it first.
+- 207　文字列　ゲストを確かめられませんでした: … ／ Couldn’t check the guest: …
+- 220　文字列　AI の依頼のファイルを取り出せません ／ Can’t Fetch the File the AI Asked For
+- 244　文字列　ゲストにフォルダ「…」がありません。 ／ The guest has no folder “…”.
+- 245　文字列　ゲストに「…」がありません。 ／ “…” doesn’t exist in the guest.
+- 246　文字列　ゲストの「…」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。 ／ “…” in the guest is a symbolic link. Choose another destination so the copy doesn’t write to what it points to.
+- 256　文字列　Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。 ／ This involves a folder shared with the Mac, so it isn’t handled here. Copy the shared folder’s contents in Finder.
+- 270　文字列　開始できませんでした。 ／ Couldn’t start.
+- 277　文字列　「…」はゲストにすでにあります。上書きしますか？ ／ “…” already exists in the guest. Overwrite it?
+- 279　文字列　シンボリックリンクの先の中身を送ります。送りますか？ ／ Send what the symbolic links point to?
+- 283　文字列　上書きして送る ／ Overwrite and Send
+- 284　文字列　送る ／ Send
+- 290　文字列　同じ名前のファイルは置き換わります。フォルダの場合、送り先にだけあるファイルは残ります。 ／ Files with the same name are replaced. For a folder, files that exist only at the destination are kept.
+- 293　文字列　… 個以上 ／ … or more
+- 293　文字列　… 個 ／ …
+- 294　文字列　送るフォルダにシンボリックリンクが … あります。リンクではなく、リンク先の中身を送ります。 ／ The folder contains … symbolic links. What they point to is sent, not the links themselves.
 
 ## USBRoutingView（Sources/HanaLima/Views/USBRoutingView.swift:7）
 中: DeviceRow ／ 元: ContentView

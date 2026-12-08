@@ -110,9 +110,17 @@ struct ContentView: View {
         .sheet(item: $model.renameRequest) { RenameInstanceSheet(name: $0.name) }
         .sheet(item: $model.transferRequest) { TransferSheet(request: $0) }
         .sheet(item: $model.groupRunRequest) { GroupRunSheet(request: $0) }
-        .sheet(isPresented: Binding(get: { !model.agentHost.vmJobs.awaitingApproval.isEmpty }, set: { _ in })) {
+        .sheet(isPresented: Binding(get: { !model.agentHost.vmJobs.awaitingApproval.isEmpty || model.agentHost.vmJobs.fetchRun != nil },
+                                    set: { if !$0 { model.agentHost.vmJobs.fetchRun = nil } })) {
+            // Requests first, so one doesn't expire behind a long copy (which runs on meanwhile).
             if let plan = model.agentHost.vmJobs.awaitingApproval.first {
-                AgentApprovalSheet(plan: plan).id(plan.jobID)
+                if plan.action == .fetchFile {
+                    TransferSheet(request: TransferRequest(instance: plan.steps.first?.name ?? "", direction: .fetch, agentPlan: plan)).id(plan.jobID)
+                } else {
+                    AgentApprovalSheet(plan: plan).id(plan.jobID)
+                }
+            } else if let run = model.agentHost.vmJobs.fetchRun {
+                ScriptRunSheet(run: run).id(run.id)
             }
         }
         .sheet(item: Binding(get: { model.agentHost.buildJobs.awaitingApproval.first }, set: { _ in })) {

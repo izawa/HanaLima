@@ -186,9 +186,9 @@ public struct LimaClient: Sendable {
     /// `interrupt` sends SIGINT, which limactl passes on to scp (SIGTERM ended limactl but left
     /// scp copying, 2026-12-04), and the output goes on until limactl has exited. A copy stopped
     /// this way may exit 0, so the caller has to remember that it stopped it.
-    public func copy(source: String, target: String) -> (lines: AsyncThrowingStream<OutputLine, Error>,
-                                                         interrupt: @Sendable () -> Void) {
-        runner.interruptibleLines(FileTransfer.copyArguments(source: source, target: target))
+    public func copy(source: String, target: String, recursive: Bool = true) -> (lines: AsyncThrowingStream<OutputLine, Error>,
+                                                                                interrupt: @Sendable () -> Void) {
+        runner.interruptibleLines(FileTransfer.copyArguments(source: source, target: target, recursive: recursive))
     }
 
     /// Looks at the guest side of a copy (see `FileTransfer.GuestProbe`): the folder a send

@@ -70,8 +70,9 @@ public enum FileTransfer {
 
     /// `limactl copy` arguments. scp, not the default rsync: rsync failed on a guest source
     /// path with spaces. `-r` lets one call take either a file or a folder.
-    static func copyArguments(source: String, target: String) -> [String] {
-        ["copy", "--backend=scp", "-r", source, target]
+    /// Without `recursive`, scp refuses a folder (MCP's fetch_file takes one file only).
+    static func copyArguments(source: String, target: String, recursive: Bool = true) -> [String] {
+        ["copy", "--backend=scp"] + (recursive ? ["-r"] : []) + [source, target]
     }
 
     /// The `instance:path` operand for the guest side.

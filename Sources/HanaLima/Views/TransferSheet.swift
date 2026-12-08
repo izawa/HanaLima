@@ -28,6 +28,8 @@ struct TransferSheet: View {
     }
 
     private var isSend: Bool { request.direction == .send }
+    /// A fetch an MCP client asked for: its guest path is fixed, and pressing fetch allows it.
+    private var agentPlan: VMJobs.Plan? { request.agentPlan }
 
     var body: some View {
         if let run {
@@ -45,6 +47,11 @@ struct TransferSheet: View {
                         hostRow(String(localized: "送るもの"), placeholder: String(localized: "ファイルかフォルダを選択"))
                         TextField("送り先（ゲスト）", text: $guestPath)
                             .font(.body.monospaced())
+                    } else if agentPlan != nil {
+                        LabeledContent("取り出すファイル（ゲスト）") {
+                            Text(verbatim: guestPath).font(.body.monospaced()).textSelection(.enabled)
+                        }
+                        hostRow(String(localized: "保存先（Mac）"), placeholder: String(localized: "フォルダを選択"))
                     } else {
                         TextField("取り出すもの（ゲスト）", text: $guestPath, prompt: Text(verbatim: "/var/log/nginx"))
                             .font(.body.monospaced())
@@ -55,12 +62,21 @@ struct TransferSheet: View {
                             .textSelection(.enabled)
                     }
                 } header: {
-                    Text(isSend ? "「\(request.instance)」へ送る" : "「\(request.instance)」から取り出す").font(.headline)
+                    if agentPlan != nil {
+                        Text("AI が「\(request.instance)」からファイルの取り出しを求めています").font(.headline)
+                    } else {
+                        Text(isSend ? "「\(request.instance)」へ送る" : "「\(request.instance)」から取り出す").font(.headline)
+                    }
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(isSend ? "ゲストのパスは「/」か「~/」で始めます。"
-                             : "ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。")
-                            .font(.caption).foregroundStyle(.secondary)
+                        if agentPlan != nil {
+                            Text("MCP クライアントからの依頼です。保存先のフォルダを選んで「取り出す」を押すと、このファイルを 1 つ Mac に写します（フォルダは写しません）。保存先のパスは AI に伝えません。")
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            Text(isSend ? "ゲストのパスは「/」か「~/」で始めます。"
+                                 : "ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         if let error {
                             Text(error).font(.callout).foregroundStyle(.red)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +90,11 @@ struct TransferSheet: View {
             HStack {
                 Spacer()
                 if checking { ProgressView().controlSize(.small) }
-                Button("キャンセル", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                if let agentPlan {
+                    Button("許可しない", role: .cancel) { model.agentHost.vmJobs.deny(agentPlan) }.keyboardShortcut(.cancelAction)
+                } else {
+                    Button("キャンセル", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                }
                 Button(isSend ? "送る" : "取り出す") { check() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(checking || hostURL == nil || guestPath.isEmpty)
@@ -84,8 +104,10 @@ struct TransferSheet: View {
         .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
-            hostURL = isSend ? request.source : FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-            guestPath = isSend ? FileTransfer.defaultGuestFolder : ""
+            // An AI's fetch: the person picks the folder every time (no default).
+            hostURL = isSend ? request.source
+                : agentPlan != nil ? nil : FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            guestPath = isSend ? FileTransfer.defaultGuestFolder : agentPlan?.fetchPath ?? ""
         }
         .onDisappear { checkTask?.cancel() }
         .onChange(of: guestPath) { error = nil }
@@ -170,6 +192,10 @@ struct TransferSheet: View {
                 return
             }
         }
+        if let agentPlan, !model.agentHost.vmJobs.isFetchTargetCurrent(agentPlan) {
+            model.agentHost.vmJobs.refuseFetch(agentPlan, "the VM was replaced, or the request ended, before the fetch")
+            return
+        }
         checking = true
         checkTask = Task {
             defer { checking = false }
@@ -182,7 +208,21 @@ struct TransferSheet: View {
                 return
             }
             guard !Task.isCancelled else { return }
-            if let message = refusal(probe, plan) { error = message; return }
+            if let agentPlan, !model.agentHost.vmJobs.isFetchTargetCurrent(agentPlan) {
+                model.agentHost.vmJobs.refuseFetch(agentPlan, "the VM was replaced, or the request ended, before the fetch")
+                return
+            }
+            if let message = refusal(probe, plan) {
+                // An AI's fetch: the person can't change the path, so the request ends with why.
+                if let agentPlan {
+                    model.agentHost.vmJobs.refuseFetch(agentPlan, probe.state == .missing ? "no such file in the guest"
+                                                       : "the file is in a folder shared with the Mac (read it there)")
+                    model.alert = AppModel.AlertMessage(title: String(localized: "AI の依頼のファイルを取り出せません"), message: message)
+                    return
+                }
+                error = message
+                return
+            }
             var links: (paths: [String], more: Bool) = ([], false)
             if isSend {
                 let scan = Task.detached { FileTransfer.symlinks(in: plan.hostURL) }
@@ -219,6 +259,11 @@ struct TransferSheet: View {
     }
 
     private func begin(_ plan: TransferPlan) {
+        if let agentPlan {
+            // Allowed here; the copy's output takes this sheet's place.
+            if case .failure(.invalid(let message)) = model.agentHost.vmJobs.startFetch(agentPlan, plan) { error = message }
+            return
+        }
         if let started = model.startTransfer(plan) {
             run = started
         } else {

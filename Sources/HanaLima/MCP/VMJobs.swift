@@ -24,6 +24,9 @@ final class VMJobs {
         /// The network map's reachability checks (docs/16 §5) in each target, results kept as the
         /// screen's are (inspect checks reads them).
         case check
+        /// One guest file copied into a Mac folder the person picks in the app, every time. The
+        /// path on the Mac isn't returned.
+        case fetchFile = "fetch_file"
         /// The `exec` tool (not a `vm` action): a script in each target.
         case exec
 
@@ -55,6 +58,8 @@ final class VMJobs {
         var newName: String?
         /// check: an IPv4 address outside to ping too, if given.
         var outside: String?
+        /// fetch_file: the guest file.
+        var fetchPath: String?
         /// check: the guests' addresses read just before the probes.
         var observed: [String: [String: [String]]] = [:]
     }
@@ -79,6 +84,8 @@ final class VMJobs {
     @ObservationIgnored private let state: AgentState
     /// Plans of the jobs waiting for approval, oldest first; the sheet shows the first.
     private(set) var awaitingApproval: [Plan] = []
+    /// The copy of an allowed fetch_file, shown in the approval sheet's place until closed.
+    var fetchRun: ScriptRun?
     /// Waits hold a socket connection each; past this many, a wait answers at once so that
     /// get and cancel always find a free connection (AgentHost.maxConnections).
     static let maxWaits = 8
@@ -137,7 +144,7 @@ final class VMJobs {
     func submit(_ arguments: MCPKit.JSONValue) throws -> Job {
         store.expireStale()
         guard let object = arguments.objectValue else { throw Failure.invalid("arguments must be an object") }
-        let known: Set = ["key", "targets", "group", "action", "tag", "newName", "outside"]
+        let known: Set = ["key", "targets", "group", "action", "tag", "newName", "outside", "path"]
         if let unknown = object.keys.first(where: { !known.contains($0) }) { throw Failure.invalid("unknown argument: \(unknown)") }
         guard let key = object["key"]?.stringValue, !key.isEmpty else { throw Failure.invalid("key is required (any string unique to this request)") }
         guard let raw = object["action"]?.stringValue, let action = Action(rawValue: raw) else {
@@ -173,15 +180,35 @@ final class VMJobs {
         } else if object["outside"] != nil {
             throw Failure.invalid("outside is only for check")
         }
+        let path = object["path"]?.stringValue
+        if action == .fetchFile {
+            guard names.count == 1 else { throw Failure.invalid("fetch_file takes one VM in targets") }
+            if object["tag"] != nil { throw Failure.invalid("fetch_file takes no tag") }
+            guard let path, FileTransfer.isValidGuestPath(path), FileTransfer.guestName(path)?.isEmpty == false,
+                  !path.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }) else {
+                throw Failure.invalid("path is required: one guest file, starting with / or ~/, with a file name, no control characters")
+            }
+            if FileTransfer.hasPatternCharacters(path) { throw Failure.invalid("path can't hold *, ?, [ or a backslash (scp expands them in the guest)") }
+            if !model.offersTransfer(names[0]) { throw Failure.invalid("files can't be fetched from a Windows guest") }
+            // One file, one VM: nothing else to do instead, so a VM that can't serve it is refused now.
+            if let inst = model.instance(named: names[0]) {
+                if !inst.isRunning { throw Failure.invalid("can't fetch from \(names[0]): not running") }
+                if model.isPaused(names[0]) { throw Failure.invalid("can't fetch from \(names[0]): paused") }
+                if !model.isReady(names[0]) { throw Failure.invalid("can't fetch from \(names[0]): still booting") }
+            }
+        } else if object["path"] != nil {
+            throw Failure.invalid("path is only for fetch_file")
+        }
         let tag = object["tag"]?.stringValue
         if [.snapshotCreate, .snapshotRestore].contains(action), (tag ?? "").isEmpty {
             throw Failure.invalid("tag is required for \(action.rawValue)")
         }
         let summary = "\(action.rawValue) \(names.joined(separator: ", "))" + (tag.map { " (\($0))" } ?? "")
-            + (newName.map { " → \($0)" } ?? "") + (outside.map { " (outside: \($0))" } ?? "")
+            + (newName.map { " → \($0)" } ?? "") + (outside.map { " (outside: \($0))" } ?? "") + (path.map { " \($0)" } ?? "")
         var plan = makePlan(action: action, names: names, tag: tag, summary: summary)
         plan.newName = newName
         plan.outside = outside.flatMap(IPv4.init)?.description
+        plan.fetchPath = path
         return try file(plan, key: key, tool: "vm", input: arguments)
     }
 
@@ -190,8 +217,10 @@ final class VMJobs {
         // Nothing to do (all already running, say): no approval to ask for, just the reasons.
         // VMs MCP made need no approval either (docs/14 §6.1), except to roll a disk back or to
         // stop a disposable VM (its run's changes go; the person ticks that in the sheet).
-        let needsApproval = draft.action == .snapshotRestore
-            || draft.steps.contains { !state.ownsVM($0.id) || $0.confirmations[.discardDisposable] != nil }
+        // A fetch always waits: the person picks the folder on the Mac every time.
+        // Nothing left to run (all skipped) asks nothing: the job ends with the reasons at once.
+        let needsApproval = !draft.steps.isEmpty && (draft.action == .snapshotRestore || draft.action == .fetchFile
+            || draft.steps.contains { !state.ownsVM($0.id) || $0.confirmations[.discardDisposable] != nil })
         if let error = state.saveError { throw Failure.invalid("HanaLima can't save its MCP state (\(error)); nothing was started") }
         let (job, _) = try store.submit(key: key, tool: tool, input: arguments, summary: draft.summary, needsApproval: needsApproval)
         var plan = draft
@@ -203,7 +232,24 @@ final class VMJobs {
             awaitingApproval.append(plan)
             #if DEBUG
             // The MCP E2E test: a debug build run with HANALIMA_MCP_AUTO_APPROVE=1 allows at once.
-            if ProcessInfo.processInfo.environment["HANALIMA_MCP_AUTO_APPROVE"] == "1" { approve(plan, confirmations: [:]) }
+            let environment = ProcessInfo.processInfo.environment
+            if environment["HANALIMA_MCP_AUTO_APPROVE"] == "1" {
+                if plan.action != .fetchFile {
+                    approve(plan, confirmations: [:])
+                } else if let folder = environment["HANALIMA_MCP_FETCH_FOLDER"], let path = plan.fetchPath, let name = plan.steps.first?.name {
+                    // No sheet: the folder the test gives, and of the sheet's checks only the one
+                    // that keeps a copy from overwriting (the guest-side checks aren't run).
+                    let transfer = TransferPlan(instance: name, direction: .fetch, hostURL: URL(filePath: folder),
+                                                guestPath: path, name: FileTransfer.guestName(path) ?? "")
+                    var isFolder: ObjCBool = false
+                    if !FileManager.default.fileExists(atPath: folder, isDirectory: &isFolder) || !isFolder.boolValue
+                        || FileTransfer.hostItemExists(URL(filePath: transfer.destination)) {
+                        refuseFetch(plan, "no such folder, or it already has a file of that name")
+                    } else {
+                        _ = startFetch(plan, transfer)
+                    }
+                }
+            }
             #endif
         } else {
             Task { await run(plan, confirmations: [:]) }
@@ -278,6 +324,71 @@ final class VMJobs {
         guard (try? store.approve(plan.jobID)) != nil else { dropApproval(plan.jobID); return }
         dropApproval(plan.jobID)
         Task { await run(plan, confirmations: confirmations) }
+    }
+
+    /// fetch_file: the person chose the folder in the sheet and pressed fetch, which allows the
+    /// job. Starts the copy of one file (no -r: scp refuses a folder) and finishes the job when
+    /// limactl exits. Returns the run for the sheet, or why it can't start.
+    func startFetch(_ plan: Plan, _ transfer: TransferPlan) -> Result<ScriptRun, Failure> {
+        let id = plan.jobID
+        guard store.job(id)?.state == .awaitingApproval else { dropApproval(id); return .failure(.invalid(String(localized: "この依頼はもう終わっています。"))) }
+        // One copy at a time: its output stays reachable until the person closes it.
+        if fetchRun?.isRunning == true { return .failure(.invalid(String(localized: "前の取り出しが終わるまで待ってください。"))) }
+        guard isFetchTargetCurrent(plan), recheck(plan.steps[0], action: .fetchFile, tag: nil) == nil else {
+            return .failure(.invalid(String(localized: "仮想マシンが依頼のときと変わりました。")))
+        }
+        guard (try? store.approve(id)) != nil else { dropApproval(id); return .failure(.invalid(String(localized: "この依頼はもう終わっています。"))) }
+        let step = plan.steps[0]
+        store.setCurrent(id, step.name)
+        let run = model.startTransfer(transfer, recursive: false) { [weak self] state in
+            guard let self else { return }
+            let outcome: JobTargetResult = switch state {
+            case .finished(let exit) where exit == 0: JobTargetResult(target: step.name, outcome: "done", message: "saved one file in the folder the person chose")
+            case .finished(let exit): JobTargetResult(target: step.name, outcome: "failed", message: "copy failed (exit \(exit)); a folder or a missing file is refused")
+            case .cancelled: JobTargetResult(target: step.name, outcome: "failed", message: "cancelled; part of the file may be left on the Mac")
+            case .failed, .running: JobTargetResult(target: step.name, outcome: "failed", message: "copy failed")
+            }
+            self.store.record(id, outcome)
+            // Stopped in the app, the job is cancelled as one stopped by the client is.
+            if state == .cancelled { _ = try? self.store.cancel(id) }
+            self.store.setCurrent(id, nil)
+            self.store.finish(id)
+        }
+        defer { dropApproval(id) }
+        guard let run else {
+            store.record(id, JobTargetResult(target: step.name, outcome: "failed", message: "couldn't start (busy, or not ready)"))
+            store.finish(id)
+            return .failure(.invalid(model.transferBlocker(transfer.instance) ?? String(localized: "開始できませんでした。")))
+        }
+        fetchRun = run
+        // A cancel from the client (or AI operations turned off) stops the copy.
+        Task { [weak self, weak run] in
+            while let run, run.isRunning {
+                if self?.store.job(id)?.cancelRequested ?? true { run.cancel() }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        return .success(run)
+    }
+
+    /// fetch_file: whether the VM asked about is still the one under its name (by its record),
+    /// not one made again: nothing is read from or run in another VM.
+    /// The request must still be waiting, too (an expired one reads nothing).
+    func isFetchTargetCurrent(_ plan: Plan) -> Bool {
+        store.expireStale()
+        guard store.job(plan.jobID)?.state == .awaitingApproval, let step = plan.steps.first,
+              model.currentName(of: step) == step.name, let inst = model.instance(named: step.name) else { return false }
+        // The record on disk, not the list's last reading: the VM may have been replaced since.
+        return InstanceMetadata.load(instanceDir: inst.instanceDir)?.id == step.id
+    }
+
+    /// fetch_file: the guest file can't be fetched as asked (missing, in a shared folder). The
+    /// person can't change the path, so the job ends with why (no Mac path in it).
+    func refuseFetch(_ plan: Plan, _ reason: String) {
+        guard (try? store.approve(plan.jobID)) != nil else { dropApproval(plan.jobID); return }
+        dropApproval(plan.jobID)
+        store.record(plan.jobID, JobTargetResult(target: plan.steps.first?.name ?? "-", outcome: "failed", message: reason))
+        store.finish(plan.jobID)
     }
 
     func deny(_ plan: Plan) {
@@ -415,6 +526,10 @@ final class VMJobs {
         case .pause: return model.isPaused(name) ? "already paused" : model.pauseBlocker(name)
         case .resume: return model.isPaused(name) ? nil : "not paused"
         case .check: return model.mapCheckBlock(name)?.rawValue
+        case .fetchFile:
+            if !inst.isRunning { return "not running" }
+            if model.isPaused(name) { return "paused" }
+            return model.isReady(name) ? nil : "still booting"
         case .exec:
             if !inst.isRunning { return "not running" }
             if model.isPaused(name) { return "paused" }
@@ -494,7 +609,8 @@ final class VMJobs {
             case .skipped(let why): return .failed("not checked: \(why)")
             case .failed(let why): error = why
             }
-        case .start, .stop, .hibernate: error = nil
+        // Run by the transfer sheet (startFetch), never through the runner.
+        case .start, .stop, .hibernate, .fetchFile: error = nil
         }
         return error.map(GroupStepReport.failed) ?? .done
     }

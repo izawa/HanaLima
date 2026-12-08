@@ -96,19 +96,21 @@ public enum ToolCatalog {
             + "or read one VM's logs from its last start (boot_logs: why a start failed or isn't ready; works while it starts; "
             + "the text comes with wait, or later from `job` get with output true), or copy one stopped VM as newName, "
             + "or run the map's reachability checks in running VMs (check: pings from inside; rows say k of n reached, "
-            + "details in `inspect` checks), "
+            + "details in `inspect` checks), or copy one guest file to the Mac (fetch_file: the user picks the folder in the app "
+            + "every time, also for VMs made through MCP; the Mac path isn't returned; no folders), "
             + "as a job. For VMs not made through MCP the user must approve it in the HanaLima app first: tell them, then wait with `job`.",
         inputSchema: [
             "type": "object",
             "properties": [
                 "key": ["type": "string", "description": "Idempotency key: resending the same key and arguments returns the same job"],
                 "action": ["type": "string", "enum": ["start", "stop", "restart", "pause", "resume", "hibernate",
-                                                      "snapshot_create", "snapshot_restore", "boot_logs", "copy", "check"]],
+                                                      "snapshot_create", "snapshot_restore", "boot_logs", "copy", "check", "fetch_file"]],
                 "targets": ["type": "array", "items": ["type": "string"], "description": "VM names"],
                 "group": ["type": "string", "description": "Instead of targets: a group (start, stop, hibernate only)"],
                 "tag": ["type": "string", "description": "Snapshot name (snapshot_create, snapshot_restore)"],
                 "newName": ["type": "string", "description": "copy: the new VM's name (one stopped VM in targets; the copy stays stopped, in its group)"],
                 "outside": ["type": "string", "description": "check: an IPv4 address outside to ping too"],
+                "path": ["type": "string", "description": "fetch_file: the guest file, starting with / or ~/ (one VM in targets)"],
                 "wait": waitProperty,
             ],
             "required": ["key", "action"],

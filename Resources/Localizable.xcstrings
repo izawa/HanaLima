@@ -1374,6 +1374,22 @@
         }
       }
     },
+    "AI が「%@」からファイルの取り出しを求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Fetch a File from “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が「%@」からファイルの取り出しを求めています"
+          }
+        }
+      }
+    },
     "AI が仮想マシンの操作を求めています: %@": {
       "localizations": {
         "en": {
@@ -1450,6 +1466,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI のジョブが実行中です。"
+          }
+        }
+      }
+    },
+    "AI の依頼のファイルを取り出せません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Fetch the File the AI Asked For"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI の依頼のファイルを取り出せません"
           }
         }
       }
@@ -3008,6 +3040,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "MCP で作った仮想マシンとネットワークです。仮想マシンはディスクとスナップショットも消え、元に戻せません。"
+          }
+        }
+      }
+    },
+    "MCP クライアントからの依頼です。保存先のフォルダを選んで「取り出す」を押すと、このファイルを 1 つ Mac に写します（フォルダは写しません）。保存先のパスは AI に伝えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request comes from an MCP client. Choose a folder and click Fetch to copy this one file to the Mac (folders aren’t copied). The folder’s path isn’t told to the AI."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP クライアントからの依頼です。保存先のフォルダを選んで「取り出す」を押すと、このファイルを 1 つ Mac に写します（フォルダは写しません）。保存先のパスは AI に伝えません。"
           }
         }
       }
@@ -6973,6 +7021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この仮想マシンを複製"
+          }
+        }
+      }
+    },
+    "この依頼はもう終わっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request has already ended."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この依頼はもう終わっています。"
           }
         }
       }
@@ -11416,6 +11480,22 @@
         }
       }
     },
+    "ファイルの取り出し": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch a File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの取り出し"
+          }
+        }
+      }
+    },
     "ファイルの編集（yq）": {
       "localizations": {
         "en": {
@@ -13336,6 +13416,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンがありません"
+          }
+        }
+      }
+    },
+    "仮想マシンが依頼のときと変わりました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine has changed since the request."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンが依頼のときと変わりました。"
           }
         }
       }
@@ -16081,6 +16177,22 @@
         }
       }
     },
+    "前の取り出しが終わるまで待ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait until the previous fetch finishes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の取り出しが終わるまで待ってください。"
+          }
+        }
+      }
+    },
     "前の版の HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。": {
       "localizations": {
         "en": {
@@ -16286,6 +16398,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "取り出すファイルかフォルダの名前まで指定してください。"
+          }
+        }
+      }
+    },
+    "取り出すファイル（ゲスト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File to Fetch (Guest)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り出すファイル（ゲスト）"
           }
         }
       }

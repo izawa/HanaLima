@@ -118,6 +118,7 @@ struct AgentApprovalSheet: View {
         case .bootLogs: String(localized: "起動のログを読む")
         case .copy: String(localized: "「\(plan.newName ?? "")」として複製")
         case .check: String(localized: "疎通の検査")
+        case .fetchFile: String(localized: "ファイルの取り出し")
         }
     }
 

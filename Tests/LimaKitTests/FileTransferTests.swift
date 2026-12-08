@@ -53,6 +53,9 @@ import Testing
     @Test func copyUsesScpRecursively() {
         #expect(FileTransfer.copyArguments(source: "/a b", target: "vm:~/")
                 == ["copy", "--backend=scp", "-r", "/a b", "vm:~/"])
+        // MCP's fetch_file: one file, so scp refuses a folder.
+        #expect(FileTransfer.copyArguments(source: "vm:/etc/x", target: "/tmp", recursive: false)
+                == ["copy", "--backend=scp", "vm:/etc/x", "/tmp"])
         #expect(FileTransfer.guestOperand(instance: "vm", path: "~/x y") == "vm:~/x y")
     }
 
