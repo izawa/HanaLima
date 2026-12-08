@@ -432,6 +432,18 @@ struct InspectTool {
             that it arrived (a fault or a full queue can drop it); - = no answer. guestOnlyL2 networks have none: \
             netd serves no DHCP there.
             """,
+            "spec": """
+            The keys plan accepts (others are refused) and their limits. Names (group, refs) are lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen (a VM ref also has no "--"). Top: group (up to 40 characters), \
+            verifyOutside (a host name), defaults, networks (at most 4), vms (at most 16), assumptions \
+            [{path, reason}]. defaults: template, cpus (at least 1), memoryGiB (at least 1), diskGiB (10-4096), \
+            usernet; VMs always run on HanaLima's driver, with no shared folders. network: ref (up to 24 \
+            characters), mode (guestOnly), cidr (private, /16-/28), router (a VM ref with an ip on it); or ref and \
+            existing alone. vm: ref (the VM's name, up to 76 characters), template, cpus, memoryGiB, diskGiB, \
+            usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts, CIDRs or \
+            *]}, provision [example ids], portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
+            proto: tcp}] (at most 32). A template alias (alpine) is pinned to a versioned template when the catalog \
+            has one: the plan's filled template[<vm>] shows what will be used.
+            """,
             "vms": """
             Name VMs in ids for details. os_created: the versioned image HanaLima made it from (never changes); \
             os_observed: the OS the last successful read in the guest found, and when (read when the VM becomes \

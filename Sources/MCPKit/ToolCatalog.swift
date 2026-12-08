@@ -146,7 +146,8 @@ public enum ToolCatalog {
             + "A VM's \"provision\":[\"basicTools\",...] adds bundled examples (inspect topic examples); "
             + "\"portForwards\":[{\"guestPort\":80,\"hostPort\":18080}] makes a guest TCP port reachable at the Mac's 127.0.0.1:18080. "
             + "A network {\"ref\":\"lab\",\"existing\":\"<name>\"} attaches new VMs to a guest-only network that exists (DHCP only; the user's asks for approval). "
-            + "usernet false = no NIC 0 (isolated; vsock keeps SSH). Problems come with an alternative: ask the user before changing what they asked for.",
+            + "usernet false = no NIC 0 (isolated; vsock keeps SSH). Keys and limits: inspect help, query spec. "
+            + "Problems come with an alternative: ask the user before changing what they asked for.",
         inputSchema: [
             "type": "object",
             "properties": ["spec": ["type": "object"]],
