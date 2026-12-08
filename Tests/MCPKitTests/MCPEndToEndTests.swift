@@ -115,7 +115,7 @@ struct MCPEndToEndTests {
             let built = try client.wait(applied.text, seconds: 20 * 60)
             try require(try jobHeader(built).state == .succeeded, built)
             try require(built.split(separator: "\n").contains { $0.hasPrefix("note\t") && $0.contains("verified 9 of 9")
-                && $0.contains("guestOnlyL2 NICs checked by a frame on the switch only") }, built)  // 9 of 9: no silent L2 NIC
+                && $0.contains("guestOnlyL2 NICs checked by a frame on the switch only") }, built)  // succeeded: no silent L2 NIC (its row would make it partial)
 
             // The range and the alias: the clients lease from .100–.199, and netd answers the alias
             // with mc2's lease (asked directly: Alpine with NIC 0 would use usernet's DNS).
@@ -181,6 +181,12 @@ struct MCPEndToEndTests {
             try require(observed.contains { $0.hasPrefix("e2e-mcp\tfresh\t") && $0.hasSuffix("\t0") }
                         && names.allSatisfy { name in observed.contains { $0.hasPrefix("port\te2e-mcp\t\(name)\t") && $0.contains("\ttrue\t") } },
                         observed.joined(separator: "\n"))
+            // The map's checks run by MCP (its VMs: no approval); the results are the ones inspect reads.
+            let ran = try client.call("vm", arguments: ["key": UUID().uuidString, "action": "check",
+                                                        "targets": [names[1], names[2]], "wait": 120]).text
+            try require(try jobHeader(ran).state == .succeeded && ran.contains(" reached"), ran)
+            let rechecked = try client.call("inspect", arguments: ["topics": ["checks"], "ids": [names[1]]]).text
+            try require(!rechecked.contains("notChecked") && rechecked.contains("\treached"), rechecked)
             // A second build attaches a new client to the network the first made (MCP's: no approval),
             // by DHCP, and checks it routes through the existing router.
             let joinSpec = #"""

@@ -416,8 +416,8 @@ struct InspectTool {
             tied to this NIC, observed = the guest reported it at the user's last check, observed-stale = since then the VM or its networks changed). Exits are exit:nic0 \
             and exit:vzNAT. check: the user's last check from the map (- = none, partial(n/m) = n of m NICs got \
             every reply, stale/ = the VM or its networks changed since). checks: one row per ping, with when and why \
-            not; notChecked = never checked, noTargets = checked but nothing to ping. A reply proves that exchange only; no reply doesn't prove isolation. Checks are run by the user in \
-            the app, never by MCP, and are forgotten when the app quits.
+            not; notChecked = never checked, noTargets = checked but nothing to ping. A reply proves that exchange only; no reply doesn't prove isolation. Checks run from the map in \
+            the app or by vm action check (both keep the latest per VM), and are forgotten when the app quits.
             """,
             "observation": """
             observation (guestOnly networks only): what the network's helper relayed. state: fresh, stale (no \
@@ -506,8 +506,9 @@ struct InspectTool {
             After apply, each client checks inside the guest that its default route is the router, that it \
             reaches the router and one peer by name (lima-<vm>), and, with verifyOutside, the outside by HTTP. \
             A check that doesn't pass is unverified, not proof of no connectivity (ICMP may be filtered). \
-            On a guestOnlyL2 network the build checks only that each NIC is connected to the switch: no lease is \
-            awaited and nothing is pinged, since the guests set the addresses.
+            On a guestOnlyL2 network no lease is awaited and nothing is pinged, since the guests set the addresses: \
+            the build checks that the switch heard a frame from each NIC. A NIC it heard nothing from, within 30 s, \
+            gets an unverified row "<vm> l2:<network>" (a guest that sends nothing until configured looks the same).
             """,
             "gateway": """
             The gateway example makes a router VM do NAT and DNS for a guestOnly network and pass only hosts \

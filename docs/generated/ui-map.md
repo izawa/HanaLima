@@ -159,21 +159,24 @@
   - 34　文　MCP クライアントからの依頼です。許可した操作だけを、この順に実行します。 ／ This request comes from an MCP client. Only what you allow runs, in this order.
   - 47　区画　実行するスクリプト（ログインユーザー、各仮想マシンで最長 … 秒） ／ Script to run (as the login user, up to … seconds in each virtual machine)
   - 52　文　複製は止まったまま、元と同じグループに入ります。あなたの仮想マシンの複製なので、あなたのものとして扱い、AI がその後に操作するときも、そのたびに承認を求めます。 ／ The copy stays stopped, in the same group as the original. As a copy of your VM, it is treated as yours: each later operation on it by AI asks for your approval too.
-  - 58　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
-  - 63　区画　対象にしない ／ Left Out
-  - 76　ボタン　許可しない ／ Don’t Allow
-  - 78　ボタン　許可する ／ Allow
-- 99　文字列　起動 ／ Start
-- 100　文字列　停止 ／ Stop
-- 101　文字列　再起動 ／ Restart
-- 102　文字列　一時停止 ／ Pause
-- 103　文字列　再開 ／ Resume
-- 104　文字列　休止 ／ Hibernate
-- 105　文字列　スナップショット「…」の作成 ／ Create snapshot “…”
-- 106　文字列　スナップショット「…」に戻す ／ Restore snapshot “…”
-- 107　文字列　スクリプトの実行 ／ Run a Script
-- 108　文字列　起動のログを読む ／ Read the Start Logs
-- 109　文字列　「…」として複製 ／ Copy as “…”
+  - 58　文　各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。 ／ In each virtual machine, reads the NICs’ addresses and pings peers and routers on the same networks (the same as “Check Traffic” in the map). Whether each got a reply, and the guests’ addresses, are passed to the AI.
+  - 61　文　外のアドレス … にも ping を送ります。 ／ Also pings the outside address ….
+  - 68　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
+  - 73　区画　対象にしない ／ Left Out
+  - 86　ボタン　許可しない ／ Don’t Allow
+  - 88　ボタン　許可する ／ Allow
+- 109　文字列　起動 ／ Start
+- 110　文字列　停止 ／ Stop
+- 111　文字列　再起動 ／ Restart
+- 112　文字列　一時停止 ／ Pause
+- 113　文字列　再開 ／ Resume
+- 114　文字列　休止 ／ Hibernate
+- 115　文字列　スナップショット「…」の作成 ／ Create snapshot “…”
+- 116　文字列　スナップショット「…」に戻す ／ Restore snapshot “…”
+- 117　文字列　スクリプトの実行 ／ Run a Script
+- 118　文字列　起動のログを読む ／ Read the Start Logs
+- 119　文字列　「…」として複製 ／ Copy as “…”
+- 120　文字列　疎通の検査 ／ Traffic Check
 
 ## BuildApprovalSheet（Sources/HanaLima/Views/BuildApprovalSheet.swift:5）
 元: ContentView

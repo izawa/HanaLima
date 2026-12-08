@@ -51,16 +51,36 @@ extension AppModel {
         return (run, skipped)
     }
 
+    /// Why a VM can't be checked now. The raw value is the English MCP returns.
+    enum MapCheckBlock: String {
+        case missing = "not found", hibernated, stopped = "not running", paused, busy = "busy with another operation"
+        case booting = "still booting"
+
+        var title: String {
+            switch self {
+            case .missing: String(localized: "見つかりません")
+            case .hibernated: String(localized: "休止中")
+            case .stopped: String(localized: "停止中")
+            case .paused: String(localized: "一時停止中")
+            case .busy: String(localized: "処理中")
+            case .booting: String(localized: "起動中")
+            }
+        }
+    }
+
     /// Why `name` can't be checked now, or nil.
-    func mapCheckBlocker(_ name: String) -> String? {
-        guard let inst = instance(named: name) else { return String(localized: "見つかりません") }
-        if isHibernated(name) { return String(localized: "休止中") }
-        if !inst.isRunning { return String(localized: "停止中") }
-        if isPaused(name) { return String(localized: "一時停止中") }
-        if isBusy(name) { return String(localized: "処理中") }
-        if !isReady(name) { return String(localized: "起動中") }
+    func mapCheckBlock(_ name: String) -> MapCheckBlock? {
+        guard let inst = instance(named: name) else { return .missing }
+        if isHibernated(name) { return .hibernated }
+        if !inst.isRunning { return .stopped }
+        if isPaused(name) { return .paused }
+        if isBusy(name) { return .busy }
+        if !isReady(name) { return .booting }
         return nil
     }
+
+    /// The same, as the screen shows it.
+    func mapCheckBlocker(_ name: String) -> String? { mapCheckBlock(name)?.title }
 
     /// What a VM's results were made under: its boot (the host agent's pid changes at every
     /// start), its pauses (the epoch counts every pause and resume), its NICs and the networks
@@ -105,58 +125,84 @@ extension AppModel {
         let outside = onlyBus == nil ? outside : nil
         mapCheckRun = MapCheckRun(queue: vms, total: vms.count)
         Task {
-            // First the guests' own addresses, so a VM can ping a peer whose lease carries no MAC.
-            var observed: [String: [String: [String]]] = [:]
+            let stop: @MainActor @Sendable () -> Bool = { self.mapCheckRun?.cancelled == true }
+            let observed = await mapCheckAddresses(vms, stop: stop)
             for name in vms {
-                guard mapCheckRun?.cancelled != true, mapCheckBlocker(name) == nil else { continue }
-                let macs = mapCheckMACs(name)
-                guard !macs.isEmpty else { continue }
-                let result = await runGuestScript(name, script: MapChecks.script(probes: [], macs: macs),
-                                                  timeout: .seconds(20), keepBytes: 4_096) { self.mapCheckRun?.cancelled == true }
-                if result.error == nil {
-                    observed[name] = MapChecks.record(probes: [], output: result.output, runError: nil, at: .now).observed
-                }
-            }
-            for name in vms {
-                guard let run = mapCheckRun, !run.cancelled else { break }
+                guard !stop() else { break }
                 mapCheckRun?.current = name
-                defer { mapCheckRun?.done += 1; mapCheckRun?.current = nil }
-                // Checked again: the VM may have stopped or got busy since the sheet.
-                guard mapCheckBlocker(name) == nil, let inst = instance(named: name) else { continue }
-                let map = networkMap
-                let dir = inst.instanceDir
-                let probes = MapChecks.plan(map, vms: [name], bus: onlyBus, outside: outside, observed: observed) { _ in
-                    LimaMACAddress.address(instanceDir: dir)
-                }[name] ?? []
-                let macs = mapCheckMACs(name)
-                // No ping to send still reads the guest's addresses (a bridge's, for one).
-                guard !probes.isEmpty || !macs.isEmpty else { continue }
-                let before = mapCheckSignature(name)
-                let networkChanges = mapCheckNetworkChanges
-                let result = await runGuestScript(name, script: MapChecks.script(probes: probes, macs: macs),
-                                                  timeout: .seconds(60), keepBytes: 16_384) {
-                    self.mapCheckRun?.cancelled == true
-                }
-                // Cut short by cancel, or the configuration changed meanwhile: keep nothing.
-                // A network saved meanwhile restarted its helper, even if it was changed back.
-                if mapCheckRun?.cancelled == true || mapCheckSignature(name) != before
-                    || mapCheckNetworkChanges != networkChanges { continue }
-                let runError = result.error ?? result.exit.flatMap { $0 == 0 ? nil : "exit \($0)" }
-                var record = MapChecks.record(probes: probes, output: result.output, runError: runError, at: .now)
-                // A network-scoped run replaces only that network's probes.
-                if let onlyBus, let old = mapChecks[name], !old.stale, old.signature == before {
-                    let kept = old.record.probes.filter { $0.bus != onlyBus }
-                    let renamed = kept.enumerated().map { i, p in var p = p; p.id = "k\(i)"; return p }
-                    var outcomes = record.outcomes
-                    for (o, n) in zip(kept, renamed) { outcomes[n.id] = old.record.outcomes[o.id] }
-                    // Every NIC's addresses were read again: the new reading replaces the old one.
-                    record = MapCheckRecord(probes: renamed + record.probes, outcomes: outcomes,
-                                            observed: record.observed, at: record.at)
-                }
-                mapChecks[name] = MapCheckEntry(record: record, signature: before)
+                _ = await checkOneVM(name, bus: onlyBus, outside: outside, observed: observed, stop: stop)
+                mapCheckRun?.done += 1
+                mapCheckRun?.current = nil
             }
             mapCheckRun = nil
         }
+    }
+
+    /// What one VM's check came to: how many probes got replies and whether one went to `outside`,
+    /// or why nothing was kept (in English, for MCP).
+    enum MapCheckOutcome: Equatable { case checked(reached: Int, total: Int, pingedOutside: Bool), skipped(String), failed(String) }
+
+    /// The guests' own addresses first, so a VM can ping a peer whose lease carries no MAC.
+    func mapCheckAddresses(_ vms: [String], stop: @escaping @MainActor @Sendable () -> Bool) async -> [String: [String: [String]]] {
+        var observed: [String: [String: [String]]] = [:]
+        for name in vms where !stop() {
+            observed[name] = await mapCheckAddresses(of: name, stop: stop)
+        }
+        return observed
+    }
+
+    /// One VM's own addresses by MAC, read in the guest; nil if it can't be checked or the read failed.
+    func mapCheckAddresses(of name: String, stop: @escaping @MainActor @Sendable () -> Bool) async -> [String: [String]]? {
+        guard mapCheckBlock(name) == nil else { return nil }
+        let macs = mapCheckMACs(name)
+        guard !macs.isEmpty else { return nil }
+        let result = await runGuestScript(name, script: MapChecks.script(probes: [], macs: macs),
+                                          timeout: .seconds(20), keepBytes: 4_096, stop: stop)
+        guard result.error == nil else { return nil }
+        return MapChecks.record(probes: [], output: result.output, runError: nil, at: .now).observed
+    }
+
+    /// Runs one VM's probes and keeps the result in `mapChecks`. `bus`: only that network's
+    /// probes (the others' results are kept). `outside`: an IPv4 address, or nil.
+    func checkOneVM(_ name: String, bus onlyBus: String?, outside: String?, observed: [String: [String: [String]]],
+                    stop: @escaping @MainActor @Sendable () -> Bool) async -> MapCheckOutcome {
+        // Checked again: the VM may have stopped or got busy since it was chosen.
+        if let block = mapCheckBlock(name) { return .skipped(block.rawValue) }
+        guard let inst = instance(named: name) else { return .skipped("not found") }
+        let map = networkMap
+        let dir = inst.instanceDir
+        let probes = MapChecks.plan(map, vms: [name], bus: onlyBus, outside: outside, observed: observed) { _ in
+            LimaMACAddress.address(instanceDir: dir)
+        }[name] ?? []
+        let macs = mapCheckMACs(name)
+        // No ping to send still reads the guest's addresses (a bridge's, for one).
+        guard !probes.isEmpty || !macs.isEmpty else { return .skipped("no networks to check") }
+        let before = mapCheckSignature(name)
+        let networkChanges = mapCheckNetworkChanges
+        let result = await runGuestScript(name, script: MapChecks.script(probes: probes, macs: macs),
+                                          timeout: .seconds(60), keepBytes: 16_384, stop: stop)
+        // Cut short by cancel, or the configuration changed meanwhile: keep nothing.
+        // A network saved meanwhile restarted its helper, even if it was changed back.
+        if stop() { return .skipped("cancelled") }
+        if mapCheckSignature(name) != before || mapCheckNetworkChanges != networkChanges {
+            return .skipped("the VM or its networks changed during the check")
+        }
+        let runError = result.error ?? result.exit.flatMap { $0 == 0 ? nil : "exit \($0)" }
+        var record = MapChecks.record(probes: probes, output: result.output, runError: runError, at: .now)
+        let reached = probes.filter { record.outcomes[$0.id]?.reached == true }.count
+        // A network-scoped run replaces only that network's probes.
+        if let onlyBus, let old = mapChecks[name], !old.stale, old.signature == before {
+            let kept = old.record.probes.filter { $0.bus != onlyBus }
+            let renamed = kept.enumerated().map { i, p in var p = p; p.id = "k\(i)"; return p }
+            var outcomes = record.outcomes
+            for (o, n) in zip(kept, renamed) { outcomes[n.id] = old.record.outcomes[o.id] }
+            // Every NIC's addresses were read again: the new reading replaces the old one.
+            record = MapCheckRecord(probes: renamed + record.probes, outcomes: outcomes,
+                                    observed: record.observed, at: record.at)
+        }
+        mapChecks[name] = MapCheckEntry(record: record, signature: before)
+        return runError.map { .failed($0) }
+            ?? .checked(reached: reached, total: probes.count, pingedOutside: probes.contains { if case .outside = $0.target { true } else { false } })
     }
 
     func cancelMapChecks() { mapCheckRun?.cancelled = true }

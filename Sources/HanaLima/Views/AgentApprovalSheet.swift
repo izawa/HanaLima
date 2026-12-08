@@ -53,6 +53,16 @@ struct AgentApprovalSheet: View {
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                if plan.action == .check {
+                    Section {
+                        Text("各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if let outside = plan.outside {
+                            Text("外のアドレス \(outside) にも ping を送ります。")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 if plan.action == .bootLogs {
                     Section {
                         Text("最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。")
@@ -90,7 +100,7 @@ struct AgentApprovalSheet: View {
         var height = 170 + 46 * CGFloat(max(plan.steps.count, 1)) + 40 * CGFloat(confirmations)
         if !plan.skipped.isEmpty { height += 50 + 46 * CGFloat(plan.skipped.count) }
         if plan.exec != nil { height += 220 }
-        if plan.action == .bootLogs || plan.action == .copy { height += 90 }
+        if plan.action == .bootLogs || plan.action == .copy || plan.action == .check { height += 90 }
         return min(height, 640)
     }
 
@@ -107,6 +117,7 @@ struct AgentApprovalSheet: View {
         case .exec: String(localized: "スクリプトの実行")
         case .bootLogs: String(localized: "起動のログを読む")
         case .copy: String(localized: "「\(plan.newName ?? "")」として複製")
+        case .check: String(localized: "疎通の検査")
         }
     }
 

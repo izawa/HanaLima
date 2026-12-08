@@ -2,6 +2,7 @@ import AgentKit
 import Foundation
 import LimaKit
 import MCPKit
+import NetworkKit
 
 /// The `vm` and `job` tools (docs/14 §4, §7): operations on existing VMs, run as jobs that a
 /// person approves in the app first (every VM is the user's until MCP can create its own).
@@ -20,6 +21,9 @@ final class VMJobs {
         case bootLogs = "boot_logs"
         /// One stopped VM copied as `newName` (the app's copy): stopped, in the source's group.
         case copy
+        /// The network map's reachability checks (docs/16 §5) in each target, results kept as the
+        /// screen's are (inspect checks reads them).
+        case check
         /// The `exec` tool (not a `vm` action): a script in each target.
         case exec
 
@@ -49,6 +53,10 @@ final class VMJobs {
         var exec: ExecRequest?
         /// copy: the new VM's name.
         var newName: String?
+        /// check: an IPv4 address outside to ping too, if given.
+        var outside: String?
+        /// check: the guests' addresses read just before the probes.
+        var observed: [String: [String: [String]]] = [:]
     }
 
     struct ExecRequest {
@@ -57,6 +65,9 @@ final class VMJobs {
         /// Output kept per target, in bytes (the response's budget split among the targets).
         let keepBytes: Int
     }
+
+    /// check: probes reached and run, by "job/VM", from `perform` until its row is recorded.
+    @ObservationIgnored private var checkCounts: [String: (Int, Int, Bool)] = [:]
 
     /// The output of exec jobs, by job and target: in memory only, never in the state file or
     /// the call log (it may hold secrets).
@@ -126,7 +137,7 @@ final class VMJobs {
     func submit(_ arguments: MCPKit.JSONValue) throws -> Job {
         store.expireStale()
         guard let object = arguments.objectValue else { throw Failure.invalid("arguments must be an object") }
-        let known: Set = ["key", "targets", "group", "action", "tag", "newName"]
+        let known: Set = ["key", "targets", "group", "action", "tag", "newName", "outside"]
         if let unknown = object.keys.first(where: { !known.contains($0) }) { throw Failure.invalid("unknown argument: \(unknown)") }
         guard let key = object["key"]?.stringValue, !key.isEmpty else { throw Failure.invalid("key is required (any string unique to this request)") }
         guard let raw = object["action"]?.stringValue, let action = Action(rawValue: raw) else {
@@ -152,14 +163,25 @@ final class VMJobs {
         } else if object["newName"] != nil {
             throw Failure.invalid("newName is only for copy")
         }
+        let outside = object["outside"]?.stringValue
+        if action == .check {
+            guard names.count <= 16 else { throw Failure.invalid("at most 16 targets") }
+            if object["tag"] != nil { throw Failure.invalid("check takes no tag") }
+            if let raw = object["outside"], raw.stringValue.flatMap(IPv4.init) == nil {
+                throw Failure.invalid("outside must be an IPv4 address (the screen's check pings an address, not a name)")
+            }
+        } else if object["outside"] != nil {
+            throw Failure.invalid("outside is only for check")
+        }
         let tag = object["tag"]?.stringValue
         if [.snapshotCreate, .snapshotRestore].contains(action), (tag ?? "").isEmpty {
             throw Failure.invalid("tag is required for \(action.rawValue)")
         }
         let summary = "\(action.rawValue) \(names.joined(separator: ", "))" + (tag.map { " (\($0))" } ?? "")
-            + (newName.map { " → \($0)" } ?? "")
+            + (newName.map { " → \($0)" } ?? "") + (outside.map { " (outside: \($0))" } ?? "")
         var plan = makePlan(action: action, names: names, tag: tag, summary: summary)
         plan.newName = newName
+        plan.outside = outside.flatMap(IPv4.init)?.description
         return try file(plan, key: key, tool: "vm", input: arguments)
     }
 
@@ -337,9 +359,21 @@ final class VMJobs {
         }
     }
 
-    private func run(_ plan: Plan, confirmations: [String: Set<GroupConfirmation>]) async {
-        let id = plan.jobID
-        recordSkips(plan)
+    private func run(_ submitted: Plan, confirmations: [String: Set<GroupConfirmation>]) async {
+        let id = submitted.jobID
+        recordSkips(submitted)
+        var draft = submitted
+        if draft.action == .check {
+            // Every approved VM's own addresses first, as on the screen, so peers can be pinged.
+            // Each VM is found by its record just before its read: one made again under the name isn't run in.
+            let stop: @MainActor @Sendable () -> Bool = { [weak self] in self?.store.job(id)?.cancelRequested ?? true }
+            for step in draft.steps where !stop() {
+                guard let name = model.currentName(of: step), recheck(step, action: .check, tag: nil) == nil else { continue }
+                store.setCurrent(id, name)
+                draft.observed[name] = await model.mapCheckAddresses(of: name, stop: stop)
+            }
+        }
+        let plan = draft
         _ = await GroupRunner.run(
             plan.steps, approved: confirmations,
             isCancelled: { await MainActor.run { self.store.job(id)?.cancelRequested ?? true } },
@@ -349,7 +383,17 @@ final class VMJobs {
                 return await self.perform(step, plan, approvals: approvals)
             },
             progress: { result in
-                await MainActor.run { self.store.record(id, Self.targetResult(result)) }
+                await MainActor.run {
+                    var row = Self.targetResult(result)
+                    // A check that ran: how many probes got replies; one without is unverified (docs/14 §2.3).
+                    if case .done = result.outcome, let (reached, total, outside) = self.checkCounts.removeValue(forKey: "\(id)/\(result.name)") {
+                        let skippedOutside = plan.outside != nil && !outside
+                        row.message = total == 0 ? "nothing to ping (addresses read only)" : "\(reached) of \(total) reached"
+                        if skippedOutside { row.message! += "; outside not pinged (the map pings it only over NIC 0, vzNAT or a guestOnly router)" }
+                        if total == 0 || reached < total || skippedOutside { row.outcome = "unverified" }
+                    }
+                    self.store.record(id, row)
+                }
             })
         store.setCurrent(id, nil)
         store.finish(id)
@@ -370,6 +414,7 @@ final class VMJobs {
             return model.diskUnusableReason(name)?.title
         case .pause: return model.isPaused(name) ? "already paused" : model.pauseBlocker(name)
         case .resume: return model.isPaused(name) ? nil : "not paused"
+        case .check: return model.mapCheckBlock(name)?.rawValue
         case .exec:
             if !inst.isRunning { return "not running" }
             if model.isPaused(name) { return "paused" }
@@ -438,6 +483,16 @@ final class VMJobs {
                 error = nil
             } catch let failure {
                 error = "copy: \(failure.localizedDescription) (\(newName) may remain; check it in the app)"
+            }
+        case .check:
+            let id = plan.jobID
+            switch await model.checkOneVM(name, bus: nil, outside: plan.outside, observed: plan.observed,
+                                          stop: { [weak self] in self?.store.job(id)?.cancelRequested ?? true }) {
+            case .checked(let reached, let total, let outside):
+                checkCounts["\(id)/\(step.name)"] = (reached, total, outside)
+                error = nil
+            case .skipped(let why): return .failed("not checked: \(why)")
+            case .failed(let why): error = why
             }
         case .start, .stop, .hibernate: error = nil
         }

@@ -16470,6 +16470,22 @@
         }
       }
     },
+    "各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In each virtual machine, reads the NICs’ addresses and pings peers and routers on the same networks (the same as “Check Traffic” in the map). Whether each got a reply, and the guests’ addresses, are passed to the AI."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。"
+          }
+        }
+      }
+    },
     "合計 %@": {
       "localizations": {
         "en": {
@@ -17158,6 +17174,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "外の IPv4 アドレス（任意）"
+          }
+        }
+      }
+    },
+    "外のアドレス %@ にも ping を送ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also pings the outside address %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外のアドレス %@ にも ping を送ります。"
           }
         }
       }
@@ -19411,6 +19443,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "異常"
+          }
+        }
+      }
+    },
+    "疎通の検査": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic Check"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疎通の検査"
           }
         }
       }

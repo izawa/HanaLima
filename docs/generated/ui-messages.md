@@ -122,14 +122,14 @@
 - 101　文字列　保存した状態から再開できませんでした。休止したあとに設定やディスクを変えた場合は、元に戻すと再開できることがあります。保存した状態を捨てて起動すると、休止したときのメモリの内容（動いていたプログラムなど）は失われます。 ／ The VM couldn’t resume from its saved state. If you changed its settings or disks after hibernating, changing them back may let it resume. If you discard the saved state and start, the memory at the time of hibernation (running programs and so on) is lost.
 - 109　文字列　休止したときのメモリの内容（動いていたプログラムなど）は失われます。ディスクはそのままで、次の起動は電源を切ったあとの起動と同じになります。 ／ The memory at the time of hibernation (running programs and so on) is lost. The disk stays as it is, and the next start is like a start after a power cut.
 
-## AppModel（Sources/HanaLima/AppModel+MapChecks.swift:38）
+## MapCheckBlock（Sources/HanaLima/AppModel+MapChecks.swift:55）
 
-- 56　文字列　見つかりません ／ Not found
-- 57　文字列　休止中 ／ Hibernated
-- 58　文字列　停止中 ／ Stopping
-- 59　文字列　一時停止中 ／ Paused
-- 60　文字列　処理中 ／ Busy
-- 61　文字列　起動中 ／ Starting
+- 61　文字列　見つかりません ／ Not found
+- 62　文字列　休止中 ／ Hibernated
+- 63　文字列　停止中 ／ Stopping
+- 64　文字列　一時停止中 ／ Paused
+- 65　文字列　処理中 ／ Busy
+- 66　文字列　起動中 ／ Starting
 
 ## AppModel（Sources/HanaLima/AppModel+Networks.swift:7）
 
