@@ -28,7 +28,7 @@ struct USBRoutingView: View {
                     Text("設定を反映中です。").font(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(model.usbOldDrivers, id: \.self) { name in
-                    Text("「\(name)」は前の版の HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。")
+                    Text("「\(name)」は前のバージョンの HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。")
                         .font(.caption).foregroundStyle(.orange)
                 }
                 ForEach(model.usbUnreachable, id: \.self) { name in

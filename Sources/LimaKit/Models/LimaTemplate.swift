@@ -187,7 +187,7 @@ public enum TemplateCatalog {
         case "fedora-rawhide": "Fedora Rawhide"
         case "opensuse-tumbleweed": "openSUSE Tumbleweed"
         case "freebsd-current": "FreeBSD CURRENT"
-        case "ubuntu-next": String(localized: "Ubuntu（開発版）")
+        case "ubuntu-next": String(localized: "Ubuntu（開発中）")
         default: nil
         }
     }

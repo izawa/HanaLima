@@ -666,7 +666,7 @@ private struct SegmentObservationView: View {
                 DHCPHistoryView(clients: clients, map: map, bus: bus)
             } else if model.virtualNetworks.first(where: { $0.name == network })?.servesGuestDHCP == true {
                 Divider()
-                Text("DHCP のやり取りの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
+                Text("DHCP のやり取りの記録には、ヘルパーの新しいバージョンが要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Divider()
@@ -679,7 +679,7 @@ private struct SegmentObservationView: View {
                 SegmentMirrorView(network: network, map: map, bus: bus, sample: sample)
             }
         } else if model.olderHelpers.contains(network) {
-            Text("このネットワークのヘルパーは古い版で、数を出せません。つながっている仮想マシンをすべて止めると、新しい版に入れ替わります。")
+            Text("このネットワークのヘルパーは古いバージョンで、数を出せません。つながっている仮想マシンをすべて止めると、新しいバージョンに入れ替わります。")
                 .font(.caption).foregroundStyle(.secondary)
         } else {
             Text("ヘルパーは動いていません。仮想マシンがつながると数え始めます。").font(.caption).foregroundStyle(.secondary)
@@ -717,7 +717,7 @@ private struct SegmentObservationView: View {
             }
         } else if !FileManager.default.fileExists(atPath: NetworkPaths.control(for: network).path) {
             // Registered by an older helper: no control socket until it is replaced.
-            Text("パケットの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
+            Text("パケットの記録には、ヘルパーの新しいバージョンが要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
                 .font(.caption).foregroundStyle(.secondary)
         } else {
             Button("パケットを記録…") { confirming = true }
@@ -885,7 +885,7 @@ private struct SegmentFaultsView: View {
     var body: some View {
         Text("障害").font(.subheadline.weight(.semibold))
         if !model.canStartFault(network), (sample?.current.faults ?? []).isEmpty {
-            Text("障害を入れるには、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
+            Text("障害を入れるには、ヘルパーの新しいバージョンが要ります。つながっている仮想マシンをすべて止めると入れ替わります。")
                 .font(.caption).foregroundStyle(.secondary)
         } else {
             let faults = sample?.current.faults ?? []

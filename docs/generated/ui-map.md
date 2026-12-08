@@ -1026,7 +1026,7 @@
   - 252　文字列　NIC が、削除したネットワーク … を指しています。このままでは起動できません。 ／ A NIC points to the deleted network …, so this virtual machine can't start.
   - 253　文字列　NIC を外して再起動 ／ Remove NIC and Restart
   - 253　文字列　NIC を外す ／ Remove NIC
-  - 263　文字列　ネットワーク … のヘルパーが古い版のまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しい版に切り替わり、保存した設定を読めるようになります。 ／ The helper of network … is still the older build (it can't be replaced while a VM is connected). Restarting switches to the new one, which can read the saved settings.
+  - 263　文字列　ネットワーク … のヘルパーが古いバージョンのまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しいバージョンに切り替わり、保存した設定を読めるようになります。 ／ The helper of network … is still the older build (it can't be replaced while a VM is connected). Restarting switches to the new one, which can read the saved settings.
   - 264　文字列　ネットワーク … の設定を変更しました。再起動すると新しい設定で通信します。 ／ The settings of network … changed. Restart to use the new settings.
   - 265　ボタン　再起動 ／ Restart
 
@@ -1131,7 +1131,7 @@
 
 - `body`
   - 259　区画　USB 機器 ／ USB Devices
-  - 263　文　前の版の HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。 ／ Started by an earlier version of HanaLima. From its next start, it receives devices according to the routing.
+  - 263　文　前のバージョンの HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。 ／ Started by an earlier version of HanaLima. From its next start, it receives devices according to the routing.
   - 265　文　いまは USB 機器を受け取っていません。起動の途中のほか、USB のコントローラーの無い構成で休止から再開したときや、USB に対応していない HanaLima やドライバーで起動したときにこうなります。この HanaLima から止めて起動し直すと受け取ります。 ／ Not receiving USB devices. This happens while the VM is starting, after it resumes from hibernation without a USB controller, or when a HanaLima or driver without USB support started it. Stop it and start it from this HanaLima to receive devices.
   - 267　文　受け取っている機器はありません。 ／ Not receiving any devices.
   - 278　文　規則の無い機器は、この仮想マシンが受け取ります。 ／ This VM receives devices without a rule.
@@ -1162,7 +1162,7 @@
   - 378　文字列　未確認 ／ Not checked
   - 378　文字列　未確認（起動すると確認します） ／ Not checked (checked when the VM starts)
   - 383　ボタン　確認する ／ Check Now
-  - 385　ヘルプ　ゲストの中で OS の名前と版を読み直します。 ／ Reads the OS name and version again in the guest.
+  - 385　ヘルプ　ゲストの中で OS の名前とバージョンを読み直します。 ／ Reads the OS name and version again in the guest.
 
 ## FileTransferSection（Sources/HanaLima/Views/OverviewTab.swift:393）
 元: OverviewTab
@@ -1550,8 +1550,8 @@
   - 644　項目　届け先なし ／ Nobody to deliver to
   - 651　文　つながっている仮想マシンはありません。 ／ No virtual machine is connected.
   - 654　開閉　切断した接続（…） ／ Disconnected (…)
-  - 669　文　DHCP のやり取りの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。 ／ Recording DHCP exchanges needs a newer helper. It is replaced once every virtual machine on the network is stopped.
-  - 682　文　このネットワークのヘルパーは古い版で、数を出せません。つながっている仮想マシンをすべて止めると、新しい版に入れ替わります。 ／ This network’s helper is an older build and has no counters. It is replaced once all virtual machines on the network stop.
+  - 669　文　DHCP のやり取りの記録には、ヘルパーの新しいバージョンが要ります。つながっている仮想マシンをすべて止めると入れ替わります。 ／ Recording DHCP exchanges needs a newer helper. It is replaced once every virtual machine on the network is stopped.
+  - 682　文　このネットワークのヘルパーは古いバージョンで、数を出せません。つながっている仮想マシンをすべて止めると、新しいバージョンに入れ替わります。 ／ This network’s helper is an older build and has no counters. It is replaced once all virtual machines on the network stop.
   - 685　文　ヘルパーは動いていません。仮想マシンがつながると数え始めます。 ／ The helper isn’t running. It starts counting when a virtual machine connects.
 - `capture`
   - 696　ボタン　Wireshark への表示を止める ／ Stop Showing in Wireshark
@@ -1562,7 +1562,7 @@
   - 707　ボタン　Wireshark で見る ／ View in Wireshark
   - 712　文　Wireshark でその場で見るには、Wireshark.app が要ります。 ／ Viewing it live needs Wireshark.app.
   - 715　文　記録の最初から、Wireshark に流します。 ／ Streams the capture into Wireshark from its start.
-  - 720　文　パケットの記録には、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。 ／ Recording packets needs a newer helper. It is replaced once all virtual machines on the network stop.
+  - 720　文　パケットの記録には、ヘルパーの新しいバージョンが要ります。つながっている仮想マシンをすべて止めると入れ替わります。 ／ Recording packets needs a newer helper. It is replaced once all virtual machines on the network stop.
   - 723　ボタン　パケットを記録… ／ Record Packets…
   - 724　確認　ネットワーク「…」のパケットを記録しますか？ ／ Record packets on “…”?
   - 725　ボタン　記録を始める ／ Start Recording
@@ -1600,7 +1600,7 @@
 
 - `body`
   - 886　文　障害 ／ Faults
-  - 888　文　障害を入れるには、ヘルパーの新しい版が要ります。つながっている仮想マシンをすべて止めると入れ替わります。 ／ Faults need a newer version of the helper. It is replaced when every connected virtual machine stops.
+  - 888　文　障害を入れるには、ヘルパーの新しいバージョンが要ります。つながっている仮想マシンをすべて止めると入れ替わります。 ／ Faults need a newer version of the helper. It is replaced when every connected virtual machine stops.
   - 895　ボタン　すべて外す ／ Remove All
   - 897　ボタン　セグメント全体に障害を入れる… ／ Add a Fault to the Whole Segment…
   - 899　文　仮想マシンひとつに入れるときは、その仮想マシンを選びます。 ／ To add one to a single virtual machine, select that virtual machine.
@@ -1826,7 +1826,7 @@
   - 19　選択　規則の無い機器の受け取り先 ／ Receiving VM for Devices Without a Rule
   - 22　文　なし（保留） ／ None (Hold)
   - 28　文　設定を反映中です。 ／ Applying the settings.
-  - 31　文　「…」は前の版の HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。 ／ “…” runs on a driver from an earlier version of HanaLima. Restart it to receive devices according to the routing.
+  - 31　文　「…」は前のバージョンの HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。 ／ “…” runs on a driver from an earlier version of HanaLima. Restart it to receive devices according to the routing.
   - 35　文　「…」のドライバーが応答しません。この仮想マシンの機器は一覧に出ていないことがあります。 ／ The driver of “…” isn’t responding. Its devices may be missing from the list.
   - 39　文　「…」: … ／ “…”: …
   - 44　区画　HanaLima に割り当てられた機器 ／ Devices Assigned to HanaLima

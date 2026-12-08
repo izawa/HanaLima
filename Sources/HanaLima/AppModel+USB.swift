@@ -69,7 +69,7 @@ extension AppModel {
     /// Why the routes can't be changed now, or nil.
     var usbRoutesBlocker: String? {
         if let name = usbLegacyReceiver {
-            return String(localized: "「\(name)」が前の版の HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。")
+            return String(localized: "「\(name)」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。")
         }
         if case .failure(let error) = usbRoutes {
             return String(localized: "振り分けの設定を読めません（\(error.description)）。")
@@ -172,10 +172,10 @@ extension AppModel {
         guard let response else {
             // No answer: stopped is fine, but a driver that runs and doesn't answer may be one.
             guard DriverControl.driverPID(instanceDir: dir) != nil else { return nil }
-            return String(localized: "「\(name)」のドライバーが応答しないので、前の版の HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。")
+            return String(localized: "「\(name)」のドライバーが応答しないので、前のバージョンの HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。")
         }
         guard response.usbTarget == true, response.usbRouting == nil else { return nil }
-        return String(localized: "「\(name)」が前の版の HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。")
+        return String(localized: "「\(name)」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。")
     }
 
     /// Sends `device` to `destination` (nil: by the default route) by the rule `bySerial`

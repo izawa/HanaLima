@@ -186,7 +186,7 @@
 
 ## AppModel（Sources/HanaLima/AppModel+USB.swift:9）
 
-- 72　文字列　「…」が前の版の HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
+- 72　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
 - 75　文字列　振り分けの設定を読めません（…）。 ／ The routing settings can’t be read (…).
 - 90　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
 - 91　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
@@ -194,8 +194,8 @@
 - 117　文字列　この規則に当たる機器がほかにもつながっています。見分け方を変えてください。 ／ Another connected device matches this rule. Identify the devices another way.
 - 146　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
 - 153　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
-- 175　文字列　「…」のドライバーが応答しないので、前の版の HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。 ／ The driver of “…” isn’t responding, so HanaLima can’t check whether an earlier version started it. Try again in a moment.
-- 178　文字列　「…」が前の版の HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
+- 175　文字列　「…」のドライバーが応答しないので、前のバージョンの HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。 ／ The driver of “…” isn’t responding, so HanaLima can’t check whether an earlier version started it. Try again in a moment.
+- 178　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
 - 186　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
 - 191　文字列　機器がつなぎ直されました。もう一度選んでください。 ／ The device was connected again. Choose again.
 - 198　文字列　応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。 ／ A driver isn’t responding, so not every device with this serial number can be checked. Try again in a moment.
@@ -403,7 +403,7 @@
 - 178　文字列　Apptainer（rootful） ／ Apptainer (rootful)
 - 180　文字列　Homebrew（Linux） ／ Homebrew (Linux)
 - 181　文字列　Homebrew（macOS） ／ Homebrew (macOS)
-- 190　文字列　Ubuntu（開発版） ／ Ubuntu (Development)
+- 190　文字列　Ubuntu（開発中） ／ Ubuntu (Development)
 - 213　文字列　よく使う ／ Popular
 - 223　文字列　コンテナと開発ツール ／ Containers & Developer Tools
 - 225　文字列　その他 ／ Other

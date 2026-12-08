@@ -260,7 +260,7 @@ private struct USBSection: View {
             if instance.isRunning, let status {
                 let attached = status.usbRouting?.devices.filter { $0.state == .attached } ?? []
                 if status.usbTarget != nil, status.usbRouting == nil {
-                    Text("前の版の HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。").font(.caption)
+                    Text("前のバージョンの HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。").font(.caption)
                 } else if status.usbRouting == nil {
                     Text("いまは USB 機器を受け取っていません。起動の途中のほか、USB のコントローラーの無い構成で休止から再開したときや、USB に対応していない HanaLima やドライバーで起動したときにこうなります。この HanaLima から止めて起動し直すと受け取ります。").font(.caption)
                 } else if attached.isEmpty {
@@ -382,7 +382,7 @@ private struct GuestOSRow: View {
                 } else if model.isReady(instance.name), !model.isPaused(instance.name) {
                     Button("確認する") { Task { await model.observeOS(instance.name) } }
                         .buttonStyle(.link)
-                        .help("ゲストの中で OS の名前と版を読み直します。")
+                        .help("ゲストの中で OS の名前とバージョンを読み直します。")
                 }
             }
         }
