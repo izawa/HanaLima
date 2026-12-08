@@ -82,10 +82,13 @@ public enum GuestOS {
         return out
     }
 
-    /// Without control characters, trimmed, at most `maxLength` characters; nil when empty.
-    static func clean(_ text: String?) -> String? {
+    /// One line, trimmed, at most `maxLength` characters, without control characters and line
+    /// separators (U+2028 and the like aren't control characters); nil when empty.
+    public static func clean(_ text: String?) -> String? {
         guard let text else { return nil }
-        let kept = String(String.UnicodeScalarView(text.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }))
+        let kept = String(String.UnicodeScalarView(text.unicodeScalars.filter {
+            !CharacterSet.controlCharacters.contains($0) && !CharacterSet.newlines.contains($0)
+        }))
             .trimmingCharacters(in: .whitespaces)
         return kept.isEmpty ? nil : String(kept.prefix(maxLength))
     }

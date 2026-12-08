@@ -74,7 +74,7 @@ public enum ToolCatalog {
                                                          "observation", "help"]],
                 ],
                 "ids": ["type": "array", "items": ["type": "string"],
-                        "description": "VM names (vms, snapshots, map, checks) or network names (networks; observation, which then adds per-connection rows)"],
+                        "description": "VM names (vms, snapshots, map, checks) or network names (networks; observation, which then adds per-connection and DHCP rows)"],
                 "query": ["type": "string", "description": "Filter for templates (required for them), or the help topic"],
                 "limit": ["type": "integer", "minimum": 1, "maximum": 100],
                 "cursor": ["type": "string"],

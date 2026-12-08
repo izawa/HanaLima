@@ -94,15 +94,19 @@ public enum MapInspection {
 
     public static let observationHeader = "network\tstate\tsampledAt\trun\tuptime\tconnected\tanswered\tflooded\tundelivered\tcapture\tfaults"
     public static let faultHeader = "fault\tnetwork\tid\ttarget\tblock\tdelayMs\tlossPct\texpiresAt"
+    public static let dhcpHeader = "dhcp\tnetwork\tendpoint\tmac\tat\tmessage\trequested\treply\taddress"
     public static let portHeader = "port\tnetwork\tendpoint\tid\tconnected\tfromGuest\ttoGuest\tdroppedFull\tdroppedClosed\tdroppedLoss\tdroppedBlocked\tdroppedOverflow\tdelayed\tmalformed"
 
     /// A guest-only network's summary row, its faults' rows, and with `ports` its connections'
-    /// rows. Counters are frames/bytes, cumulative since the helper's run started (`run`).
+    /// rows and, where netd serves DHCP (`servesDHCP`), its exchanges (one row each, the client
+    /// by MAC, oldest message first) or a note that this helper keeps none.
+    /// Counters are frames/bytes, cumulative since the helper's run started (`run`).
     public static func observation(network: String, bus: String?, reading: NetworkObservation.Reading,
-                                   map: NetworkMap, now: Date, ports: Bool) -> (summary: String, faults: [String], ports: [String]) {
+                                   map: NetworkMap, now: Date, ports: Bool, servesDHCP: Bool = false)
+        -> (summary: String, faults: [String], ports: [String], dhcp: [String], notes: [String]) {
         guard case .sample(let o) = reading else {
             let state = reading == .olderHelper ? "olderHelper" : "notRunning"
-            return ([network, state, "-", "-", "-", "-", "-", "-", "-", "-", "-"].joined(separator: "\t"), [], [])
+            return ([network, state, "-", "-", "-", "-", "-", "-", "-", "-", "-"].joined(separator: "\t"), [], [], [], [])
         }
         let faults = o.supportsFaults ? (o.faults ?? []) : []
         let recording = o.capture.map { $0.endedAt == nil } == true
@@ -123,7 +127,16 @@ public enum MapInspection {
              o.supportsFaults ? counter(p.droppedOverflow) : "-", o.supportsFaults ? counter(p.delayed) : "-",
              "\(p.malformed)"].joined(separator: "\t")
         }
-        return (summary, faultRows, portRows)
+        let notes = ports && servesDHCP && o.dhcp == nil
+            ? ["note\t\(network)\tno DHCP history: an older helper; it is replaced when every VM on the network has stopped"] : []
+        // By MAC: a client that sends moves to the front of the helper's list, which would shift pages.
+        let dhcpRows = !ports ? [] : (o.dhcp ?? []).sorted { $0.mac < $1.mac }.flatMap { client in
+            client.exchanges.map { e in
+                ["dhcp", network, name([client.mac]) ?? "-", client.mac, timestamp(e.at), e.message.name, e.requested ?? "-",
+                 e.reply?.name ?? "-", e.address ?? "-"].joined(separator: "\t")
+            }
+        }
+        return (summary, faultRows, portRows, dhcpRows, notes)
     }
 
     // MARK: - formatting
@@ -178,7 +191,7 @@ public enum MapInspection {
         text.split(whereSeparator: { $0.isNewline || $0 == "\t" }).joined(separator: " ")
     }
 
-    static func timestamp(_ date: Date) -> String {
+    public static func timestamp(_ date: Date) -> String {
         date.formatted(.iso8601)  // 2026-11-22T09:15:00Z
     }
 }

@@ -137,5 +137,23 @@ struct MapInspectionTests {
         #expect(old.faults.isEmpty)
         #expect(old.ports == ["port\tlab\ta/lima1\t1\ttrue\t4/400\t0/0\t0/0\t0/0\t-\t-\t-\t-\t0",
                               "port\tlab\t-\t2\tfalse\t0/0\t0/0\t0/0\t0/0\t-\t-\t-\t-\t0"])
+        #expect(old.dhcp.isEmpty)
+        // Where netd serves DHCP, a helper without a history says so instead of looking idle.
+        #expect(old.notes.isEmpty)
+        let older = MapInspection.observation(network: "lab", bus: lab.id, reading: .sample(o), map: map, now: now,
+                                              ports: true, servesDHCP: true)
+        #expect(older.notes == ["note\tlab\tno DHCP history: an older helper; it is replaced when every VM on the network has stopped"])
+
+        // DHCP rows come with the per-connection rows only; a client not on the map shows by MAC.
+        o.dhcp = [DHCPClientHistory(mac: "02:00:00:00:00:03", exchanges: [
+                      .init(sequence: 1, at: now, xid: 7, message: .discover, reply: .offer, address: "10.0.0.5"),
+                      .init(sequence: 2, at: now, xid: 7, message: .request, requested: "10.0.0.5", reply: .ack, address: "10.0.0.5")]),
+                  DHCPClientHistory(mac: "02:00:00:00:00:99", exchanges: [
+                      .init(sequence: 3, at: now, xid: 8, message: .release, requested: "10.0.0.6")])]
+        #expect(MapInspection.observation(network: "lab", bus: lab.id, reading: .sample(o), map: map, now: now, ports: false).dhcp.isEmpty)
+        #expect(MapInspection.observation(network: "lab", bus: lab.id, reading: .sample(o), map: map, now: now, ports: true).dhcp
+                == ["dhcp\tlab\ta/lima1\t02:00:00:00:00:03\t2027-01-15T08:00:00Z\tDISCOVER\t-\tOFFER\t10.0.0.5",
+                    "dhcp\tlab\ta/lima1\t02:00:00:00:00:03\t2027-01-15T08:00:00Z\tREQUEST\t10.0.0.5\tACK\t10.0.0.5",
+                    "dhcp\tlab\t-\t02:00:00:00:00:99\t2027-01-15T08:00:00Z\tRELEASE\t10.0.0.6\t-\t-"])
     }
 }

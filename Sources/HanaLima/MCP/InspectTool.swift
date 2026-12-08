@@ -197,9 +197,17 @@ struct InspectTool {
                     lines.append("nic\t\(attachment.kindDescription)\tmac=\(attachment.macAddress ?? "-")")
                 }
             }
+            lines.append("protected\t\(inst.protected == true)")
+            if inst.usesHanaLimaDriver { lines.append("disposable\t\(model.isDisposable(name))") }
             if let meta = model.metadata[name] {
                 lines.append("id\t\(meta.id.uuidString)")
                 if let template = meta.template { lines.append("template\t\(template)") }
+                if let image = meta.creationImage ?? meta.template.flatMap({ LimaTemplate(name: $0).creationImage }) {
+                    lines.append("os_created\t\(image)")
+                }
+                if let os = meta.lastObservedOS {
+                    lines.append("os_observed\t\(GuestOS.clean(os.name) ?? "-")\t\(MapInspection.timestamp(os.observedAt))")
+                }
                 if let group = meta.group { lines.append("group\t\(group)") }
                 if let parent = meta.parent { lines.append("parent\t\(parent.name)") }
                 if meta.pendingInstall != nil { lines.append("pending\tinstall from ISO (start it from the app)") }
@@ -302,15 +310,26 @@ struct InspectTool {
         let guestOnly = model.virtualNetworks.filter(\.isGuestOnly)
         let selected = ids.isEmpty ? guestOnly : guestOnly.filter { ids.contains($0.name) }
         let map = model.networkMap
-        var summaries: [String] = [], faults: [String] = [], ports: [String] = []
+        var summaries: [String] = [], faults: [String] = [], details: [String] = [], notes: [String] = []
         for net in selected {
             let rows = MapInspection.observation(network: net.name, bus: net.socketPath,
-                                                 reading: .load(network: net.name), map: map, now: .now, ports: !ids.isEmpty)
-            summaries.append(rows.summary); faults += rows.faults; ports += rows.ports
+                                                 reading: .load(network: net.name), map: map, now: .now, ports: !ids.isEmpty,
+                                                 servesDHCP: net.servesGuestDHCP)
+            summaries.append(rows.summary); faults += rows.faults; details += rows.ports + rows.dhcp; notes += rows.notes
         }
         var lines = ["# observation \(summaries.count)", MapInspection.observationHeader] + summaries
         if !faults.isEmpty { lines += [MapInspection.faultHeader] + faults }
-        if !ports.isEmpty { lines += [MapInspection.portHeader] + Self.page(ports, limit: limit, offset: offset) { $0 } }
+        lines += notes
+        // Connections and DHCP rows share one cursor; a header goes before each kind in the page.
+        var kind: Substring = ""
+        for line in Self.page(details, limit: limit, offset: offset) { $0 } {
+            let next = line.prefix { $0 != "\t" }
+            if next != kind, let header = ["port": MapInspection.portHeader, "dhcp": MapInspection.dhcpHeader][String(next)] {
+                lines.append(header)
+            }
+            kind = next
+            lines.append(line)
+        }
         for id in ids where !selected.contains(where: { $0.name == id }) {
             lines.append("error\t\(id)\t" + (model.virtualNetworks.contains { $0.name == id } ? "not a guestOnly network" : "not found"))
         }
@@ -407,7 +426,19 @@ struct InspectTool {
             helper's run started (run); read twice in the same run and divide the difference by the uptime difference (seconds). delayed is what waits \
             in a delay now, not a total. fault rows: delay and loss apply to frames delivered to the target, a \
             block drops both ways while the guest's link stays up; target * = the whole network; each ends at \
-            expiresAt. Name a network in ids for per-connection rows (endpoint = VM, or VM/NIC; paged with limit).
+            expiresAt. Name a network in ids for per-connection rows (endpoint = VM, or VM/NIC; paged with limit) \
+            and the DHCP exchanges netd answered: one row per client message (by MAC, oldest message first; the last \(DHCPHistory.perClient) per client, at most \
+            \(DHCPHistory.maxClients) clients, since the helper's run started). reply is what netd built, not proof \
+            that it arrived (a fault or a full queue can drop it); - = no answer. guestOnlyL2 networks have none: \
+            netd serves no DHCP there.
+            """,
+            "vms": """
+            Name VMs in ids for details. os_created: the versioned image HanaLima made it from (never changes); \
+            os_observed: the OS the last successful read in the guest found, and when (read when the VM becomes \
+            ready, or when the user checks it in the app; a failed read keeps the last value). protected: Lima \
+            refuses to delete it (only the user turns it off). disposable (HanaLima's driver only): every stop \
+            discards what that boot wrote to the VM's disk and EFI store; writes to shared folders, USB devices \
+            or other machines stay.
             """,
             "isolation": """
             A VM without NIC 0 (usernet: false, vmType hanalima) reaches only the networks it is attached to; \
