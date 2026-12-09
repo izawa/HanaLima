@@ -84,7 +84,8 @@ struct CaptivePortalEndToEndTests {
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
         PORTAL = "portal.hotel.test"
-        PAGE = b"<form method=post action=/agree><button>Agree and connect</button></form>"
+        PAGE = (b"<meta name=viewport content='width=device-width, initial-scale=1'>"
+                b"<form method=post action=/agree><button style='font-size: 1.2em; padding: .6em 1em'>Agree and connect</button></form>")
 
         def mac_of(ip):
             words = subprocess.run(["ip", "neigh", "show", ip], capture_output=True, text=True).stdout.split()
