@@ -6,7 +6,7 @@
 
 VM とネットワークを GUI で管理する macOS アプリです。オープンソースの [Lima](https://lima-vm.io/) を使っています。CPU、メモリ、ディスク、ネットワークインターフェースを割り当てて VM を作り、起動・停止・操作まで行えます。仮想 NAT、ホストオンリー、ブリッジのネットワークも作れます。Lima だけでホストオンリーやブリッジのネットワークを使うには、root で socket_vmnet を入れ、sudoers を書く必要があります。HanaLima なら、どちらも root なしで使えます。Virtualization.framework を使う HanaLima 自身のドライバーでは、隔離した VM、一時停止と休止、シリアルコンソール、Mac の USB 機器を VM に渡すことも使えます。VM をグループに分けて、グループごとに起動・停止することもできます。構成図で、どの VM がどのネットワークにつながっているかを見て、ゲストの中から疎通を確かめられます。ゲスト専用ネットワークでは、すべてのフレームを観測・記録し、遅延・損失・遮断を入れられます。v0.15 で追加した試験的な機能として、AI のクライアントから MCP で HanaLima を操作できます。構成を文章か図で伝えると、ネットワークと VM を作り、疎通まで確かめます。
 
-**Web サイト: [izawa.github.io/HanaLima](https://izawa.github.io/HanaLima/)** · [English README](README.md)
+**Web サイト: [hanalima.org](https://hanalima.org/)** · [English README](README.md)
 
 *Hana lima* はハワイ語で「手作り」。*hana* は作る、*lima* は手で、*lima* には「5」の意味もあります。アイコンはハワイを象徴する 5 弁の花、プルメリアにしました。ひとつのネットワークにつながる VM を手で組み上げていく様子を、花びらの一枚一枚で表しています。
 
