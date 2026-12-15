@@ -11,6 +11,7 @@ import LimaKit
 /// `HANALIMA_SNAPSHOT_SELECT=disks|storage|networks|group:<name>|<instance>` (sidebar selection),
 /// `HANALIMA_SNAPSHOT_ABOUT=1` (open the About panel), `HANALIMA_SNAPSHOT_UPDATE=1` (open the
 /// "Check for Updates…" window; `HANALIMA_UPDATE_FEED` chooses what it finds),
+/// `HANALIMA_SNAPSHOT_GUIDE=1` (open the "User Guide…" window),
 /// `HANALIMA_SNAPSHOT_GROUPRUN=start|stop|hibernate` (with `_SELECT=group:<name>`: open that group-wide operation's sheet),
 /// `HANALIMA_SNAPSHOT_START=<instance>` (press Start; only use when a confirmation will stop it),
 /// `HANALIMA_SNAPSHOT_DOWNLOAD=<instance>` (show a made-up download in progress for it),

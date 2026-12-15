@@ -275,12 +275,12 @@
 - 867　文字列　処理中です。 ／ Busy.
 - 906　文字列　… の…に失敗しました ／ …: … failed
 
-## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:119）
+## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:129）
 
-- 144　文字列　AI のジョブが実行中です ／ AI Jobs Are Running
-- 145　文字列　終了すると、次のジョブは中断されます: …。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。 ／ Quitting interrupts these jobs: …. Work already under way (a virtual machine starting, say) may carry on, but the jobs won’t resume.
-- 146　文字列　終了しない ／ Don’t Quit
-- 147　文字列　終了する ／ Quit
+- 154　文字列　AI のジョブが実行中です ／ AI Jobs Are Running
+- 155　文字列　終了すると、次のジョブは中断されます: …。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。 ／ Quitting interrupts these jobs: …. Work already under way (a virtual machine starting, say) may carry on, but the jobs won’t resume.
+- 156　文字列　終了しない ／ Don’t Quit
+- 157　文字列　終了する ／ Quit
 
 ## HostedProcess（Sources/HanaLima/Install/HostedProcess.swift:13）
 

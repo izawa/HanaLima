@@ -1,4 +1,6 @@
-# HanaLima: AI アシスタント向けの入口
+# HanaLima: 利用者の AI アシスタント向けの入口
+
+> このファイルは、HanaLima の利用者の AI アシスタントが最初に読む案内で、ASSISTANTS.md 仕様の草案 0.2（`docs/25-ai-guide-spec.md`）に従っています。このリポジトリを開発する AI 向けの手引きではありません。
 
 HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で作成・運用する macOS アプリです（macOS 26 以降、Apple シリコン）。このファイルは、利用者から「HanaLima でこんなことができるか、どう操作するか」と聞かれた AI アシスタントが、答えを探すための案内です。利用者向けの手順書はありません。画面の構成と設計の記録とソースを読んで答えてください。
 
@@ -6,16 +8,17 @@ HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で�
 
 利用者のバージョンは、アプリのメニュー「HanaLima › HanaLima について」に出ます（英語の表示では「HanaLima › About HanaLima」）。分からなければ利用者に聞いてください。
 
-- v0.23 以降: タグ `v<バージョン>`（例 `v0.23.0`）の同じパスにこのファイルと画面の地図があります。以後のファイルは、すべてそのタグから読みます。URL は `https://raw.githubusercontent.com/izawa/HanaLima/v<バージョン>/<パス>`、手元の clone なら `git show v<バージョン>:<パス>` です。
+- v0.24 以降: タグ `v<バージョン>`（例 `v0.24.0`）の同じパスにこのファイルと画面の地図があります。以後のファイルは、すべてそのタグから読みます。URL は `https://raw.githubusercontent.com/izawa/HanaLima/v<バージョン>/<パス>`、手元の clone なら `git show v<バージョン>:<パス>` です。
+- v0.23: このファイルの代わりに、タグ `v0.23.0` の `llms.txt` を読み、その指示に従います。画面の地図もそのタグにあります。ただし、設計の記録の「扱わないこと」「対象外」の読み方は、`llms.txt` ではなく、このファイルの 2 章に従います。
 - v0.22 以前: 画面の地図がありません。タグの `README.md`（日本語は `README.ja.md`）、`docs/04-design.md`、ソースを読みます。
 - 自分でビルドした開発版: `main` か、利用者の手元のコミットを読みます。
 
-`main` には、まだ公開していない機能が入っていることがあります。利用者のバージョンのタグに無い機能は、そのバージョンでは使えません。
+`main` には、まだ公開していない機能が入っていることがあります。利用者のバージョンのタグに無い機能は、そのバージョンでは使えません。このファイルを `main` から読んだときは、利用者のバージョンのタグにこのファイルがあれば、それを読み直してから先へ進んでください。
 
 ## 2. 読むファイル
 
 1. `docs/generated/ui-map.md`: 画面の地図（生成物）。画面の型ごとに、ボタン・スイッチ・メニュー・区画などの表示を、日本語と英語の両方で、ソースの行番号付きで並べています。「どこを押すか」はここで決めます。
-2. `docs/04-design.md` の「設計方針」の節: 機能ごとの条件、断る場合、扱わないこと。太字の 1 文が項目の見出しです。「対照設計で…を採った」「採らなかった」「ユーザー判断」「Codex のレビューで」などは決めた経緯で、機能の説明ではありません。「扱わないこと」「対象外」は、そのバージョンではできないことです。
+2. `docs/04-design.md` の「設計方針」の節: 機能ごとの条件、断る場合、扱わないこと。太字の 1 文が項目の見出しです。「対照設計で…を採った」「採らなかった」「ユーザー判断」「Codex のレビューで」などは決めた経緯で、機能の説明ではありません。「〜だけ」「〜に限る」は、その条件を満たすときだけできる、という意味です。「対象外」は、何の対象から外れるのかを前後の文で確かめてください（機能そのものが使えない場合と、確認や検査の対象から外れるだけの場合があります）。「扱わないこと」「次のことは扱わない」の後ろに並ぶのは、操作はできても、HanaLima が確かめや後始末をしない場合です。その場合は、できないとは答えず、結果が保証されていないことと、設計の記録に書かれた起こりうることを伝えてください。
 3. `docs/generated/ui-messages.md`: エラー、確認、断る理由の文面（生成物）。利用者が見た文面から原因を探すときに使います。
 4. ソース: 地図とドキュメントで決まらないとき（いつ表示されるか、いつ押せるか）は、地図の行番号からソースを読みます。画面は `Sources/HanaLima/Views/`、押せる条件と断る理由は `Sources/HanaLima/AppModel+*.swift`、`limactl` に渡すものは `Sources/LimaKit/`、ネットワークは `Sources/NetworkKit/`、HanaLima のドライバーは `Driver/` です。
 5. `docs/NN-*.md`: 機能ごとの調査と設計の記録です。詳しい理由や実測が要るときだけ読みます。`docs/22-feature-ideas.md` はアイデアの一覧で、「済」の印の無いものは作っていません。`docs/03-development-log.md` は開発の記録です。
@@ -45,6 +48,8 @@ HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で�
 | DHCP で配る範囲、DNS の別名 | DHCP で配る範囲、DNS の別名 | NetworkEditorSheet |
 | 構成図、疎通の確認 | 構成図 | NetworkMapView、MapCheckSheet |
 | パケットの記録、障害、ミラー | （`docs/17-guest-only-observation.md`、`docs/18-guest-only-faults.md`） | SegmentObservationView、FaultSheet、SegmentMirrorView |
+| DHCP のやり取りを見る | （`docs/17-guest-only-observation.md` の「DHCP のやり取りの記録」） | DHCPHistoryView |
+| ログを見る、検索する | ログは差分だけ読む | LogTab |
 | VM をネットワークから切り離す | 隔離プロファイル | CreateInstanceSheet、NetworkSection |
 | コンソールでシェルを開く | コンソールのシェル | ConsoleTab、ShellTabStrip |
 | VM の画面を開く | 画面はドライバーのプロセス | OverviewTab |
@@ -67,6 +72,7 @@ HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で�
 | クリップボード、全画面 | クリップボードの共有、全画面表示 | ClipboardSection、ドライバーの画面のウインドウ |
 | ゲストの OS のバージョンを見る | VM に入っている OS | GuestOSRow |
 | アップデートする | アップデートの確認 | UpdateView |
+| AI アシスタントに尋ねる文面を得る | 利用者の AI アシスタント向けの案内 | AssistantGuideView |
 | AI から操作する（MCP） | MCP で AI から操作 | SettingsView、AgentApprovalSheet |
 
 ## 5. 答え方

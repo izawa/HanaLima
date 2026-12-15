@@ -30,7 +30,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
     exit 1
 fi
 
-# The UI map for users' AI assistants (llms.txt) is published with the tag, so it must match the UI.
+# The UI map for users' AI assistants (ASSISTANTS.md) is published with the tag, so it must match the UI.
 scripts/make-ui-map.py --check \
     || { echo "✗ 画面の地図を確かめられませんでした（理由は上の表示）。古いときは scripts/make-ui-map.py で作り直してコミットしてください。" >&2; exit 1; }
 

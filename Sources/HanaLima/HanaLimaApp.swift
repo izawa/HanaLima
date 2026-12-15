@@ -39,6 +39,9 @@ struct HanaLimaApp: App {
                 Button("再読み込み") { Task { await model.refresh() } }
                     .keyboardShortcut("r")
             }
+            CommandGroup(replacing: .help) {
+                AssistantGuideButton()
+            }
         }
 
         // The installer's screen (Virtualization.framework) lives in its own window.
@@ -53,6 +56,13 @@ struct HanaLimaApp: App {
         Window("アップデート", id: "update") {
             UpdateView()
                 .environment(model)
+        }
+        .restorationBehavior(.disabled)
+        .windowResizability(.contentSize)
+
+        // "User Guide…": the request to hand to the user's own AI assistant.
+        Window("利用マニュアル", id: "assistant-guide") {
+            AssistantGuideView()
         }
         .restorationBehavior(.disabled)
         .windowResizability(.contentSize)

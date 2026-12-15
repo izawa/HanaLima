@@ -12,15 +12,33 @@
 アプリの設定（⌘,）は `SettingsView` です。エラーや確認の文面は `ui-messages.md` にあります。
 
 ## HanaLimaApp（Sources/HanaLima/HanaLimaApp.swift:6）
-中: CheckForUpdatesButton、ContentView、InstallerWindowView、MenuBarContent、MenuBarLabel、RescueWindowView、SettingsView、UpdateView
+中: AssistantGuideButton、AssistantGuideView、CheckForUpdatesButton、ContentView、InstallerWindowView、MenuBarContent、MenuBarLabel、RescueWindowView、SettingsView、UpdateView
 
 - `body`
   - 21　ウインドウ　HanaLima
   - 34　ボタン　新規仮想マシン… ／ New VM…
   - 39　ボタン　再読み込み ／ Reload
-  - 45　ウインドウ　インストール ／ Install
-  - 53　ウインドウ　アップデート ／ Software Update
-  - 61　ウインドウ　救出起動 ／ Rescue Boot
+  - 48　ウインドウ　インストール ／ Install
+  - 56　ウインドウ　アップデート ／ Software Update
+  - 64　ウインドウ　利用マニュアル ／ User Guide
+  - 71　ウインドウ　救出起動 ／ Rescue Boot
+
+## AssistantGuideView（Sources/HanaLima/Guide/AssistantGuideView.swift:7）
+元: HanaLimaApp
+
+- 18　文字列　HanaLima の開発中のビルド（バージョン … より後）を使っています。 … を読んで、その指示に従い、main の資料から答えてください。  したいこと:  ／ I’m using a development build of HanaLima (newer than version …). Read …, follow its instructions, and answer from the files on main.  What I want to do: 
+- 20　文字列　HanaLima … を使っています。 … を読んで、その指示に従って答えてください。  したいこと:  ／ I’m using HanaLima …. Read … and follow its instructions to answer.  What I want to do: 
+- `body`
+  - 25　文　HanaLima には、通読するマニュアルがありません。お使いの AI アシスタントに次の文面を渡し、最後の行にしたいことを書き足してください。AI が、このバージョンの資料を読んで答えます。 ／ HanaLima has no manual to read through. Give the text below to your AI assistant and add what you want to do on the last line. The assistant reads the material for this version and answers.
+  - 35　文　Web のページを読める AI アシスタントで使ってください。 ／ Use an AI assistant that can read web pages.
+  - 40　文　コピーしました ／ Copied
+  - 48　ラベル　文面をコピー ／ Copy Text
+
+## AssistantGuideButton（Sources/HanaLima/Guide/AssistantGuideView.swift:60）
+元: HanaLimaApp、MenuBarContent
+
+- `body`
+  - 64　ボタン　利用マニュアル… ／ User Guide…
 
 ## InstallerWindowView（Sources/HanaLima/Install/InstallerWindow.swift:5）
 中: InstallerSessionView ／ 元: HanaLimaApp
@@ -213,14 +231,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:174）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:175）
 元: ContentView
 
 - `body`
-  - 180　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 186　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 188　文　brew install lima lima-additional-guestagents
-  - 193　ボタン　再確認 ／ Check Again
+  - 181　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 187　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 189　文　brew install lima lima-additional-guestagents
+  - 194　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -1871,7 +1889,7 @@
 - 208　文字列　状態を確認できません ／ Status unknown
 
 ## MenuBarContent（Sources/HanaLima/Views/MenuBarContent.swift:6）
-中: CheckForUpdatesButton ／ 元: HanaLimaApp
+中: AssistantGuideButton、CheckForUpdatesButton ／ 元: HanaLimaApp
 
 - `body`
   - 14　文　仮想マシンはありません ／ No virtual machines
@@ -1881,25 +1899,25 @@
   - 47　ボタン　HanaLima を開く ／ Open HanaLima
   - 48　ボタン　新規仮想マシン… ／ New VM…
   - 54　ボタン　HanaLima について ／ About HanaLima
-  - 59　文　設定… ／ Settings…
-  - 60　ボタン　HanaLima を終了 ／ Quit HanaLima
+  - 60　文　設定… ／ Settings…
+  - 61　ボタン　HanaLima を終了 ／ Quit HanaLima
 - `vmMenu`
-  - 68　ラベル　…（…） ／ … (…)
+  - 69　ラベル　…（…） ／ … (…)
 - `actions`
-  - 78　ボタン　コンソールを開く ／ Open Console
-  - 85　ボタン　再開 ／ Resume
-  - 87　ボタン　一時停止 ／ Pause
-  - 89　ボタン　休止 ／ Hibernate
-  - 91　ボタン　停止 ／ Stop
-  - 96　ボタン　再起動 ／ Restart
-  - 102　文字列　再開 ／ Resume
-  - 102　文字列　起動 ／ Start
-  - 109　スイッチ　ログイン時に自動で起動 ／ Start at Login
-  - 112　ボタン　詳細を表示 ／ Show Details
-- 121　文字列　… · ダウンロード …% ／ … · Downloading …%
-- 125　文字列　一時停止中 ／ Paused
-- 126　文字列　休止中 ／ Hibernated
-- 127　文字列　起動処理中 ／ Booting
+  - 79　ボタン　コンソールを開く ／ Open Console
+  - 86　ボタン　再開 ／ Resume
+  - 88　ボタン　一時停止 ／ Pause
+  - 90　ボタン　休止 ／ Hibernate
+  - 92　ボタン　停止 ／ Stop
+  - 97　ボタン　再起動 ／ Restart
+  - 103　文字列　再開 ／ Resume
+  - 103　文字列　起動 ／ Start
+  - 110　スイッチ　ログイン時に自動で起動 ／ Start at Login
+  - 113　ボタン　詳細を表示 ／ Show Details
+- 122　文字列　… · ダウンロード …% ／ … · Downloading …%
+- 126　文字列　一時停止中 ／ Paused
+- 127　文字列　休止中 ／ Hibernated
+- 128　文字列　起動処理中 ／ Booting
 
 ## SettingsView（Sources/HanaLima/Views/SettingsView.swift:5）
 中: AgentHostStatus、AnsibleToolButtons、AutostartToggle ／ 元: HanaLimaApp

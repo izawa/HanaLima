@@ -56,6 +56,7 @@ struct MenuBarContent: View {
             NSApp.activate()
         }
         CheckForUpdatesButton()
+        AssistantGuideButton()
         SettingsLink { Text("設定…") }
         Button("HanaLima を終了") { NSApp.terminate(nil) }
             .keyboardShortcut("q")

@@ -1980,6 +1980,22 @@
         }
       }
     },
+    "HanaLima %@ を使っています。\n%@ を読んで、その指示に従って答えてください。\n\nしたいこと: ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’m using HanaLima %1$@.\nRead %2$@ and follow its instructions to answer.\n\nWhat I want to do: "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima %1$@ を使っています。\n%2$@ を読んで、その指示に従って答えてください。\n\nしたいこと: "
+          }
+        }
+      }
+    },
     "HanaLima が画面付きで起動しています（Lima は関与しません）": {
       "extractionState": "stale",
       "localizations": {
@@ -2025,6 +2041,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "HanaLima について"
+          }
+        }
+      }
+    },
+    "HanaLima には、通読するマニュアルがありません。お使いの AI アシスタントに次の文面を渡し、最後の行にしたいことを書き足してください。AI が、このバージョンの資料を読んで答えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima has no manual to read through. Give the text below to your AI assistant and add what you want to do on the last line. The assistant reads the material for this version and answers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima には、通読するマニュアルがありません。お使いの AI アシスタントに次の文面を渡し、最後の行にしたいことを書き足してください。AI が、このバージョンの資料を読んで答えます。"
           }
         }
       }
@@ -2186,6 +2218,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。"
+          }
+        }
+      }
+    },
+    "HanaLima の開発中のビルド（バージョン %@ より後）を使っています。\n%@ を読んで、その指示に従い、main の資料から答えてください。\n\nしたいこと: ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’m using a development build of HanaLima (newer than version %1$@).\nRead %2$@, follow its instructions, and answer from the files on main.\n\nWhat I want to do: "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima の開発中のビルド（バージョン %1$@ より後）を使っています。\n%2$@ を読んで、その指示に従い、main の資料から答えてください。\n\nしたいこと: "
           }
         }
       }
@@ -4100,6 +4148,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "VZ（Lima）"
+          }
+        }
+      }
+    },
+    "Web のページを読める AI アシスタントで使ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an AI assistant that can read web pages."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web のページを読める AI アシスタントで使ってください。"
           }
         }
       }
@@ -9074,6 +9138,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "コピーしています。scp は進み具合を表示しません。"
+          }
+        }
+      }
+    },
+    "コピーしました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました"
           }
         }
       }
@@ -15903,6 +15983,38 @@
         }
       }
     },
+    "利用マニュアル": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User Guide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用マニュアル"
+          }
+        }
+      }
+    },
+    "利用マニュアル…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User Guide…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用マニュアル…"
+          }
+        }
+      }
+    },
     "削除": {
       "localizations": {
         "en": {
@@ -18397,6 +18509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "救出起動中の仮想マシンはありません"
+          }
+        }
+      }
+    },
+    "文面をコピー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Text"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文面をコピー"
           }
         }
       }
