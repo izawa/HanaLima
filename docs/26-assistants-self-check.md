@@ -26,7 +26,7 @@ HanaLima が [ASSISTANTS.md 仕様](25-ai-guide-spec.md)に準拠しているか
 
 - 操作の手順: メニューの「ヘルプ › 利用マニュアル…」（メニューバーのメニューにも同じ項目がある）を選び、開いたウインドウの「文面をコピー」を押す。
 - 文面を作るソース: `Sources/HanaLima/Guide/AssistantGuideView.swift`（文面）と `Sources/LimaKit/AssistantGuide.swift`（URL）。0.24.0 から変えていない。
-- 0.24.0 の公証した DMG の中のアプリでは、日本語の表示で、バージョンと `v0.24.0` のタグの入口の URL が入った文面が出た。0.24.1 の配布物では、日本語の表示で、次の文面が出た（公開後の確認）。
+- 0.24.0 の公証した DMG の中のアプリでは、日本語の表示で、バージョンと `v0.24.0` のタグの入口の URL が入った文面が出た。0.24.1 の配布物では、日本語と英語の表示で、次の文面が出た（公開後の確認）。
 
 ```text
 HanaLima 0.24.1 を使っています。
@@ -35,10 +35,17 @@ https://raw.githubusercontent.com/izawa/HanaLima/v0.24.1/ASSISTANTS.md を読ん
 したいこと: 
 ```
 
+```text
+I’m using HanaLima 0.24.1.
+Read https://raw.githubusercontent.com/izawa/HanaLima/v0.24.1/ASSISTANTS.md and follow its instructions to answer.
+
+What I want to do: 
+```
+
 ## 公開したあとに足す確認
 
 | 確かめること | 確かめた日 | 結果 |
 |---|---|---|
 | M2 公開したタグから、入口と資料を取れる | 2026-12-15 | タグ `v0.24.1` から、`ASSISTANTS.md`、`docs/generated/ui-map.md`、`docs/generated/ui-messages.md`、`docs/04-design.md`、`docs/22-feature-ideas.md`、`docs/25-ai-guide-spec.md`、`README.ja.md` を取れた（どれも HTTP 200）。リリースの説明 `https://github.com/izawa/HanaLima/releases/tag/v0.24.1` も開けた。公開した DMG をダウンロードし直し、SHA-256 と公証を確かめた。 |
-| R1 配布物で取り出した文面 | 2026-12-15 | 0.24.0 の「アップデートを確認…」で 0.24.1 に入れ替えたアプリ（公開した DMG の中身、ビルド 376）で、日本語の表示の「ヘルプ › 利用マニュアル…」に、下の文面が出た。英語の表示の文面は、配布物では確かめていない（開発中のビルドでだけ確かめた）。 |
+| R1 配布物で取り出した文面 | 2026-12-15 | 0.24.0 の「アップデートを確認…」で 0.24.1 に入れ替えたアプリ（公開した DMG の中身、ビルド 376）で、日本語の表示の「ヘルプ › 利用マニュアル…」と、英語の表示の「Help › User Guide…」に、下の文面が出た。 |
 | AI に答えさせた評価 | 0.24.1 では行わない | 2026-12-07 に、入口の名前が `llms.txt` だった開発中のバージョンで、12 問・3 群・3 条件の評価を行った。記録は [docs/23](23-ai-readable-manual.md) の 7 章。草案 0.3 で足した記述（優先の順、作っていない機能、送らせない情報）を AI が守るかは、確かめていない。 |
