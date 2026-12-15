@@ -93,7 +93,7 @@ struct UpdateView: View {
             header("新しいバージョンが見つかりました", systemImage: "arrow.down.circle.fill", color: .accentColor)
             Text("お使いのバージョン \(updater.currentVersion) → 公開中のバージョン \(release.version.description)")
             ScrollView {
-                Text(Self.notes(release.notes))
+                Text(Self.notes(AppUpdate.notes(release.notes, japanese: Bundle.main.preferredLocalizations.first == "ja")))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                     .padding(10)

@@ -60,6 +60,26 @@ public enum AppUpdate {
         public static func == (a: Release, b: Release) -> Bool { a.version == b.version && a.dmg == b.dmg }
     }
 
+    /// The heading that starts the Japanese half of a release's notes (docs/13: English first,
+    /// then the same in Japanese).
+    public static let japaneseNotesHeading = "## 日本語"
+
+    /// The half of the notes for the app's language: what follows the Japanese heading, or what
+    /// precedes it (without the rule above the heading). Notes without that heading, or whose
+    /// half for this language is empty, are returned whole.
+    public static func notes(_ markdown: String, japanese: Bool) -> String {
+        // GitHub may send CRLF, which Swift treats as one character: split on any newline.
+        let lines = markdown.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        guard let heading = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == japaneseNotesHeading }) else {
+            return markdown
+        }
+        var half = Array(japanese ? lines[(heading + 1)...] : lines[..<heading])
+        func isBlank(_ line: String) -> Bool { line.trimmingCharacters(in: .whitespaces).isEmpty }
+        while let last = half.last, isBlank(last) || (!japanese && last.trimmingCharacters(in: .whitespaces) == "---") { half.removeLast() }
+        while let first = half.first, isBlank(first) { half.removeFirst() }
+        return half.isEmpty ? markdown : half.joined(separator: "\n")
+    }
+
     /// The release from GitHub's `releases/latest` JSON. The DMG must be `HanaLima-<version>.dmg`
     /// with a SHA-256 digest; without one the release can't be installed here.
     public static func release(fromJSON data: Data) throws -> Release {

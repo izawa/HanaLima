@@ -22,6 +22,21 @@ import Testing
                                                             "published_at": "2026-12-10T01:02:03Z", "assets": [a]])
     }
 
+    @Test func notesForTheAppLanguage() {
+        let both = "## What's new\n\n- A\n\n## Install\n\n1. Open\n\n---\n\n## 日本語\n\n### 新しくなったこと\n\n- あ\n"
+        #expect(AppUpdate.notes(both, japanese: true) == "### 新しくなったこと\n\n- あ")
+        #expect(AppUpdate.notes(both, japanese: false) == "## What's new\n\n- A\n\n## Install\n\n1. Open")
+        // Without the heading, or with an empty half, the notes are shown whole.
+        #expect(AppUpdate.notes("Fixes.", japanese: true) == "Fixes.")
+        #expect(AppUpdate.notes("## 日本語\n\n直し", japanese: false) == "## 日本語\n\n直し")
+        #expect(AppUpdate.notes("Fixes\n\n## 日本語\n", japanese: true) == "Fixes\n\n## 日本語\n")
+        // GitHub may send CRLF.
+        #expect(AppUpdate.notes("New\r\n\r\n---\r\n\r\n## 日本語\r\n\r\n新しい\r\n- あ\r\n", japanese: true) == "新しい\n- あ")
+        #expect(AppUpdate.notes("New\r\n\r\n---\r\n\r\n## 日本語\r\n\r\n新しい\r\n", japanese: false) == "New")
+        // Only a line that is exactly the heading splits the notes.
+        #expect(AppUpdate.notes("See ## 日本語 below", japanese: true) == "See ## 日本語 below")
+    }
+
     @Test func releaseFromGitHub() throws {
         let r = try AppUpdate.release(fromJSON: json())
         #expect(r.version.description == "0.22.0")
