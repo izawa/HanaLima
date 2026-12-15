@@ -32,6 +32,6 @@ HanaLima が [ASSISTANTS.md 仕様](25-ai-guide-spec.md)に準拠しているか
 
 | 確かめること | 確かめた日 | 結果 |
 |---|---|---|
-| M2 公開したタグから、入口と資料を取れる | 公開後に確かめる | |
-| R1 配布物で取り出した文面（日本語と英語の表示） | 公開後に確かめる | |
+| M2 公開したタグから、入口と資料を取れる | 2026-12-15 | タグ `v0.24.1` から、`ASSISTANTS.md`、`docs/generated/ui-map.md`、`docs/generated/ui-messages.md`、`docs/04-design.md`、`docs/22-feature-ideas.md`、`docs/25-ai-guide-spec.md`、`README.ja.md` を取れた（どれも HTTP 200）。リリースの説明 `https://github.com/izawa/HanaLima/releases/tag/v0.24.1` も開けた。公開した DMG をダウンロードし直し、SHA-256 と公証を確かめた。 |
+| R1 配布物で取り出した文面（日本語と英語の表示） | まだ確かめていない | 公開した DMG のアプリで文面を見たら、ここに書く。文面を作るソースは 0.24.0 から変えていない。 |
 | AI に答えさせた評価 | 0.24.1 では行わない | 2026-12-07 に、入口の名前が `llms.txt` だった開発中のバージョンで、12 問・3 群・3 条件の評価を行った。記録は [docs/23](23-ai-readable-manual.md) の 7 章。草案 0.3 で足した記述（優先の順、作っていない機能、送らせない情報）を AI が守るかは、確かめていない。 |
