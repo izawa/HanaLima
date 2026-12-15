@@ -194,7 +194,7 @@ M1 と M4 を満たさないので、HanaLima v0.23.0 は、この草案に準�
 - `README.md`・`README.ja.md` の頼み方の URL を、`ASSISTANTS.md` に変える。
 - 読み方の説明で、「扱わない」と「対象外」の意味を分ける。
 
-この 3 つは 2026-12-15 に済ませた。準拠を名乗るには、次のバージョンを公開するときに、そのバージョンで自己確認をやり直して記録を公開し、README に宣言を書く。
+この 3 つを済ませた v0.24.0（2026-12-15 公開）で自己確認をやり直し、記録を [docs/26](26-assistants-self-check.md) に、宣言を README に置いた。v0.24.0 は、この草案に準拠する最初の製品である。
 
 `llms.txt` を置かないので、R7 は当てはめない。v0.23.0 の README が案内した `main/llms.txt` の URL は読めなくなる。タグ `v0.23.0` の `llms.txt` は残る。R1 のために、ヘルプメニューに「利用マニュアル…」を足した（同日）。この項目は、アプリのバージョンとそのバージョンのタグの入口の URL を入れた頼み方の文面を出し、「文面をコピー」でクリップボードに入れる。文面を作るソースは `Sources/HanaLima/Guide/AssistantGuideView.swift` と `Sources/LimaKit/AssistantGuide.swift` である。
 
