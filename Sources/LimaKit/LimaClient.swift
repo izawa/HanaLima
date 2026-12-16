@@ -177,9 +177,12 @@ public struct LimaClient: Sendable {
 
     /// Runs `script` in the guest through `limactl shell`, fed to `sh -s` on stdin (so nothing
     /// in it needs quoting), as root with `asRoot`. Streams its output; the VM must be ready.
-    public func runScript(in name: String, script: String, asRoot: Bool) -> AsyncThrowingStream<OutputLine, Error> {
+    /// `background` for a script that runs as long as something is on screen: the app ends it
+    /// when it quits.
+    public func runScript(in name: String, script: String, asRoot: Bool, background: Bool = false) -> AsyncThrowingStream<OutputLine, Error> {
         // SIGTERM on cancel: limactl shell ignores SIGINT and waits for the remote command.
-        runner.lines(Self.scriptArguments(name: name, asRoot: asRoot), input: Data(script.utf8), terminateOnCancel: true)
+        runner.lines(Self.scriptArguments(name: name, asRoot: asRoot), background: background, input: Data(script.utf8),
+                     terminateOnCancel: true)
     }
 
     /// `limactl copy` of one file or folder (see `FileTransfer`); one side is `instance:path`.

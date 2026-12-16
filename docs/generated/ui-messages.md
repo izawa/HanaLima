@@ -255,25 +255,25 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:111）
 
-- 439　文字列　一時停止中 ／ Paused
-- 440　文字列　休止中 ／ Hibernated
-- 441　文字列　作成中 ／ Creating
-- 573　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 672　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 673　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 697　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 703　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 713　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 714　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 724　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 735　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 736　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 804　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 809　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 814　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 825　文字列　…に失敗しました ／ … failed
-- 867　文字列　処理中です。 ／ Busy.
-- 906　文字列　… の…に失敗しました ／ …: … failed
+- 442　文字列　一時停止中 ／ Paused
+- 443　文字列　休止中 ／ Hibernated
+- 444　文字列　作成中 ／ Creating
+- 581　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 680　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 681　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 705　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 711　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 721　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 722　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 732　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 743　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 744　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 812　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 817　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 822　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 833　文字列　…に失敗しました ／ … failed
+- 875　文字列　処理中です。 ／ Busy.
+- 914　文字列　… の…に失敗しました ／ …: … failed
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:129）
 

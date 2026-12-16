@@ -125,6 +125,8 @@ public struct LimaInstance: Codable, Sendable, Hashable, Identifiable {
     /// that run `sh -s` in the guest — file transfer, run-now, reading the OS version — aren't
     /// offered for it (the app doesn't read Windows with PowerShell).
     public var isWindowsGuest: Bool { config?["os"]?.stringValue == "Windows" }
+    /// A guest with `/proc`: Lima's `os` is Linux unless the template says otherwise.
+    public var isLinuxGuest: Bool { (config?["os"]?.stringValue ?? "Linux") == "Linux" }
 
     public var configURL: URL { URL(fileURLWithPath: dir).appending(path: "lima.yaml") }
     public var hostAgentStderrLogURL: URL { URL(fileURLWithPath: dir).appending(path: "ha.stderr.log") }

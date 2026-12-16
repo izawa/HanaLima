@@ -1080,7 +1080,7 @@
 - 24　文字列　シリアルコンソール ／ Serial Console
 
 ## OverviewTab（Sources/HanaLima/Views/OverviewTab.swift:5）
-中: AutostartToggle、CopyableText、FileTransferSection、OriginSection、ProtectionToggle、ScreenThumbnail、StatusDot、USBSection ／ 元: InstanceDetailView
+中: AutostartToggle、CopyableText、FileTransferSection、OriginSection、PerformanceSection、ProtectionToggle、ScreenThumbnail、StatusDot、USBSection ／ 元: InstanceDetailView
 
 - 14　文字列　削除したネットワーク「…」 ／ Deleted network “…”
 - 22　文字列　…（固定） ／ … (fixed)
@@ -1114,82 +1114,119 @@
   - 109　項目　追加ディスク ／ Additional Disks
   - 111　項目　仮想化方式 ／ Virtualization
   - 112　項目　アーキテクチャ ／ Architecture
-  - 115　区画　ネットワーク ／ Networks
-  - 116　項目　ユーザーモード ／ User-mode
-  - 118　文　隔離中は、ホスト側の名前解決（hostResolver）と containerd（nerdctl）をドライバーが無効にします。lima.yaml の設定はそのままです。 ／ While isolated, the driver turns off host-side name resolution (hostResolver) and containerd (nerdctl). The settings in lima.yaml stay as they are.
-  - 122　項目　NIC …
-  - 126　文　インターフェース: … ／ Interface: …
-  - 129　文　IP: …
-  - 133　文　MAC: …
-  - 140　区画　接続 ／ Connection
-  - 141　項目　ホスト名 ／ Hostname
-  - 143　項目　SSH
-  - 146　項目　SSH ポート ／ SSH Port
-  - 148　項目　シェル ／ Shell
-  - 151　区画　その他 ／ Other
-  - 152　項目　ディレクトリ ／ Directory
-  - 158　項目　Lima バージョン ／ Lima Version
+  - 119　区画　ネットワーク ／ Networks
+  - 120　項目　ユーザーモード ／ User-mode
+  - 122　文　隔離中は、ホスト側の名前解決（hostResolver）と containerd（nerdctl）をドライバーが無効にします。lima.yaml の設定はそのままです。 ／ While isolated, the driver turns off host-side name resolution (hostResolver) and containerd (nerdctl). The settings in lima.yaml stay as they are.
+  - 126　項目　NIC …
+  - 130　文　インターフェース: … ／ Interface: …
+  - 133　文　IP: …
+  - 137　文　MAC: …
+  - 144　区画　接続 ／ Connection
+  - 145　項目　ホスト名 ／ Hostname
+  - 147　項目　SSH
+  - 150　項目　SSH ポート ／ SSH Port
+  - 152　項目　シェル ／ Shell
+  - 155　区画　その他 ／ Other
+  - 156　項目　ディレクトリ ／ Directory
+  - 162　項目　Lima バージョン ／ Lima Version
 
-## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:166）
+## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
 元: OverviewTab
 
 - `body`
-  - 183　ヘルプ　コピー ／ Copy
+  - 187　ヘルプ　コピー ／ Copy
 
-## ScreenThumbnail（Sources/HanaLima/Views/OverviewTab.swift:190）
+## ScreenThumbnail（Sources/HanaLima/Views/OverviewTab.swift:194）
 元: OverviewTab
 
 - `body`
-  - 209　ラベル　一時停止中 ／ Paused
-- 245　文字列　画面を取得できません。仮想マシンの画面ウィンドウが開いていることを確認してください。 ／ Can't capture the screen. Make sure the VM's display window is open.
-- 246　文字列　画面を更新できません（画面ウィンドウが閉じられた可能性があります）。 ／ Can't update the screen (the display window may have been closed).
+  - 213　ラベル　一時停止中 ／ Paused
+- 249　文字列　画面を取得できません。仮想マシンの画面ウィンドウが開いていることを確認してください。 ／ Can't capture the screen. Make sure the VM's display window is open.
+- 250　文字列　画面を更新できません（画面ウィンドウが閉じられた可能性があります）。 ／ Can't update the screen (the display window may have been closed).
 
-## USBSection（Sources/HanaLima/Views/OverviewTab.swift:253）
+## USBSection（Sources/HanaLima/Views/OverviewTab.swift:257）
 元: OverviewTab
 
 - `body`
-  - 259　区画　USB 機器 ／ USB Devices
-  - 263　文　前のバージョンの HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。 ／ Started by an earlier version of HanaLima. From its next start, it receives devices according to the routing.
-  - 265　文　いまは USB 機器を受け取っていません。起動の途中のほか、USB のコントローラーの無い構成で休止から再開したときや、USB に対応していない HanaLima やドライバーで起動したときにこうなります。この HanaLima から止めて起動し直すと受け取ります。 ／ Not receiving USB devices. This happens while the VM is starting, after it resumes from hibernation without a USB controller, or when a HanaLima or driver without USB support started it. Stop it and start it from this HanaLima to receive devices.
-  - 267　文　受け取っている機器はありません。 ／ Not receiving any devices.
-  - 278　文　規則の無い機器は、この仮想マシンが受け取ります。 ／ This VM receives devices without a rule.
-  - 280　ボタン　振り分けを編集… ／ Edit Routing…
+  - 263　区画　USB 機器 ／ USB Devices
+  - 267　文　前のバージョンの HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。 ／ Started by an earlier version of HanaLima. From its next start, it receives devices according to the routing.
+  - 269　文　いまは USB 機器を受け取っていません。起動の途中のほか、USB のコントローラーの無い構成で休止から再開したときや、USB に対応していない HanaLima やドライバーで起動したときにこうなります。この HanaLima から止めて起動し直すと受け取ります。 ／ Not receiving USB devices. This happens while the VM is starting, after it resumes from hibernation without a USB controller, or when a HanaLima or driver without USB support started it. Stop it and start it from this HanaLima to receive devices.
+  - 271　文　受け取っている機器はありません。 ／ Not receiving any devices.
+  - 282　文　規則の無い機器は、この仮想マシンが受け取ります。 ／ This VM receives devices without a rule.
+  - 284　ボタン　振り分けを編集… ／ Edit Routing…
 
-## OriginSection（Sources/HanaLima/Views/OverviewTab.swift:294）
+## OriginSection（Sources/HanaLima/Views/OverviewTab.swift:298）
 中: GuestOSRow ／ 元: OverviewTab
 
 - `body`
-  - 303　区画　由来とメモ ／ Origin and Note
-  - 305　項目　コピー元 ／ Copied From
-  - 310　文　…（削除済み） ／ … (deleted)
-  - 313　文　のスナップショット「…」 ／ (snapshot “…”)
-  - 319　項目　作成元 ／ Created From
-  - 321　文　インストーラーの ISO（…） ／ Installer ISO (…)
-  - 327　文　（作成時は …） ／ (… when created)
-  - 337　項目　作成日時 ／ Created
-  - 340　項目　この仮想マシンのコピー ／ Copies of This VM
-  - 350　文　この仮想マシンの用途や状態 ／ What this virtual machine is for, or its state
-  - 350　入力欄　メモ ／ Note
+  - 307　区画　由来とメモ ／ Origin and Note
+  - 309　項目　コピー元 ／ Copied From
+  - 314　文　…（削除済み） ／ … (deleted)
+  - 317　文　のスナップショット「…」 ／ (snapshot “…”)
+  - 323　項目　作成元 ／ Created From
+  - 325　文　インストーラーの ISO（…） ／ Installer ISO (…)
+  - 331　文　（作成時は …） ／ (… when created)
+  - 341　項目　作成日時 ／ Created
+  - 344　項目　この仮想マシンのコピー ／ Copies of This VM
+  - 354　文　この仮想マシンの用途や状態 ／ What this virtual machine is for, or its state
+  - 354　入力欄　メモ ／ Note
 
-## GuestOSRow（Sources/HanaLima/Views/OverviewTab.swift:365）
+## GuestOSRow（Sources/HanaLima/Views/OverviewTab.swift:369）
 元: OriginSection
 
 - `body`
-  - 371　項目　OS
-  - 375　文　（… に確認） ／ (checked …)
-  - 378　文字列　未確認 ／ Not checked
-  - 378　文字列　未確認（起動すると確認します） ／ Not checked (checked when the VM starts)
-  - 383　ボタン　確認する ／ Check Now
-  - 385　ヘルプ　ゲストの中で OS の名前とバージョンを読み直します。 ／ Reads the OS name and version again in the guest.
+  - 375　項目　OS
+  - 379　文　（… に確認） ／ (checked …)
+  - 382　文字列　未確認 ／ Not checked
+  - 382　文字列　未確認（起動すると確認します） ／ Not checked (checked when the VM starts)
+  - 387　ボタン　確認する ／ Check Now
+  - 389　ヘルプ　ゲストの中で OS の名前とバージョンを読み直します。 ／ Reads the OS name and version again in the guest.
 
-## FileTransferSection（Sources/HanaLima/Views/OverviewTab.swift:393）
+## FileTransferSection（Sources/HanaLima/Views/OverviewTab.swift:397）
 元: OverviewTab
 
 - `body`
-  - 399　区画　ファイル ／ Files
-  - 402　ラベル　ゲストへ送る… ／ Send to Guest…
-  - 405　ラベル　ゲストから取り出す… ／ Fetch from Guest…
-  - 409　文字列　Finder からこの画面にドロップしても送れます。 ／ You can also drop a file or folder from Finder onto this view.
+  - 403　区画　ファイル ／ Files
+  - 406　ラベル　ゲストへ送る… ／ Send to Guest…
+  - 409　ラベル　ゲストから取り出す… ／ Fetch from Guest…
+  - 413　文字列　Finder からこの画面にドロップしても送れます。 ／ You can also drop a file or folder from Finder onto this view.
+
+## PerformanceSection（Sources/HanaLima/Views/PerformanceSection.swift:8）
+元: OverviewTab
+
+- 16　文字列　ゲストの中のメモリの使用量は、Linux のゲストでだけ測れます。 ／ Memory use inside the guest can be measured only for Linux guests.
+- 17　文字列　一時停止中は、ゲストの中のメモリの使用量を測れません。 ／ Memory use inside the guest can’t be measured while the virtual machine is paused.
+- 18　文字列　ゲストの中のメモリの使用量を測っています… ／ Measuring memory use inside the guest…
+- `body`
+  - 22　区画　性能 ／ Performance
+  - 24　スイッチ　CPU・メモリ・ディスクを測る ／ Measure CPU, Memory and Disk
+  - 25　文　オンのあいだ、実行中の仮想マシンの概要を開くと測ります。Linux のゲストでは、メモリを読む小さなスクリプトをゲストの中で動かします。 ／ While this is on, a running virtual machine is measured when its overview is open. In Linux guests, a small script that reads memory use runs inside the guest.
+- `graphs`
+  - 40　文　CPU
+  - 42　文字列　時刻 ／ Time
+  - 42　文字列　CPU
+  - 42　文字列　区間 ／ Run
+  - 50　文　メモリ（ゲストの中） ／ Memory (Inside the Guest)
+  - 54　文字列　時刻 ／ Time
+  - 54　文字列　メモリ ／ Memory
+  - 54　文字列　区間 ／ Run
+  - 56　文字列　時刻 ／ Time
+  - 56　文字列　メモリ ／ Memory
+  - 56　文字列　区間 ／ Run
+  - 66　文　ディスク ／ Disk
+  - 67　文　読み込み …/秒・書き込み …/秒 ／ Read …/s · Write …/s
+  - 70　文字列　時刻 ／ Time
+  - 70　文字列　速さ ／ Rate
+  - 71　文字列　区間 ／ Run
+  - 72　文字列　読み込み ／ Read
+  - 72　文字列　種類 ／ Type
+  - 73　文字列　時刻 ／ Time
+  - 73　文字列　速さ ／ Rate
+  - 74　文字列　区間 ／ Run
+  - 75　文字列　書き込み ／ Write
+  - 75　文字列　種類 ／ Type
+  - 82　項目　Mac で使っているメモリ ／ Memory Used on This Mac
+  - 85　文　CPU は、割り当てた仮想 CPU をすべて使い切ったときを 100 とした割合です。CPU とディスクは、Mac の側で測った値です。「Mac で使っているメモリ」は、ゲストが一度使ったメモリを含み、ゲストが解放しても減りません。 ／ CPU is a percentage, where 100 means all of the VM’s virtual CPUs are busy. CPU and disk are measured on the Mac. “Memory Used on This Mac” includes memory the guest has used once, and doesn’t go down when the guest frees it.
 
 ## ProtectionToggle（Sources/HanaLima/Views/SettingsView.swift:98）
 元: OverviewTab

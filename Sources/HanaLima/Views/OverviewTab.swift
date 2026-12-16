@@ -112,6 +112,10 @@ struct OverviewTab: View {
                 LabeledContent("アーキテクチャ") { Text(instance.arch ?? "—") }
             }
 
+            if instance.isRunning {
+                PerformanceSection(instance: instance)
+            }
+
             Section("ネットワーク") {
                 LabeledContent("ユーザーモード") { Text(usernetLabel) }
                 if !instance.usesUsernet {

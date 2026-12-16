@@ -155,6 +155,9 @@ final class AppModel {
     var osCheckAgain: Set<String> = []
     /// VMs whose OS is being read (docs/20).
     var observingOS: Set<String> = []
+    /// The last minutes of CPU, disk and memory readings of the VMs whose graphs were on
+    /// screen (docs/04, "性能のグラフ"). In memory only; a stopped VM's are dropped.
+    var performance: [String: PerformanceHistory] = [:]
     /// Running `hanalima` VMs the driver reports as paused (docs/11). Lima doesn't know about a
     /// pause and keeps listing them as Running, so this comes from the control socket.
     var pausedInstances: Set<String> = []
@@ -480,6 +483,11 @@ final class AppModel {
                 }
             }
             readyInstances.formIntersection(list.map(\.name))
+            // A stopped or deleted VM's readings aren't the next boot's (or a new VM's of that name).
+            let running = Set(list.filter(\.isRunning).map(\.name))
+            if performance.keys.contains(where: { !running.contains($0) }) {
+                performance = performance.filter { running.contains($0.key) }
+            }
             TerminalSessions.shared.keepOnly(running: list)
             hasListedOnce = true
             if list != instances {

@@ -1608,6 +1608,33 @@
         }
       }
     },
+    "CPU は、割り当てた仮想 CPU をすべて使い切ったときを 100 とした割合です。CPU とディスクは、Mac の側で測った値です。「Mac で使っているメモリ」は、ゲストが一度使ったメモリを含み、ゲストが解放しても減りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU is a percentage, where 100 means all of the VM’s virtual CPUs are busy. CPU and disk are measured on the Mac. “Memory Used on This Mac” includes memory the guest has used once, and doesn’t go down when the guest frees it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU は、割り当てた仮想 CPU をすべて使い切ったときを 100 とした割合です。CPU とディスクは、Mac の側で測った値です。「Mac で使っているメモリ」は、ゲストが一度使ったメモリを含み、ゲストが解放しても減りません。"
+          }
+        }
+      }
+    },
+    "CPU は、割り当てた仮想 CPU をすべて使い切ると 100 % になります。CPU とディスクは、Mac の側で測った値です。「Mac で使っているメモリ」は、ゲストが一度使ったメモリを含み、ゲストが解放しても減りません。": {
+      "extractionState": "stale",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU は、割り当てた仮想 CPU をすべて使い切ると 100 % になります。CPU とディスクは、Mac の側で測った値です。「Mac で使っているメモリ」は、ゲストが一度使ったメモリを含み、ゲストが解放しても減りません。"
+          }
+        }
+      }
+    },
     "CPU をソフトウェアで再現するので、起動に数分かかり、処理の速さも数分の 1 から十数分の 1 になります。Homebrew の QEMU が要ります（brew install qemu）。": {
       "localizations": {
         "en": {
@@ -1620,6 +1647,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU をソフトウェアで再現するので、起動に数分かかり、処理の速さも数分の 1 から十数分の 1 になります。Homebrew の QEMU が要ります（brew install qemu）。"
+          }
+        }
+      }
+    },
+    "CPU・メモリ・ディスクを測る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure CPU, Memory and Disk"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU・メモリ・ディスクを測る"
           }
         }
       }
@@ -3163,6 +3206,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac"
+          }
+        }
+      }
+    },
+    "Mac で使っているメモリ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory Used on This Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac で使っているメモリ"
           }
         }
       }
@@ -8373,6 +8432,22 @@
         }
       }
     },
+    "オンのあいだ、実行中の仮想マシンの概要を開くと測ります。Linux のゲストでは、メモリを読む小さなスクリプトをゲストの中で動かします。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While this is on, a running virtual machine is measured when its overview is open. In Linux guests, a small script that reads memory use runs inside the guest."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンのあいだ、実行中の仮想マシンの概要を開くと測ります。Linux のゲストでは、メモリを読む小さなスクリプトをゲストの中で動かします。"
+          }
+        }
+      }
+    },
     "キャッシュを削除できませんでした": {
       "localizations": {
         "en": {
@@ -8833,6 +8908,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストの中で OS の名前とバージョンを読み直します。"
+          }
+        }
+      }
+    },
+    "ゲストの中のメモリの使用量は、Linux のゲストでだけ測れます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory use inside the guest can be measured only for Linux guests."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの中のメモリの使用量は、Linux のゲストでだけ測れます。"
+          }
+        }
+      }
+    },
+    "ゲストの中のメモリの使用量を測っています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring memory use inside the guest…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの中のメモリの使用量を測っています…"
           }
         }
       }
@@ -12569,6 +12676,22 @@
         }
       }
     },
+    "メモリ（ゲストの中）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory (Inside the Guest)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ（ゲストの中）"
+          }
+        }
+      }
+    },
     "ユーザーモード": {
       "localizations": {
         "en": {
@@ -13031,6 +13154,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一時停止中です"
+          }
+        }
+      }
+    },
+    "一時停止中は、ゲストの中のメモリの使用量を測れません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory use inside the guest can’t be measured while the virtual machine is paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中は、ゲストの中のメモリの使用量を測れません。"
           }
         }
       }
@@ -16418,6 +16557,22 @@
         }
       }
     },
+    "区間": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区間"
+          }
+        }
+      }
+    },
     "参加していない": {
       "localizations": {
         "en": {
@@ -18042,6 +18197,22 @@
         }
       }
     },
+    "性能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能"
+          }
+        }
+      }
+    },
     "成功": {
       "localizations": {
         "en": {
@@ -18833,6 +19004,22 @@
         }
       }
     },
+    "時刻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻"
+          }
+        }
+      }
+    },
     "時間の上限": {
       "localizations": {
         "en": {
@@ -18845,6 +19032,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "時間の上限"
+          }
+        }
+      }
+    },
+    "書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み"
           }
         }
       }
@@ -21191,6 +21394,38 @@
         }
       }
     },
+    "読み込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み"
+          }
+        }
+      }
+    },
+    "読み込み %@/秒・書き込み %@/秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read %1$@/s · Write %2$@/s"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "読み込み %1$@/秒・書き込み %2$@/秒"
+          }
+        }
+      }
+    },
     "読み込めませんでした": {
       "localizations": {
         "en": {
@@ -21774,6 +22009,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "送るフォルダにシンボリックリンクが %@ あります。リンクではなく、リンク先の中身を送ります。"
+          }
+        }
+      }
+    },
+    "速さ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速さ"
           }
         }
       }
