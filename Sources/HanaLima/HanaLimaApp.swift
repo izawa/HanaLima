@@ -34,6 +34,13 @@ struct HanaLimaApp: App {
                 Button("新規仮想マシン…") { model.createRequested = true }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                     .disabled(model.client == nil)
+                Divider()
+                Button("仮想マシンを読み込む…") { model.chooseImportFile() }
+                    .disabled(model.client == nil)
+                Button("仮想マシンを書き出す…") {
+                    if let name = model.selection?.instanceName { model.exportRequest = ExportRequest(name: name) }
+                }
+                .disabled(model.selection?.instanceName.map { model.exportBlocker($0) != nil } ?? true)
             }
             CommandGroup(after: .toolbar) {
                 Button("再読み込み") { Task { await model.refresh() } }

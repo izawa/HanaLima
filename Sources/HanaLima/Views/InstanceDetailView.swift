@@ -185,12 +185,18 @@ private struct OperationBanner: View {
                     Text(verbatim: "\(Int(fraction * 100))%").monospacedDigit().fontWeight(.medium)
                     Spacer(minLength: 8)
                     Button("中止") { model.cancelDiskMove(name) }
-                        .help("移動を中止します。元のディスクはそのまま残ります。")
+                        .help(operation.kind == .importVM ? String(localized: "読み込みを中止します。仮想マシンは作られません。")
+                              : String(localized: "移動を中止します。元のディスクはそのまま残ります。"))
                 } else {
                     Text(operation.log.last?.displayText ?? "")
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                    if operation.kind == .export {
+                        Spacer(minLength: 8)
+                        Button("中止") { model.cancelDiskMove(name) }
+                            .help("書き出しを中止します。書きかけのファイルは残りません。")
+                    }
                 }
             } else if let error = operation.error {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)

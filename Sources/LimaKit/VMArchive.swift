@@ -1,0 +1,548 @@
+import Foundation
+import Yams
+
+/// Exporting a stopped VM to one file and importing it as a new VM (docs/22 B).
+///
+/// The file is a gzip'd tar made by macOS's own `/usr/bin/tar` (zstd would need a tool that isn't
+/// part of macOS), holding `manifest.json`, `vz-efi` and `disk` in that order. `lima.yaml` doesn't travel: a received one could share the Mac's
+/// folders, run commands on the Mac or provision the guest, so the import writes a new one from
+/// the few values in the manifest it has checked.
+public enum VMArchive {
+    public static let fileExtension = "hanalima"
+    public static let formatVersion = 1
+    static let manifestName = "manifest.json"
+    static let efiName = "vz-efi"
+    static let diskName = "disk"
+    /// Work folders in the Lima home; Lima skips names that start with "_".
+    static let workPrefix = "_hanalima-import-"
+
+    // MARK: Manifest
+
+    public struct Manifest: Codable, Equatable, Sendable {
+        public struct Producer: Codable, Equatable, Sendable {
+            public var hanalima: String
+            public var lima: String
+            public var macOS: String
+
+            public init(hanalima: String, lima: String, macOS: String) {
+                self.hanalima = hanalima
+                self.lima = lima
+                self.macOS = macOS
+            }
+        }
+
+        /// The guest's user as Lima made it on the exporting Mac. Kept on import: another name or
+        /// uid makes Lima add a second user, who can't read the first one's home.
+        public struct GuestUser: Codable, Equatable, Sendable {
+            public var name: String
+            public var uid: Int
+            public var home: String
+            public var shell: String?
+            public var comment: String?
+        }
+
+        /// Settings the VM had that the file leaves out, for the import sheet to say so.
+        public struct Omitted: Codable, Equatable, Sendable {
+            public var networks = 0
+            public var mounts = 0
+            public var portForwards = 0
+            public var provision = 0
+            public var snapshots = 0
+
+            public var isEmpty: Bool { networks + mounts + portForwards + provision + snapshots == 0 }
+        }
+
+        public var formatVersion: Int
+        public var exportedAt: Date
+        /// The VM's name on the exporting Mac (the suggested name on import).
+        public var name: String
+        public var producer: Producer
+        public var vmType: String
+        public var arch: String
+        public var cpus: Int
+        public var memory: Int64
+        /// The disk's length, and the space it took when exported (what the import needs free).
+        public var diskSize: Int64
+        public var diskAllocated: Int64
+        public var efiSize: Int64
+        public var user: GuestUser
+        public var containerdSystem: Bool
+        public var containerdUser: Bool
+        public var display: String?
+        /// False for an isolated VM (no NIC 0): the import must not give it one.
+        public var usernet: Bool
+        public var creationImage: String?
+        public var observedOS: String?
+        public var omitted: Omitted
+    }
+
+    public enum Problem: Error, Equatable, Sendable {
+        /// Export: what the first version doesn't carry.
+        case unsupportedType, unsupportedArch, unsupportedOS, additionalDisks, noGuestUser
+        case diskMissing, changedWhileExporting
+        /// Import.
+        case notAnArchive, newerFormat(Int), badManifest(String), wrongContents(String)
+        case notEnoughSpace(needed: Int64), tooLarge, nameTaken, nameTooLong, changedSinceRead
+        case tar(String)
+    }
+
+    /// Why this VM can't be exported whatever its state, from its configuration.
+    public static func exportProblem(_ instance: LimaInstance) -> Problem? {
+        guard ["vz", "hanalima"].contains(instance.vmType?.lowercased() ?? "") else { return .unsupportedType }
+        guard instance.arch == "aarch64" else { return .unsupportedArch }
+        guard instance.isLinuxGuest else { return .unsupportedOS }
+        guard (instance.additionalDisks ?? []).isEmpty else { return .additionalDisks }
+        return nil
+    }
+
+    /// The manifest for `instance` as it is now (stopped; the caller has checked the rest).
+    public static func manifest(for instance: LimaInstance, record: InstanceMetadata?, producer: Manifest.Producer,
+                                snapshots: Int) throws -> Manifest {
+        if let problem = exportProblem(instance) { throw problem }
+        let config = instance.config
+        guard let user = config?["user"], let name = user["name"]?.stringValue, let uid = user["uid"]?.intValue,
+              let home = user["home"]?.stringValue else { throw Problem.noGuestUser }
+        let disk = ExternalDisk.diskURL(instanceDir: instance.instanceDir).resolvingSymlinksInPath()
+        let efi = instance.instanceDir.appending(path: efiName)
+        guard let diskSize = fileSize(disk), let efiSize = fileSize(efi), let memory = instance.memory, let cpus = instance.cpus else {
+            throw Problem.diskMissing
+        }
+        let raw = (try? String(contentsOf: instance.configURL, encoding: .utf8)).flatMap { try? JSONValue.parseYAML($0) }
+        var omitted = Manifest.Omitted()
+        omitted.networks = (instance.networks ?? []).count
+        omitted.mounts = config?["mounts"]?.arrayValue?.count ?? 0
+        omitted.portForwards = raw?["portForwards"]?.arrayValue?.count ?? 0
+        omitted.provision = raw?["provision"]?.arrayValue?.count ?? 0
+        omitted.snapshots = snapshots
+        let manifest = Manifest(
+            formatVersion: formatVersion, exportedAt: Date.now.wholeSeconds, name: instance.name, producer: producer,
+            vmType: instance.vmType?.lowercased() ?? "", arch: "aarch64", cpus: cpus, memory: memory,
+            diskSize: diskSize, diskAllocated: StorageReport.allocatedSize(of: disk), efiSize: efiSize,
+            user: .init(name: name, uid: uid, home: home, shell: user["shell"]?.stringValue,
+                        comment: user["comment"]?.stringValue),
+            containerdSystem: config?["containerd"]?["system"]?.boolValue ?? false,
+            containerdUser: config?["containerd"]?["user"]?.boolValue ?? false,
+            display: config?["video"]?["display"]?.stringValue,
+            usernet: instance.usesUsernet,
+            creationImage: record?.creationImage, observedOS: record?.lastObservedOS?.name, omitted: omitted)
+        try validate(manifest)
+        return manifest
+    }
+
+    static let maxManifestBytes = 1 << 20
+    static let maxEFIBytes: Int64 = 64 << 20
+    static let maxDiskBytes: Int64 = 8 << 40
+
+    /// Checks every value the import uses or shows. Throws `.badManifest` naming the field.
+    public static func validate(_ m: Manifest) throws {
+        func require(_ ok: Bool, _ field: String) throws { if !ok { throw Problem.badManifest(field) } }
+        guard m.formatVersion <= formatVersion else { throw Problem.newerFormat(m.formatVersion) }
+        try require(m.formatVersion == formatVersion, "formatVersion")
+        try require(CreateOptions.isValidName(m.name), "name")
+        try require(["vz", "hanalima"].contains(m.vmType), "vmType")
+        try require(m.arch == "aarch64", "arch")
+        try require((1...256).contains(m.cpus), "cpus")
+        try require(((256 << 20)...(1 << 40)).contains(m.memory), "memory")
+        try require(((1 << 20)...maxDiskBytes).contains(m.diskSize), "diskSize")
+        try require((0...m.diskSize).contains(m.diskAllocated), "diskAllocated")
+        try require((1...maxEFIBytes).contains(m.efiSize), "efiSize")
+        // Lima's own rule for user names; paths without anything a shell or YAML could read.
+        try require(m.user.name.wholeMatch(of: /[a-z_][a-z0-9_-]{0,31}/) != nil, "user.name")
+        try require((1...2_000_000_000).contains(m.user.uid), "user.uid")
+        try require(isPlainPath(m.user.home), "user.home")
+        try require(m.user.shell.map(isPlainPath) ?? true, "user.shell")
+        try require(m.user.comment.map { isPlainText($0) && !$0.contains(":") } ?? true, "user.comment")
+        try require(m.display.map { $0.wholeMatch(of: /[a-z0-9-]{1,32}/) != nil } ?? true, "display")
+        try require(m.usernet || m.vmType == "hanalima", "usernet")
+        for (field, text) in [("creationImage", m.creationImage), ("observedOS", m.observedOS),
+                              ("producer.hanalima", m.producer.hanalima), ("producer.lima", m.producer.lima),
+                              ("producer.macOS", m.producer.macOS)] {
+            try require(text.map(isPlainText) ?? true, field)
+        }
+        let o = m.omitted
+        try require([o.networks, o.mounts, o.portForwards, o.provision, o.snapshots].allSatisfy { (0...10_000).contains($0) }, "omitted")
+    }
+
+    private static func isPlainPath(_ path: String) -> Bool {
+        path.utf8.count <= 255 && path.wholeMatch(of: /(\/[A-Za-z0-9._-]+)+/) != nil
+            && !path.split(separator: "/").contains { $0 == "." || $0 == ".." }
+    }
+
+    private static func isPlainText(_ text: String) -> Bool {
+        text.count <= 128 && !text.unicodeScalars.contains { $0.properties.generalCategory == .control || $0 == "\u{2028}" || $0 == "\u{2029}" }
+    }
+
+    // MARK: lima.yaml
+
+    /// The `lima.yaml` of the imported VM: only what `manifest` (validated) says, nothing shared
+    /// with the Mac, no provisioning, no NICs beyond NIC 0.
+    public static func limaYAML(_ m: Manifest) throws -> String {
+        var user: [String: Any] = ["name": m.user.name, "uid": m.user.uid, "home": m.user.home]
+        if let shell = m.user.shell { user["shell"] = shell }
+        if let comment = m.user.comment, !comment.isEmpty { user["comment"] = comment }
+        var root: [String: Any] = [
+            "vmType": m.vmType,
+            "os": "Linux",
+            "arch": m.arch,
+            "cpus": m.cpus,
+            "memory": byteSize(m.memory),
+            "disk": byteSize(m.diskSize),
+            // Lima wants an image but never fetches one: the disk is already there.
+            "images": [["location": "/var/empty/hanalima-imported-disk", "arch": m.arch]],
+            "mounts": [Any](),
+            "containerd": ["system": m.containerdSystem, "user": m.containerdUser],
+            "user": user,
+        ]
+        if let display = m.display { root["video"] = ["display": display] }
+        if !m.usernet { root["vmOpts"] = ["hanalima": ["usernet": false]] }
+        return "# Imported by HanaLima from \"\(m.name)\".\n" + (try Yams.dump(object: root, sortKeys: true))
+    }
+
+    /// "4GiB" where it is exact, as Lima writes sizes; else MiB, else bytes.
+    static func byteSize(_ bytes: Int64) -> String {
+        if bytes % (1 << 30) == 0 { return "\(bytes >> 30)GiB" }
+        if bytes % (1 << 20) == 0 { return "\(bytes >> 20)MiB" }
+        return "\(bytes)"
+    }
+
+    // MARK: Export
+
+    /// Writes `instanceDir`'s VM to `destination` (replacing a file there only at the very end).
+    /// `written` gets the size of the file so far. Cancelling leaves nothing behind.
+    public static func export(instanceDir: URL, manifest: Manifest, to destination: URL,
+                              written: @escaping @Sendable (Int64) -> Void) async throws {
+        let fm = FileManager.default
+        let disk = ExternalDisk.diskURL(instanceDir: instanceDir).resolvingSymlinksInPath()
+        let efi = instanceDir.appending(path: efiName)
+        // tar stores the name it is given: the disk must be called "disk" where it really is.
+        guard disk.lastPathComponent == diskName, let before = Stamp(disk), let efiBefore = Stamp(efi) else { throw Problem.diskMissing }
+        let staging = fm.temporaryDirectory.appending(path: "hanalima-export-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: staging) }
+        try encoder.encode(manifest).write(to: staging.appending(path: manifestName))
+        let partial = destination.deletingLastPathComponent()
+            .appending(path: ".\(destination.lastPathComponent).\(UUID().uuidString.prefix(8)).partial")
+        defer { try? fm.removeItem(at: partial) }
+        let monitor = Task.detached {
+            while !Task.isCancelled {
+                written(fileSize(partial) ?? 0)
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+        defer { monitor.cancel() }
+        // The manifest may be a little older than this moment (the sheet, the save panel).
+        guard before.size == manifest.diskSize, efiBefore.size == manifest.efiSize else { throw Problem.changedWhileExporting }
+        try await tar(["--options", "gzip:compression-level=1", "--gzip", "-cf", partial.path,
+                           "-C", staging.path, manifestName,
+                           "-C", instanceDir.path, efiName,
+                           "-C", disk.deletingLastPathComponent().path, diskName])
+        try Task.checkCancellation()
+        guard Stamp(disk) == before, Stamp(efi) == efiBefore else { throw Problem.changedWhileExporting }
+        _ = try fm.replaceItemAt(destination, withItemAt: partial)
+    }
+
+    /// What identifies a file's contents without reading them (as the hibernation record does).
+    private struct Stamp: Equatable {
+        var inode: UInt64, size: Int64, modified: timespec
+
+        init?(_ url: URL) {
+            var st = stat()
+            guard stat(url.path, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { return nil }
+            inode = st.st_ino
+            size = st.st_size
+            modified = st.st_mtimespec
+        }
+
+        static func == (a: Stamp, b: Stamp) -> Bool {
+            a.inode == b.inode && a.size == b.size && a.modified.tv_sec == b.modified.tv_sec && a.modified.tv_nsec == b.modified.tv_nsec
+        }
+    }
+
+    // MARK: Import
+
+    /// Reads and checks the manifest of `archive` without unpacking the disk.
+    public static func readManifest(archive: URL) async throws -> Manifest {
+        guard let file = try? FileHandle(forReadingFrom: archive) else { throw Problem.notAnArchive }
+        defer { try? file.close() }
+        return try await readManifest(file)
+    }
+
+    private static func readManifest(_ file: FileHandle) async throws -> Manifest {
+        let data: Data
+        do {
+            data = try await member(manifestName, of: file, limit: maxManifestBytes, field: manifestName)
+        } catch Problem.tar {
+            throw Problem.notAnArchive
+        }
+        guard !data.isEmpty else { throw Problem.notAnArchive }
+        struct Version: Decodable { var formatVersion: Int }
+        guard let version = try? decoder.decode(Version.self, from: data) else { throw Problem.notAnArchive }
+        guard version.formatVersion <= formatVersion else { throw Problem.newerFormat(version.formatVersion) }
+        guard let manifest = try? decoder.decode(Manifest.self, from: data) else { throw Problem.badManifest(manifestName) }
+        try validate(manifest)
+        return manifest
+    }
+
+    /// One member's bytes, at most `limit` (more is refused). tar reads the open file, so the
+    /// members of one import all come from the same file even if the path is replaced meanwhile.
+    private static func member(_ name: String, of file: FileHandle, limit: Int, field: String) async throws -> Data {
+        nonisolated(unsafe) var data = Data()
+        try await tar(["-xOqf", "-", name], input: file) { chunk in
+            data.append(chunk)
+            if data.count > limit { throw Problem.wrongContents(field) }
+        }
+        return data
+    }
+
+    /// Space the import wants free on the Lima home's volume: the disk as it was, and 1 GiB to spare.
+    public static func spaceNeeded(_ m: Manifest) -> Int64 { m.diskAllocated + m.efiSize + (1 << 30) }
+
+    /// Why `name` can't be a new VM's name in `limaHome`, or nil.
+    public static func nameProblem(_ name: String, limaHome: URL) -> Problem? {
+        let folder = limaHome.appending(path: name, directoryHint: .isDirectory)
+        guard CreateOptions.isValidName(name), !FileManager.default.fileExists(atPath: folder.path) else { return .nameTaken }
+        // As `InstanceRename.nameProblem`: ssh's socket path must fit in UNIX_PATH_MAX.
+        if folder.appending(path: "ssh.sock.1234567890123456").path(percentEncoded: false).utf8.count >= 104 { return .nameTooLong }
+        return nil
+    }
+
+    /// Unpacks `archive` as the new VM `name` in `limaHome` and returns its folder. `manifest` is
+    /// what the person was shown; a file that no longer says the same is refused. Everything is
+    /// built in a work folder Lima doesn't list and renamed into place at the end, so a failure
+    /// or a cancel leaves no VM. `progress` is 0...1.
+    ///
+    /// tar only decompresses: HanaLima writes the files itself (`SparseWriter`). Left to tar, a
+    /// disk with scattered data came back 2.4 times as large (794 MB → 1.9 GB), and a link among
+    /// the members would have to be guarded against.
+    public static func importVM(archive: URL, manifest: Manifest, name: String, limaHome: URL, limaVersion: String,
+                                progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        let fm = FileManager.default
+        try validate(manifest)
+        // A Mac that has never run a VM has no Lima home yet.
+        try fm.createDirectory(at: limaHome, withIntermediateDirectories: true)
+        if let problem = nameProblem(name, limaHome: limaHome) { throw problem }
+        let target = limaHome.appending(path: name, directoryHint: .isDirectory)
+        let needed = spaceNeeded(manifest)
+        guard free(at: limaHome) >= needed else { throw Problem.notEnoughSpace(needed: needed) }
+
+        guard let file = try? FileHandle(forReadingFrom: archive) else { throw Problem.notAnArchive }
+        defer { try? file.close() }
+        guard try await readManifest(file) == manifest else { throw Problem.changedSinceRead }
+
+        let work = limaHome.appending(path: "\(workPrefix)\(getpid())-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try fm.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        var done = false
+        defer { if !done { try? fm.removeItem(at: work) } }
+
+        let efi = try await member(efiName, of: file, limit: Int(manifest.efiSize), field: efiName)
+        guard efi.count == manifest.efiSize else { throw Problem.wrongContents(efiName) }
+        try efi.write(to: work.appending(path: efiName))
+
+        let disk = try SparseWriter(work.appending(path: diskName), length: manifest.diskSize,
+                                    // What the source held, and a little for rounding: more is a file
+                                    // that unpacks to far more than it said.
+                                    dataLimit: manifest.diskAllocated + (64 << 20))
+        try await tar(["-xOqf", "-", diskName], input: file) { chunk in
+            try disk.write(chunk)
+            progress(min(0.99, Double(disk.offset) / Double(manifest.diskSize)))
+        }
+        try disk.finish()
+
+        try limaYAML(manifest).write(to: work.appending(path: "lima.yaml"), atomically: true, encoding: .utf8)
+        // As `limactl create` leaves it; Lima reads its defaults by this version.
+        try limaVersion.write(to: work.appending(path: "lima-version"), atomically: true, encoding: .utf8)
+        var record = InstanceMetadata(instanceDir: target)
+        record.creationImage = manifest.creationImage
+        try encoder.encode(record).write(to: InstanceMetadata.url(instanceDir: work))
+
+        try Task.checkCancellation()
+        // Never onto something that appeared meanwhile.
+        guard renamex_np(work.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
+            if errno == EEXIST { throw Problem.nameTaken }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        done = true
+        progress(1)
+        return target
+    }
+
+    /// Writes a stream to a file, leaving every all-zero 4 KiB block as a hole.
+    ///
+    /// Skipping the zeros isn't enough on APFS: a write into a sparse file reserves space around
+    /// it (8 MB written 1 MiB apart took 548 MB), and SEEK_HOLE doesn't show that space. Punching
+    /// each gap right after the write that ends it gives the space back (8 MB again); punching
+    /// before that write, or all gaps at the end, did not.
+    final class SparseWriter: @unchecked Sendable {
+        static let block = 4096
+        private let fd: Int32
+        private let length: Int64
+        private let dataLimit: Int64
+        private var pending = Data()
+        private(set) var offset: Int64 = 0
+        private var written: Int64 = 0
+        /// Where the gap being skipped began, if the last block was zeros.
+        private var gap: Int64?
+        private static let zeros = [UInt8](repeating: 0, count: block)
+
+        init(_ url: URL, length: Int64, dataLimit: Int64) throws {
+            fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o644)
+            guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            self.length = length
+            self.dataLimit = dataLimit
+        }
+
+        deinit { close(fd) }
+
+        func write(_ chunk: Data) throws {
+            pending.append(chunk)
+            guard offset + Int64(pending.count) <= length else { throw Problem.wrongContents(diskName) }
+            let whole = pending.count / Self.block * Self.block
+            try flush(pending.prefix(whole))
+            pending = Data(pending.dropFirst(whole))
+        }
+
+        /// The rest, then the length (a file that ends in a hole): throws unless it is exactly `length`.
+        func finish() throws {
+            try flush(pending)
+            pending = Data()
+            guard offset == length, ftruncate(fd, length) == 0 else { throw Problem.wrongContents(diskName) }
+            if let gap { punch(from: gap, to: length) }
+        }
+
+        private func flush(_ data: Data) throws {
+            try data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+                var at = 0
+                while at < bytes.count {
+                    let count = min(Self.block, bytes.count - at)
+                    let start = bytes.baseAddress! + at
+                    if memcmp(start, Self.zeros, count) == 0 {
+                        if gap == nil { gap = offset }
+                    } else {
+                        written += Int64(count)
+                        guard written <= dataLimit else { throw Problem.tooLarge }
+                        guard pwrite(fd, start, count, offset) == count else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                        if let gap { punch(from: gap, to: offset) }
+                        gap = nil
+                    }
+                    at += count
+                    offset += Int64(count)
+                }
+            }
+        }
+
+        /// Whole blocks only; a volume that can't punch holes just keeps the space.
+        private func punch(from start: Int64, to end: Int64) {
+            let end = end / Int64(Self.block) * Int64(Self.block)
+            guard end > start else { return }
+            var hole = fpunchhole_t(fp_flags: 0, reserved: 0, fp_offset: start, fp_length: end - start)
+            _ = fcntl(fd, F_PUNCHHOLE, &hole)
+        }
+    }
+
+    /// Removes work folders left by an app that was killed mid-import (their pid is gone). Only
+    /// folders named exactly as `importVM` names them.
+    public static func removeStaleWork(limaHome: URL) {
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: limaHome.path)) ?? [] {
+            guard let match = name.wholeMatch(of: /_hanalima-import-([0-9]+)-[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}/),
+                  let pid = pid_t(match.1), pid != getpid(), kill(pid, 0) != 0, errno == ESRCH else { continue }
+            let url = limaHome.appending(path: name)
+            var st = stat()
+            guard lstat(url.path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR else { continue }
+            try? fm.removeItem(at: url)
+        }
+    }
+
+    // MARK: Helpers
+
+    private static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
+
+    private static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+
+    private static func fileSize(_ url: URL) -> Int64? {
+        var st = stat()
+        return stat(url.path, &st) == 0 ? st.st_size : nil
+    }
+
+    private static func free(at url: URL) -> Int64 {
+        ExternalDisk.availableSpace(try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey,
+                                                                      .volumeAvailableCapacityKey]))
+    }
+
+    /// Runs macOS's tar with nothing but the system's tools on PATH. Its standard input is
+    /// `input` from the start, and each piece of its standard output goes to `output` (nil
+    /// discards it); an error thrown there ends tar. Cancelling the task ends tar.
+    private static func tar(_ arguments: [String], input: FileHandle? = nil,
+                            output: (@Sendable (Data) throws -> Void)? = nil) async throws {
+        let run = TarRun(arguments)
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                DispatchQueue.global().async { continuation.resume(with: Result { try run.wait(input: input, output: output) }) }
+            }
+        } onCancel: {
+            run.cancel()
+        }
+    }
+
+    private final class TarRun: @unchecked Sendable {
+        private let process = Process()
+        private let lock = NSLock()
+        private var cancelled = false
+        private var started = false
+
+        init(_ arguments: [String]) {
+            process.executableURL = URL(filePath: "/usr/bin/tar")
+            process.arguments = arguments
+            process.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+        }
+
+        func cancel() {
+            lock.withLock {
+                cancelled = true
+                if started, process.isRunning { process.terminate() }
+            }
+        }
+
+        func wait(input: FileHandle?, output: (@Sendable (Data) throws -> Void)?) throws {
+            let out = Pipe(), err = Pipe()
+            try input?.seek(toOffset: 0)
+            process.standardInput = input ?? FileHandle.nullDevice
+            process.standardOutput = out
+            process.standardError = err
+            try lock.withLock {
+                if cancelled { throw CancellationError() }
+                try process.run()
+                started = true
+            }
+            // stderr on its own thread, so a full pipe can't stall tar.
+            let errors = DispatchQueue(label: "org.izawa.HanaLima.tar.stderr")
+            nonisolated(unsafe) var stderr = Data()
+            errors.async {
+                while let chunk = try? err.fileHandleForReading.read(upToCount: 4096), !chunk.isEmpty {
+                    if stderr.count < 8192 { stderr.append(chunk) }
+                }
+            }
+            var refusal: Error?
+            while let chunk = try? out.fileHandleForReading.read(upToCount: 1 << 20), !chunk.isEmpty {
+                do { try output?(chunk) } catch { refusal = error; process.terminate(); break }
+            }
+            try? out.fileHandleForReading.close()
+            process.waitUntilExit()
+            errors.sync {}
+            if lock.withLock({ cancelled }) { throw CancellationError() }
+            if let refusal { throw refusal }
+            guard process.terminationStatus == 0 else {
+                throw Problem.tar(String(decoding: stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+        }
+    }
+}

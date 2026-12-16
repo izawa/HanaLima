@@ -16,6 +16,7 @@ struct Operation: Sendable {
         case hibernate
         case rename
         case transfer
+        case export, importVM
 
         var label: String {
             switch self {
@@ -40,6 +41,8 @@ struct Operation: Sendable {
             case .hibernate: String(localized: "休止")
             case .rename: String(localized: "名前の変更")
             case .transfer: String(localized: "ファイルの転送")
+            case .export: String(localized: "仮想マシンの書き出し")
+            case .importVM: String(localized: "仮想マシンの読み込み")
             }
         }
 
@@ -68,6 +71,8 @@ struct Operation: Sendable {
             case .hibernate: String(localized: "休止しています")
             case .rename: String(localized: "名前を変更中")
             case .transfer: String(localized: "ファイルを転送中")
+            case .export: String(localized: "書き出し中")
+            case .importVM: String(localized: "読み込み中")
             }
         }
     }
@@ -216,6 +221,8 @@ final class AppModel {
     var copyRequest: CopyRequest?
     /// The VM whose rename sheet is open.
     var renameRequest: RenameRequest?
+    var exportRequest: ExportRequest?
+    var importRequest: ImportRequest?
     /// The network map's reachability checks (docs/16 §5): the last results by VM, the run in
     /// progress, the open sheet, and the outside address of the last run.
     var mapChecks: [String: MapCheckEntry] = [:]
@@ -430,7 +437,7 @@ final class AppModel {
     /// Names shown in the sidebar: real instances plus ones still being created.
     var sidebarNames: [String] {
         let existing = Set(instances.map(\.name))
-        let pending = operations.filter { [.create, .clone].contains($0.value.kind) && !existing.contains($0.key) }.keys
+        let pending = operations.filter { [.create, .clone, .importVM].contains($0.value.kind) && !existing.contains($0.key) }.keys
         return instances.map(\.name) + pending.sorted()
     }
 
@@ -489,6 +496,7 @@ final class AppModel {
                 performance = performance.filter { running.contains($0.key) }
             }
             TerminalSessions.shared.keepOnly(running: list)
+            if !hasListedOnce { removeStaleImports() }
             hasListedOnce = true
             if list != instances {
                 instances = list

@@ -17,11 +17,13 @@
 - `body`
   - 21　ウインドウ　HanaLima
   - 34　ボタン　新規仮想マシン… ／ New VM…
-  - 39　ボタン　再読み込み ／ Reload
-  - 48　ウインドウ　インストール ／ Install
-  - 56　ウインドウ　アップデート ／ Software Update
-  - 64　ウインドウ　利用マニュアル ／ User Guide
-  - 71　ウインドウ　救出起動 ／ Rescue Boot
+  - 38　ボタン　仮想マシンを読み込む… ／ Import Virtual Machine…
+  - 40　ボタン　仮想マシンを書き出す… ／ Export Virtual Machine…
+  - 46　ボタン　再読み込み ／ Reload
+  - 55　ウインドウ　インストール ／ Install
+  - 63　ウインドウ　アップデート ／ Software Update
+  - 71　ウインドウ　利用マニュアル ／ User Guide
+  - 78　ウインドウ　救出起動 ／ Rescue Boot
 
 ## AssistantGuideView（Sources/HanaLima/Guide/AssistantGuideView.swift:7）
 元: HanaLimaApp
@@ -141,7 +143,7 @@
   - 162　ボタン　アップデートを確認… ／ Check for Updates…
 
 ## ContentView（Sources/HanaLima/Views/ContentView.swift:4）
-中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DiskListView、GroupDetailView、GroupRunSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
+中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DiskListView、ExportInstanceSheet、GroupDetailView、GroupRunSheet、ImportInstanceSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
 
 - `body`
   - 15　文字列　limactl を確認しています… ／ Checking limactl…
@@ -217,6 +219,60 @@
 - 120　文字列　疎通の検査 ／ Traffic Check
 - 121　文字列　ファイルの取り出し ／ Fetch a File
 
+## ExportInstanceSheet（Sources/HanaLima/Views/ArchiveSheets.swift:5）
+元: ContentView
+
+- `body`
+  - 16　文　「…」を書き出す ／ Export “…”
+  - 17　文　ディスクと起動の設定を 1 つのファイルにまとめます。このファイルを、この Mac か別の Mac の HanaLima で読み込むと、新しい仮想マシンになります。「…」は変わりません。 ／ Puts the disk and the boot settings into one file. Importing the file with HanaLima, on this Mac or another, makes a new virtual machine. “…” isn’t changed.
+  - 21　区画　ファイルに入るもの ／ Included in the File
+  - 22　文字列　…（容量 …） ／ … (capacity …)
+  - 22　項目　ディスク ／ Disk
+  - 23　文字列　… コア、… ／ … cores, …
+  - 23　項目　CPU とメモリ ／ CPU and Memory
+  - 24　項目　ゲストのユーザー ／ Guest User
+  - 25　文　ファイルは圧縮するので、ディスクの使用量より小さくなります。 ／ The file is compressed, so it is smaller than the space the disk uses.
+  - 29　区画　渡す前に確かめること ／ Before You Hand It Over
+  - 30　ラベル　ディスクの中身は、そのまま相手に渡ります。ゲストに置いた鍵、トークン、履歴、消したファイルの一部も含まれます。暗号化はしません。 ／ The disk’s contents go to the receiver as they are, including keys, tokens and history kept in the guest, and parts of deleted files. The file isn’t encrypted.
+  - 32　ラベル　この Mac の Lima の公開鍵がゲストに残ります。読み込んだ仮想マシンにこの Mac から届けば、この Mac の利用者は SSH で入れます。 ／ This Mac’s Lima public key stays in the guest. If the imported virtual machine can be reached from this Mac, this Mac’s user can log in to it over SSH.
+  - 36　区画　ファイルに入らないもの ／ Not Included in the File
+  - 48　ボタン　キャンセル ／ Cancel
+  - 50　ボタン　書き出し先を選ぶ… ／ Choose Where to Save…
+- 66　文字列　ネットワークの NIC（NIC 0 を除く）、固定 IP、共有フォルダ、ポート転送、プロビジョニング、スナップショット、メモ、グループ、ログイン時の自動起動、削除の禁止は入りません。読み込んだあとで設定し直します。 ／ Network NICs (other than NIC 0), fixed IP addresses, shared folders, port forwards, provisioning, snapshots, the note, the group, starting at login and delete protection aren’t included. Set them up again after the import.
+
+## ImportInstanceSheet（Sources/HanaLima/Views/ArchiveSheets.swift:71）
+元: ContentView
+
+- `body`
+  - 82　文　仮想マシンを読み込む ／ Import a Virtual Machine
+  - 83　文　「…」から新しい仮想マシンを作ります。読み込んだあと、起動はしません。 ／ Creates a new virtual machine from “…”. It isn’t started after the import.
+  - 87　入力欄　名前 ／ Name
+  - 92　区画　ファイルの内容 ／ In the File
+  - 93　項目　書き出したときの名前 ／ Name When Exported
+  - 94　項目　書き出した日時 ／ Exported
+  - 95　項目　OS
+  - 96　文字列　HanaLima のドライバー ／ HanaLima Driver
+  - 96　項目　仮想化方式 ／ Virtualization
+  - 97　文字列　… コア、… ／ … cores, …
+  - 97　項目　CPU とメモリ ／ CPU and Memory
+  - 98　文字列　…（容量 …） ／ … (capacity …)
+  - 98　項目　ディスク ／ Disk
+  - 99　項目　ゲストのユーザー ／ Guest User
+  - 100　文字列　HanaLima …、Lima …、macOS … ／ HanaLima …, Lima …, macOS …
+  - 100　項目　書き出した環境 ／ Exported With
+  - 102　区画　読み込む前に確かめること ／ Before You Import
+  - 103　ラベル　信頼できる相手から受け取ったファイルだけを読み込んでください。ディスクの中のソフトウェアは、起動するとそのまま動きます。 ／ Import only files from someone you trust. The software on the disk runs as it is when the virtual machine starts.
+  - 105　ラベル　書き出した Mac の公開鍵とゲストの SSH のホスト鍵が、ゲストに残っています。書き出した Mac からこの仮想マシンに届けば、その利用者は SSH で入れます。要らなければ、起動したあとでゲストの authorized_keys から消してください。 ／ The exporting Mac’s public key and the guest’s SSH host keys are still in the guest. If the exporting Mac can reach this virtual machine, its user can log in over SSH. If you don’t want that, remove the key from the guest’s authorized_keys after starting it.
+  - 108　ラベル　NIC 0 の無い（隔離した）仮想マシンです。読み込んだあとも NIC 0 は付きません。 ／ This virtual machine has no NIC 0 (it is isolated). It gets none after the import either.
+  - 120　ボタン　キャンセル ／ Cancel
+  - 122　ボタン　読み込む ／ Import
+- 141　文字列　NIC … 個 ／ … NICs
+- 142　文字列　共有フォルダ … 個 ／ … shared folders
+- 143　文字列　ポート転送 … 個 ／ … port forwards
+- 144　文字列　プロビジョニング … 個 ／ … provisioning items
+- 145　文字列　スナップショット … 個 ／ … snapshots
+- 147　文字列　元の仮想マシンにあった次の設定は入っていません: …。要るものは、読み込んだあとで設定し直してください。 ／ These settings of the original virtual machine aren’t included: …. Set up the ones you need after the import.
+
 ## BuildApprovalSheet（Sources/HanaLima/Views/BuildApprovalSheet.swift:5）
 元: ContentView
 
@@ -231,14 +287,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:175）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:197）
 元: ContentView
 
 - `body`
-  - 181　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 187　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 189　文　brew install lima lima-additional-guestagents
-  - 194　ボタン　再確認 ／ Check Again
+  - 203　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 209　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 211　文　brew install lima lima-additional-guestagents
+  - 216　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -489,11 +545,12 @@
   - 647　文字列　起動 ／ Start
   - 649　ボタン　保存した状態を捨てる… ／ Discard Saved State…
   - 652　ボタン　複製… ／ Copy…
-  - 654　ボタン　名前を変更… ／ Rename…
-  - 656　ボタン　救出起動… ／ Rescue Boot…
-  - 660　ボタン　ゲストへ送る… ／ Send to Guest…
-  - 662　ボタン　ゲストから取り出す… ／ Fetch from Guest…
-  - 667　ボタン　Finder で表示 ／ Show in Finder
+  - 654　ボタン　書き出す… ／ Export…
+  - 656　ボタン　名前を変更… ／ Rename…
+  - 658　ボタン　救出起動… ／ Rescue Boot…
+  - 662　ボタン　ゲストへ送る… ／ Send to Guest…
+  - 664　ボタン　ゲストから取り出す… ／ Fetch from Guest…
+  - 669　ボタン　Finder で表示 ／ Show in Finder
 
 ## GroupRunSheet（Sources/HanaLima/Views/GroupRunViews.swift:6）
 元: ContentView
@@ -1017,42 +1074,45 @@
 
 - `body`
   - 187　ボタン　中止 ／ Cancel
-  - 188　ヘルプ　移動を中止します。元のディスクはそのまま残ります。 ／ Stops the move. The original disk stays as it is.
-  - 197　文　…に失敗: … ／ … failed: …
-  - 201　ボタン　閉じる ／ Close
+  - 188　文字列　読み込みを中止します。仮想マシンは作られません。 ／ Stops the import. No virtual machine is created.
+  - 189　文字列　移動を中止します。元のディスクはそのまま残ります。 ／ Stops the move. The original disk stays as it is.
+  - 197　ボタン　中止 ／ Cancel
+  - 198　ヘルプ　書き出しを中止します。書きかけのファイルは残りません。 ／ Stops the export. The partly written file isn’t kept.
+  - 203　文　…に失敗: … ／ … failed: …
+  - 207　ボタン　閉じる ／ Close
 
-## DownloadProgressView（Sources/HanaLima/Views/InstanceDetailView.swift:288）
+## DownloadProgressView（Sources/HanaLima/Views/InstanceDetailView.swift:294）
 元: OperationBanner
 
 - `body`
-  - 293　文　ダウンロード中: … ／ Downloading: …
-- 312　文字列　…/秒 ／ …/s
-- 315　文字列　残り 約 … ／ About … left
+  - 299　文　ダウンロード中: … ／ Downloading: …
+- 318　文字列　…/秒 ／ …/s
+- 321　文字列　残り 約 … ／ About … left
 
-## InstanceNoticeBanner（Sources/HanaLima/Views/InstanceDetailView.swift:215）
+## InstanceNoticeBanner（Sources/HanaLima/Views/InstanceDetailView.swift:221）
 元: InstanceDetailView
 
 - `body`
-  - 224　文字列　休止中です。起動すると、休止したときの状態から再開します。 ／ Hibernated. Starting it resumes from where it hibernated.
-  - 225　ボタン　保存した状態を捨てる… ／ Discard Saved State…
-  - 230　文字列　まだ OS が入っていません。インストーラーの ISO（…）から OS を入れると、仮想マシンとして使えるようになります。 ／ No OS yet. Install one from the installer ISO (…) and this becomes a usable virtual machine.
-  - 231　ボタン　インストーラーを開く ／ Open Installer
-  - 236　文字列　隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。 ／ Preparing isolation: NIC 0 (Lima's user-mode NAT) is attached for the first boot only. It comes off automatically when the VM stops after that boot has finished, and the next start is isolated.
-  - 241　文字列　この仮想マシンのディスクは「…」と同じファイルです（limactl clone でコピーした仮想マシンなど）。起動すると「…」のディスクを書き換えるため、起動できません。 ／ This virtual machine’s disk is the same file as that of “…” (for example, a VM copied with limactl clone). It can’t start, because it would write to the disk of “…”.
-  - 242　ボタン　ディスクを独立させる ／ Give Disk Its Own Copy
-  - 247　文字列　ディスクの保存先 … が見つかりません。外付けドライブを接続してください。 ／ The disk's location … can't be found. Connect the external drive.
-  - 252　文字列　NIC が、削除したネットワーク … を指しています。このままでは起動できません。 ／ A NIC points to the deleted network …, so this virtual machine can't start.
-  - 253　文字列　NIC を外して再起動 ／ Remove NIC and Restart
-  - 253　文字列　NIC を外す ／ Remove NIC
-  - 263　文字列　ネットワーク … のヘルパーが古いバージョンのまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しいバージョンに切り替わり、保存した設定を読めるようになります。 ／ The helper of network … is still the older build (it can't be replaced while a VM is connected). Restarting switches to the new one, which can read the saved settings.
-  - 264　文字列　ネットワーク … の設定を変更しました。再起動すると新しい設定で通信します。 ／ The settings of network … changed. Restart to use the new settings.
-  - 265　ボタン　再起動 ／ Restart
+  - 230　文字列　休止中です。起動すると、休止したときの状態から再開します。 ／ Hibernated. Starting it resumes from where it hibernated.
+  - 231　ボタン　保存した状態を捨てる… ／ Discard Saved State…
+  - 236　文字列　まだ OS が入っていません。インストーラーの ISO（…）から OS を入れると、仮想マシンとして使えるようになります。 ／ No OS yet. Install one from the installer ISO (…) and this becomes a usable virtual machine.
+  - 237　ボタン　インストーラーを開く ／ Open Installer
+  - 242　文字列　隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。 ／ Preparing isolation: NIC 0 (Lima's user-mode NAT) is attached for the first boot only. It comes off automatically when the VM stops after that boot has finished, and the next start is isolated.
+  - 247　文字列　この仮想マシンのディスクは「…」と同じファイルです（limactl clone でコピーした仮想マシンなど）。起動すると「…」のディスクを書き換えるため、起動できません。 ／ This virtual machine’s disk is the same file as that of “…” (for example, a VM copied with limactl clone). It can’t start, because it would write to the disk of “…”.
+  - 248　ボタン　ディスクを独立させる ／ Give Disk Its Own Copy
+  - 253　文字列　ディスクの保存先 … が見つかりません。外付けドライブを接続してください。 ／ The disk's location … can't be found. Connect the external drive.
+  - 258　文字列　NIC が、削除したネットワーク … を指しています。このままでは起動できません。 ／ A NIC points to the deleted network …, so this virtual machine can't start.
+  - 259　文字列　NIC を外して再起動 ／ Remove NIC and Restart
+  - 259　文字列　NIC を外す ／ Remove NIC
+  - 269　文字列　ネットワーク … のヘルパーが古いバージョンのまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しいバージョンに切り替わり、保存した設定を読めるようになります。 ／ The helper of network … is still the older build (it can't be replaced while a VM is connected). Restarting switches to the new one, which can read the saved settings.
+  - 270　文字列　ネットワーク … の設定を変更しました。再起動すると新しい設定で通信します。 ／ The settings of network … changed. Restart to use the new settings.
+  - 271　ボタン　再起動 ／ Restart
 
-## DropTargetOverlay（Sources/HanaLima/Views/InstanceDetailView.swift:322）
+## DropTargetOverlay（Sources/HanaLima/Views/InstanceDetailView.swift:328）
 元: InstanceDetailView
 
 - `body`
-  - 335　文　「…」へ送る ／ Send to “…”
+  - 341　文　「…」へ送る ／ Send to “…”
 
 ## LogTab（Sources/HanaLima/Views/LogTab.swift:7）
 中: FollowedLog、LogLinesView ／ 元: InstanceDetailView

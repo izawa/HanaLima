@@ -317,6 +317,22 @@
         }
       }
     },
+    "%@ の書き出しに失敗しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Export %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の書き出しに失敗しました"
+          }
+        }
+      }
+    },
     "%@ の複製に失敗しました": {
       "localizations": {
         "en": {
@@ -329,6 +345,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ の複製に失敗しました"
+          }
+        }
+      }
+    },
+    "%@ の読み込みに失敗しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Import %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の読み込みに失敗しました"
           }
         }
       }
@@ -425,6 +457,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ を手作業で削除してください。"
+          }
+        }
+      }
+    },
+    "%@ を書き出しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ written"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を書き出しました"
           }
         }
       }
@@ -846,6 +894,22 @@
         }
       }
     },
+    "%@（容量 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (capacity %2$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（容量 %2$@）"
+          }
+        }
+      }
+    },
     "%@（接続 %lld）": {
       "localizations": {
         "en": {
@@ -944,6 +1008,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld コア"
+          }
+        }
+      }
+    },
+    "%lld コア、%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld cores, %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld コア、%2$@"
           }
         }
       }
@@ -1608,6 +1688,22 @@
         }
       }
     },
+    "CPU とメモリ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU and Memory"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU とメモリ"
+          }
+        }
+      }
+    },
     "CPU は、割り当てた仮想 CPU をすべて使い切ったときを 100 とした割合です。CPU とディスクは、Mac の側で測った値です。「Mac で使っているメモリ」は、ゲストが一度使ったメモリを含み、ゲストが解放しても減りません。": {
       "localizations": {
         "en": {
@@ -2039,6 +2135,38 @@
         }
       }
     },
+    "HanaLima %@、Lima %@、macOS %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima %1$@, Lima %2$@, macOS %3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "HanaLima %1$@、Lima %2$@、macOS %3$@"
+          }
+        }
+      }
+    },
+    "HanaLima が書き出したファイルではありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn’t a file exported by HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima が書き出したファイルではありません。"
+          }
+        }
+      }
+    },
     "HanaLima が画面付きで起動しています（Lima は関与しません）": {
       "extractionState": "stale",
       "localizations": {
@@ -2116,6 +2244,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "HanaLima に割り当てられた機器"
+          }
+        }
+      }
+    },
+    "HanaLima のドライバー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima Driver"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima のドライバー"
           }
         }
       }
@@ -3472,6 +3616,22 @@
         }
       }
     },
+    "NIC %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld NICs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC %lld 個"
+          }
+        }
+      }
+    },
     "NIC 0": {
       "localizations": {
         "en": {
@@ -3548,6 +3708,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "NIC 0 なし（隔離）。"
+          }
+        }
+      }
+    },
+    "NIC 0 の無い（隔離した）仮想マシンです。読み込んだあとも NIC 0 は付きません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This virtual machine has no NIC 0 (it is isolated). It gets none after the import either."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0 の無い（隔離した）仮想マシンです。読み込んだあとも NIC 0 は付きません。"
           }
         }
       }
@@ -3760,6 +3936,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "OS のインストールが終わると名前を変更できます。"
+          }
+        }
+      }
+    },
+    "OS のインストールが終わると書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can be exported once the OS is installed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OS のインストールが終わると書き出せます。"
           }
         }
       }
@@ -5255,6 +5447,22 @@
         }
       }
     },
+    "「%@」から新しい仮想マシンを作ります。読み込んだあと、起動はしません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates a new virtual machine from “%@”. It isn’t started after the import."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」から新しい仮想マシンを作ります。読み込んだあと、起動はしません。"
+          }
+        }
+      }
+    },
     "「%@」が HanaLima のドライバーで動いています。": {
       "localizations": {
         "en": {
@@ -6215,6 +6423,22 @@
         }
       }
     },
+    "「%@」を書き出す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を書き出す"
+          }
+        }
+      }
+    },
     "「%@」を複製": {
       "localizations": {
         "en": {
@@ -6582,6 +6806,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この Mac に戻す…"
+          }
+        }
+      }
+    },
+    "この Mac の Lima の公開鍵がゲストに残ります。読み込んだ仮想マシンにこの Mac から届けば、この Mac の利用者は SSH で入れます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac’s Lima public key stays in the guest. If the imported virtual machine can be reached from this Mac, this Mac’s user can log in to it over SSH."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac の Lima の公開鍵がゲストに残ります。読み込んだ仮想マシンにこの Mac から届けば、この Mac の利用者は SSH で入れます。"
           }
         }
       }
@@ -7003,6 +7243,22 @@
         }
       }
     },
+    "このファイルは読み込めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This File Can’t Be Imported"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルは読み込めません"
+          }
+        }
+      }
+    },
     "この仮想マシンで実行する Playbook（.yml / .yaml）を選んでください。": {
       "localizations": {
         "en": {
@@ -7079,6 +7335,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この仮想マシンの名前を変更"
+          }
+        }
+      }
+    },
+    "この仮想マシンの構成は書き出せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This virtual machine’s configuration can’t be exported."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この仮想マシンの構成は書き出せません。"
           }
         }
       }
@@ -7868,6 +8140,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ほかのグループの一括操作の対象です。"
+          }
+        }
+      }
+    },
+    "ほかの仮想マシンとディスクを共有しているあいだは書き出せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can’t be exported while it shares its disk with another virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの仮想マシンとディスクを共有しているあいだは書き出せません。"
           }
         }
       }
@@ -8896,6 +9184,38 @@
         }
       }
     },
+    "ゲストのユーザー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest User"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのユーザー"
+          }
+        }
+      }
+    },
+    "ゲストのユーザーの設定を読めませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read the guest user’s settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのユーザーの設定を読めませんでした。"
+          }
+        }
+      }
+    },
     "ゲストの中で OS の名前とバージョンを読み直します。": {
       "localizations": {
         "en": {
@@ -9873,6 +10193,22 @@
         }
       }
     },
+    "スナップショット %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld snapshots"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スナップショット %lld 個"
+          }
+        }
+      }
+    },
     "スナップショット、グループ、メモ、ログイン時の自動起動は引き継ぎます。": {
       "localizations": {
         "en": {
@@ -10642,6 +10978,22 @@
         }
       }
     },
+    "ディスクと起動の設定を 1 つのファイルにまとめます。このファイルを、この Mac か別の Mac の HanaLima で読み込むと、新しい仮想マシンになります。「%@」は変わりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts the disk and the boot settings into one file. Importing the file with HanaLima, on this Mac or another, makes a new virtual machine. “%@” isn’t changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクと起動の設定を 1 つのファイルにまとめます。このファイルを、この Mac か別の Mac の HanaLima で読み込むと、新しい仮想マシンになります。「%@」は変わりません。"
+          }
+        }
+      }
+    },
     "ディスクのあるドライブが接続されていません。接続すると、そのまま使えます。": {
       "localizations": {
         "en": {
@@ -10690,6 +11042,22 @@
         }
       }
     },
+    "ディスクのある外付けドライブを接続すると書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the external drive that holds its disk to export it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクのある外付けドライブを接続すると書き出せます。"
+          }
+        }
+      }
+    },
     "ディスクのある外付けドライブを接続すると複製できます。": {
       "localizations": {
         "en": {
@@ -10702,6 +11070,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスクのある外付けドライブを接続すると複製できます。"
+          }
+        }
+      }
+    },
+    "ディスクのファイルが見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk file wasn’t found."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクのファイルが見つかりません。"
+          }
+        }
+      }
+    },
+    "ディスクの中身は、そのまま相手に渡ります。ゲストに置いた鍵、トークン、履歴、消したファイルの一部も含まれます。暗号化はしません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk’s contents go to the receiver as they are, including keys, tokens and history kept in the guest, and parts of deleted files. The file isn’t encrypted."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの中身は、そのまま相手に渡ります。ゲストに置いた鍵、トークン、履歴、消したファイルの一部も含まれます。暗号化はしません。"
           }
         }
       }
@@ -11411,6 +11811,22 @@
         }
       }
     },
+    "ネットワークの NIC（NIC 0 を除く）、固定 IP、共有フォルダ、ポート転送、プロビジョニング、スナップショット、メモ、グループ、ログイン時の自動起動、削除の禁止は入りません。読み込んだあとで設定し直します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network NICs (other than NIC 0), fixed IP addresses, shared folders, port forwards, provisioning, snapshots, the note, the group, starting at login and delete protection aren’t included. Set them up again after the import."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークの NIC（NIC 0 を除く）、固定 IP、共有フォルダ、ポート転送、プロビジョニング、スナップショット、メモ、グループ、ログイン時の自動起動、削除の禁止は入りません。読み込んだあとで設定し直します。"
+          }
+        }
+      }
+    },
     "ネットワークの側から見た流れ": {
       "localizations": {
         "en": {
@@ -11667,6 +12083,86 @@
         }
       }
     },
+    "ファイルに入らないもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Included in the File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルに入らないもの"
+          }
+        }
+      }
+    },
+    "ファイルに入るもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Included in the File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルに入るもの"
+          }
+        }
+      }
+    },
+    "ファイルの中の設定に、受け付けられない値があります（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The settings in the file have a value that isn’t accepted (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの中の設定に、受け付けられない値があります（%@）。"
+          }
+        }
+      }
+    },
+    "ファイルの中身が、設定の記述と合いません（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file’s contents don’t match what its settings say (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの中身が、設定の記述と合いません（%@）。"
+          }
+        }
+      }
+    },
+    "ファイルの内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの内容"
+          }
+        }
+      }
+    },
     "ファイルの取り出し": {
       "localizations": {
         "en": {
@@ -11731,6 +12227,22 @@
         }
       }
     },
+    "ファイルは圧縮するので、ディスクの使用量より小さくなります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is compressed, so it is smaller than the space the disk uses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルは圧縮するので、ディスクの使用量より小さくなります。"
+          }
+        }
+      }
+    },
     "ファイルは見えなくなりますが、ネットワークは別です。仮想マシンからは、インターネットや LAN のほか、Mac の 127.0.0.1 で動いているサービスにも届きます。切り離すには、上の「NIC 0」を外してください。": {
       "localizations": {
         "en": {
@@ -11776,6 +12288,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルは見えなくなりますが、ネットワークは別です。仮想マシンからは、インターネットや LAN のほか、Mac の 127.0.0.1 で動いているサービス（開発用のサーバーやデータベースなど）にも届きます（Lima の仕様）。"
+          }
+        }
+      }
+    },
+    "ファイルを処理できませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t process the file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを処理できませんでした。"
+          }
+        }
+      }
+    },
+    "ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpacked, the file is larger than its settings say. The import was stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。"
           }
         }
       }
@@ -11968,6 +12512,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "プロビジョニング"
+          }
+        }
+      }
+    },
+    "プロビジョニング %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld provisioning items"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロビジョニング %lld 個"
           }
         }
       }
@@ -12416,6 +12976,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ポートフォワード（ホスト → ゲスト）"
+          }
+        }
+      }
+    },
+    "ポート転送 %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld port forwards"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポート転送 %lld 個"
           }
         }
       }
@@ -13041,6 +13617,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一度起動して、最初の起動の準備が終わってからオンにしてください。"
+          }
+        }
+      }
+    },
+    "一度起動して停止し、最初の準備が済むと書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start and stop it once, so its first setup is done, to export it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度起動して停止し、最初の準備が済むと書き出せます。"
           }
         }
       }
@@ -13848,6 +14440,22 @@
         }
       }
     },
+    "仮想マシンの書き出し": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "export"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンの書き出し"
+          }
+        }
+      }
+    },
     "仮想マシンの画面は別のウインドウです": {
       "localizations": {
         "en": {
@@ -13908,6 +14516,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンの設定などが削除されます。外付けドライブが接続されていないため、%@ にあるディスクは残ります（あとで手作業で削除してください）。この操作は取り消せません。"
+          }
+        }
+      }
+    },
+    "仮想マシンの読み込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンの読み込み"
           }
         }
       }
@@ -14036,6 +14660,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンを削除すると、移動先のディスクも一緒に削除します。"
+          }
+        }
+      }
+    },
+    "仮想マシンを書き出す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Virtual Machine…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを書き出す…"
+          }
+        }
+      }
+    },
+    "仮想マシンを読み込む": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a Virtual Machine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを読み込む"
+          }
+        }
+      }
+    },
+    "仮想マシンを読み込む…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Virtual Machine…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを読み込む…"
           }
         }
       }
@@ -14341,6 +15013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "休止中は救出起動できません。保存した状態を捨ててから使えます。"
+          }
+        }
+      }
+    },
+    "休止中は書き出せません。起動して再開してから停止するか、保存した状態を捨ててください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can’t be exported while hibernated. Start it to resume and then stop it, or discard the saved state."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止中は書き出せません。起動して再開してから停止するか、保存した状態を捨ててください。"
           }
         }
       }
@@ -15306,6 +15994,22 @@
         }
       }
     },
+    "信頼できる相手から受け取ったファイルだけを読み込んでください。ディスクの中のソフトウェアは、起動するとそのまま動きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import only files from someone you trust. The software on the disk runs as it is when the virtual machine starts."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信頼できる相手から受け取ったファイルだけを読み込んでください。ディスクの中のソフトウェアは、起動するとそのまま動きます。"
+          }
+        }
+      }
+    },
     "停止": {
       "localizations": {
         "en": {
@@ -15354,6 +16058,22 @@
         }
       }
     },
+    "停止している仮想マシンだけを書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a stopped virtual machine can be exported."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止している仮想マシンだけを書き出せます。"
+          }
+        }
+      }
+    },
     "停止してから救出起動してください。": {
       "localizations": {
         "en": {
@@ -15398,6 +16118,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止すると名前を変更できます。"
+          }
+        }
+      }
+    },
+    "停止すると書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop it to export it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止すると書き出せます。"
           }
         }
       }
@@ -15498,6 +16234,22 @@
         }
       }
     },
+    "元の仮想マシンにあった次の設定は入っていません: %@。要るものは、読み込んだあとで設定し直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These settings of the original virtual machine aren’t included: %@. Set up the ones you need after the import."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の仮想マシンにあった次の設定は入っていません: %@。要るものは、読み込んだあとで設定し直してください。"
+          }
+        }
+      }
+    },
     "入れたときだけ、NIC 0・vzNAT とルーターの後ろから、このアドレスに ping します。HanaLima が外の宛先を決めることはしません。": {
       "localizations": {
         "en": {
@@ -15578,6 +16330,22 @@
         }
       }
     },
+    "共有フォルダ %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld shared folders"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有フォルダ %lld 個"
+          }
+        }
+      }
+    },
     "共有フォルダはありません": {
       "localizations": {
         "en": {
@@ -15622,6 +16390,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "内容"
+          }
+        }
+      }
+    },
+    "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file changed after its contents were shown. Choose the file again."
           }
         }
       }
@@ -15942,6 +16726,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "処理中は実行できません。"
+          }
+        }
+      }
+    },
+    "処理中は書き出せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can’t be exported while busy."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中は書き出せません。"
           }
         }
       }
@@ -17009,6 +17809,22 @@
         }
       }
     },
+    "同じ名前の仮想マシンかフォルダがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine or folder of that name already exists."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前の仮想マシンかフォルダがあります。"
+          }
+        }
+      }
+    },
     "名前": {
       "localizations": {
         "en": {
@@ -17069,6 +17885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前が長すぎます。"
+          }
+        }
+      }
+    },
+    "名前が長すぎます。短い名前にしてください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前が長すぎます。短い名前にしてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name is too long. Choose a shorter one."
           }
         }
       }
@@ -18812,6 +19644,22 @@
         }
       }
     },
+    "新しい形式（バージョン %lld）のファイルです。HanaLima を新しいバージョンにすると読み込めます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is in a newer format (version %lld). A newer version of HanaLima can import it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい形式（バージョン %lld）のファイルです。HanaLima を新しいバージョンにすると読み込めます。"
+          }
+        }
+      }
+    },
     "新規グループ": {
       "localizations": {
         "en": {
@@ -19032,6 +19880,182 @@
           "stringUnit": {
             "state": "translated",
             "value": "時間の上限"
+          }
+        }
+      }
+    },
+    "書き出した Mac の公開鍵とゲストの SSH のホスト鍵が、ゲストに残っています。書き出した Mac からこの仮想マシンに届けば、その利用者は SSH で入れます。要らなければ、起動したあとでゲストの authorized_keys から消してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The exporting Mac’s public key and the guest’s SSH host keys are still in the guest. If the exporting Mac can reach this virtual machine, its user can log in over SSH. If you don’t want that, remove the key from the guest’s authorized_keys after starting it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出した Mac の公開鍵とゲストの SSH のホスト鍵が、ゲストに残っています。書き出した Mac からこの仮想マシンに届けば、その利用者は SSH で入れます。要らなければ、起動したあとでゲストの authorized_keys から消してください。"
+          }
+        }
+      }
+    },
+    "書き出したときの名前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name When Exported"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出したときの名前"
+          }
+        }
+      }
+    },
+    "書き出した日時": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出した日時"
+          }
+        }
+      }
+    },
+    "書き出した環境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported With"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出した環境"
+          }
+        }
+      }
+    },
+    "書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk changed during the export. Keep the virtual machine stopped and export it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。"
+          }
+        }
+      }
+    },
+    "書き出しを中止します。書きかけのファイルは残りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the export. The partly written file isn’t kept."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しを中止します。書きかけのファイルは残りません。"
+          }
+        }
+      }
+    },
+    "書き出し中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporting"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出し中"
+          }
+        }
+      }
+    },
+    "書き出し先を選ぶ…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Where to Save…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出し先を選ぶ…"
+          }
+        }
+      }
+    },
+    "書き出す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出す…"
+          }
+        }
+      }
+    },
+    "書き出せるのは、Apple シリコン用の Linux のゲストだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only Linux guests for Apple silicon can be exported."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出せるのは、Apple シリコン用の Linux のゲストだけです。"
+          }
+        }
+      }
+    },
+    "書き出せるのは、HanaLima のドライバーか Lima の vz で動く仮想マシンだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only virtual machines that run on HanaLima’s driver or Lima’s vz can be exported."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出せるのは、HanaLima のドライバーか Lima の vz で動く仮想マシンだけです。"
           }
         }
       }
@@ -19562,6 +20586,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "残り 約 %@"
+          }
+        }
+      }
+    },
+    "渡す前に確かめること": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before You Hand It Over"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "渡す前に確かめること"
           }
         }
       }
@@ -20265,6 +21305,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "稼働中（%lld 台接続）"
+          }
+        }
+      }
+    },
+    "空き容量が足りません。%@ の空きが要ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough free space. %@ is needed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空き容量が足りません。%@ の空きが要ります。"
           }
         }
       }
@@ -21426,6 +22482,70 @@
         }
       }
     },
+    "読み込みを中止します。仮想マシンは作られません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the import. No virtual machine is created."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込みを中止します。仮想マシンは作られません。"
+          }
+        }
+      }
+    },
+    "読み込み中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み中"
+          }
+        }
+      }
+    },
+    "読み込む": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込む"
+          }
+        }
+      }
+    },
+    "読み込む前に確かめること": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before You Import"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込む前に確かめること"
+          }
+        }
+      }
+    },
     "読み込めませんでした": {
       "localizations": {
         "en": {
@@ -21913,6 +23033,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "追加ディスクはありません"
+          }
+        }
+      }
+    },
+    "追加ディスクをつないだ仮想マシンは書き出せません。追加ディスクを外すと書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine with additional disks attached can’t be exported. Detach them to export it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加ディスクをつないだ仮想マシンは書き出せません。追加ディスクを外すと書き出せます。"
           }
         }
       }

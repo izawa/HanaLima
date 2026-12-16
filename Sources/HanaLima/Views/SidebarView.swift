@@ -651,6 +651,8 @@ struct InstanceActionsMenu: View {
         }
         Button("複製…") { model.copyRequest = CopyRequest(source: name) }
             .disabled(model.copyBlocker(name) != nil)
+        Button("書き出す…") { model.exportRequest = ExportRequest(name: name) }
+            .disabled(model.exportBlocker(name) != nil)
         Button("名前を変更…") { model.renameRequest = RenameRequest(name: name) }
             .disabled(model.renameBlocker(name) != nil)
         Button("救出起動…") { model.rescueRequest = RescueRequest(name: name) }

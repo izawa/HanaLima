@@ -8,6 +8,40 @@
 画面の型の外（モデル、LimaKit、NetworkKit などの型）に書かれた文字列です。エラーメッセージ、
 確認の文面、断る理由、状態の表示などがここにあります。
 
+## AppModel（Sources/HanaLima/AppModel+Archive.swift:6）
+
+- 11　文字列　書き出せるのは、HanaLima のドライバーか Lima の vz で動く仮想マシンだけです。 ／ Only virtual machines that run on HanaLima’s driver or Lima’s vz can be exported.
+- 12　文字列　書き出せるのは、Apple シリコン用の Linux のゲストだけです。 ／ Only Linux guests for Apple silicon can be exported.
+- 13　文字列　追加ディスクをつないだ仮想マシンは書き出せません。追加ディスクを外すと書き出せます。 ／ A virtual machine with additional disks attached can’t be exported. Detach them to export it.
+- 16　文字列　停止すると書き出せます。 ／ Stop it to export it.
+- 17　文字列　停止している仮想マシンだけを書き出せます。 ／ Only a stopped virtual machine can be exported.
+- 18　文字列　処理中は書き出せません。 ／ It can’t be exported while busy.
+- 19　文字列　OS のインストールが終わると書き出せます。 ／ It can be exported once the OS is installed.
+- 20　文字列　一度起動して停止し、最初の準備が済むと書き出せます。 ／ Start and stop it once, so its first setup is done, to export it.
+- 21　文字列　休止中は書き出せません。起動して再開してから停止するか、保存した状態を捨ててください。 ／ It can’t be exported while hibernated. Start it to resume and then stop it, or discard the saved state.
+- 22　文字列　ほかの仮想マシンとディスクを共有しているあいだは書き出せません。 ／ It can’t be exported while it shares its disk with another virtual machine.
+- 23　文字列　ディスクのある外付けドライブを接続すると書き出せます。 ／ Connect the external drive that holds its disk to export it.
+- 61　文字列　… を書き出しました ／ … written
+- 70　文字列　… の書き出しに失敗しました ／ Couldn’t Export …
+- 86　文字列　このファイルは読み込めません ／ This File Can’t Be Imported
+- 103　文字列　英数字と . _ - が使えます（記号は連続不可、先頭と末尾は英数字）。 ／ Use letters, digits, . _ and - (no consecutive symbols; start and end with a letter or digit).
+- 105　文字列　「…」は既に存在します。 ／ “…” already exists.
+- 131　文字列　… の読み込みに失敗しました ／ Couldn’t Import …
+- 151　文字列　この仮想マシンの構成は書き出せません。 ／ This virtual machine’s configuration can’t be exported.
+- 152　文字列　ゲストのユーザーの設定を読めませんでした。 ／ Couldn’t read the guest user’s settings.
+- 153　文字列　ディスクのファイルが見つかりません。 ／ The disk file wasn’t found.
+- 155　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
+- 156　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
+- 158　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
+- 159　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
+- 160　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
+- 162　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
+- 163　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
+- 164　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
+- 165　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
+- 166　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
+- 167　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
+
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:5）
 
 - 46　文字列　メモを保存できませんでした ／ Couldn’t Save the Note
@@ -210,77 +244,81 @@
 
 ## Kind（Sources/HanaLima/AppModel.swift:8）
 
-- 22　文字列　作成 ／ Create
-- 23　文字列　起動 ／ Start
-- 24　文字列　停止 ／ Stop
-- 25　文字列　再起動 ／ Restart
-- 26　文字列　削除 ／ Delete
-- 27　文字列　設定変更 ／ Change Settings
-- 28　文字列　スナップショット作成 ／ Create Snapshot
-- 29　文字列　スナップショットの復元 ／ Restore Snapshot
-- 30　文字列　スナップショット削除 ／ Delete Snapshot
-- 31　文字列　ディスクの移動 ／ Move Disk
-- 32　文字列　ディスクを内蔵に戻す処理 ／ Move Disk Back
-- 33　文字列　ディスクの独立 ／ Giving the disk its own copy
-- 34　文字列　複製 ／ Copy
-- 35　文字列　インストール ／ Install
-- 36　文字列　救出起動 ／ Rescue Boot
-- 37　文字列　スクリプトの実行 ／ Run a Script
-- 38　文字列　一時停止 ／ Pause
-- 39　文字列　再開 ／ Resume
-- 40　文字列　休止 ／ Hibernate
-- 41　文字列　名前の変更 ／ Rename
-- 42　文字列　ファイルの転送 ／ Transfer Files
-- 50　文字列　作成中 ／ Creating
-- 51　文字列　起動中 ／ Starting
-- 52　文字列　停止中 ／ Stopping
-- 53　文字列　再起動中 ／ Restarting
-- 54　文字列　削除中 ／ Deleting
-- 55　文字列　設定変更中 ／ Saving settings
-- 56　文字列　スナップショット作成中 ／ Creating snapshot
-- 57　文字列　スナップショットの復元中 ／ Restoring snapshot
-- 58　文字列　スナップショット削除中 ／ Deleting snapshot
-- 59　文字列　ディスクを移動中 ／ Moving the disk
-- 60　文字列　ディスクを内蔵に戻しています ／ Moving the disk back
-- 61　文字列　ディスクを独立させています ／ Giving the disk its own copy
-- 62　文字列　複製中 ／ Copying
-- 63　文字列　インストール中 ／ Installing
-- 64　文字列　救出起動中 ／ Rescue booting
-- 65　文字列　スクリプトを実行中 ／ Running a script
-- 66　文字列　一時停止しています ／ Pausing
-- 67　文字列　再開しています ／ Resuming
-- 68　文字列　休止しています ／ Hibernating
-- 69　文字列　名前を変更中 ／ Renaming
-- 70　文字列　ファイルを転送中 ／ Transferring files
+- 23　文字列　作成 ／ Create
+- 24　文字列　起動 ／ Start
+- 25　文字列　停止 ／ Stop
+- 26　文字列　再起動 ／ Restart
+- 27　文字列　削除 ／ Delete
+- 28　文字列　設定変更 ／ Change Settings
+- 29　文字列　スナップショット作成 ／ Create Snapshot
+- 30　文字列　スナップショットの復元 ／ Restore Snapshot
+- 31　文字列　スナップショット削除 ／ Delete Snapshot
+- 32　文字列　ディスクの移動 ／ Move Disk
+- 33　文字列　ディスクを内蔵に戻す処理 ／ Move Disk Back
+- 34　文字列　ディスクの独立 ／ Giving the disk its own copy
+- 35　文字列　複製 ／ Copy
+- 36　文字列　インストール ／ Install
+- 37　文字列　救出起動 ／ Rescue Boot
+- 38　文字列　スクリプトの実行 ／ Run a Script
+- 39　文字列　一時停止 ／ Pause
+- 40　文字列　再開 ／ Resume
+- 41　文字列　休止 ／ Hibernate
+- 42　文字列　名前の変更 ／ Rename
+- 43　文字列　ファイルの転送 ／ Transfer Files
+- 44　文字列　仮想マシンの書き出し ／ export
+- 45　文字列　仮想マシンの読み込み ／ import
+- 53　文字列　作成中 ／ Creating
+- 54　文字列　起動中 ／ Starting
+- 55　文字列　停止中 ／ Stopping
+- 56　文字列　再起動中 ／ Restarting
+- 57　文字列　削除中 ／ Deleting
+- 58　文字列　設定変更中 ／ Saving settings
+- 59　文字列　スナップショット作成中 ／ Creating snapshot
+- 60　文字列　スナップショットの復元中 ／ Restoring snapshot
+- 61　文字列　スナップショット削除中 ／ Deleting snapshot
+- 62　文字列　ディスクを移動中 ／ Moving the disk
+- 63　文字列　ディスクを内蔵に戻しています ／ Moving the disk back
+- 64　文字列　ディスクを独立させています ／ Giving the disk its own copy
+- 65　文字列　複製中 ／ Copying
+- 66　文字列　インストール中 ／ Installing
+- 67　文字列　救出起動中 ／ Rescue booting
+- 68　文字列　スクリプトを実行中 ／ Running a script
+- 69　文字列　一時停止しています ／ Pausing
+- 70　文字列　再開しています ／ Resuming
+- 71　文字列　休止しています ／ Hibernating
+- 72　文字列　名前を変更中 ／ Renaming
+- 73　文字列　ファイルを転送中 ／ Transferring files
+- 74　文字列　書き出し中 ／ Exporting
+- 75　文字列　読み込み中 ／ Importing
 
-## AppModel（Sources/HanaLima/AppModel.swift:111）
+## AppModel（Sources/HanaLima/AppModel.swift:116）
 
-- 442　文字列　一時停止中 ／ Paused
-- 443　文字列　休止中 ／ Hibernated
-- 444　文字列　作成中 ／ Creating
-- 581　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 680　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 681　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 705　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 711　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 721　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 722　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 732　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 743　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 744　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 812　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 817　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 822　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 833　文字列　…に失敗しました ／ … failed
-- 875　文字列　処理中です。 ／ Busy.
-- 914　文字列　… の…に失敗しました ／ …: … failed
+- 449　文字列　一時停止中 ／ Paused
+- 450　文字列　休止中 ／ Hibernated
+- 451　文字列　作成中 ／ Creating
+- 589　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 688　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 689　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 713　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 719　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 729　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 730　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 740　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 751　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 752　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 820　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 825　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 830　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 841　文字列　…に失敗しました ／ … failed
+- 883　文字列　処理中です。 ／ Busy.
+- 922　文字列　… の…に失敗しました ／ …: … failed
 
-## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:129）
+## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:136）
 
-- 154　文字列　AI のジョブが実行中です ／ AI Jobs Are Running
-- 155　文字列　終了すると、次のジョブは中断されます: …。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。 ／ Quitting interrupts these jobs: …. Work already under way (a virtual machine starting, say) may carry on, but the jobs won’t resume.
-- 156　文字列　終了しない ／ Don’t Quit
-- 157　文字列　終了する ／ Quit
+- 161　文字列　AI のジョブが実行中です ／ AI Jobs Are Running
+- 162　文字列　終了すると、次のジョブは中断されます: …。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。 ／ Quitting interrupts these jobs: …. Work already under way (a virtual machine starting, say) may carry on, but the jobs won’t resume.
+- 163　文字列　終了しない ／ Don’t Quit
+- 164　文字列　終了する ／ Quit
 
 ## HostedProcess（Sources/HanaLima/Install/HostedProcess.swift:13）
 

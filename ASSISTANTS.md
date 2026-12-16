@@ -66,6 +66,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | ファイルを送る・取り出す | ファイルの送受信 | TransferSheet、FileTransferSection |
 | 使い捨てにする | 使い捨てモード | DisposableSection |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
+| 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |
 | スナップショット | VZ のスナップショット、Lima のスナップショット | SnapshotTab |
 | 複製する | VM の複製 | CopyInstanceSheet |

@@ -44,7 +44,7 @@ extension AppModel {
             // Headed for no group: only until listed (then `ungroupedNames` lists them).
             let existing = Set(instances.map(\.name))
             return operations
-                .filter { [.create, .clone].contains($0.value.kind) && !existing.contains($0.key) && pendingGroups[$0.key] == nil }
+                .filter { [.create, .clone, .importVM].contains($0.value.kind) && !existing.contains($0.key) && pendingGroups[$0.key] == nil }
                 .keys.sorted()
         }
         // Headed for a group: until the layout has them there (a busy VM's record isn't read yet).

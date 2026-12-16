@@ -108,6 +108,8 @@ struct ContentView: View {
         }
         .sheet(item: $model.copyRequest) { CopyInstanceSheet(source: $0.source, snapshot: $0.snapshot) }
         .sheet(item: $model.renameRequest) { RenameInstanceSheet(name: $0.name) }
+        .sheet(item: $model.exportRequest) { ExportInstanceSheet(name: $0.name) }
+        .sheet(item: $model.importRequest) { ImportInstanceSheet(request: $0) }
         .sheet(item: $model.transferRequest) { TransferSheet(request: $0) }
         .sheet(item: $model.groupRunRequest) { GroupRunSheet(request: $0) }
         .sheet(isPresented: Binding(get: { !model.agentHost.vmJobs.awaitingApproval.isEmpty || model.agentHost.vmJobs.fetchRun != nil },
@@ -162,6 +164,26 @@ struct ContentView: View {
             if let source = DebugSnapshot.env["HANALIMA_SNAPSHOT_COPY"] {
                 try? await Task.sleep(for: .seconds(1))  // the list must be loaded
                 model.copyRequest = CopyRequest(source: source)
+            }
+            if let source = DebugSnapshot.env["HANALIMA_SNAPSHOT_EXPORT"] {
+                try? await Task.sleep(for: .seconds(1))  // the list must be loaded
+                if let file = DebugSnapshot.env["HANALIMA_SNAPSHOT_EXPORT_TO"] {
+                    model.export(source, to: URL(filePath: file))  // without the panels
+                } else {
+                    model.exportRequest = ExportRequest(name: source)
+                }
+            }
+            if let file = DebugSnapshot.env["HANALIMA_SNAPSHOT_IMPORT"] {
+                let url = URL(filePath: file)
+                if let manifest = try? await VMArchive.readManifest(archive: url) {
+                    let request = ImportRequest(archive: url, manifest: manifest)
+                    if let name = DebugSnapshot.env["HANALIMA_SNAPSHOT_IMPORT_AS"] {
+                        try? await Task.sleep(for: .seconds(1))
+                        model.importVM(request, as: name)  // without the sheet
+                    } else {
+                        model.importRequest = request
+                    }
+                }
             }
         }
         #endif
