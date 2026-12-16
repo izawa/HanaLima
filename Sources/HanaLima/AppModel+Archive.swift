@@ -119,6 +119,11 @@ extension AppModel {
             do {
                 let home = try await client.limaHome()
                 let version = try await client.version()
+                if !request.manifest.usernet {
+                    // Asked of Lima itself: this Mac's override.yaml may change the driver or the table.
+                    let filled = try await client.filledConfig(VMArchive.limaYAML(request.manifest))
+                    guard VMArchive.keepsIsolation(filledYAML: filled) else { throw VMArchive.Problem.isolationOverridden }
+                }
                 _ = try await VMArchive.importVM(archive: request.archive, manifest: request.manifest, name: name,
                                                  limaHome: home, limaVersion: version) { fraction in
                     Task { @MainActor in self.operations[name]?.fraction = fraction }
@@ -167,7 +172,7 @@ extension AppModel {
         case .tooLarge: return String(localized: "ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。")
         case .nameTaken: return String(localized: "同じ名前の仮想マシンかフォルダがあります。")
         case .isolationOverridden:
-            return String(localized: "この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。")
+            return String(localized: "この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。")
         case .damaged: return String(localized: "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。")
         case .nameTooLong: return String(localized: "名前が長すぎます。短い名前にしてください。")
         case .changedSinceRead: return String(localized: "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。")

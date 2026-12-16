@@ -359,7 +359,6 @@ public enum VMArchive {
         try validate(manifest)
         // A Mac that has never run a VM has no Lima home yet.
         try fm.createDirectory(at: limaHome, withIntermediateDirectories: true)
-        guard manifest.usernet || !overrideGivesNIC0(limaHome: limaHome) else { throw Problem.isolationOverridden }
         if let problem = nameProblem(name, limaHome: limaHome) { throw problem }
         let target = limaHome.appending(path: name, directoryHint: .isDirectory)
         let sparse = (try? limaHome.resourceValues(forKeys: [.volumeSupportsSparseFilesKey]))?.volumeSupportsSparseFiles ?? false
@@ -530,14 +529,13 @@ public enum VMArchive {
 
     // MARK: Helpers
 
-    /// True if this Mac's `_config/override.yaml` has a `vmOpts.hanalima` table that doesn't turn
-    /// NIC 0 off: Lima replaces the VM's whole table with it, and an isolated VM would get NIC 0.
-    static func overrideGivesNIC0(limaHome: URL) -> Bool {
-        let url = limaHome.appending(path: "_config/override.yaml")
-        guard let text = try? String(contentsOf: url, encoding: .utf8),
-              let table = (try? JSONValue.parseYAML(text))?["vmOpts"]?["hanalima"], table.objectValue != nil
-        else { return false }
-        return table["usernet"]?.boolValue != false
+    /// Whether a VM without NIC 0 stays without it on this Mac, from `limactl validate --fill`'s
+    /// output for its lima.yaml: this Mac's `_config/override.yaml` can change the driver, or
+    /// replace the whole `vmOpts.hanalima` table. Lima's own reading, since YAML parsers differ
+    /// (`off` is a string to Lima).
+    public static func keepsIsolation(filledYAML: String) -> Bool {
+        guard let config = try? JSONValue.parseYAML(filledYAML), config["vmType"]?.stringValue == "hanalima" else { return false }
+        return config["vmOpts"]?["hanalima"]?["usernet"] == .bool(false)
     }
 
     /// At most one progress report in half a second.

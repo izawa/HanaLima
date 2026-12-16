@@ -26,26 +26,26 @@
 - 87　文字列　このファイルは読み込めません ／ This File Can’t Be Imported
 - 104　文字列　英数字と . _ - が使えます（記号は連続不可、先頭と末尾は英数字）。 ／ Use letters, digits, . _ and - (no consecutive symbols; start and end with a letter or digit).
 - 106　文字列　「…」は既に存在します。 ／ “…” already exists.
-- 132　文字列　… の読み込みに失敗しました ／ Couldn’t Import …
-- 152　文字列　この仮想マシンの構成は書き出せません。 ／ This virtual machine’s configuration can’t be exported.
-- 153　文字列　ゲストのユーザーの設定を読めませんでした。 ／ Couldn’t read the guest user’s settings.
-- 154　文字列　ディスクのファイルが見つかりません。 ／ The disk file wasn’t found.
-- 155　文字列　一度起動して停止すると書き出せます。 ／ Start and stop it once to export it.
-- 156　文字列　ASIF 形式のディスクの仮想マシンは書き出せません。 ／ A virtual machine with an ASIF disk can’t be exported.
-- 157　文字列　書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。 ／ A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped.
-- 159　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
-- 160　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
-- 162　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
-- 163　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
-- 164　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
-- 166　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
-- 167　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
-- 168　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
-- 170　文字列　この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。 ／ Lima’s settings on this Mac (vmOpts.hanalima in _config/override.yaml) add NIC 0, so a virtual machine without NIC 0 can’t be imported. Add usernet: false to that setting, or remove the setting, and import again.
-- 171　文字列　ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。 ／ The file is damaged. Export it again, or copy it again.
-- 172　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
-- 173　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
-- 174　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
+- 137　文字列　… の読み込みに失敗しました ／ Couldn’t Import …
+- 157　文字列　この仮想マシンの構成は書き出せません。 ／ This virtual machine’s configuration can’t be exported.
+- 158　文字列　ゲストのユーザーの設定を読めませんでした。 ／ Couldn’t read the guest user’s settings.
+- 159　文字列　ディスクのファイルが見つかりません。 ／ The disk file wasn’t found.
+- 160　文字列　一度起動して停止すると書き出せます。 ／ Start and stop it once to export it.
+- 161　文字列　ASIF 形式のディスクの仮想マシンは書き出せません。 ／ A virtual machine with an ASIF disk can’t be exported.
+- 162　文字列　書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。 ／ A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped.
+- 164　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
+- 165　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
+- 167　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
+- 168　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
+- 169　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
+- 171　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
+- 172　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
+- 173　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
+- 175　文字列　この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。 ／ Lima’s settings on this Mac (_config/override.yaml) replace the virtualization type or vmOpts.hanalima, so a virtual machine without NIC 0 can’t be imported without one. Change that setting, then import again.
+- 176　文字列　ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。 ／ The file is damaged. Export it again, or copy it again.
+- 177　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
+- 178　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
+- 179　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
 
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:5）
 

@@ -338,20 +338,13 @@ import Testing
         }
     }
 
-    @Test func anOverrideThatGivesNIC0StopsAnIsolatedImport() throws {
-        let home = try scratch()
-        defer { try? FileManager.default.removeItem(at: home) }
-        let config = home.appending(path: "_config", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
-        #expect(!VMArchive.overrideGivesNIC0(limaHome: home))
-        func override(_ text: String) throws -> Bool {
-            try text.write(to: config.appending(path: "override.yaml"), atomically: true, encoding: .utf8)
-            return VMArchive.overrideGivesNIC0(limaHome: home)
-        }
-        #expect(try !override("cpus: 2\n"))
-        #expect(try override("vmOpts:\n  hanalima:\n    clipboard: false\n"))
-        #expect(try override("vmOpts:\n  hanalima:\n    usernet: true\n"))
-        #expect(try !override("vmOpts:\n  hanalima:\n    usernet: false\n    clipboard: false\n"))
+    @Test func isolationIsReadFromWhatLimaWouldRun() {
+        #expect(VMArchive.keepsIsolation(filledYAML: "vmType: hanalima\nvmOpts:\n  hanalima:\n    usernet: false\n"))
+        // override.yaml changed the driver, replaced the table, or wrote something Lima reads as a string.
+        #expect(!VMArchive.keepsIsolation(filledYAML: "vmType: vz\nvmOpts:\n  hanalima:\n    usernet: false\n"))
+        #expect(!VMArchive.keepsIsolation(filledYAML: "vmType: hanalima\nvmOpts:\n  hanalima:\n    clipboard: false\n"))
+        #expect(!VMArchive.keepsIsolation(filledYAML: "vmType: hanalima\nvmOpts:\n  hanalima:\n    usernet: \"off\"\n"))
+        #expect(!VMArchive.keepsIsolation(filledYAML: "vmType: hanalima\n"))
     }
 
     @Test func namesThatWouldNotFitASocketPath() throws {

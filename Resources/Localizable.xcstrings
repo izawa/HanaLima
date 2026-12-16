@@ -6842,18 +6842,18 @@
         }
       }
     },
-    "この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。": {
+    "この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。"
+            "value": "この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lima’s settings on this Mac (vmOpts.hanalima in _config/override.yaml) add NIC 0, so a virtual machine without NIC 0 can’t be imported. Add usernet: false to that setting, or remove the setting, and import again."
+            "value": "Lima’s settings on this Mac (_config/override.yaml) replace the virtualization type or vmOpts.hanalima, so a virtual machine without NIC 0 can’t be imported without one. Change that setting, then import again."
           }
         }
       }

@@ -49,6 +49,15 @@ public struct LimaClient: Sendable {
         return out.split(separator: " ").last.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } ?? out
     }
 
+    /// `yaml` as Lima would run it on this Mac: defaults, `_config/default.yaml` and
+    /// `override.yaml` applied (`limactl validate --fill`). Throws if Lima rejects it.
+    public func filledConfig(_ yaml: String) async throws -> String {
+        let file = FileManager.default.temporaryDirectory.appending(path: "hanalima-fill-\(UUID().uuidString).yaml")
+        try yaml.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        return try await runner.run(["validate", "--fill", file.path]).stdoutString
+    }
+
     public func list() async throws -> [LimaInstance] {
         let out = try await runner.run(["list", "--format=json", "--tty=false"])
         return try LimaInstance.decodeList(out.stdout)
