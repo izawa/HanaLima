@@ -1,6 +1,6 @@
 # ASSISTANTS.md 仕様: 自己確認
 
-HanaLima が [ASSISTANTS.md 仕様](25-ai-guide-spec.md)に準拠しているかを、作者が確かめた記録である。バージョンを公開するたびに、そのバージョンで確かめ直して書き換える。公開したあとでしか確かめられない項目は、公開してから `main` のこのファイルに足す。最新の記録は `https://github.com/izawa/HanaLima/blob/main/docs/26-assistants-self-check.md` にある。
+HanaLima が [ASSISTANTS.md 仕様](https://github.com/izawa/assistants.md)に準拠しているかを、作者が確かめた記録である。バージョンを公開するたびに、そのバージョンで確かめ直して書き換える。公開したあとでしか確かめられない項目は、公開してから `main` のこのファイルに足す。最新の記録は `https://github.com/izawa/HanaLima/blob/main/docs/26-assistants-self-check.md` にある。
 
 - 仕様: ASSISTANTS.md 仕様の草案 0.3（`https://github.com/izawa/HanaLima/blob/v0.24.1/docs/25-ai-guide-spec.md`）
 - 製品のバージョン: HanaLima 0.24.1

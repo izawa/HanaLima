@@ -1,6 +1,6 @@
 # HanaLima: 利用者の AI アシスタント向けの入口
 
-> このファイルは、HanaLima の利用者の AI アシスタントが最初に読む案内で、ASSISTANTS.md 仕様の草案 0.3（`docs/25-ai-guide-spec.md`）に従っています。このリポジトリを開発する AI 向けの手引きではありません。
+> このファイルは、HanaLima の利用者の AI アシスタントが最初に読む案内で、ASSISTANTS.md 仕様の草案 0.3（`https://github.com/izawa/assistants.md/blob/v0.3/SPEC.ja.md`）に従っています。このリポジトリを開発する AI 向けの手引きではありません。
 
 HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で作成・運用する macOS アプリです（macOS 26 以降、Apple シリコン）。このファイルは、利用者から「HanaLima でこんなことができるか、どう操作するか」と聞かれた AI アシスタントが、答えを探すための案内です。利用者向けの手順書はありません。画面の構成と設計の記録とソースを読んで答えてください。
 
