@@ -1017,7 +1017,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld cores, %2$@"
+            "value": "%1$lld vCPU, %2$@"
           }
         },
         "ja": {

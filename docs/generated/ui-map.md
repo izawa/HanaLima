@@ -228,7 +228,7 @@
   - 21　区画　ファイルに入るもの ／ Included in the File
   - 22　文字列　…（容量 …） ／ … (capacity …)
   - 22　項目　ディスク ／ Disk
-  - 23　文字列　… コア、… ／ … cores, …
+  - 23　文字列　… コア、… ／ … vCPU, …
   - 23　項目　CPU とメモリ ／ CPU and Memory
   - 24　項目　ゲストのユーザー ／ Guest User
   - 25　文　ファイルは圧縮するので、ディスクの使用量より小さくなります。 ／ The file is compressed, so it is smaller than the space the disk uses.
@@ -253,7 +253,7 @@
   - 95　項目　OS
   - 96　文字列　HanaLima のドライバー ／ HanaLima Driver
   - 96　項目　仮想化方式 ／ Virtualization
-  - 97　文字列　… コア、… ／ … cores, …
+  - 97　文字列　… コア、… ／ … vCPU, …
   - 97　項目　CPU とメモリ ／ CPU and Memory
   - 98　文字列　…（容量 …） ／ … (capacity …)
   - 98　項目　ディスク ／ Disk
