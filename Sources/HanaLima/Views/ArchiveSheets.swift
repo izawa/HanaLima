@@ -19,7 +19,7 @@ struct ExportInstanceSheet: View {
                 }
                 if let manifest {
                     Section("ファイルに入るもの") {
-                        LabeledContent("ディスク", value: String(localized: "\(Formatting.fileSize(manifest.diskAllocated))（容量 \(Formatting.bytes(manifest.diskSize))）"))
+                        LabeledContent("ディスク", value: String(localized: "\(Formatting.fileSize(manifest.diskAllocated))（容量 \(Formatting.bytes(manifest.diskCapacity))）"))
                         LabeledContent("CPU とメモリ", value: String(localized: "\(manifest.cpus) コア、\(Formatting.bytes(manifest.memory))"))
                         LabeledContent("ゲストのユーザー", value: manifest.user.name)
                         Text("ファイルは圧縮するので、ディスクの使用量より小さくなります。")
@@ -95,7 +95,7 @@ struct ImportInstanceSheet: View {
                     if let os = m.observedOS ?? m.creationImage { LabeledContent("OS", value: os) }
                     LabeledContent("仮想化方式", value: m.vmType == "hanalima" ? String(localized: "HanaLima のドライバー") : "Lima vz")
                     LabeledContent("CPU とメモリ", value: String(localized: "\(m.cpus) コア、\(Formatting.bytes(m.memory))"))
-                    LabeledContent("ディスク", value: String(localized: "\(Formatting.fileSize(m.diskAllocated))（容量 \(Formatting.bytes(m.diskSize))）"))
+                    LabeledContent("ディスク", value: String(localized: "\(Formatting.fileSize(m.diskAllocated))（容量 \(Formatting.bytes(m.diskCapacity))）"))
                     LabeledContent("ゲストのユーザー", value: m.user.name)
                     LabeledContent("書き出した環境", value: String(localized: "HanaLima \(m.producer.hanalima)、Lima \(m.producer.lima)、macOS \(m.producer.macOS)"))
                 }

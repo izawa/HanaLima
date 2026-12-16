@@ -7,7 +7,7 @@ import Testing
         VMArchive.Manifest(
             formatVersion: 1, exportedAt: Date(timeIntervalSince1970: 1_800_000_000), name: "web-1",
             producer: .init(hanalima: "0.25.0", lima: "2.3.1", macOS: "27.2.1"),
-            vmType: "hanalima", arch: "aarch64", cpus: 2, memory: 4 << 30, diskSize: diskSize, diskAllocated: allocated,
+            vmType: "hanalima", arch: "aarch64", cpus: 2, memory: 4 << 30, diskSize: diskSize, diskCapacity: diskSize, diskAllocated: allocated,
             efiSize: efiSize, user: .init(name: "alice", uid: 1234, home: "/home/alice.guest", shell: "/bin/bash", comment: "Alice A"),
             containerdSystem: false, containerdUser: false, display: "none", usernet: true,
             creationImage: "ubuntu-26.04", observedOS: "Ubuntu 26.04 LTS", omitted: .init())
@@ -36,8 +36,9 @@ import Testing
         bad("arch") { $0.arch = "x86_64" }
         bad("cpus") { $0.cpus = 0 }
         bad("memory") { $0.memory = 1 }
-        bad("diskSize") { $0.diskSize = 9 << 40 }
+        bad("diskSize") { $0.diskSize = 9 << 40; $0.diskCapacity = 9 << 40 }
         bad("diskAllocated") { $0.diskAllocated = $0.diskSize + 1 }
+        bad("diskCapacity") { $0.diskCapacity = $0.diskSize - 1 }
         bad("efiSize") { $0.efiSize = 65 << 20 }
         bad("display") { $0.display = "none\nmounts: [{location: /}]" }
         bad("usernet") { $0.vmType = "vz"; $0.usernet = false }
@@ -58,6 +59,8 @@ import Testing
         #expect(yaml["vmType"]?.stringValue == "hanalima")
         #expect(yaml["memory"]?.stringValue == "4GiB")
         #expect(yaml["disk"]?.stringValue == "64MiB")
+        m.diskCapacity = 20 << 30  // grown in lima.yaml, not started since
+        #expect(try JSONValue.parseYAML(VMArchive.limaYAML(m))["disk"]?.stringValue == "20GiB")
         #expect(yaml["mounts"]?.arrayValue == [])
         #expect(yaml["user"]?["name"]?.stringValue == "alice")
         #expect(yaml["user"]?["uid"]?.intValue == 1234)
@@ -110,7 +113,24 @@ import Testing
         try await VMArchive.export(instanceDir: src, manifest: manifest, to: archive) { _ in }
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == ["home", "src", "web-1.hanalima"])
 
+
         #expect(try await VMArchive.readManifest(archive: archive) == manifest)
+        // Owner only: the disk holds whatever the guest holds.
+        #expect(try FileManager.default.attributesOfItem(atPath: archive.path)[.posixPermissions] as? Int == 0o600)
+        // Not over a file that wasn't there when the export began... but over one that was.
+        try await VMArchive.export(instanceDir: src, manifest: manifest, to: archive) { _ in }
+
+        // One flipped bit in the middle of the file: gzip's checksum catches it, and no VM appears.
+        var bytes = try Data(contentsOf: archive)
+        bytes[bytes.count / 2] ^= 0x10
+        let broken = root.appending(path: "broken.hanalima")
+        try bytes.write(to: broken)
+        do {
+            _ = try await VMArchive.importVM(archive: broken, manifest: manifest, name: "broken", limaHome: home, limaVersion: "2.3.1") { _ in }
+            Issue.record("a damaged file was imported")
+        } catch {}
+        #expect(try FileManager.default.contentsOfDirectory(atPath: home.path) == [])
+        try FileManager.default.removeItem(at: broken)
         let dir = try await VMArchive.importVM(archive: archive, manifest: manifest, name: "web-2", limaHome: home,
                                                limaVersion: "2.3.1") { _ in }
         #expect(dir.lastPathComponent == "web-2")
@@ -245,7 +265,7 @@ import Testing
             return url
         }
         // Within the length it gives, but far more data than it said it held.
-        let dense = Self.manifest(diskSize: 2 << 20, allocated: 0).with { $0.diskAllocated = 0; $0.diskSize = 200 << 20 }
+        let dense = Self.manifest(diskSize: 2 << 20, allocated: 0).with { $0.diskAllocated = 0; $0.diskSize = 200 << 20; $0.diskCapacity = 200 << 20 }
         let padded = a.appending(path: "disk")
         try FileHandle(forWritingTo: padded).truncate(atOffset: 200 << 20)
         let handle = try FileHandle(forWritingTo: padded)

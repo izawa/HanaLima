@@ -151,6 +151,9 @@ extension AppModel {
             return String(localized: "この仮想マシンの構成は書き出せません。")
         case .noGuestUser: return String(localized: "ゲストのユーザーの設定を読めませんでした。")
         case .diskMissing: return String(localized: "ディスクのファイルが見つかりません。")
+        case .neverStarted: return String(localized: "一度起動して停止すると書き出せます。")
+        case .unsupportedDisk: return String(localized: "ASIF 形式のディスクの仮想マシンは書き出せません。")
+        case .destinationExists: return String(localized: "書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。")
         case .changedWhileExporting:
             return String(localized: "書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。")
         case .notAnArchive: return String(localized: "HanaLima が書き出したファイルではありません。")
@@ -162,6 +165,7 @@ extension AppModel {
             return String(localized: "空き容量が足りません。\(Formatting.fileSize(needed)) の空きが要ります。")
         case .tooLarge: return String(localized: "ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。")
         case .nameTaken: return String(localized: "同じ名前の仮想マシンかフォルダがあります。")
+        case .damaged: return String(localized: "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。")
         case .nameTooLong: return String(localized: "名前が長すぎます。短い名前にしてください。")
         case .changedSinceRead: return String(localized: "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。")
         case .tar(let text): return text.isEmpty ? String(localized: "ファイルを処理できませんでした。") : text

@@ -1598,6 +1598,22 @@
         }
       }
     },
+    "ASIF 形式のディスクの仮想マシンは書き出せません。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASIF 形式のディスクの仮想マシンは書き出せません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine with an ASIF disk can’t be exported."
+          }
+        }
+      }
+    },
     "Alpine（ISO 起動）": {
       "localizations": {
         "en": {
@@ -12083,6 +12099,22 @@
         }
       }
     },
+    "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is damaged. Export it again, or copy it again."
+          }
+        }
+      }
+    },
     "ファイルに入らないもの": {
       "localizations": {
         "en": {
@@ -13633,6 +13665,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一度起動して停止し、最初の準備が済むと書き出せます。"
+          }
+        }
+      }
+    },
+    "一度起動して停止すると書き出せます。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度起動して停止すると書き出せます。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start and stop it once to export it."
           }
         }
       }
@@ -16396,16 +16444,16 @@
     },
     "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The file changed after its contents were shown. Choose the file again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。"
           }
         }
       }
@@ -17891,16 +17939,16 @@
     },
     "名前が長すぎます。短い名前にしてください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名前が長すぎます。短い名前にしてください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The name is too long. Choose a shorter one."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前が長すぎます。短い名前にしてください。"
           }
         }
       }
@@ -19944,6 +19992,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "書き出した環境"
+          }
+        }
+      }
+    },
+    "書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped."
           }
         }
       }

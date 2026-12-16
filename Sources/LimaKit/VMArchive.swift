@@ -61,8 +61,10 @@ public enum VMArchive {
         public var arch: String
         public var cpus: Int
         public var memory: Int64
-        /// The disk's length, and the space it took when exported (what the import needs free).
+        /// The disk file's length, and the space it took when exported (what the import needs free).
         public var diskSize: Int64
+        /// The disk's size in lima.yaml: more than the length if it was grown and not started since.
+        public var diskCapacity: Int64
         public var diskAllocated: Int64
         public var efiSize: Int64
         public var user: GuestUser
@@ -78,11 +80,11 @@ public enum VMArchive {
 
     public enum Problem: Error, Equatable, Sendable {
         /// Export: what the first version doesn't carry.
-        case unsupportedType, unsupportedArch, unsupportedOS, additionalDisks, noGuestUser
-        case diskMissing, changedWhileExporting
+        case unsupportedType, unsupportedArch, unsupportedOS, additionalDisks, noGuestUser, unsupportedDisk, neverStarted
+        case diskMissing, changedWhileExporting, destinationExists
         /// Import.
         case notAnArchive, newerFormat(Int), badManifest(String), wrongContents(String)
-        case notEnoughSpace(needed: Int64), tooLarge, nameTaken, nameTooLong, changedSinceRead
+        case notEnoughSpace(needed: Int64), tooLarge, nameTaken, nameTooLong, changedSinceRead, damaged
         case tar(String)
     }
 
@@ -104,8 +106,12 @@ public enum VMArchive {
               let home = user["home"]?.stringValue else { throw Problem.noGuestUser }
         let disk = ExternalDisk.diskURL(instanceDir: instance.instanceDir).resolvingSymlinksInPath()
         let efi = instance.instanceDir.appending(path: efiName)
-        guard let diskSize = fileSize(disk), let efiSize = fileSize(efi), let memory = instance.memory, let cpus = instance.cpus else {
-            throw Problem.diskMissing
+        guard let diskSize = fileSize(disk), let memory = instance.memory, let cpus = instance.cpus else { throw Problem.diskMissing }
+        // The driver makes vz-efi at the first start.
+        guard let efiSize = fileSize(efi) else { throw Problem.neverStarted }
+        // Only raw disks: an ASIF image's length isn't the disk's size, and holes mean something else in it.
+        guard config?["vmOpts"]?["vz"]?["diskImageFormat"]?.stringValue?.lowercased() != "asif", !isASIF(disk) else {
+            throw Problem.unsupportedDisk
         }
         let raw = (try? String(contentsOf: instance.configURL, encoding: .utf8)).flatMap { try? JSONValue.parseYAML($0) }
         var omitted = Manifest.Omitted()
@@ -117,7 +123,8 @@ public enum VMArchive {
         let manifest = Manifest(
             formatVersion: formatVersion, exportedAt: Date.now.wholeSeconds, name: instance.name, producer: producer,
             vmType: instance.vmType?.lowercased() ?? "", arch: "aarch64", cpus: cpus, memory: memory,
-            diskSize: diskSize, diskAllocated: StorageReport.allocatedSize(of: disk), efiSize: efiSize,
+            diskSize: diskSize, diskCapacity: max(diskSize, instance.disk ?? 0),
+            diskAllocated: StorageReport.allocatedSize(of: disk), efiSize: efiSize,
             user: .init(name: name, uid: uid, home: home, shell: user["shell"]?.stringValue,
                         comment: user["comment"]?.stringValue),
             containerdSystem: config?["containerd"]?["system"]?.boolValue ?? false,
@@ -144,6 +151,7 @@ public enum VMArchive {
         try require((1...256).contains(m.cpus), "cpus")
         try require(((256 << 20)...(1 << 40)).contains(m.memory), "memory")
         try require(((1 << 20)...maxDiskBytes).contains(m.diskSize), "diskSize")
+        try require((m.diskSize...maxDiskBytes).contains(m.diskCapacity), "diskCapacity")
         try require((0...m.diskSize).contains(m.diskAllocated), "diskAllocated")
         try require((1...maxEFIBytes).contains(m.efiSize), "efiSize")
         // Lima's own rule for user names; paths without anything a shell or YAML could read.
@@ -186,7 +194,7 @@ public enum VMArchive {
             "arch": m.arch,
             "cpus": m.cpus,
             "memory": byteSize(m.memory),
-            "disk": byteSize(m.diskSize),
+            "disk": byteSize(m.diskCapacity),
             // Lima wants an image but never fetches one: the disk is already there.
             "images": [["location": "/var/empty/hanalima-imported-disk", "arch": m.arch]],
             "mounts": [Any](),
@@ -222,7 +230,14 @@ public enum VMArchive {
         try encoder.encode(manifest).write(to: staging.appending(path: manifestName))
         let partial = destination.deletingLastPathComponent()
             .appending(path: ".\(destination.lastPathComponent).\(UUID().uuidString.prefix(8)).partial")
-        defer { try? fm.removeItem(at: partial) }
+        // Owner only from the first byte: the disk holds whatever the guest holds.
+        guard fm.createFile(atPath: partial.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw Problem.diskMissing }
+        let existed = fm.fileExists(atPath: destination.path)  // then the save panel asked about replacing it
+        Scratch.add([staging, partial])
+        defer {
+            try? fm.removeItem(at: partial)
+            Scratch.remove([staging, partial])
+        }
         let monitor = Task.detached {
             while !Task.isCancelled {
                 written(fileSize(partial) ?? 0)
@@ -238,7 +253,13 @@ public enum VMArchive {
                            "-C", disk.deletingLastPathComponent().path, diskName])
         try Task.checkCancellation()
         guard Stamp(disk) == before, Stamp(efi) == efiBefore else { throw Problem.changedWhileExporting }
-        _ = try fm.replaceItemAt(destination, withItemAt: partial)
+        if existed {
+            _ = try fm.replaceItemAt(destination, withItemAt: partial)
+        } else if renamex_np(partial.path, destination.path, UInt32(RENAME_EXCL)) != 0 {
+            // Something appeared there since: not ours to replace.
+            if errno == EEXIST { throw Problem.destinationExists }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
     }
 
     /// What identifies a file's contents without reading them (as the hibernation record does).
@@ -294,8 +315,11 @@ public enum VMArchive {
         return data
     }
 
-    /// Space the import wants free on the Lima home's volume: the disk as it was, and 1 GiB to spare.
-    public static func spaceNeeded(_ m: Manifest) -> Int64 { m.diskAllocated + m.efiSize + (1 << 30) }
+    /// Space the import wants free on the Lima home's volume: the disk as it was, and 1 GiB to
+    /// spare. On a volume without sparse files the holes take space too.
+    public static func spaceNeeded(_ m: Manifest, sparse: Bool = true) -> Int64 {
+        (sparse ? m.diskAllocated : m.diskSize) + m.efiSize + (1 << 30)
+    }
 
     /// Why `name` can't be a new VM's name in `limaHome`, or nil.
     public static func nameProblem(_ name: String, limaHome: URL) -> Problem? {
@@ -322,17 +346,27 @@ public enum VMArchive {
         try fm.createDirectory(at: limaHome, withIntermediateDirectories: true)
         if let problem = nameProblem(name, limaHome: limaHome) { throw problem }
         let target = limaHome.appending(path: name, directoryHint: .isDirectory)
-        let needed = spaceNeeded(manifest)
+        let sparse = (try? limaHome.resourceValues(forKeys: [.volumeSupportsSparseFilesKey]))?.volumeSupportsSparseFiles ?? false
+        let needed = spaceNeeded(manifest, sparse: sparse)
         guard free(at: limaHome) >= needed else { throw Problem.notEnoughSpace(needed: needed) }
 
-        guard let file = try? FileHandle(forReadingFrom: archive) else { throw Problem.notAnArchive }
-        defer { try? file.close() }
+        // Opened twice, the same file both times: one to unpack, one to check as a whole.
+        guard let file = try? FileHandle(forReadingFrom: archive), let whole = try? FileHandle(forReadingFrom: archive),
+              let a = identity(file), let b = identity(whole), a == b else { throw Problem.notAnArchive }
+        defer { try? file.close(); try? whole.close() }
         guard try await readManifest(file) == manifest else { throw Problem.changedSinceRead }
+        // tar ends with status 0 on a file with a flipped bit (it stops at the last member, before
+        // gzip's checksum); `gzip -t` reads all of it and fails. It runs alongside the unpacking.
+        async let intact: Void = run("/usr/bin/gzip", ["-t"], input: whole)
 
         let work = limaHome.appending(path: "\(workPrefix)\(getpid())-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fm.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         var done = false
-        defer { if !done { try? fm.removeItem(at: work) } }
+        Scratch.add([work])
+        defer {
+            if !done { try? fm.removeItem(at: work) }
+            Scratch.remove([work])
+        }
 
         let efi = try await member(efiName, of: file, limit: Int(manifest.efiSize), field: efiName)
         guard efi.count == manifest.efiSize else { throw Problem.wrongContents(efiName) }
@@ -341,8 +375,11 @@ public enum VMArchive {
         let disk = try SparseWriter(work.appending(path: diskName), length: manifest.diskSize,
                                     // What the source held, and a little for rounding: more is a file
                                     // that unpacks to far more than it said.
-                                    dataLimit: manifest.diskAllocated + (64 << 20))
-        try await tar(["-xOqf", "-", diskName], input: file) { chunk in
+                                    dataLimit: (sparse ? manifest.diskAllocated : manifest.diskSize) + (64 << 20))
+        // Without -q: tar reads to the end of the file, so gzip's checksum over the whole of it
+        // is checked (a flipped bit fails here), and a second member called "disk" makes the
+        // length wrong.
+        try await tar(["-xOf", "-", diskName], input: file) { chunk in
             try disk.write(chunk)
             progress(min(0.99, Double(disk.offset) / Double(manifest.diskSize)))
         }
@@ -355,6 +392,7 @@ public enum VMArchive {
         record.creationImage = manifest.creationImage
         try encoder.encode(record).write(to: InstanceMetadata.url(instanceDir: work))
 
+        do { try await intact } catch Problem.tar { throw Problem.damaged }
         try Task.checkCancellation()
         // Never onto something that appeared meanwhile.
         guard renamex_np(work.path, target.path, UInt32(RENAME_EXCL)) == 0 else {
@@ -453,7 +491,42 @@ public enum VMArchive {
         }
     }
 
+    // MARK: Quitting
+
+    /// Ends every tar still running and removes what an export or import was writing. Call from
+    /// `applicationWillTerminate`: tar would otherwise go on after the app, and leave a hidden
+    /// file with the disk's contents beside the destination.
+    public static func stopAtQuit() {
+        TarRun.terminateAll()
+        Scratch.removeAll()
+    }
+
+    /// Files and folders in the making.
+    private enum Scratch {
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var urls: Set<URL> = []
+
+        static func add(_ new: [URL]) { lock.withLock { urls.formUnion(new) } }
+        static func remove(_ old: [URL]) { lock.withLock { urls.subtract(old) } }
+        static func removeAll() {
+            for url in lock.withLock({ urls }) { try? FileManager.default.removeItem(at: url) }
+        }
+    }
+
     // MARK: Helpers
+
+    /// Which file an open handle is.
+    private static func identity(_ handle: FileHandle) -> [UInt64]? {
+        var st = stat()
+        return fstat(handle.fileDescriptor, &st) == 0 ? [UInt64(st.st_dev), st.st_ino] : nil
+    }
+
+    /// An Apple sparse image (`diskutil image create --format ASIF`) starts with "shdw".
+    private static func isASIF(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        return (try? handle.read(upToCount: 4)) == Data("shdw".utf8)
+    }
 
     private static let encoder: JSONEncoder = {
         let e = JSONEncoder()
@@ -478,12 +551,19 @@ public enum VMArchive {
                                                                       .volumeAvailableCapacityKey]))
     }
 
-    /// Runs macOS's tar with nothing but the system's tools on PATH. Its standard input is
-    /// `input` from the start, and each piece of its standard output goes to `output` (nil
-    /// discards it); an error thrown there ends tar. Cancelling the task ends tar.
+    /// Runs macOS's tar: see `run`.
     private static func tar(_ arguments: [String], input: FileHandle? = nil,
                             output: (@Sendable (Data) throws -> Void)? = nil) async throws {
-        let run = TarRun(arguments)
+        try await run("/usr/bin/tar", arguments, input: input, output: output)
+    }
+
+    /// Runs one of macOS's own tools with nothing but the system's tools on PATH. Its standard
+    /// input is `input` from the start, and each piece of its standard output goes to `output`
+    /// (nil discards it); an error thrown there ends it. Cancelling the task ends it. A status
+    /// other than 0 throws `.tar` with what it wrote to standard error.
+    private static func run(_ tool: String, _ arguments: [String], input: FileHandle? = nil,
+                            output: (@Sendable (Data) throws -> Void)? = nil) async throws {
+        let run = TarRun(tool, arguments)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 DispatchQueue.global().async { continuation.resume(with: Result { try run.wait(input: input, output: output) }) }
@@ -498,9 +578,18 @@ public enum VMArchive {
         private let lock = NSLock()
         private var cancelled = false
         private var started = false
+        private static let runningLock = NSLock()
+        nonisolated(unsafe) private static var running: [ObjectIdentifier: TarRun] = [:]
 
-        init(_ arguments: [String]) {
-            process.executableURL = URL(filePath: "/usr/bin/tar")
+        static func terminateAll() {
+            for run in runningLock.withLock({ Array(running.values) }) {
+                run.cancel()
+                run.process.waitUntilExit()
+            }
+        }
+
+        init(_ tool: String, _ arguments: [String]) {
+            process.executableURL = URL(filePath: tool)
             process.arguments = arguments
             process.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
         }
@@ -523,6 +612,8 @@ public enum VMArchive {
                 try process.run()
                 started = true
             }
+            Self.runningLock.withLock { Self.running[ObjectIdentifier(self)] = self }
+            defer { Self.runningLock.withLock { Self.running[ObjectIdentifier(self)] = nil } }
             // stderr on its own thread, so a full pipe can't stall tar.
             let errors = DispatchQueue(label: "org.izawa.HanaLima.tar.stderr")
             nonisolated(unsafe) var stderr = Data()

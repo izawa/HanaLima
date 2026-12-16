@@ -30,17 +30,21 @@
 - 151　文字列　この仮想マシンの構成は書き出せません。 ／ This virtual machine’s configuration can’t be exported.
 - 152　文字列　ゲストのユーザーの設定を読めませんでした。 ／ Couldn’t read the guest user’s settings.
 - 153　文字列　ディスクのファイルが見つかりません。 ／ The disk file wasn’t found.
-- 155　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
-- 156　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
-- 158　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
-- 159　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
-- 160　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
-- 162　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
-- 163　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
-- 164　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
-- 165　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
-- 166　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
-- 167　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
+- 154　文字列　一度起動して停止すると書き出せます。 ／ Start and stop it once to export it.
+- 155　文字列　ASIF 形式のディスクの仮想マシンは書き出せません。 ／ A virtual machine with an ASIF disk can’t be exported.
+- 156　文字列　書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。 ／ A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped.
+- 158　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
+- 159　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
+- 161　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
+- 162　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
+- 163　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
+- 165　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
+- 166　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
+- 167　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
+- 168　文字列　ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。 ／ The file is damaged. Export it again, or copy it again.
+- 169　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
+- 170　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
+- 171　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
 
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:5）
 

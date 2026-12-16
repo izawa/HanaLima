@@ -167,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         ProcessRunner.terminateBackgroundProcesses()
+        VMArchive.stopAtQuit()
         UpdateController.shared.finishAtQuit()
     }
 
