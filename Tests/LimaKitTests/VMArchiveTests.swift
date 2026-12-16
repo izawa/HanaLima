@@ -9,7 +9,7 @@ import Testing
             producer: .init(hanalima: "0.25.0", lima: "2.3.1", macOS: "27.2.1"),
             vmType: "hanalima", arch: "aarch64", cpus: 2, memory: 4 << 30, diskSize: diskSize, diskCapacity: diskSize, diskAllocated: allocated,
             efiSize: efiSize, user: .init(name: "alice", uid: 1234, home: "/home/alice.guest", shell: "/bin/bash", comment: "Alice A"),
-            containerdSystem: false, containerdUser: false, display: "none", usernet: true,
+            containerdSystem: false, containerdUser: false, display: "none", usernet: true, sshOverVsock: nil,
             creationImage: "ubuntu-26.04", observedOS: "Ubuntu 26.04 LTS", omitted: .init())
     }
 
@@ -59,6 +59,9 @@ import Testing
         #expect(yaml["vmType"]?.stringValue == "hanalima")
         #expect(yaml["memory"]?.stringValue == "4GiB")
         #expect(yaml["disk"]?.stringValue == "64MiB")
+        #expect(yaml["ssh"] == nil)
+        m.sshOverVsock = false
+        #expect(try JSONValue.parseYAML(VMArchive.limaYAML(m))["ssh"]?["overVsock"]?.boolValue == false)
         m.diskCapacity = 20 << 30  // grown in lima.yaml, not started since
         #expect(try JSONValue.parseYAML(VMArchive.limaYAML(m))["disk"]?.stringValue == "20GiB")
         #expect(yaml["mounts"]?.arrayValue == [])
@@ -117,8 +120,16 @@ import Testing
         #expect(try await VMArchive.readManifest(archive: archive) == manifest)
         // Owner only: the disk holds whatever the guest holds.
         #expect(try FileManager.default.attributesOfItem(atPath: archive.path)[.posixPermissions] as? Int == 0o600)
-        // Not over a file that wasn't there when the export began... but over one that was.
+        // Over a file that was there when the place was chosen, and still owner only after it.
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: archive.path)
         try await VMArchive.export(instanceDir: src, manifest: manifest, to: archive) { _ in }
+        #expect(try FileManager.default.attributesOfItem(atPath: archive.path)[.posixPermissions] as? Int == 0o600)
+        // Not over a file that appeared after the place was chosen, nor one that changed since.
+        let nothing = VMArchive.Place(root.appending(path: "absent"))
+        await #expect(throws: VMArchive.Problem.destinationExists) {
+            try await VMArchive.export(instanceDir: src, manifest: manifest, to: archive, chosen: nothing) { _ in }
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == ["home", "src", "web-1.hanalima"])
 
         // One flipped bit in the middle of the file: gzip's checksum catches it, and no VM appears.
         var bytes = try Data(contentsOf: archive)
@@ -325,6 +336,22 @@ import Testing
         await #expect(throws: VMArchive.Problem.changedWhileExporting) {
             try await VMArchive.export(instanceDir: src, manifest: Self.manifest(diskSize: 32 << 20), to: root.appending(path: "b.hanalima")) { _ in }
         }
+    }
+
+    @Test func anOverrideThatGivesNIC0StopsAnIsolatedImport() throws {
+        let home = try scratch()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let config = home.appending(path: "_config", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: config, withIntermediateDirectories: true)
+        #expect(!VMArchive.overrideGivesNIC0(limaHome: home))
+        func override(_ text: String) throws -> Bool {
+            try text.write(to: config.appending(path: "override.yaml"), atomically: true, encoding: .utf8)
+            return VMArchive.overrideGivesNIC0(limaHome: home)
+        }
+        #expect(try !override("cpus: 2\n"))
+        #expect(try override("vmOpts:\n  hanalima:\n    clipboard: false\n"))
+        #expect(try override("vmOpts:\n  hanalima:\n    usernet: true\n"))
+        #expect(try !override("vmOpts:\n  hanalima:\n    usernet: false\n    clipboard: false\n"))
     }
 
     @Test func namesThatWouldNotFitASocketPath() throws {

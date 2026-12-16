@@ -1600,16 +1600,16 @@
     },
     "ASIF 形式のディスクの仮想マシンは書き出せません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ASIF 形式のディスクの仮想マシンは書き出せません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A virtual machine with an ASIF disk can’t be exported."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASIF 形式のディスクの仮想マシンは書き出せません。"
           }
         }
       }
@@ -6838,6 +6838,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この Mac の Lima の公開鍵がゲストに残ります。読み込んだ仮想マシンにこの Mac から届けば、この Mac の利用者は SSH で入れます。"
+          }
+        }
+      }
+    },
+    "この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lima’s settings on this Mac (vmOpts.hanalima in _config/override.yaml) add NIC 0, so a virtual machine without NIC 0 can’t be imported. Add usernet: false to that setting, or remove the setting, and import again."
           }
         }
       }
@@ -12101,16 +12117,16 @@
     },
     "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The file is damaged. Export it again, or copy it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。"
           }
         }
       }
@@ -13671,16 +13687,16 @@
     },
     "一度起動して停止すると書き出せます。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一度起動して停止すると書き出せます。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Start and stop it once to export it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度起動して停止すると書き出せます。"
           }
         }
       }
@@ -19998,16 +20014,16 @@
     },
     "書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。"
           }
         }
       }

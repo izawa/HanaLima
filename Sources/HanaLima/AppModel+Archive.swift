@@ -52,12 +52,13 @@ extension AppModel {
     func export(_ name: String, to destination: URL) {
         guard exportBlocker(name) == nil, let inst = instance(named: name) else { return }
         let dir = inst.instanceDir
+        let chosen = VMArchive.Place(destination)  // what the save panel asked about
         operations[name] = Operation(kind: .export)
         diskMoveTasks[name] = Task {
             do {
                 // As the VM is now, not as it was when the sheet opened.
                 let manifest = try await exportManifest(name, busy: true)
-                try await VMArchive.export(instanceDir: dir, manifest: manifest, to: destination) { written in
+                try await VMArchive.export(instanceDir: dir, manifest: manifest, to: destination, chosen: chosen) { written in
                     let text = String(localized: "\(Formatting.fileSize(written)) を書き出しました")
                     Task { @MainActor in self.operations[name]?.log = [LogEntry(level: .info, message: text)] }
                 }
@@ -165,6 +166,8 @@ extension AppModel {
             return String(localized: "空き容量が足りません。\(Formatting.fileSize(needed)) の空きが要ります。")
         case .tooLarge: return String(localized: "ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。")
         case .nameTaken: return String(localized: "同じ名前の仮想マシンかフォルダがあります。")
+        case .isolationOverridden:
+            return String(localized: "この Mac の Lima の設定（_config/override.yaml の vmOpts.hanalima）が NIC 0 を付けるので、NIC 0 の無い仮想マシンは読み込めません。その設定に usernet: false を足すか、その設定を外してから読み込んでください。")
         case .damaged: return String(localized: "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。")
         case .nameTooLong: return String(localized: "名前が長すぎます。短い名前にしてください。")
         case .changedSinceRead: return String(localized: "内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。")

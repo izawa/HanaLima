@@ -73,6 +73,9 @@ public enum VMArchive {
         public var display: String?
         /// False for an isolated VM (no NIC 0): the import must not give it one.
         public var usernet: Bool
+        /// `ssh.overVsock` as Lima had it (Fedora 43's template turns it off: with SELinux, SSH
+        /// over vsock fails there). Nil leaves it to Lima.
+        public var sshOverVsock: Bool?
         public var creationImage: String?
         public var observedOS: String?
         public var omitted: Omitted
@@ -84,7 +87,7 @@ public enum VMArchive {
         case diskMissing, changedWhileExporting, destinationExists
         /// Import.
         case notAnArchive, newerFormat(Int), badManifest(String), wrongContents(String)
-        case notEnoughSpace(needed: Int64), tooLarge, nameTaken, nameTooLong, changedSinceRead, damaged
+        case notEnoughSpace(needed: Int64), tooLarge, nameTaken, nameTooLong, changedSinceRead, damaged, isolationOverridden
         case tar(String)
     }
 
@@ -130,7 +133,7 @@ public enum VMArchive {
             containerdSystem: config?["containerd"]?["system"]?.boolValue ?? false,
             containerdUser: config?["containerd"]?["user"]?.boolValue ?? false,
             display: config?["video"]?["display"]?.stringValue,
-            usernet: instance.usesUsernet,
+            usernet: instance.usesUsernet, sshOverVsock: config?["ssh"]?["overVsock"]?.boolValue,
             creationImage: record?.creationImage, observedOS: record?.lastObservedOS?.name, omitted: omitted)
         try validate(manifest)
         return manifest
@@ -202,6 +205,7 @@ public enum VMArchive {
             "user": user,
         ]
         if let display = m.display { root["video"] = ["display": display] }
+        if let overVsock = m.sshOverVsock { root["ssh"] = ["overVsock": overVsock] }
         if !m.usernet { root["vmOpts"] = ["hanalima": ["usernet": false]] }
         return "# Imported by HanaLima from \"\(m.name)\".\n" + (try Yams.dump(object: root, sortKeys: true))
     }
@@ -215,9 +219,17 @@ public enum VMArchive {
 
     // MARK: Export
 
-    /// Writes `instanceDir`'s VM to `destination` (replacing a file there only at the very end).
+    /// What was at a place when the user chose it: nothing, or that file as it then was.
+    public struct Place: Equatable, Sendable {
+        private let stamp: Stamp?
+        fileprivate var isFile: Bool { stamp != nil }
+        public init(_ url: URL) { stamp = Stamp(url) }
+    }
+
+    /// Writes `instanceDir`'s VM to `destination` (replacing a file there only at the very end,
+    /// and only if the place is still as `chosen` says: nil means as it is now).
     /// `written` gets the size of the file so far. Cancelling leaves nothing behind.
-    public static func export(instanceDir: URL, manifest: Manifest, to destination: URL,
+    public static func export(instanceDir: URL, manifest: Manifest, to destination: URL, chosen: Place? = nil,
                               written: @escaping @Sendable (Int64) -> Void) async throws {
         let fm = FileManager.default
         let disk = ExternalDisk.diskURL(instanceDir: instanceDir).resolvingSymlinksInPath()
@@ -232,7 +244,7 @@ public enum VMArchive {
             .appending(path: ".\(destination.lastPathComponent).\(UUID().uuidString.prefix(8)).partial")
         // Owner only from the first byte: the disk holds whatever the guest holds.
         guard fm.createFile(atPath: partial.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw Problem.diskMissing }
-        let existed = fm.fileExists(atPath: destination.path)  // then the save panel asked about replacing it
+        let chosen = chosen ?? Place(destination)
         Scratch.add([staging, partial])
         defer {
             try? fm.removeItem(at: partial)
@@ -247,23 +259,26 @@ public enum VMArchive {
         defer { monitor.cancel() }
         // The manifest may be a little older than this moment (the sheet, the save panel).
         guard before.size == manifest.diskSize, efiBefore.size == manifest.efiSize else { throw Problem.changedWhileExporting }
-        try await tar(["--options", "gzip:compression-level=1", "--gzip", "-cf", partial.path,
+        // -L: a linked vz-efi goes in as the file it points to.
+        try await tar(["--options", "gzip:compression-level=1", "--gzip", "-L", "-cf", partial.path,
                            "-C", staging.path, manifestName,
                            "-C", instanceDir.path, efiName,
                            "-C", disk.deletingLastPathComponent().path, diskName])
         try Task.checkCancellation()
         guard Stamp(disk) == before, Stamp(efi) == efiBefore else { throw Problem.changedWhileExporting }
-        if existed {
-            _ = try fm.replaceItemAt(destination, withItemAt: partial)
-        } else if renamex_np(partial.path, destination.path, UInt32(RENAME_EXCL)) != 0 {
-            // Something appeared there since: not ours to replace.
+        // A file the user agreed to replace is replaced only if it is still that file; anything
+        // that appeared or changed there since isn't ours to replace. rename keeps the new file's
+        // 0600 (replaceItemAt would give it the old file's mode).
+        guard Place(destination) == chosen else { throw Problem.destinationExists }
+        let moved = chosen.isFile ? rename(partial.path, destination.path)
+                                  : renamex_np(partial.path, destination.path, UInt32(RENAME_EXCL))
+        guard moved == 0 else {
             if errno == EEXIST { throw Problem.destinationExists }
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
     }
 
-    /// What identifies a file's contents without reading them (as the hibernation record does).
-    private struct Stamp: Equatable {
+    private struct Stamp: Equatable, Sendable {
         var inode: UInt64, size: Int64, modified: timespec
 
         init?(_ url: URL) {
@@ -344,6 +359,7 @@ public enum VMArchive {
         try validate(manifest)
         // A Mac that has never run a VM has no Lima home yet.
         try fm.createDirectory(at: limaHome, withIntermediateDirectories: true)
+        guard manifest.usernet || !overrideGivesNIC0(limaHome: limaHome) else { throw Problem.isolationOverridden }
         if let problem = nameProblem(name, limaHome: limaHome) { throw problem }
         let target = limaHome.appending(path: name, directoryHint: .isDirectory)
         let sparse = (try? limaHome.resourceValues(forKeys: [.volumeSupportsSparseFilesKey]))?.volumeSupportsSparseFiles ?? false
@@ -376,12 +392,11 @@ public enum VMArchive {
                                     // What the source held, and a little for rounding: more is a file
                                     // that unpacks to far more than it said.
                                     dataLimit: (sparse ? manifest.diskAllocated : manifest.diskSize) + (64 << 20))
-        // Without -q: tar reads to the end of the file, so gzip's checksum over the whole of it
-        // is checked (a flipped bit fails here), and a second member called "disk" makes the
-        // length wrong.
+        // Without -q: a second member called "disk" makes the length wrong.
+        let reported = Throttle()
         try await tar(["-xOf", "-", diskName], input: file) { chunk in
             try disk.write(chunk)
-            progress(min(0.99, Double(disk.offset) / Double(manifest.diskSize)))
+            if reported.due() { progress(min(0.99, Double(disk.offset) / Double(manifest.diskSize))) }
         }
         try disk.finish()
 
@@ -514,6 +529,27 @@ public enum VMArchive {
     }
 
     // MARK: Helpers
+
+    /// True if this Mac's `_config/override.yaml` has a `vmOpts.hanalima` table that doesn't turn
+    /// NIC 0 off: Lima replaces the VM's whole table with it, and an isolated VM would get NIC 0.
+    static func overrideGivesNIC0(limaHome: URL) -> Bool {
+        let url = limaHome.appending(path: "_config/override.yaml")
+        guard let text = try? String(contentsOf: url, encoding: .utf8),
+              let table = (try? JSONValue.parseYAML(text))?["vmOpts"]?["hanalima"], table.objectValue != nil
+        else { return false }
+        return table["usernet"]?.boolValue != false
+    }
+
+    /// At most one progress report in half a second.
+    private final class Throttle: @unchecked Sendable {
+        private var last = ContinuousClock.now - .seconds(1)
+        func due() -> Bool {
+            let now = ContinuousClock.now
+            guard now - last >= .milliseconds(500) else { return false }
+            last = now
+            return true
+        }
+    }
 
     /// Which file an open handle is.
     private static func identity(_ handle: FileHandle) -> [UInt64]? {
