@@ -1,6 +1,6 @@
 # HanaLima: 利用者の AI アシスタント向けの入口
 
-> このファイルは、HanaLima の利用者の AI アシスタントが最初に読む案内で、ASSISTANTS.md 仕様の草案 0.3（`https://github.com/izawa/assistants.md/blob/v0.3/SPEC.ja.md`）に従っています。このリポジトリを開発する AI 向けの手引きではありません。
+> このファイルは、HanaLima の利用者の AI アシスタントが最初に読む案内で、ASSISTANTS.md 仕様 1.0（`https://github.com/izawa/assistants.md/blob/v1.0/SPEC.ja.md`）に従っています。このリポジトリを開発する AI 向けの手引きではありません。
 
 HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で作成・運用する macOS アプリです（macOS 26 以降、Apple シリコン）。このファイルは、利用者から「HanaLima でこんなことができるか、どう操作するか」と聞かれた AI アシスタントが、答えを探すための案内です。利用者向けの手順書はありません。画面の構成と設計の記録とソースを読んで答えてください。
 
@@ -17,7 +17,9 @@ HanaLima は、Lima の仮想マシン（VM）とネットワークを GUI で�
 
 バージョンごとの変更点は、GitHub のリリースの説明にあります。一覧は `https://github.com/izawa/HanaLima/releases`、1 つのバージョンは `https://github.com/izawa/HanaLima/releases/tag/v<バージョン>` です（英語の節のあとに、同じ内容の日本語の節があります）。機能がどのバージョンで入ったかは、ここで確かめます。リリースの説明に書かれていないことを、機能が無い根拠にはしないでください。
 
-HanaLima は、利用者が Homebrew などで別に入れた Lima（`limactl`）を呼び出します。Lima はアプリに入っていないので、バージョンは HanaLima とは別に進みます。アプリが使っている Lima のバージョンは、ウインドウのサイドバーの下に「Lima <バージョン>」と出ます（ターミナルの `limactl --version` は、アプリが使うものと違う `limactl` を指すことがあります）。要るバージョンは、利用者のバージョンのタグの `README.ja.md` の「動作環境」（英語は `README.md` の「Requirements」）にあります。Lima と一緒に、Homebrew の `lima-additional-guestagents` も入れるよう案内しています（同じファイルの「クイックスタート」）。Lima のバージョンが合っていても、HanaLima のドライバーの VM をログイン時に起動するには、Lima がドライバーを探す場所に HanaLima のドライバーへのリンクが要ります。リンクは、HanaLima を「アプリケーション」フォルダに入れて開くと置かれます。
+HanaLima は、利用者が Homebrew などで別に入れた Lima（`limactl`）を呼び出します。Lima はアプリに入っていないので、バージョンは HanaLima とは別に進みます。アプリが使っている Lima のバージョンは、ウインドウのサイドバーの下に「Lima <バージョン>」と出ます（ターミナルの `limactl --version` は、アプリが使うものと違う `limactl` を指すことがあります）。要るバージョンは、利用者のバージョンのタグの `README.ja.md` の「動作環境」（英語は `README.md` の「Requirements」）にあります。Lima と一緒に、Homebrew の `lima-additional-guestagents` も入れるよう案内しています（同じファイルの「クイックスタート」）。Lima のバージョンが合っていても、HanaLima のドライバーの VM をログイン時に起動するには、Lima がドライバーを探す場所に HanaLima のドライバーへのリンクが要ります。リンクは、HanaLima を「アプリケーション」フォルダに入れて開くと置かれます。ただし、Lima を入れた場所（Homebrew なら `/opt/homebrew`）の `lib` フォルダに書き込めないときは、置かれません。
+
+Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあります。VM に Playbook を当てる機能は `ansible-playbook` を、パケットの記録を「Wireshark でその場で見る」機能は Wireshark.app を使います。どちらもアプリに入っておらず、入っていなければ、その機能だけが使えません。HanaLima は、どちらにもバージョンの条件を決めていません。`ansible-playbook` が見つからないときは、VM の設定タブの「Ansible」の区画に「ansible-playbook が見つかりません。」と出ます。見つかっても実行に失敗する場合が、タグの `docs/08-ansible-support.md` の「注意」にあります。
 
 ## 2. 読むファイル
 

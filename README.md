@@ -15,7 +15,7 @@ A native macOS app, built on the open-source [Lima](https://lima-vm.io/), for ma
 
 To find out how to do something in HanaLima, ask your AI assistant: “Read `https://raw.githubusercontent.com/izawa/HanaLima/main/ASSISTANTS.md` and tell me how to … in HanaLima <version>.” `ASSISTANTS.md` is a guide for AI assistants: it points them to a map of the app's screens (every button and menu, in English and Japanese) and to the design notes. Your version is in About HanaLima. From 0.24, Help › User Guide… gives you this request with your version filled in, ready to copy.
 
-This guide conforms to draft 0.3 of the ASSISTANTS.md spec ([docs/25](https://github.com/izawa/HanaLima/blob/v0.24.1/docs/25-ai-guide-spec.md), in Japanese). The author checked it against version 0.24.1, for the GUI in Japanese and English. The entry file is `https://raw.githubusercontent.com/izawa/HanaLima/main/ASSISTANTS.md`, and the record of the check is [docs/26](docs/26-assistants-self-check.md) (in Japanese). Of the recommended requirements, it meets R1 to R6 and R8 to R10.
+This guide conforms to [the ASSISTANTS.md spec 1.0](https://github.com/izawa/assistants.md/blob/v1.0/SPEC.md). The author checked it against version 0.24.2, for the GUI in Japanese and English. The entry file is `https://raw.githubusercontent.com/izawa/HanaLima/main/ASSISTANTS.md`, and the record of the check is [docs/26](docs/26-assistants-self-check.md) (in Japanese). Of the recommended requirements, it meets R1 to R6 and R8 to R10.
 
 > [!WARNING]
 > HanaLima is in early development. Builds signed with Developer ID and notarized by Apple are on the [Releases](https://github.com/izawa/HanaLima/releases/latest) page; you can also build it from source.
