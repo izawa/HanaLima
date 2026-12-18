@@ -246,7 +246,7 @@ public enum ToolCatalog {
         title: "Run a script in VMs",
         description: "Run a POSIX sh script in each target as the login user (sudo works), one after another, as a job. "
             + "For VMs not made through MCP the user approves it in the app first. Results: exit codes; "
-            + "`job` with output: true returns the end of each output.",
+            + "`job` with output: true returns the end of each output. Keys and passwords the user needs: see `inspect` help exec.",
         inputSchema: [
             "type": "object",
             "properties": [

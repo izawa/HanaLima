@@ -527,13 +527,17 @@ struct InspectTool {
             Pass the revision to every usb call. After a change the job waits up to 15 s for the drivers and lists every device: \
             one still on its way (or that can't be attached at all) is unverified and makes the job partial, also when the change didn't concern it. Every usb change is approved by the user in the HanaLima app, \
             also for VMs made through MCP: a device is the user's, and storage in use should be unmounted in the guest first. \
-            A radio (Wi-Fi, Bluetooth) transmits once a guest drives it: agree the SSID, band and channel with the user before starting an access point. \
+            A radio (Wi-Fi, Bluetooth) transmits once a guest drives it: agree the SSID, band and channel with the user before starting an access point (to hand the user a Wi-Fi key, see help exec). \
             Destinations are running or stopped VMs on HanaLima's driver. Apple's own devices and cameras or audio interfaces can't be passed.
             """,
             "exec": """
             exec runs a POSIX sh script in each target as the login user (sudo works without a password), \
             one VM after another. Pass wait to get the exit codes and the end of the output in the same answer. \
-            A timeout or a cancel stops the local limactl; the script may still be running in the guest.
+            A timeout or a cancel stops the local limactl; the script may still be running in the guest. \
+            The output comes back to you and stays in the conversation, so don't print keys or passwords made in the guest. \
+            To hand one to the user, keep it in a guest file and either give the user one line to run in the VM's Console tab \
+            in the HanaLima app (for a Wi-Fi key, qrencode -t ANSIUTF8 prints a QR code there), or write an image and ask \
+            for it with vm fetch_file (the user picks the folder; the content doesn't come back to you).
             """,
             "verify": """
             After apply, each client checks inside the guest that its default route is the router, that it \
