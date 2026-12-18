@@ -191,7 +191,7 @@
 - 71　文字列　ミラーを止められませんでした ／ Couldn’t stop the mirror
 - 77　文字列　障害を入れられませんでした ／ Couldn’t Add the Fault
 - 82　文字列　障害を外せませんでした ／ Couldn’t Remove the Fault
-- 115　文字列　Wireshark で記録を表示できませんでした ／ Couldn’t show the capture in Wireshark
+- 119　文字列　Wireshark で記録を表示できませんでした ／ Couldn’t show the capture in Wireshark
 
 ## AppModel（Sources/HanaLima/AppModel+Rename.swift:5）
 
@@ -223,29 +223,27 @@
 - 67　文字列　このデータは、いまは仮想マシンが使っています。 ／ A virtual machine uses this data now.
 - 72　文字列　削除できませんでした ／ Couldn’t Delete
 
-## AppModel（Sources/HanaLima/AppModel+USB.swift:9）
+## AppModel（Sources/HanaLima/AppModel+USB.swift:10）
 
-- 72　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
-- 75　文字列　振り分けの設定を読めません（…）。 ／ The routing settings can’t be read (…).
-- 90　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
-- 91　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
-- 116　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
-- 117　文字列　この規則に当たる機器がほかにもつながっています。見分け方を変えてください。 ／ Another connected device matches this rule. Identify the devices another way.
-- 146　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
-- 153　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
-- 175　文字列　「…」のドライバーが応答しないので、前のバージョンの HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。 ／ The driver of “…” isn’t responding, so HanaLima can’t check whether an earlier version started it. Try again in a moment.
-- 178　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
-- 186　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
-- 191　文字列　機器がつなぎ直されました。もう一度選んでください。 ／ The device was connected again. Choose again.
-- 198　文字列　応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。 ／ A driver isn’t responding, so not every device with this serial number can be checked. Try again in a moment.
-- 207　文字列　同じシリアル番号の機器のなかに、挿したポートで見分けられないものがあります。 ／ Some of the devices with this serial number can’t be identified by their port.
-- 208　文字列　同じシリアル番号の機器がほかにもつながっています。見分け方を「挿したポート」にしてください。 ／ Another device with the same serial number is connected. Identify them by “Port”.
-- 209　文字列　この機器は、選んだ見分け方では見分けられません。 ／ This device can’t be identified that way.
+- 114　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
 
-## Taken（Sources/HanaLima/AppModel+USB.swift:254）
+## Taken（Sources/HanaLima/AppModel+USB.swift:269）
 
-- 269　文字列　…（…） ／ … (…)
-- 270　文字列　「…」の機器（応答しないので確かめられません） ／ devices of “…” (it doesn’t answer, so this can’t be checked)
+- 284　文字列　…（…） ／ … (…)
+- 285　文字列　「…」の機器（応答しないので確かめられません） ／ devices of “…” (it doesn’t answer, so this can’t be checked)
+
+## USBRoutesRefusal（Sources/HanaLima/AppModel+USB.swift:306）
+
+- 324　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
+- 325　文字列　「…」のドライバーが応答しないので、前のバージョンの HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。 ／ The driver of “…” isn’t responding, so HanaLima can’t check whether an earlier version started it. Try again in a moment.
+- 326　文字列　振り分けの設定を読めません（…）。 ／ The routing settings can’t be read (…).
+- 327　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
+- 328　文字列　この規則に当たる機器がほかにもつながっています。見分け方を変えてください。 ／ Another connected device matches this rule. Identify the devices another way.
+- 329　文字列　機器がつなぎ直されました。もう一度選んでください。 ／ The device was connected again. Choose again.
+- 330　文字列　応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。 ／ A driver isn’t responding, so not every device with this serial number can be checked. Try again in a moment.
+- 331　文字列　同じシリアル番号の機器のなかに、挿したポートで見分けられないものがあります。 ／ Some of the devices with this serial number can’t be identified by their port.
+- 332　文字列　同じシリアル番号の機器がほかにもつながっています。見分け方を「挿したポート」にしてください。 ／ Another device with the same serial number is connected. Identify them by “Port”.
+- 333　文字列　この機器は、選んだ見分け方では見分けられません。 ／ This device can’t be identified that way.
 
 ## Kind（Sources/HanaLima/AppModel.swift:8）
 

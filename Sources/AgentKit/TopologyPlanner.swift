@@ -117,7 +117,7 @@ public enum TopologyPlanner {
                     problem("CONFLICT", path + "/portForwards/\(j)/hostPort", "Host port \(forward.hostPort) is forwarded for \(other.name) already")
                 }
             }
-            let entries = DeclaredProvisioning.entries(vm.provision, gatewayAllow: vm.gatewayAllow)
+            let entries = DeclaredProvisioning.entries(vm.provision, gatewayAllow: vm.gatewayAllow, bootScript: vm.bootScript)
             if !entries.isEmpty { expressions.append(".provision += " + LimaKit.JSONValue.array(entries.map(\.json)).jsonText) }
             let memory = vm.memoryGiB ?? spec.defaults.memoryGiB
             let bytes = (memory ?? 4) * 1_073_741_824
@@ -139,7 +139,8 @@ public enum TopologyPlanner {
             }
             result.vms.append(.init(action: action, name: vm.ref, options: options, template: pinned,
                                     bootstrapUsernet: vm.bootstrapUsernet, nics: nics, memoryBytes: memoryBytes,
-                                    provision: vm.provision, portForwards: vm.portForwards, fingerprint: fingerprint))
+                                    hasGateway: vm.gatewayAllow != nil, provision: vm.provision, bootScriptBytes: vm.bootScript?.utf8.count,
+                                    portForwards: vm.portForwards, fingerprint: fingerprint))
         }
         let declaredSubnets = spec.networks.compactMap { IPv4Subnet(cidr: $0.cidr) }
         for (i, declaration) in spec.networks.enumerated() {

@@ -28,8 +28,8 @@ public enum DeclaredProvisioning {
         id == .consoleLogin ? "passwordless shell with sudo for anyone with the screen or the serial console" : nil
     }
 
-    /// The gateway's entries (its allow list in gateway.conf), then each example's, in order.
-    public static func entries(_ examples: [ProvisionExample.ID], gatewayAllow: [String]?) -> [ProvisionConfig] {
+    /// The gateway's entries, then each example's in order, then the VM's own script.
+    public static func entries(_ examples: [ProvisionExample.ID], gatewayAllow: [String]?, bootScript: String? = nil) -> [ProvisionConfig] {
         let gateway: [ProvisionConfig] = gatewayAllow.map { allow in
             ProvisionExamples.example(.gateway).entries.map { original -> ProvisionConfig in
                 var entry = original
@@ -37,6 +37,8 @@ public enum DeclaredProvisioning {
                 return entry
             }
         } ?? []
-        return gateway + examples.flatMap { ProvisionExamples.example($0).entries }
+        var entries = gateway + examples.flatMap { ProvisionExamples.example($0).entries }
+        if let bootScript { entries.append(ProvisionConfig(mode: .system, script: bootScript)) }
+        return entries
     }
 }

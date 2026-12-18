@@ -45,6 +45,11 @@ struct MCPEndToEndTests {
             try process.run()
             // Cleanup must finish inside defer; an unstructured Task could outlive the test.
             defer {
+                // The capture this test starts stays on the Mac after its network is deleted.
+                let captures = supportFile("Captures")
+                for file in (try? files.contentsOfDirectory(atPath: captures.path)) ?? [] where file.hasPrefix("e2e-mcp-") {
+                    try? files.removeItem(at: captures.appending(path: file))
+                }
                 do {
                     let remaining = try existingVMs(limactl).filter { made.contains($0) }
                     // Only networks actually created before a possible build failure.
@@ -80,8 +85,8 @@ struct MCPEndToEndTests {
                         "HanaLima did not create agent.sock within 30 seconds")
             let listed = try client.request("tools/list")
             let tools = listed["tools"]?.arrayValue ?? []
-            try require(tools.count == 7 && Set(tools.compactMap { $0["name"]?.stringValue })
-                        == Set(["inspect", "plan", "apply", "vm", "exec", "job", "delete"]),
+            try require(tools.count == 9 && Set(tools.compactMap { $0["name"]?.stringValue })
+                        == Set(["inspect", "plan", "apply", "vm", "exec", "job", "capture", "usb", "delete"]),
                         "Unexpected tools/list: \(listed)")
             let context = try client.call("inspect", arguments: [:])
             try require(!context.isError && context.text.contains("# context"), context.text)
@@ -97,7 +102,8 @@ struct MCPEndToEndTests {
                           {"ref":"e2e-mcl2","mode":"guestOnlyL2"}],
               "vms":[
                 {"ref":"hanalima-e2e-mgw","nics":[{"network":"e2e-mcp","ip":"10.29.0.1"}],"gateway":{"allow":["*"]}},
-                {"ref":"hanalima-e2e-mc1","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"}],"portForwards":[{"guestPort":8000,"hostPort":38471}]},
+                {"ref":"hanalima-e2e-mc1","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"}],"portForwards":[{"guestPort":8000,"hostPort":38471}],
+                 "bootScript":"#!/bin/sh\ncat /proc/sys/kernel/random/boot_id >> /var/tmp/hanalima-e2e-boot\n"},
                 {"ref":"hanalima-e2e-mc2","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"},{"network":"e2e-mcl2"}],"provision":["swap"]}
               ]
             }
@@ -112,12 +118,52 @@ struct MCPEndToEndTests {
             let ready = try plan(specText)
             let header = ready.split(separator: "\n").first?.split(separator: "\t") ?? []
             try require(header.count >= 2 && header[0].hasPrefix("plan ") && header[1] == "ready", ready)
+            try require(ready.contains(" bootScript=76B") && !ready.contains("hanalima-e2e-boot"), ready)  // its size, never its text
             let planID = String(header[0].dropFirst("plan ".count))
             let applied = try client.call("apply", arguments: ["plan": planID, "key": UUID().uuidString])
             let built = try client.wait(applied.text, seconds: 20 * 60)
             try require(try jobHeader(built).state == .succeeded, built)
             try require(built.split(separator: "\n").contains { $0.hasPrefix("note\t") && $0.contains("verified 9 of 9")
                 && $0.contains("guestOnlyL2 NICs checked by a frame on the switch only") }, built)  // succeeded: no silent L2 NIC (its row would make it partial)
+
+            // The VM's own script ran as root once at each of its boots (the bootstrap, then isolated).
+            let booted = try client.call("exec", arguments: [
+                "key": UUID().uuidString, "targets": [names[1]], "wait": 60, "script": "f=/var/tmp/hanalima-e2e-boot; echo runs=$(wc -l < $f) boots=$(sort -u $f | wc -l) owner=$(stat -c %U $f)",
+            ]).text
+            print("bootScript: \(booted.split(separator: "\n").last ?? "")")
+            func count(_ name: String) -> Int {
+                booted.split(whereSeparator: { " \n".contains($0) }).first { $0.hasPrefix(name + "=") }.flatMap { Int($0.dropFirst(name.count + 1)) } ?? 0
+            }
+            try require(try jobHeader(booted).state == .succeeded && count("boots") >= 2 && count("runs") == count("boots")
+                        && booted.contains("owner=root"), booted)
+
+            // A capture: started, seen in observation, stopped by its id; never a path or a file
+            // name. Approvals are automatic in this test, so who must approve isn't shown here.
+            let capturing = try client.call("capture", arguments: ["key": UUID().uuidString, "action": "start", "network": "e2e-mcp", "wait": 30]).text
+            try require(try jobHeader(capturing).state == .succeeded && capturing.contains("state=recording"), capturing)
+            let captureID = try require(capturing.split(whereSeparator: { " \t\n".contains($0) }).first { $0.hasPrefix("id=") }?.dropFirst(3), capturing)
+            _ = try client.call("exec", arguments: ["key": UUID().uuidString, "targets": [names[1]], "wait": 60, "script": "ping -c 2 -W 2 10.29.0.1"])
+            let captureRows = try client.call("inspect", arguments: ["topics": ["observation"], "ids": ["e2e-mcp"]]).text
+            try require(captureRows.split(separator: "\n").contains { $0.hasPrefix("capture\te2e-mcp\t\(captureID)\trecording\t") }, captureRows)
+            // `call` throws what a tool refuses.
+            func refusal(_ tool: String, _ arguments: [String: Any]) -> String {
+                do { return "not refused: " + (try client.call(tool, arguments: arguments).text) } catch { return "\(error)" }
+            }
+            let twice = refusal("capture", ["key": UUID().uuidString, "action": "start", "network": "e2e-mcp"])
+            try require(twice.contains("capture: a capture is already running"), twice)
+            let captured = try client.call("capture", arguments: ["key": UUID().uuidString, "action": "stop", "network": "e2e-mcp",
+                                                                  "capture": String(captureID), "wait": 30]).text
+            try require(try jobHeader(captured).state == .succeeded && !captured.contains("state=recording"), captured)
+            let frames = captured.split(whereSeparator: { " \t\n".contains($0) }).first { $0.hasPrefix("frames=") }.flatMap { Int($0.dropFirst(7)) } ?? 0
+            try require(frames >= 4, captured)
+            for text in [capturing, captureRows, captured] { try require(!text.contains(".pcap") && !text.contains("/Users/"), text) }
+
+            // USB: the topic answers and the tool refuses in a build that can't pass devices; a
+            // build that can needs real hardware, which this test doesn't have.
+            let usb = try client.call("inspect", arguments: ["topics": ["usb"]])
+            try require(!usb.isError && usb.text.hasPrefix("# usb"), usb.text)
+            let routed = refusal("usb", ["key": UUID().uuidString, "action": "clear_default", "revision": "no-such"])
+            try require(routed.contains("usb: "), routed)
 
             // The range and the alias: the clients lease from .100–.199, and netd answers the alias
             // with mc2's lease (asked directly: Alpine with NIC 0 would use usernet's DNS).

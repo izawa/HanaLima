@@ -128,6 +128,9 @@ struct ContentView: View {
         .sheet(item: Binding(get: { model.agentHost.buildJobs.awaitingApproval.first }, set: { _ in })) {
             BuildApprovalSheet(request: $0)
         }
+        .sheet(item: Binding(get: { model.agentHost.deviceJobs.awaitingApproval.first }, set: { _ in })) {
+            DeviceApprovalSheet(request: $0)
+        }
         .onChange(of: model.installRequest) { _, request in
             guard let request else { return }
             model.installRequest = nil

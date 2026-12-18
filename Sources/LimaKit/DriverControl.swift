@@ -33,6 +33,10 @@ public enum DriverControl {
         /// powers the VM off; the next start resumes from there. Needs the Mac unlocked; takes
         /// about a second per GiB of memory.
         case hibernate
+        /// Detaches the attached USB device `usbDevice` and lets it come back by the routes, as
+        /// if it had been plugged in again (docs/19). Drivers that can say so in
+        /// `USBRoutingStatus.canReattach`; older ones answer "unknown request".
+        case usbReattach
     }
 
     /// The pid file of a hosted boot (`lima-driver-hanalima --hosted`: the rescue boot and the
@@ -76,7 +80,14 @@ public enum DriverControl {
 
     public struct Request: Codable, Sendable {
         public var op: Op
-        public init(op: Op) { self.op = op }
+        /// For usbReattach: the device's `registryID`, as `status` gave it.
+        public var usbDevice: String?
+        /// For usbReattach: the routes' revision the request was approved at; the driver
+        /// refuses when it reads another. Nil asks for no such check.
+        public var usbRevision: String?
+        public init(op: Op, usbDevice: String? = nil, usbRevision: String? = nil) {
+            self.op = op; self.usbDevice = usbDevice; self.usbRevision = usbRevision
+        }
     }
 
     public struct Response: Codable, Equatable, Sendable {
@@ -191,8 +202,11 @@ public struct USBRoutingStatus: Codable, Equatable, Sendable {
     /// Why the routes can't be read (the driver then changes nothing), or why receiving failed.
     public var error: String?
     public var devices: [Device]
+    /// The driver takes `usbReattach` (nil from older drivers).
+    public var canReattach: Bool?
 
-    public init(me: USBTarget?, revision: String?, error: String?, devices: [Device]) {
+    public init(me: USBTarget?, revision: String?, error: String?, devices: [Device], canReattach: Bool? = nil) {
+        self.canReattach = canReattach
         self.me = me
         self.revision = revision
         self.error = error

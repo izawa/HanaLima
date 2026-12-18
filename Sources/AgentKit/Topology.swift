@@ -70,13 +70,15 @@ public struct TopologySpec: Equatable, Sendable {
         public var gatewayAllow: [String]?
         /// Bundled provisioning examples, in order (DeclaredProvisioning says which may be named).
         public var provision: [ProvisionExample.ID]
+        /// Runs as root on every boot, after the bundled examples.
+        public var bootScript: String?
         public var portForwards: [PortForward]
         public init(ref: String, template: String? = nil, cpus: Int? = nil, memoryGiB: Double? = nil, diskGiB: Double? = nil,
                     usernet: Bool? = nil, bootstrapUsernet: Bool = false, nics: [NIC] = [], gatewayAllow: [String]? = nil,
-                    provision: [ProvisionExample.ID] = [], portForwards: [PortForward] = []) {
+                    provision: [ProvisionExample.ID] = [], bootScript: String? = nil, portForwards: [PortForward] = []) {
             self.ref = ref; self.template = template; self.cpus = cpus; self.memoryGiB = memoryGiB; self.diskGiB = diskGiB
             self.usernet = usernet; self.bootstrapUsernet = bootstrapUsernet; self.nics = nics; self.gatewayAllow = gatewayAllow
-            self.provision = provision; self.portForwards = portForwards
+            self.provision = provision; self.bootScript = bootScript; self.portForwards = portForwards
         }
     }
     /// A guest TCP port reachable at the Mac's 127.0.0.1:hostPort.
@@ -216,8 +218,10 @@ public struct TopologyPlan: Equatable, Sendable {
         /// network name -> (mac, ip?) for this VM's NICs on planned networks.
         public var nics: [PlannedNIC]
         public var memoryBytes: Int64
+        public var hasGateway: Bool
         /// The examples it gets (the gateway is shown apart).
         public var provision: [ProvisionExample.ID] = []
+        public var bootScriptBytes: Int?
         public var portForwards: [TopologySpec.PortForward] = []
         /// What the VM is made from (template, sizes, every set expression, the bootstrap): the
         /// ledger keeps it, and an existing VM is reused only for the same fingerprint.

@@ -121,6 +121,12 @@ final class VZMachine: @unchecked Sendable {
     }
 
     /// What the driver knows of the accessories; nil while not receiving.
+    /// Why the device can't be detached to be attached again, or nil once that has begun.
+    func reattachUSB(_ registryID: String, revision: String?) -> String? {
+        guard #available(macOS 27, *), let passthrough = usb as? USBPassthrough else { return "this VM receives no USB devices" }
+        return passthrough.reattach(registryID: registryID, revision: revision)
+    }
+
     var usbStatus: USBRoutingStatus? {
         guard #available(macOS 27, *), let passthrough = usb as? USBPassthrough else { return nil }
         return passthrough.status

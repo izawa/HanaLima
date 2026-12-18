@@ -62,6 +62,7 @@ private func trial(bootstrap: Bool = true) -> TopologySpec {
     (#"{"vms":[{"ref":"a","nics":{}}]}"#, "/vms/0/nics"),
     (#"{"vms":[{"ref":"a","nics":[{"network":"n","ip":1}]}]}"#, "/vms/0/nics/0/ip"),
     (#"{"vms":[{"ref":"a","gateway":{"allow":[true]}}]}"#, "/vms/0/gateway/allow/0"),
+    (#"{"vms":[{"ref":"a","bootScript":false}]}"#, "/vms/0/bootScript"),
     (#"{"assumptions":[{"path":false,"reason":"a"}]}"#, "/assumptions/0/path")
 ]) func decodeTypes(input: String, path: String) throws {
     let result = TopologySpec.decode(try MCPKit.JSONValue.parse(input))
@@ -120,8 +121,7 @@ private func trial(bootstrap: Bool = true) -> TopologySpec {
         #expect(!vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false"))
     }
     let router = try #require(plan.vms.first)
-    let expression = try #require(router.options.setExpressions.first { $0.hasPrefix(".provision += ") })
-    let entries = try #require(try MCPKit.JSONValue.parse(String(expression.dropFirst(".provision += ".count))).arrayValue)
+    let entries = try provisionEntries(router)
     #expect(entries.first?["content"]?.stringValue == "*\nexample.com\n")
     #expect(entries.first?["path"]?.stringValue == "/etc/hanalima/gateway.conf")
     #expect(entries.count == ProvisionExamples.example(.gateway).entries.count)
@@ -357,6 +357,91 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
     #expect(changed.text(planID: "p", expires: date).contains("assumption\t/x\ta\\tb\\nc"))
 }
 
+private func provisionEntries(_ vm: TopologyPlan.PlannedVM) throws -> [MCPKit.JSONValue] {
+    let prefix = ".provision += "
+    let expression = try #require(vm.options.setExpressions.first { $0.hasPrefix(prefix) })
+    return try #require(try MCPKit.JSONValue.parse(String(expression.dropFirst(prefix.count))).arrayValue)
+}
+
+@Test func omittingBootScriptPreservesCreateExpressionsAndLedgerFingerprints() throws {
+    let spec = try #require(TopologySpec.decode(["vms": [["ref": "plain"], ["ref": "example", "provision": ["swap"]]]]).spec)
+    let plan = TopologyPlanner.plan(spec, facts: facts())
+    #expect(plan.problems.isEmpty)
+    let plain = try #require(plan.vms.first { $0.name == "plain" })
+    #expect(plain.options.setExpressions.isEmpty)
+    #expect(plain.fingerprint == "f39003783031cd3ef5e616375b8ffeac")
+    let example = try #require(plan.vms.first { $0.name == "example" })
+    let entries = ProvisionExamples.example(.swap).entries.map(\.json)
+    #expect(example.options.setExpressions == [".provision += " + LimaKit.JSONValue.array(entries).jsonText])
+    #expect(example.fingerprint == "225a9854afbba1e898fc51753914aaf4")
+}
+
+@Test func bootScriptFollowsGatewayAndExamplesVerbatim() throws {
+    var spec = trial()
+    let script = "#!/bin/sh\nprintf '%s\\n' \"日本語\"\n"
+    spec.vms[1].provision = [.swap]
+    spec.vms[1].bootScript = script
+    let plan = TopologyPlanner.plan(spec, facts: facts())
+    #expect(plan.problems.isEmpty)
+    let router = try #require(plan.vms.first { $0.name == "router" })
+    let entries = try provisionEntries(router)
+    let gateway = ProvisionExamples.example(.gateway).entries
+    try #require(entries.count == gateway.count + 2)
+    #expect(entries.first?["content"]?.stringValue == "*\nexample.com\n")
+    #expect(entries[gateway.count]["script"]?.stringValue == ProvisionExamples.example(.swap).entries.first?.script)
+    #expect(entries.last == ["mode": "system", "script": .string(script)])
+    let text = plan.text(planID: "p", expires: .now)
+    #expect(text.contains("gateway provision=swap bootScript=\(script.utf8.count)B"))
+    #expect(!text.contains("日本語"))
+}
+
+@Test func bootScriptNeedsNeitherNetworkAccessNorApproval() throws {
+    let script = "cat /etc/hanalima/gateway.conf"
+    let spec = try #require(TopologySpec.decode([
+        "networks": [["ref": "inner", "mode": "guestOnly", "cidr": "10.20.0.0/24"]],
+        "vms": [["ref": "a", "usernet": false, "nics": [["network": "inner"]], "bootScript": .string(script)]]
+    ]).spec)
+    let plan = TopologyPlanner.plan(spec, facts: facts())
+    #expect(plan.problems.isEmpty)
+    #expect(plan.approvals.isEmpty)
+    let vm = try #require(plan.vms.first)
+    let entries = try provisionEntries(vm)
+    #expect(entries == [["mode": "system", "script": .string(script)]])
+    let text = plan.text(planID: "p", expires: .now)
+    #expect(text.contains("usernet=off bootScript=\(script.utf8.count)B"))
+    #expect(!text.contains(script))
+}
+
+@Test func changingBootScriptConflictsWithAnExistingVM() throws {
+    var spec = TopologySpec(vms: [.init(ref: "a", bootScript: "echo 1")])
+    var f = facts()
+    let first = try #require(TopologyPlanner.plan(spec, facts: f).vms.first)
+    f.vms = [made(first, group: nil)]
+    #expect(TopologyPlanner.plan(spec, facts: f).problems.isEmpty)
+    spec.vms[0].bootScript = "echo 2"
+    let changed = TopologyPlanner.plan(spec, facts: f)
+    #expect(changed.vms.first?.fingerprint != first.fingerprint)
+    #expect(changed.problems.contains { $0.code == "CONFLICT" && $0.path == "/vms/0" })
+}
+
+@Test(arguments: [("", "empty"), ("echo \0", "NUL"), ("echo {{.User}}", "{{"), ("{{\u{301}", "{{")])
+func invalidBootScript(script: String, reason: String) {
+    let result = TopologySpec.decode(["vms": [["ref": "a", "bootScript": .string(script)]]])
+    #expect(result.spec == nil)
+    #expect(result.problems.contains { $0.code == "INVALID" && $0.path == "/vms/0/bootScript" && $0.message.contains(reason) })
+}
+
+@Test func bootScriptLimitsCountUTF8BytesPerVMAndAcrossVMs() {
+    let full = String(repeating: "あ", count: 21845) + "\n"  // exactly 64 KiB
+    let tooLarge = TopologySpec.decode(["vms": [["ref": "a", "bootScript": .string(full + "x")]]])
+    #expect(tooLarge.problems.contains { $0.code == "INVALID" && $0.path == "/vms/0/bootScript" && $0.message.contains("64 KiB") })
+    var vms: [MCPKit.JSONValue] = (0..<4).map { ["ref": .string("vm\($0)"), "bootScript": .string(full)] }
+    #expect(TopologySpec.decode(["vms": .array(vms)]).problems.isEmpty)
+    vms.append(["ref": "extra", "bootScript": "x"])
+    let total = TopologySpec.decode(["vms": .array(vms)])
+    #expect(total.problems.contains { $0.code == "INVALID" && $0.path == "/vms" && $0.message.contains("256 KiB") })
+}
+
 @Test func provisionIsDecodedAndChecked() throws {
     let json = try MCPKit.JSONValue.parse(#"""
     {"vms":[{"ref":"a","provision":["basicTools","nope","basicTools",3]}]}
@@ -374,8 +459,7 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
     let plan = TopologyPlanner.plan(spec, facts: facts())
     #expect(plan.problems.isEmpty, "\(plan.problems)")
     let router = try #require(plan.vms.first { $0.name == "router" })
-    let expression = try #require(router.options.setExpressions.first { $0.hasPrefix(".provision += ") })
-    let entries = try #require(try MCPKit.JSONValue.parse(String(expression.dropFirst(".provision += ".count))).arrayValue)
+    let entries = try provisionEntries(router)
     let expected = DeclaredProvisioning.entries([.basicTools, .fullUpgrade], gatewayAllow: ["*", "example.com"])
     #expect(entries.count == expected.count)
     #expect(entries.first?["path"]?.stringValue == ProvisionExamples.example(.gateway).entries.first?.path)  // the gateway first

@@ -143,7 +143,7 @@
   - 162　ボタン　アップデートを確認… ／ Check for Updates…
 
 ## ContentView（Sources/HanaLima/Views/ContentView.swift:4）
-中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DiskListView、ExportInstanceSheet、GroupDetailView、GroupRunSheet、ImportInstanceSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
+中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DeviceApprovalSheet、DiskListView、ExportInstanceSheet、GroupDetailView、GroupRunSheet、ImportInstanceSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
 
 - `body`
   - 15　文字列　limactl を確認しています… ／ Checking limactl…
@@ -287,14 +287,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:197）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:200）
 元: ContentView
 
 - `body`
-  - 203　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 209　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 211　文　brew install lima lima-additional-guestagents
-  - 216　ボタン　再確認 ／ Check Again
+  - 206　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 212　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 214　文　brew install lima lima-additional-guestagents
+  - 219　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -423,6 +423,34 @@
 - 164　文字列　空き容量が足りません（必要 …、空き …）。 ／ Not enough free space (… needed, … free).
 - 166　文字列　選んだ場所に「…/…」の同じ名前のフォルダが既にあります。別の場所を選ぶか、そのフォルダを片付けてください。 ／ A “…/…” folder with this name already exists there. Choose another place or clean up that folder.
 - 168　文字列　この場所には書き込めません。 ／ This location isn't writable.
+
+## DeviceApprovalSheet（Sources/HanaLima/Views/DeviceApprovalSheet.swift:5）
+元: ContentView
+
+- `body`
+  - 17　区画　AI がパケットの記録を求めています ／ AI Asks to Capture Packets
+  - 19　文　このネットワークに接続したすべての仮想マシンの通信内容が、この Mac のファイルに記録されます。パスワードなどが含まれることがあります。記録は 64 MiB または 5 分で止まります。記録の中身は AI に渡されません。 ／ Everything the virtual machines on this network send and receive is recorded to a file on this Mac. It may include passwords. The capture stops at 64 MiB or after 5 minutes. Its contents aren’t given to the AI.
+  - 23　区画　AI がパケットの記録の停止を求めています ／ AI Asks to Stop a Packet Capture
+  - 25　項目　記録の ID ／ Capture ID
+  - 31　区画　AI が USB 機器の振り分けの変更を求めています ／ AI Asks to Change USB Device Routing
+  - 33　文　受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。 ／ The destination virtual machine controls the device directly. A wireless device (Wi-Fi, Bluetooth) transmits as the virtual machine configures it.
+  - 40　区画　この変更で仮想マシンから外れる機器 ／ Devices This Change Detaches from Virtual Machines
+  - 42　文　ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ If it’s storage, unmount it in the virtual machine first.
+  - 51　区画　AI が USB 機器の付け直しを求めています ／ AI Asks to Reattach a USB Device
+  - 53　文　機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。 ／ Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change.
+  - 62　ボタン　許可しない ／ Don’t Allow
+  - 65　ボタン　記録を始める ／ Start Recording
+  - 66　ボタン　記録を止める ／ Stop Recording
+  - 68　文字列　変更する ／ Change
+  - 68　文字列　外して変更 ／ Detach and Change
+  - 69　ボタン　付け直す ／ Reattach
+- 84　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
+- 85　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
+- 86　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
+- 87　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
+- 88　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
+- 89　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
+- 90　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
 
 ## DiskListView（Sources/HanaLima/Views/DiskListView.swift:6）
 中: CreateDiskSheet、ResizeDiskSheet ／ 元: ContentView

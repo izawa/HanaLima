@@ -168,7 +168,8 @@ final class BuildJobs {
             }
             jobs.setCurrent(id, vm.name)
             if let error = await model.createNow(vm.options, template: vm.template, group: plan.group) {
-                record(vm.name, "create: \(error)")
+                // A limactl error can quote the --set expression, including the script.
+                record(vm.name, vm.bootScriptBytes == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript)")
                 failed.insert(vm.name)
             } else if let recordID = model.metadata[vm.name]?.id {
                 state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint,

@@ -1454,6 +1454,38 @@
         }
       }
     },
+    "AI が USB 機器の付け直しを求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Reattach a USB Device"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が USB 機器の付け直しを求めています"
+          }
+        }
+      }
+    },
+    "AI が USB 機器の振り分けの変更を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Change USB Device Routing"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が USB 機器の振り分けの変更を求めています"
+          }
+        }
+      }
+    },
     "AI が「%@」からファイルの取り出しを求めています": {
       "localizations": {
         "en": {
@@ -1466,6 +1498,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI が「%@」からファイルの取り出しを求めています"
+          }
+        }
+      }
+    },
+    "AI がパケットの記録の停止を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Stop a Packet Capture"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI がパケットの記録の停止を求めています"
+          }
+        }
+      }
+    },
+    "AI がパケットの記録を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Capture Packets"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI がパケットの記録を求めています"
           }
         }
       }
@@ -6055,6 +6119,22 @@
         }
       }
     },
+    "「%@」の規則を消し、規則の無い機器の受け取り先に従わせます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes the rule for “%@”, so it follows the destination for devices without a rule."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」の規則を消し、規則の無い機器の受け取り先に従わせます。"
+          }
+        }
+      }
+    },
     "「%@」の起動ディスクの今の状態を保存します。": {
       "localizations": {
         "en": {
@@ -6275,6 +6355,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」へ送れません"
+          }
+        }
+      }
+    },
+    "「%@」を、シリアル番号で見分けて「%@」に渡します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives “%1$@”, identified by its serial number, to “%2$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」を、シリアル番号で見分けて「%2$@」に渡します。"
+          }
+        }
+      }
+    },
+    "「%@」を、挿したポートで見分けて「%@」に渡します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives “%1$@”, identified by the port it’s plugged into, to “%2$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」を、挿したポートで見分けて「%2$@」に渡します。"
           }
         }
       }
@@ -6844,16 +6956,16 @@
     },
     "この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Lima’s settings on this Mac (_config/override.yaml) replace the virtualization type or vmOpts.hanalima, so a virtual machine without NIC 0 can’t be imported without one. Change that setting, then import again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。"
           }
         }
       }
@@ -7095,6 +7207,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このデータは、いまは仮想マシンが使っています。"
+          }
+        }
+      }
+    },
+    "このネットワークに接続したすべての仮想マシンの通信内容が、この Mac のファイルに記録されます。パスワードなどが含まれることがあります。記録は 64 MiB または 5 分で止まります。記録の中身は AI に渡されません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything the virtual machines on this network send and receive is recorded to a file on this Mac. It may include passwords. The capture stops at 64 MiB or after 5 minutes. Its contents aren’t given to the AI."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このネットワークに接続したすべての仮想マシンの通信内容が、この Mac のファイルに記録されます。パスワードなどが含まれることがあります。記録は 64 MiB または 5 分で止まります。記録の中身は AI に渡されません。"
           }
         }
       }
@@ -7496,6 +7624,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この変更で、%@ が仮想マシンから外れます。ストレージなら、先に仮想マシンの中でアンマウントしてください。"
+          }
+        }
+      }
+    },
+    "この変更で仮想マシンから外れる機器": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices This Change Detaches from Virtual Machines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この変更で仮想マシンから外れる機器"
           }
         }
       }
@@ -7912,6 +8056,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "つないだ VM や機器による"
+          }
+        }
+      }
+    },
+    "つながっていない機器の規則（%@）の受け取り先を「%@」にします。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes the destination of the rule for a disconnected device (%1$@) to “%2$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "つながっていない機器の規則（%1$@）の受け取り先を「%2$@」にします。"
+          }
+        }
+      }
+    },
+    "つながっていない機器の規則（%@）を削除します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the rule for a disconnected device (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっていない機器の規則（%@）を削除します。"
           }
         }
       }
@@ -10189,6 +10365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ストレージ"
+          }
+        }
+      }
+    },
+    "ストレージなら、先に仮想マシンの中でアンマウントしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If it’s storage, unmount it in the virtual machine first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレージなら、先に仮想マシンの中でアンマウントしてください。"
           }
         }
       }
@@ -14151,6 +14343,22 @@
         }
       }
     },
+    "付け直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reattach"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付け直す"
+          }
+        }
+      }
+    },
     "仮想 CPU": {
       "localizations": {
         "en": {
@@ -17680,6 +17888,22 @@
         }
       }
     },
+    "受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The destination virtual machine controls the device directly. A wireless device (Wi-Fi, Bluetooth) transmits as the virtual machine configures it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。"
+          }
+        }
+      }
+    },
     "受け取るのは、この仮想マシンが動いている間に、メニューバーの「仮想マシンアクセサリ」で「HanaLima で使用」にした機器です（ターミナルやログイン時の自動起動で起動した仮想マシンでは「不明なアプリケーション」と出ます）。渡している間、その機器は Mac から使えません。Mac に戻す（「“このMac” で使用」にする）前に、仮想マシンの中でアンマウントしてください。最初の 1 回は、リムーバブルボリュームへのアクセスの許可を求められます。": {
       "extractionState": "stale",
       "localizations": {
@@ -18334,6 +18558,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "変更…"
+          }
+        }
+      }
+    },
+    "変更する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更する"
           }
         }
       }
@@ -20541,6 +20781,22 @@
         }
       }
     },
+    "機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。"
+          }
+        }
+      }
+    },
     "次の仮想マシンがこのネットワークを使っています: %@。削除すると、実行中のものはこのネットワークで通信できなくなり、次の起動前にこの NIC を外すことになります（起動するときに外すかどうかを尋ねます）。": {
       "localizations": {
         "en": {
@@ -22194,6 +22450,38 @@
         }
       }
     },
+    "規則の無い機器の受け取り先を「%@」にします。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the destination for devices without a rule to “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則の無い機器の受け取り先を「%@」にします。"
+          }
+        }
+      }
+    },
+    "規則の無い機器の受け取り先を「なし（保留）」にします。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the destination for devices without a rule to “None (Hold)”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則の無い機器の受け取り先を「なし（保留）」にします。"
+          }
+        }
+      }
+    },
     "規則の無い機器は、この仮想マシンが受け取ります。": {
       "localizations": {
         "en": {
@@ -22254,6 +22542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。"
+          }
+        }
+      }
+    },
+    "記録の ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture ID"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録の ID"
           }
         }
       }

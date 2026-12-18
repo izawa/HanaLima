@@ -85,7 +85,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | ゲストの OS のバージョンを見る | VM に入っている OS | GuestOSRow |
 | アップデートする | アップデートの確認 | UpdateView |
 | AI アシスタントに尋ねる文面を得る | 利用者の AI アシスタント向けの案内 | AssistantGuideView |
-| AI から操作する（MCP） | MCP で AI から操作 | SettingsView、AgentApprovalSheet、BuildApprovalSheet |
+| AI から操作する（MCP） | MCP で AI から操作 | SettingsView、AgentApprovalSheet、BuildApprovalSheet、DeviceApprovalSheet |
 | Lima が見つからないと表示された | （`README.ja.md` の「クイックスタート」） | SetupView |
 | VM の作成元、複製元、メモを見る | VM ごとの記録 | OriginSection |
 

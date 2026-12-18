@@ -584,6 +584,12 @@ actor DriverCore {
             return await resume()
         case .hibernate:
             return await hibernate()
+        case .usbReattach:
+            guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
+            guard !busy, !current.stopping, current.hibernating != true else { return .failure("the VM is starting or stopping") }
+            guard let device = request.usbDevice else { return .failure("usbReattach needs usbDevice") }
+            if let refusal = vm.reattachUSB(device, revision: request.usbRevision) { return .failure(refusal) }
+            return DriverControl.Response(ok: true, usbRouting: vm.usbStatus)
         case .screenshot:
             guard let window = run?.window else { return .failure("the VM has no display or is not running") }
             do {

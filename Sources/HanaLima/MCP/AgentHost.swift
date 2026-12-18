@@ -27,6 +27,7 @@ final class AgentHost {
     let vmJobs: VMJobs
     /// `plan`, `apply` and `delete`.
     let buildJobs: BuildJobs
+    let deviceJobs: DeviceJobs
 
     /// The app's host, for the app delegate's quit check (it has no model of its own).
     @ObservationIgnored static weak var current: AgentHost?
@@ -41,6 +42,7 @@ final class AgentHost {
         agentState = AgentState(url: paths.home.appendingPathComponent("agent-state.json"))
         vmJobs = VMJobs(model: model, state: agentState)
         buildJobs = BuildJobs(model: model, state: agentState)
+        deviceJobs = DeviceJobs(model: model, state: agentState)
         Self.current = self
     }
 
@@ -83,6 +85,7 @@ final class AgentHost {
     private func stop() {
         vmJobs.cancelAll()
         buildJobs.cancelAll()
+        deviceJobs.cancelAll()
         server?.stop()
         server = nil
         lock?.release()
@@ -127,6 +130,8 @@ final class AgentHost {
         guard ToolCatalog.tool(named: request.tool) != nil else {
             return AgentResponse(text: "Unknown tool: \(request.tool)", isError: true)
         }
+        // Turned off while this call waits below: it files nothing (`DeviceJobs.call`).
+        let asked = deviceJobs.generation
         // A fresh launch loads the VMs, networks and templates a moment later.
         guard await model.waitUntilBootstrapped(timeout: .seconds(20)) else {
             switch model.availability {
@@ -138,10 +143,15 @@ final class AgentHost {
         do {
             let text: String
             switch request.tool {
-            case ToolCatalog.inspect.name: text = try InspectTool(model: model).run(request.arguments)
+            case ToolCatalog.inspect.name:
+                var tool = InspectTool(model: model)
+                if try InspectTool.Arguments(request.arguments).topics.contains("usb") { tool.usb = await model.usbInspection() }
+                text = try tool.run(request.arguments)
             case ToolCatalog.vm.name: text = try await vmJobs.call("vm", request.arguments)
             case ToolCatalog.job.name: text = try await vmJobs.job(request.arguments)
             case ToolCatalog.exec.name: text = try await vmJobs.call("exec", request.arguments)
+            case ToolCatalog.capture.name: text = try await deviceJobs.capture(request.arguments, asked: asked)
+            case ToolCatalog.usb.name: text = try await deviceJobs.usb(request.arguments, asked: asked)
             case ToolCatalog.plan.name: text = try buildJobs.plan(request.arguments)
             case ToolCatalog.apply.name: text = try buildJobs.apply(request.arguments)
             case ToolCatalog.delete.name: text = try buildJobs.delete(request.arguments)
@@ -153,6 +163,8 @@ final class AgentHost {
         } catch VMJobs.Failure.invalid(let message) {
             return AgentResponse(text: message, isError: true)
         } catch BuildJobs.Failure.invalid(let message) {
+            return AgentResponse(text: message, isError: true)
+        } catch DeviceJobs.Failure.invalid(let message) {
             return AgentResponse(text: message, isError: true)
         } catch {
             return AgentResponse(text: "\(error)", isError: true)

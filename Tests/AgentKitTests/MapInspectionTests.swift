@@ -105,6 +105,29 @@ struct MapInspectionTests {
         #expect(MapInspection.checks(map, checks: ["b": (noTargets, true)]) == ["b\t-\t-\t-\t-\tnoTargets\t2027-01-15T08:00:00Z\ttrue\t-"])
     }
 
+    @Test func captureDetailsOnlyForNamedNetworks() {
+        let now = Date.now
+        var sample = NetworkObservation(runID: "r", sequence: 1, sampledAt: now, uptime: 1, ports: [])
+        func row(_ details: Bool) -> String? {
+            MapInspection.observation(network: "lab", bus: lab.id, reading: .sample(sample), map: map, now: now, ports: details).capture
+        }
+        #expect(row(true) == nil)
+        sample.capture = .init(id: "a1", file: "/private/lab.pcap", startedAt: now)
+        sample.capture?.frames = 8
+        sample.capture?.bytes = 730
+        sample.capture?.lost = 2
+        #expect(row(false) == nil)
+        #expect(MapInspection.captureHeader == "capture\tnetwork\tid\tstate\tframes\tbytes\tlost\treason")
+        #expect(row(true) == "capture\tlab\ta1\trecording\t8\t730\t2\t-")
+        sample.capture?.reason = "time limit"
+        #expect(row(true) == "capture\tlab\ta1\tfinishing\t8\t730\t2\ttime limit")
+        sample.capture?.endedAt = now
+        sample.capture?.reason = "write failed: /private/lab.pcap"
+        #expect(row(true) == "capture\tlab\ta1\tended\t8\t730\t2\twrite failed")
+        sample.capture?.reason = "unrecognized /private/lab.pcap"
+        #expect(row(true) == "capture\tlab\ta1\tended\t8\t730\t2\tunknown")
+    }
+
     @Test func observationStatesFaultsAndPorts() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(MapInspection.observation(network: "lab", bus: lab.id, reading: .notRunning, map: map, now: now, ports: true).summary

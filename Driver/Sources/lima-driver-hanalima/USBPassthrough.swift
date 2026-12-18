@@ -96,7 +96,7 @@ final class USBPassthrough: NSObject, AAUSBAccessoryListener, VZUSBController.De
                                                destination: destination, rule: rule, hold: hold,
                                                state: entry.state, error: entry.error)
             }
-            return USBRoutingStatus(me: me, revision: routes?.revision, error: routesError ?? receiveError, devices: devices)
+            return USBRoutingStatus(me: me, revision: routes?.revision, error: routesError ?? receiveError, devices: devices, canReattach: true)
         }
     }
 
@@ -114,6 +114,23 @@ final class USBPassthrough: NSObject, AAUSBAccessoryListener, VZUSBController.De
         let done = DispatchSemaphore(value: 0)
         AAUSBAccessoryManager.shared.unregisterListener(self) { done.signal() }
         if done.wait(timeout: .now() + 2) == .timedOut { log("usb: unregistering didn't finish in 2 s") }
+    }
+
+    /// Detaches an attached device so that it comes back by the routes, as if plugged in again
+    /// (a guest driver that hangs, firmware that stopped answering). Returns why not, or nil
+    /// once the detach has begun; the device's later rows in `status` say how it went.
+    func reattach(registryID: String, revision: String?) -> String? {
+        queue.sync {
+            guard let id = UInt64(registryID, radix: 16), let entry = entries[id] else { return "no such device (it may have been connected again)" }
+            guard entry.state == .attached, entry.device != nil, !entry.gone else { return "the device isn't attached to this VM" }
+            guard accepting, machine.state == .running else { return "the VM is paused or stopping" }
+            // By the routes of now: one they send elsewhere would come back to that VM instead.
+            reload()
+            guard revision == nil || routes?.revision == revision else { return "the routes changed since this was asked" }
+            guard isOurs(entry.identity) else { return "the routes no longer send the device to this VM" }
+            detach(id, again: true)
+            return nil
+        }
     }
 
     /// Nothing attached or detached (a stop, a hibernate or a pause has begun).
@@ -342,7 +359,10 @@ final class USBPassthrough: NSObject, AAUSBAccessoryListener, VZUSBController.De
 
     /// The device then goes back to AccessoryAccess, which tells every driver of it as a new
     /// connection; the routes, already new here, keep this VM from taking it again.
-    private func detach(_ id: UInt64) {
+    /// `again`: the routes still send it here (`reattach`). It isn't attached again at once:
+    /// the detached device is enumerated again and comes back as a new connection, and only
+    /// if it hasn't after `letGoGrace` is this connection tried once more.
+    private func detach(_ id: UInt64, again: Bool = false) {
         guard let entry = entries[id], let device = entry.device else { return }
         guard accepting, machine.state == .running, let controller = machine.usbControllers.first else { return }
         let token = UUID()
@@ -360,7 +380,11 @@ final class USBPassthrough: NSObject, AAUSBAccessoryListener, VZUSBController.De
             } else {
                 entries[id]?.state = .observed
                 entries[id]?.device = nil
-                log("usb: detached \(entry.identity.ids) for another VM")
+                entries[id]?.error = nil  // an earlier failure must not keep it from coming back
+                log("usb: detached \(entry.identity.ids) \(again ? "to attach it again" : "for another VM")")
+                guard again else { return }
+                entries[id]?.notBefore = Date().addingTimeInterval(Self.letGoGrace)
+                queue.asyncAfter(deadline: .now() + Self.letGoGrace) { [self] in reconcile() }
             }
         }
     }

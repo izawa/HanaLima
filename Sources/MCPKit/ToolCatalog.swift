@@ -62,7 +62,7 @@ public enum ToolCatalog {
         name: "inspect",
         title: "Inspect HanaLima",
         description: "Read VMs, networks, groups, templates, provisioning examples, snapshots, the network map, "
-            + "the user's last reachability checks, guest-only traffic counters and faults, or help. "
+            + "the user's last reachability checks, guest-only traffic counters and faults, the USB devices HanaLima has (usb), or help. "
             + "No topics = context (what building a topology needs). Changes nothing and runs no checks.",
         inputSchema: [
             "type": "object",
@@ -71,10 +71,10 @@ public enum ToolCatalog {
                     "type": "array",
                     "items": ["type": "string", "enum": ["context", "vms", "networks", "groups", "templates",
                                                          "examples", "snapshots", "jobs", "map", "checks",
-                                                         "observation", "help"]],
+                                                         "observation", "usb", "help"]],
                 ],
                 "ids": ["type": "array", "items": ["type": "string"],
-                        "description": "VM names (vms, snapshots, map, checks) or network names (networks; observation, which then adds per-connection and DHCP rows)"],
+                        "description": "VM names (vms, snapshots, map, checks) or network names (networks; observation, which then adds capture, per-connection and DHCP rows)"],
                 "query": ["type": "string", "description": "Filter for templates (required for them), or the help topic"],
                 "limit": ["type": "integer", "minimum": 1, "maximum": 100],
                 "cursor": ["type": "string"],
@@ -148,6 +148,7 @@ public enum ToolCatalog {
             + "{\"ref\":\"c1\",\"usernet\":false,\"bootstrapUsernet\":true,\"nics\":[{\"network\":\"inner\"}]}],"
             + "\"assumptions\":[{\"path\":\"/defaults\",\"reason\":\"smallest\"}]}. "
             + "Add \"verifyOutside\":\"example.com\" to check the way out after the build. "
+            + "A VM's \"bootScript\":\"<sh>\" runs as root at every boot (keep it idempotent and free of secrets). "
             + "A VM's \"provision\":[\"basicTools\",...] adds bundled examples (inspect topic examples); "
             + "\"portForwards\":[{\"guestPort\":80,\"hostPort\":18080}] makes a guest TCP port reachable at the Mac's 127.0.0.1:18080. "
             + "A network {\"ref\":\"lab\",\"existing\":\"<name>\"} attaches new VMs to a guest-only network that exists (DHCP only; the user's asks for approval). "
@@ -175,6 +176,51 @@ public enum ToolCatalog {
                 "key": ["type": "string", "description": "Idempotency key"],
             ],
             "required": ["plan", "key"],
+            "additionalProperties": false,
+        ],
+        readOnly: false)
+
+    public static let capture = MCPToolDefinition(
+        name: "capture",
+        title: "Record guest-only traffic",
+        description: "Start or stop a packet capture on a guest-only network as a job. "
+            + "Starting always needs approval in HanaLima; only metadata is returned.",
+        inputSchema: [
+            "type": "object",
+            "properties": [
+                "key": ["type": "string"],
+                "action": ["type": "string", "enum": ["start", "stop"]],
+                "network": ["type": "string"],
+                "capture": ["type": "string", "description": "Required for stop only: the capture ID"],
+                "wait": waitProperty,
+            ],
+            "required": ["key", "action", "network"],
+            "additionalProperties": false,
+        ],
+        readOnly: false)
+
+    public static let usb = MCPToolDefinition(
+        name: "usb",
+        title: "Route USB devices to VMs",
+        description: "Choose which VM gets each USB device macOS has given to HanaLima, or attach one again (reattach), as a job the user "
+            + "approves in the HanaLima app every time. Read `inspect` usb first (ids, revision; help topic usb). "
+            + "It can't take a device from the Mac: the user does that in the Mac's menu bar.",
+        inputSchema: [
+            "type": "object",
+            "properties": [
+                "key": ["type": "string"],
+                "action": ["type": "string", "enum": ["route", "inherit", "set_default", "clear_default", "retarget", "forget", "reattach"],
+                           "description": .string("route: device → vm by its own rule. inherit: drop the device's rule (it follows the default). "
+                               + "set_default/clear_default: where devices without a rule go. retarget/forget: a rule of a device not reported now. "
+                               + "reattach: detach an attached device and let it come back (routes unchanged).")],
+                "revision": ["type": "string", "description": "The revision inspect usb showed"],
+                "device": ["type": "string", "description": "Device id (route, inherit, reattach)"],
+                "rule": ["type": "string", "description": "Rule id, r<n> (retarget, forget)"],
+                "vm": ["type": "string", "description": "VM name (route, set_default, retarget)"],
+                "match": ["type": "string", "enum": ["serial", "port"], "description": "route: default serial when the device can be told apart by it"],
+                "wait": waitProperty,
+            ],
+            "required": ["key", "action", "revision"],
             "additionalProperties": false,
         ],
         readOnly: false)
@@ -217,7 +263,7 @@ public enum ToolCatalog {
         readOnly: false)
 
     /// The tools this build offers (docs/14 §4).
-    public static let tools: [MCPToolDefinition] = [inspect, plan, apply, vm, exec, job, delete]
+    public static let tools: [MCPToolDefinition] = [inspect, plan, apply, vm, exec, job, capture, usb, delete]
 
     public static func tool(named name: String) -> MCPToolDefinition? {
         tools.first { $0.name == name }

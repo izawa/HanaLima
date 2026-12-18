@@ -36,7 +36,7 @@ extension TopologySpec {
         let vms: [VM] = reader.array(root, "vms", at: "").enumerated().map { i, value in
             let path = "/vms/\(i)"
             let o = reader.object(value, at: path, keys: ["ref", "template", "cpus", "memoryGiB", "diskGiB",
-                                                         "usernet", "bootstrapUsernet", "nics", "gateway", "provision", "portForwards"])
+                                                         "usernet", "bootstrapUsernet", "nics", "gateway", "provision", "bootScript", "portForwards"])
             let nics: [NIC] = reader.array(o, "nics", at: path).enumerated().map { j, value in
                 let p = path + "/nics/\(j)"
                 let nic = reader.object(value, at: p, keys: ["network", "ip"])
@@ -78,7 +78,8 @@ extension TopologySpec {
                       memoryGiB: reader.number(o, "memoryGiB", at: path), diskGiB: reader.number(o, "diskGiB", at: path),
                       usernet: reader.boolean(o, "usernet", at: path),
                       bootstrapUsernet: reader.boolean(o, "bootstrapUsernet", at: path) ?? false,
-                      nics: nics, gatewayAllow: allow, provision: provision, portForwards: forwards)
+                      nics: nics, gatewayAllow: allow, provision: provision,
+                      bootScript: reader.string(o, "bootScript", at: path), portForwards: forwards)
         }
         let assumptions: [Assumption] = reader.array(root, "assumptions", at: "").enumerated().map { i, value in
             let path = "/assumptions/\(i)"
@@ -156,6 +157,7 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
                               alternative: "leave verifyOutside out"))
     }
     var hostPortClaims: [Int: String] = [:]
+    var bootScriptBytes = 0
     for (i, vm) in spec.vms.enumerated() {
         let path = "/vms/\(i)"
         resources(vm.cpus, vm.memoryGiB, vm.diskGiB, at: path)
@@ -163,6 +165,15 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
             invalid(path + "/nics", "At least one NIC is required when usernet is false")
         }
         if Set(vm.provision).count != vm.provision.count { invalid(path + "/provision", "Duplicate example") }
+        if let script = vm.bootScript {
+            let p = path + "/bootScript"
+            let bytes = script.utf8
+            bootScriptBytes += bytes.count
+            if bytes.isEmpty { invalid(p, "bootScript must not be empty") }
+            if bytes.contains(0) { invalid(p, "bootScript must not contain NUL") }
+            if bytes.count > 64 * 1024 { invalid(p, "bootScript exceeds 64 KiB in UTF-8") }
+            if bytes.contains("{{".utf8) { invalid(p, "bootScript must not contain '{{' because Lima expands templates") }
+        }
         if vm.portForwards.count > 32 { invalid(path + "/portForwards", "At most 32 port forwards per VM") }
         var guestPorts = Set<Int>()
         for (j, forward) in vm.portForwards.enumerated().prefix(32) where forward.guestPort != 0 || forward.hostPort != 0 {
@@ -184,6 +195,7 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
             }
         }
     }
+    if bootScriptBytes > 256 * 1024 { invalid("/vms", "Combined bootScript size exceeds 256 KiB in UTF-8") }
     return problems
 }
 

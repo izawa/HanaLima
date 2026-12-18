@@ -33,13 +33,12 @@ extension TopologyPlan {
             detail += " nics=" + vm.nics.map { "\($0.network):\(l2.contains($0.network) ? "l2" : $0.ip ?? "dhcp")" }.joined(separator: ",")
             let off = vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false")
             detail += " usernet=" + (vm.bootstrapUsernet ? "bootstrap→off" : off ? "off" : "on")
-            if vm.options.setExpressions.contains(where: { $0.hasPrefix(".provision += ") && $0.contains("/etc/hanalima/gateway.conf") }) {
-                detail += " gateway"
-            }
+            if vm.hasGateway { detail += " gateway" }
             if !vm.portForwards.isEmpty {
                 detail += " ports=" + vm.portForwards.map { "127.0.0.1:\($0.hostPort)→\($0.guestPort)" }.joined(separator: ",")
             }
             if !vm.provision.isEmpty { detail += " provision=" + vm.provision.map(\.rawValue).joined(separator: ",") }
+            if let bytes = vm.bootScriptBytes { detail += " bootScript=\(bytes)B" }
             lines.append(row(vm.action.rawValue, vm.name, detail))
         }
         lines.append(row("order", vms.map(\.name).joined(separator: " → ")))

@@ -93,23 +93,24 @@ public enum MapInspection {
     // MARK: - observation
 
     public static let observationHeader = "network\tstate\tsampledAt\trun\tuptime\tconnected\tanswered\tflooded\tundelivered\tcapture\tfaults"
+    public static let captureHeader = "capture\tnetwork\tid\tstate\tframes\tbytes\tlost\treason"
     public static let faultHeader = "fault\tnetwork\tid\ttarget\tblock\tdelayMs\tlossPct\texpiresAt"
     public static let dhcpHeader = "dhcp\tnetwork\tendpoint\tmac\tat\tmessage\trequested\treply\taddress"
     public static let portHeader = "port\tnetwork\tendpoint\tid\tconnected\tfromGuest\ttoGuest\tdroppedFull\tdroppedClosed\tdroppedLoss\tdroppedBlocked\tdroppedOverflow\tdelayed\tmalformed"
 
-    /// A guest-only network's summary row, its faults' rows, and with `ports` its connections'
+    /// A guest-only network's summary row, its faults' rows, and with `ports` its capture and connections'
     /// rows and, where netd serves DHCP (`servesDHCP`), its exchanges (one row each, the client
     /// by MAC, oldest message first) or a note that this helper keeps none.
     /// Counters are frames/bytes, cumulative since the helper's run started (`run`).
     public static func observation(network: String, bus: String?, reading: NetworkObservation.Reading,
                                    map: NetworkMap, now: Date, ports: Bool, servesDHCP: Bool = false)
-        -> (summary: String, faults: [String], ports: [String], dhcp: [String], notes: [String]) {
+        -> (summary: String, faults: [String], ports: [String], dhcp: [String], notes: [String], capture: String?) {
         guard case .sample(let o) = reading else {
             let state = reading == .olderHelper ? "olderHelper" : "notRunning"
-            return ([network, state, "-", "-", "-", "-", "-", "-", "-", "-", "-"].joined(separator: "\t"), [], [], [], [])
+            return ([network, state, "-", "-", "-", "-", "-", "-", "-", "-", "-"].joined(separator: "\t"), [], [], [], [], nil)
         }
         let faults = o.supportsFaults ? (o.faults ?? []) : []
-        let recording = o.capture.map { $0.endedAt == nil } == true
+        let recording = o.capture.map(CaptureTool.isRecording) == true
         let summary = [network, o.isStale(at: now) ? "stale" : "fresh", timestamp(o.sampledAt), o.runID, String(format: "%.1f", o.uptime),
                        "\(o.ports.filter(\.connected).count)", counter(o.answered), "\(o.flooded)", "\(o.undelivered)",
                        recording ? "recording" : "-", o.supportsFaults ? "\(faults.count)" : "unsupported"].joined(separator: "\t")
@@ -136,7 +137,11 @@ public enum MapInspection {
                  e.reply?.name ?? "-", e.address ?? "-"].joined(separator: "\t")
             }
         }
-        return (summary, faultRows, portRows, dhcpRows, notes)
+        let captureRow = !ports ? nil : o.capture.map { c in
+            ["capture", network, c.id, CaptureTool.state(c), "\(c.frames)", "\(c.bytes)", "\(c.lost)", CaptureTool.reason(c)]
+                .joined(separator: "\t")
+        }
+        return (summary, faultRows, portRows, dhcpRows, notes, captureRow)
     }
 
     // MARK: - formatting

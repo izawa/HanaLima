@@ -171,6 +171,11 @@ struct MenuBarLabel: View {
                 openWindow(id: "main")
                 NSApp.activate()
             }
+            .onChange(of: model.agentHost.deviceJobs.awaitingApproval.first?.jobID) { _, id in
+                guard id != nil else { return }
+                openWindow(id: "main")
+                NSApp.activate()
+            }
             .onChange(of: model.pendingDiscard?.id) { _, id in
                 guard id != nil else { return }
                 openWindow(id: "main")

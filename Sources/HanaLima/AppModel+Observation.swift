@@ -96,15 +96,19 @@ extension AppModel {
     }
 
     /// One request on the network's control socket, off the main actor; then the counters again.
-    private func control(_ network: String, _ request: NetdControl.Request, failure: String) {
+    func control(_ network: String, _ request: NetdControl.Request) async throws -> NetdControl.Response {
         let socket = NetworkPaths.control(for: network).path
+        defer { pollObservations() }
+        return try await Task.detached { try NetdControl.send(request, to: socket) }.value
+    }
+
+    private func control(_ network: String, _ request: NetdControl.Request, failure: String) {
         Task {
             do {
-                _ = try await Task.detached { try NetdControl.send(request, to: socket) }.value
+                _ = try await control(network, request)
             } catch {
                 alert = AlertMessage(title: failure, message: error.localizedDescription)
             }
-            pollObservations()
         }
     }
 
