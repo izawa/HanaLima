@@ -263,6 +263,9 @@ final class AppModel {
     var pendingDiscard: DiscardPrompt?
     /// A stop/restart of a disposable VM waiting for the user to confirm losing its changes.
     var pendingDisposableStop: ConflictPrompt?
+    /// The fault disk of each running VM that has one (docs/27, `AppModel+FaultDisk`).
+    var faultDiskStates: [String: FaultDiskRuntime] = [:]
+    var pendingFaultArm: FaultArmPrompt?
     /// Running instances whose HanaLima network was changed or deleted since they started:
     /// instance name → network names. They keep the old setup until restarted.
     var restartNeeded: [String: Set<String>] = [:]
