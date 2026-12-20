@@ -45,8 +45,9 @@ final class VZMachine: @unchecked Sendable {
     /// `serial`: the guest's end of the console socket pair. `usbController`: an xHCI controller
     /// for USB passthrough (docs/19; a hosted boot gets one for its media regardless).
     init(spec: InstanceSpec, networkHandles: [FileHandle?], serial: FileHandle, usbController: Bool,
-         onStop: @escaping @Sendable (Error?) -> Void) throws {
-        let config = try Self.configuration(spec: spec, networkHandles: networkHandles, serial: serial, usbController: usbController)
+         faultDisk: (any FaultDiskSession)?, onStop: @escaping @Sendable (Error?) -> Void) throws {
+        let config = try Self.configuration(spec: spec, networkHandles: networkHandles, serial: serial,
+                                            usbController: usbController, faultDisk: faultDisk)
         do { try config.validateSaveRestoreSupport(); saveRestoreUnsupported = nil } catch { saveRestoreUnsupported = "\(error.localizedDescription)" }
         let vm = VZVirtualMachine(configuration: config, queue: queue)
         let delegate = Delegate(onStop: onStop)
@@ -271,7 +272,8 @@ final class VZMachine: @unchecked Sendable {
 
     // MARK: - Configuration
 
-    static func configuration(spec: InstanceSpec, networkHandles: [FileHandle?], serial: FileHandle, usbController: Bool) throws -> VZVirtualMachineConfiguration {
+    static func configuration(spec: InstanceSpec, networkHandles: [FileHandle?], serial: FileHandle,
+                              usbController: Bool, faultDisk: (any FaultDiskSession)?) throws -> VZVirtualMachineConfiguration {
         let fm = FileManager.default
         let config = VZVirtualMachineConfiguration()
         config.cpuCount = max(VZVirtualMachineConfiguration.minimumAllowedCPUCount,
@@ -391,6 +393,9 @@ final class VZMachine: @unchecked Sendable {
             config.consoleDevices = [device]
         }
 
+        if #available(macOS 27, *), let faultDisk {
+            config.customVirtioDevices = [faultDisk.configuration()]
+        }
         config.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
         config.memoryBalloonDevices = [VZVirtioTraditionalMemoryBalloonDeviceConfiguration()]
         try config.validate()

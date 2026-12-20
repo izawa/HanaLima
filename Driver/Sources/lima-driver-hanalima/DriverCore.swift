@@ -15,6 +15,8 @@ actor DriverCore {
         let generation: Int
         var usernet: Process?
         var machine: VZMachine?
+        /// VZ keeps both custom Virtio delegates weakly.
+        var faultDisk: (any FaultDiskSession)?
         var exposedLocal: String?
         /// The VM's end of the usernet socket pair, kept for the VM's lifetime (closeOnDealloc).
         var usernetHandle: FileHandle?
@@ -130,6 +132,7 @@ actor DriverCore {
 
     func validate() throws {
         let spec = try requireSpec()
+        try spec.validateFaultDisk()
         guard spec.os == "Linux" else { throw DriverError("hanalima: only Linux guests are supported, got \(spec.os)") }
         guard spec.arch == "aarch64" else { throw DriverError("hanalima: only aarch64 guests are supported, got \(spec.arch)") }
         guard spec.mounts.isEmpty || spec.mountType == "virtiofs" else {
@@ -180,6 +183,7 @@ actor DriverCore {
     func start() async throws -> AsyncStream<Error?> {
         var spec = try requireSpec()
         guard run == nil, !busy else { throw DriverError("already started") }
+        try spec.validateFaultDisk()
         busy = true
         defer { busy = false }
         // Before anything touches the disks: a hibernated state either matches them or Start fails.
@@ -247,7 +251,13 @@ actor DriverCore {
             let gen = current.generation
             let serial = try SerialConsole(logURL: spec.serialLogURL, socketPath: spec.serialSocket)
             current.serial = serial
-            let vm = try VZMachine(spec: spec, networkHandles: handles, serial: serial.guestHandle, usbController: current.xhci) { error in
+            if #available(macOS 27, *), let disk = spec.faultDisk {
+                current.faultDisk = try FaultBlockDevice(disk: disk, runID: UUID().uuidString) { [weak self] in
+                    Task { await self?.forceStop(generation: gen, powerCut: true) }
+                }
+            }
+            let vm = try VZMachine(spec: spec, networkHandles: handles, serial: serial.guestHandle,
+                                   usbController: current.xhci, faultDisk: current.faultDisk) { error in
                 Task { await self.guestStopped(generation: gen, error: error) }
             }
             current.machine = vm
@@ -456,6 +466,11 @@ actor DriverCore {
         }
         guard let current = run, let vm = current.machine else { return }
         let gen = current.generation
+        if current.faultDisk?.beginStop() == false {
+            // The cut won the race. Let its force-stop finish without resuming a paused VM.
+            await waitForStop(generation: gen)
+            return
+        }
         run?.stopping = true
         vm.holdUSB()
         current.sshWait?.cancel()
@@ -497,17 +512,45 @@ actor DriverCore {
             // A forced stop doesn't reach the delegate.
             await guestStopped(generation: gen, error: nil)
         }
-        // The delegate's guestStopped tears the run down on its own task; return only once
-        // that's done. Lima ends the host agent when Stop returns and then sends SIGTERM, and
-        // an exit in the middle of the teardown leaves usernet, pid files and sockets behind.
+        await waitForStop(generation: gen)
+    }
+
+    // Lima ends the host agent when Stop returns and then sends SIGTERM. Wait for the
+    // delegate's teardown to finish so usernet, pid files and sockets aren't left behind.
+    private func waitForStop(generation gen: Int) async {
         let tearingDown = Date()
         while run?.generation == gen || busy, Date().timeIntervalSince(tearingDown) < 30 {
             try? await Task.sleep(for: .milliseconds(100))
         }
     }
 
+    private func forceStop(generation gen: Int, powerCut: Bool) async {
+        guard let current = run, current.generation == gen, let vm = current.machine else { return }
+        run?.stopping = true
+        vm.holdUSB()
+        current.sshWait?.cancel()
+        // After a cut the device is dead even if VZ fails to stop on the first attempt.
+        let retries = powerCut ? 3 : 0
+        for attempt in 0...retries {
+            guard run?.generation == gen else { return }
+            do {
+                try await vm.stop()
+                await guestStopped(generation: gen, error: nil)
+                return
+            } catch {
+                log("forced stop failed: \(error)")
+                if attempt < retries { try? await Task.sleep(for: .seconds(1)) }
+            }
+        }
+        if run?.generation == gen, !powerCut {
+            run?.stopping = false
+            vm.releaseUSB()
+        }
+    }
+
     private func guestStopped(generation: Int, error: Error?) async {
         guard let current = run, current.generation == generation else { return }
+        current.faultDisk?.finish()
         run = nil
         busy = true
         await current.machine?.closeUSB()
@@ -543,7 +586,13 @@ actor DriverCore {
 
     /// `DriverControl` requests (what Lima's interface has no call for): the VM's state, its
     /// window, a screenshot. Answered while a VM runs; before that only `status` means anything.
-    func control(_ request: DriverControl.Request) async -> DriverControl.Response {
+    func control(_ request: DriverControl.Request) async -> ControlServer.Reply {
+        var afterSend: (@Sendable () -> Void)?
+        let response = await control(request, afterSend: &afterSend)
+        return .init(response: response, afterSend: afterSend)
+    }
+
+    private func control(_ request: DriverControl.Request, afterSend: inout (@Sendable () -> Void)?) async -> DriverControl.Response {
         switch request.op {
         case .status:
             let window = run?.window
@@ -551,7 +600,7 @@ actor DriverCore {
             let usb = run?.machine?.usbStatus
             return DriverControl.Response(ok: true, state: run?.machine?.stateName ?? "none",
                                           display: spec?.display ?? false, screenShown: shown,
-                                          usbRouting: usb)
+                                          usbRouting: usb, faultDisk: run?.faultDisk != nil)
         case .openScreen:
             guard let window = run?.window else {
                 return .failure(spec?.display == true ? "the VM is not running" : "the VM has no display (video.display is none)")
@@ -560,23 +609,18 @@ actor DriverCore {
             guard shown else { return .failure("the VM has stopped") }
             return DriverControl.Response(ok: true, screenShown: true)
         case .stop:
-            guard run != nil else { return .failure("the VM is not running") }
-            Task { try? await self.stop(deadline: 60) }
+            guard let current = run else { return .failure("the VM is not running") }
+            guard current.faultDisk?.beginStop() != false else { return .failure("the VM has lost power") }
+            Task {
+                guard run?.generation == current.generation else { return }
+                try? await self.stop(deadline: 60)
+            }
             return DriverControl.Response(ok: true, state: run?.machine?.stateName)
         case .forceStop:
-            guard let vm = run?.machine else { return .failure("the VM is not running") }
-            guard run?.hibernating != true else { return .failure("the VM is hibernating") }
-            let gen = run?.generation
-            vm.holdUSB()
-            Task {
-                do {
-                    try await vm.stop()
-                    if let gen { await self.guestStopped(generation: gen, error: nil) }
-                } catch {
-                    log("forced stop failed: \(error)")  // the run stays; the VM may still be stopping
-                    vm.releaseUSB()
-                }
-            }
+            guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
+            guard !current.hibernating else { return .failure("the VM is hibernating") }
+            _ = current.faultDisk?.beginStop()
+            Task { await self.forceStop(generation: current.generation, powerCut: false) }
             return DriverControl.Response(ok: true, state: vm.stateName)
         case .pause:
             return await pause()
@@ -585,7 +629,8 @@ actor DriverCore {
         case .hibernate:
             return await hibernate()
         case .faultStatus, .faultArm, .faultClear:
-            return .failure("unknown request")
+            guard let disk = run?.faultDisk else { return .failure("the VM has no fault disk") }
+            return disk.control(request, afterSend: &afterSend)
         case .usbReattach:
             guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
             guard !busy, !current.stopping, current.hibernating != true else { return .failure("the VM is starting or stopping") }
@@ -675,6 +720,7 @@ actor DriverCore {
     /// goes on running as before.
     private func hibernate() async -> DriverControl.Response {
         guard let spec, let current = run, let vm = current.machine else { return .failure("the VM is not running") }
+        guard current.faultDisk == nil else { return .failure("a VM with a fault disk can't be hibernated") }
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running || vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }
@@ -763,20 +809,23 @@ actor DriverCore {
     /// turning it on or off while hibernated refuses the resume.
     private static func stateRecord(spec: InstanceSpec, size: Int64, xhci: Bool) throws -> SavedState.Record {
         let identifier = try Data(contentsOf: spec.identifierURL).base64EncodedString()
-        let configuration = ([
+        var configuration = [
             "cpus=\(spec.cpus)", "memory=\(spec.memoryBytes)", "display=\(spec.display)",
             "mountType=\(spec.mountType)", "rosetta=\(spec.rosetta)", "usernet=\(spec.usernet)",
             "shared=\(spec.sharedUsernet?.name ?? "")",
             "mounts=\(spec.mounts.map { "\($0.location):\($0.mountPoint):\($0.writable)" })",
             "nics=\(spec.nics.map { String(describing: $0) })",
             "disks=\(spec.disks.map(\.name))",
-        ] + (xhci ? [Self.xhciLine] : []) + (spec.sharesClipboard ? ["clipboard=true"] : [])).joined(separator: "\n")
+        ]
+        if xhci { configuration.append(Self.xhciLine) }
+        if spec.sharesClipboard { configuration.append("clipboard=true") }
+        if let disk = spec.faultDisk { configuration.append("faultDisk=\(disk.id.uuidString)") }
         let urls = [spec.diskURL, spec.efiURL] + spec.disks.map(\.image)
         let files = try urls.map { url in
             guard let stamp = SavedState.FileStamp(url: url, instanceDir: spec.dir) else { throw DriverError("\(url.lastPathComponent) is missing") }
             return stamp
         }
-        return SavedState.Record(machineIdentifier: identifier, configuration: configuration, macAddress: spec.macAddress,
+        return SavedState.Record(machineIdentifier: identifier, configuration: configuration.joined(separator: "\n"), macAddress: spec.macAddress,
                                  files: files, savedAt: Date(), size: size)
     }
 
@@ -1003,6 +1052,7 @@ actor DriverCore {
     }
 
     private func requireStoppedForSnapshot() throws {
+        guard spec?.faultDisk == nil else { throw DriverError("remove the fault disk before taking or applying a snapshot") }
         if run != nil || busy { throw DriverError("stop the VM before taking or applying a snapshot") }
         let haPID = instanceDir.appending(path: "ha.pid")
         if let text = try? String(contentsOf: haPID, encoding: .utf8), let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines)),

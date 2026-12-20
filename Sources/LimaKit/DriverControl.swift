@@ -112,11 +112,13 @@ public enum DriverControl {
         public var usbTarget: Bool?
         /// The driver receives USB accessories and sends them by `USBRoutes` (docs/19).
         public var usbRouting: USBRoutingStatus?
+        /// Whether this run has a fault disk. Older drivers omit this field.
+        public var faultDisk: Bool?
         public var faultStatus: FaultDiskStatus?
 
         public init(ok: Bool, error: String? = nil, state: String? = nil, display: Bool? = nil,
                     screenShown: Bool? = nil, png: Data? = nil, usbRouting: USBRoutingStatus? = nil,
-                    faultStatus: FaultDiskStatus? = nil) {
+                    faultDisk: Bool? = nil, faultStatus: FaultDiskStatus? = nil) {
             self.ok = ok
             self.error = error
             self.state = state
@@ -124,6 +126,7 @@ public enum DriverControl {
             self.screenShown = screenShown
             self.png = png
             self.usbRouting = usbRouting
+            self.faultDisk = faultDisk
             self.faultStatus = faultStatus
         }
 

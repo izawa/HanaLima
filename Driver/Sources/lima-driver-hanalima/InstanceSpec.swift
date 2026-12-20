@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import LimaKit
 
@@ -48,6 +49,31 @@ struct InstanceSpec: Sendable {
         var lock: URL { dir.appendingPathComponent("in_use_by") }
     }
 
+    /// Only the UUID comes from vmOpts. Check the file again after opening it at boot.
+    struct FaultDisk: Sendable {
+        let id: UUID
+        let image: URL
+
+        init(_ value: Any, dir: URL) throws {
+            guard let text = value as? String, let id = UUID(uuidString: text),
+                  id.uuidString.lowercased() == text.lowercased() else {
+                throw DriverError("hanalima: vmOpts.hanalima.faultDisk must be a UUID string")
+            }
+            self.id = id
+            image = dir.appending(path: "hanalima-fault-\(id.uuidString.lowercased()).raw")
+        }
+
+        func capacitySectors(fd: Int32? = nil) throws -> UInt64 {
+            var info = stat()
+            let result = fd.map { fstat($0, &info) } ?? lstat(image.path, &info)
+            guard result == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size > 0,
+                  info.st_size.isMultiple(of: Int64(FaultDiskRequest.sectorSize)) else {
+                throw DriverError("hanalima: \(image.path) must be a regular file with a positive size divisible by 512")
+            }
+            return UInt64(info.st_size) / UInt64(FaultDiskRequest.sectorSize)
+        }
+    }
+
     var name: String
     var dir: URL
     var limaHome: URL
@@ -59,6 +85,7 @@ struct InstanceSpec: Sendable {
     var mounts: [Mount]
     var nics: [NIC]
     var disks: [Disk]
+    var faultDisk: FaultDisk?
     /// `video.display` other than "none": graphics, keyboard and pointer, shown in a window.
     var display: Bool
     var mountType: String
@@ -156,7 +183,17 @@ struct InstanceSpec: Sendable {
         let hanalimaOpts = (config["vmOpts"] as? [String: Any])?["hanalima"] as? [String: Any]
         usernet = hanalimaOpts?["usernet"] as? Bool ?? true
         disposable = try Self.strictBool(hanalimaOpts, "disposable")
+        if let value = hanalimaOpts?["faultDisk"] {
+            faultDisk = try FaultDisk(value, dir: self.dir)
+        }
         clipboard = try Self.strictBool(hanalimaOpts, "clipboard")
+    }
+
+    func validateFaultDisk() throws {
+        guard let faultDisk else { return }
+        guard #available(macOS 27, *) else { throw DriverError("hanalima: faultDisk requires macOS 27 or later") }
+        guard !disposable else { throw DriverError("hanalima: faultDisk can't be used with disposable mode") }
+        _ = try faultDisk.capacitySectors()
     }
 
     /// Only a YAML boolean, default false: "true" or 1 would mean one thing here and another in

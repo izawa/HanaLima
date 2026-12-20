@@ -6,13 +6,18 @@ import LimaKit
 /// (`DriverControl` in LimaKit). One JSON line in, one out, per connection; each request is
 /// answered by `handler` off this thread.
 final class ControlServer: @unchecked Sendable {
+    struct Reply: Sendable {
+        let response: DriverControl.Response
+        var afterSend: (@Sendable () -> Void)?
+    }
+
     private let listener: Int32
     private let path: String
     /// Removed at close only if it is still this server's (a later driver may own the path).
     private let file: SocketFile
-    private let handler: @Sendable (DriverControl.Request) async -> DriverControl.Response
+    private let handler: @Sendable (DriverControl.Request) async -> Reply
 
-    init(path: String, handler: @escaping @Sendable (DriverControl.Request) async -> DriverControl.Response) throws {
+    init(path: String, handler: @escaping @Sendable (DriverControl.Request) async -> Reply) throws {
         self.path = path
         file = SocketFile(path: path)
         self.handler = handler
@@ -64,21 +69,23 @@ final class ControlServer: @unchecked Sendable {
             guard n > 0 else { return }
             line.append(contentsOf: buffer[0..<n])
         }
-        let response: DriverControl.Response
+        let reply: Reply
         if let request = try? JSONDecoder().decode(DriverControl.Request.self, from: line) {
             let done = DispatchSemaphore(value: 0)
-            nonisolated(unsafe) var result = DriverControl.Response.failure("no answer")
+            nonisolated(unsafe) var result = Reply(response: .failure("no answer"))
             let handler = handler
             Task.detached {
                 result = await handler(request)
                 done.signal()
             }
             done.wait()
-            response = result
+            reply = result
         } else {
-            response = .failure("unknown request")
+            reply = Reply(response: .failure("unknown request"))
         }
-        guard var out = try? JSONEncoder().encode(response) else { return }
+        // A power cut must stop the VM even if the client has already disconnected.
+        defer { reply.afterSend?() }
+        guard var out = try? JSONEncoder().encode(reply.response) else { return }
         out.append(10)
         var sent = 0
         while sent < out.count {
