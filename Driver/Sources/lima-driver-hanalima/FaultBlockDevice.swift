@@ -9,6 +9,7 @@ protocol FaultDiskSession: AnyObject, Sendable {
     func configuration() -> VZCustomVirtioDeviceConfiguration
     func control(_ request: DriverControl.Request, afterSend: inout (@Sendable () -> Void)?) -> DriverControl.Response
     func beginStop() -> Bool
+    func cancelStop()
     func finish()
 }
 
@@ -20,7 +21,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private let queue = DispatchQueue(label: "org.izawa.HanaLima.driver.faultDisk")
     private let file: FaultDiskFile
     private let serial: Data
-    private let record: FaultDiskRecord
+    private var record: FaultDiskRecord
     private let onCut: @Sendable () -> Void
     private let timer: DispatchSourceTimer
     private var state: DiskFaultState
@@ -80,9 +81,16 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     }
 
     func customVirtioDevice(_ device: VZCustomVirtioDevice, didReceiveNotificationFor queue: VZVirtioQueue) {
-        while state.phase != .cut, let element = queue.nextElement() {
+        processBatch(queue)
+    }
+
+    private func processBatch(_ queue: VZVirtioQueue) {
+        for _ in 0..<64 {
+            guard state.phase != .cut, let element = queue.nextElement() else { return }
             autoreleasepool { receive(element) }
         }
+        // Yield to control and stop. Notifications stay disabled until nextElement returns nil.
+        self.queue.async(execute: DispatchWorkItem { self.processBatch(queue) })
     }
 
     private func receive(_ element: VZVirtioQueueElement) {
@@ -238,6 +246,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
     }
 
+    func cancelStop() {
+        queue.sync { state.cancelStop() }
+    }
+
     /// The VM is off. No more guest writes can race the final write-back.
     func finish() {
         queue.sync {
@@ -289,11 +301,11 @@ private struct FaultDiskFile: FaultDiskWriter {
     }
 }
 
-/// The event log contains counters and fault metadata only. Keep the last 199 complete
-/// lines at boot, ignoring a partial line left by a driver that died during a write.
+/// The event log contains counters and fault metadata only.
 private struct FaultDiskRecord {
     private let handle: FileHandle
     private let encoder = JSONEncoder()
+    private var linesSinceTrim = 0
 
     init(dir: URL) throws {
         let path = dir.appending(path: "hanalima-fault-events.jsonl").path
@@ -304,24 +316,33 @@ private struct FaultDiskRecord {
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1 else {
             throw DriverError("expected a regular event log at \(path)")
         }
-        let data = try handle.readToEnd() ?? Data()
-        let end = data.lastIndex(of: 10).map { $0 + 1 } ?? 0
-        let lines = data[..<end].split(separator: 10)
-        let start = lines.suffix(199).first?.startIndex ?? end
-        if start > 0 || end != data.count {
-            try handle.truncate(atOffset: 0)
-            try handle.write(contentsOf: data[start..<end])
-        }
+        try trim(keeping: 199)
         encoder.outputFormatting = [.sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
     }
 
-    func append(_ events: [DiskFaultEvent]) {
+    /// Ignore a partial line left by a driver that died during a write.
+    private mutating func trim(keeping count: Int) throws {
+        try handle.seek(toOffset: 0)
+        let data = try handle.readToEnd() ?? Data()
+        let end = data.lastIndex(of: 10).map { $0 + 1 } ?? 0
+        let lines = data[..<end].split(separator: 10)
+        let start = lines.suffix(count).first?.startIndex ?? end
+        if start > 0 || end != data.count {
+            try handle.truncate(atOffset: 0)
+            try handle.write(contentsOf: data[start..<end])
+        }
+        linesSinceTrim = 0
+    }
+
+    mutating func append(_ events: [DiskFaultEvent]) {
         for event in events {
             do {
                 var line = try encoder.encode(event)
                 line.append(10)
                 try handle.write(contentsOf: line)
+                linesSinceTrim += 1
+                if linesSinceTrim > 400 { try trim(keeping: 200) }
             } catch {
                 log("fault disk: can't record \(event.kind): \(error)")
             }

@@ -112,6 +112,11 @@ public struct DiskFaultState: Sendable {
         clear(now: now, date: date)
     }
 
+    /// Allow new faults after a failed stop without restoring a cleared fault.
+    public mutating func cancelStop() {
+        stopping = false
+    }
+
     /// Reset invalidates even a pending release. It leaves the write cache untouched.
     public mutating func reset(date: Date) {
         end(.endedByReset, date: date)

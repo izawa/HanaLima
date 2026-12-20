@@ -94,6 +94,18 @@ struct FaultDiskStateTests {
         #expect(state.phase == .cut)
     }
 
+    @Test func failedStopAllowsArmingAgain() throws {
+        var state = DiskFaultState(runID: "run")
+        let spec = DiskFaultSpec(kind: .ioError)
+        try state.arm(spec, flushNegotiated: true, now: now, date: date)
+        state.stop(now: now, date: date)
+        #expect(throws: DriverControl.Failure.self) { try state.arm(spec, flushNegotiated: true, now: now, date: date) }
+        state.cancelStop()
+        #expect(state.phase == .idle)
+        try state.arm(spec, flushNegotiated: true, now: now, date: date)
+        #expect(state.phase == .active)
+    }
+
     @Test(arguments: ["clear", "expire", "stop", "reset"])
     func heldRequestsLeaveOnce(_ reason: String) throws {
         var state = DiskFaultState(runID: "run")

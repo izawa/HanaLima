@@ -428,6 +428,12 @@ actor DriverCore {
         if run?.generation == generation { run?.exposedLocal = local }
     }
 
+    private func unexposeSSH(generation: Int) async {
+        guard run?.generation == generation, let local = run?.exposedLocal, let spec else { return }
+        run?.exposedLocal = nil
+        try? await UsernetClient(socketPath: spec.usernetEndpointSocket).unexpose(local: local)
+    }
+
     /// Whether the guest's vsock port 22 answers with an SSH banner, probing until `timeout`.
     private static func probeVsockSSH(vm: VZMachine, timeout: TimeInterval) async throws -> Bool {
         let started = Date()
@@ -474,10 +480,7 @@ actor DriverCore {
         run?.stopping = true
         vm.holdUSB()
         current.sshWait?.cancel()
-        if let local = current.exposedLocal, let spec {
-            try? await UsernetClient(socketPath: spec.usernetEndpointSocket).unexpose(local: local)
-            run?.exposedLocal = nil
-        }
+        await unexposeSSH(generation: gen)
         if let bridge = current.sshBridge {
             await Task.detached { bridge.close() }.value
             run?.sshBridge = nil
@@ -535,6 +538,7 @@ actor DriverCore {
             guard run?.generation == gen else { return }
             do {
                 try await vm.stop()
+                await unexposeSSH(generation: gen)
                 await guestStopped(generation: gen, error: nil)
                 return
             } catch {
@@ -542,10 +546,17 @@ actor DriverCore {
                 if attempt < retries { try? await Task.sleep(for: .seconds(1)) }
             }
         }
-        if run?.generation == gen, !powerCut {
-            run?.stopping = false
-            vm.releaseUSB()
+        guard run?.generation == gen else { return }
+        if powerCut {
+            await unexposeSSH(generation: gen)
+            guard run?.generation == gen else { return }
+            // The VM's XPC service exits with the driver.
+            log("couldn't stop the VM after a power cut in \(retries + 1) attempts; exiting")
+            exit(1)
         }
+        current.faultDisk?.cancelStop()
+        run?.stopping = false
+        vm.releaseUSB()
     }
 
     private func guestStopped(generation: Int, error: Error?) async {
