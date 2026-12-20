@@ -37,6 +37,8 @@ public enum DriverControl {
         /// if it had been plugged in again (docs/19). Drivers that can say so in
         /// `USBRoutingStatus.canReattach`; older ones answer "unknown request".
         case usbReattach
+        /// Inspect the fault disk, arm one fault, or clear it (docs/27).
+        case faultStatus, faultArm, faultClear
     }
 
     /// The pid file of a hosted boot (`lima-driver-hanalima --hosted`: the rescue boot and the
@@ -85,8 +87,13 @@ public enum DriverControl {
         /// For usbReattach: the routes' revision the request was approved at; the driver
         /// refuses when it reads another. Nil asks for no such check.
         public var usbRevision: String?
-        public init(op: Op, usbDevice: String? = nil, usbRevision: String? = nil) {
+        public var faultArm: FaultDiskArm?
+        public var faultClear: FaultDiskClear?
+        public init(op: Op, usbDevice: String? = nil, usbRevision: String? = nil,
+                    faultArm: FaultDiskArm? = nil, faultClear: FaultDiskClear? = nil) {
             self.op = op; self.usbDevice = usbDevice; self.usbRevision = usbRevision
+            self.faultArm = faultArm
+            self.faultClear = faultClear
         }
     }
 
@@ -105,9 +112,11 @@ public enum DriverControl {
         public var usbTarget: Bool?
         /// The driver receives USB accessories and sends them by `USBRoutes` (docs/19).
         public var usbRouting: USBRoutingStatus?
+        public var faultStatus: FaultDiskStatus?
 
         public init(ok: Bool, error: String? = nil, state: String? = nil, display: Bool? = nil,
-                    screenShown: Bool? = nil, png: Data? = nil, usbRouting: USBRoutingStatus? = nil) {
+                    screenShown: Bool? = nil, png: Data? = nil, usbRouting: USBRoutingStatus? = nil,
+                    faultStatus: FaultDiskStatus? = nil) {
             self.ok = ok
             self.error = error
             self.state = state
@@ -115,6 +124,7 @@ public enum DriverControl {
             self.screenShown = screenShown
             self.png = png
             self.usbRouting = usbRouting
+            self.faultStatus = faultStatus
         }
 
         public static func failure(_ message: String) -> Response { Response(ok: false, error: message) }

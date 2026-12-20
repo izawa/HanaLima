@@ -1,0 +1,74 @@
+import Foundation
+
+/// A retry uses the same request ID and the run ID from faultStatus.
+public struct FaultDiskArm: Codable, Equatable, Sendable {
+    public let runID: String
+    public let requestID: String
+    public let fault: DiskFaultSpec
+
+    public init(runID: String, requestID: String, fault: DiskFaultSpec) {
+        self.runID = runID
+        self.requestID = requestID
+        self.fault = fault
+    }
+}
+
+public struct FaultDiskClear: Codable, Equatable, Sendable {
+    public let runID: String
+    public init(runID: String) { self.runID = runID }
+}
+
+/// A snapshot for the control socket. The deadline is relative to the driver's clock.
+public struct FaultDiskStatus: Codable, Equatable, Sendable {
+    public let runID: String
+    public let phase: DiskFaultState.Phase
+    public let fault: DiskFaultSpec?
+    public let remaining: Int
+    public let remainingSeconds: Int?
+    public let counts: DiskFaultEvent.Counts
+    public let dirtyBytes: Int
+    public let pressureFlushes: Int
+    public let flushNegotiated: Bool
+    public let lastEvent: DiskFaultEvent?
+}
+
+extension DiskFaultState {
+    /// A status poll may expire a fault. Drain held actions and events as for a timer tick.
+    public mutating func status(cache: FaultDiskCache, flushNegotiated: Bool,
+                                now: ContinuousClock.Instant, date: Date) -> FaultDiskStatus {
+        expire(now: now, date: date)
+        let seconds = deadline.map {
+            let parts = now.duration(to: $0).components
+            return Int(parts.seconds) + (parts.attoseconds > 0 ? 1 : 0)
+        }
+        return FaultDiskStatus(runID: runID, phase: phase, fault: fault, remaining: remaining, remainingSeconds: seconds,
+                               counts: counts, dirtyBytes: cache.dirtyBytes, pressureFlushes: cache.pressureFlushes,
+                               flushNegotiated: flushNegotiated, lastEvent: lastEvent)
+    }
+}
+
+/// Keep one per boot. Check the run before looking up a retry, even when its ID is familiar.
+public struct FaultDiskControl: Sendable {
+    public let runID: String
+    private var replies: [(id: String, response: DriverControl.Response)] = []
+    /// Every request ID of this run, so one whose reply has been evicted is never run again.
+    private var seen: Set<String> = []
+
+    public init(runID: String) { self.runID = runID }
+
+    public func validate(_ clear: FaultDiskClear) throws {
+        guard clear.runID == runID else { throw DriverControl.Failure("the VM run has changed") }
+    }
+
+    /// Cache refusals as well, so a retry after a clear cannot arm a previously refused fault.
+    public mutating func arm(_ request: FaultDiskArm, perform: () -> DriverControl.Response) -> DriverControl.Response {
+        guard request.runID == runID else { return .failure("the VM run has changed") }
+        guard !request.requestID.isEmpty else { return .failure("missing request ID") }
+        if let previous = replies.first(where: { $0.id == request.requestID }) { return previous.response }
+        guard seen.insert(request.requestID).inserted else { return .failure("this request was already handled") }
+        let response = perform()
+        if replies.count == 16 { replies.removeFirst() }
+        replies.append((request.requestID, response))
+        return response
+    }
+}

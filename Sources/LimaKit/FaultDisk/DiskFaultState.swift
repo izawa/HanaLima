@@ -1,0 +1,164 @@
+import Foundation
+
+/// One run of a fault disk. Call on the serial device queue, with monotonic time
+/// for deadlines and wall time for the record. Only the device owns queue elements.
+public struct DiskFaultState: Sendable {
+    public enum Phase: String, Codable, Sendable { case idle, armed, active, cut }
+    public enum Decision: Equatable, Sendable { case process, hold, ioError, cut }
+    public enum HeldAction: Equatable, Sendable { case release, drop }
+
+    public let runID: String
+    public private(set) var phase: Phase = .idle
+    public private(set) var fault: DiskFaultSpec?
+    public private(set) var deadline: ContinuousClock.Instant?
+    public private(set) var remaining = 0
+    public private(set) var counts = DiskFaultEvent.Counts()
+    public private(set) var lastEvent: DiskFaultEvent?
+
+    private var stopping = false
+    private var cutRecorded = false
+    private var events: [DiskFaultEvent] = []
+    private var heldAction: HeldAction?
+    // GET_ID can pass a hold, so held request numbers need not be consecutive.
+    private var heldNumbers: ArraySlice<Int> = []
+
+    public init(runID: String) { self.runID = runID }
+
+    /// A cut can fire here, even if no further request arrives.
+    @discardableResult
+    public mutating func arm(_ spec: DiskFaultSpec, flushNegotiated: Bool,
+                             now: ContinuousClock.Instant, date: Date) throws -> Decision {
+        expire(now: now, date: date)
+        guard !stopping else { throw DriverControl.Failure("the VM is stopping") }
+        guard phase == .idle, heldNumbers.isEmpty, heldAction == nil else {
+            throw DriverControl.Failure("a fault is already armed, active or releasing requests")
+        }
+        let spec = try spec.validated()
+        guard spec.kind != .powerCut || flushNegotiated else { throw DriverControl.Failure("powerCut requires FLUSH") }
+        if case .afterFlushes = spec.trigger, !flushNegotiated {
+            throw DriverControl.Failure("the guest does not use FLUSH, so afterFlushes would never fire")
+        }
+        fault = spec
+        phase = .armed
+        remaining = spec.trigger.count
+        deadline = now + .seconds(1800)
+        counts.errors = 0
+        counts.held = 0
+        record(.armed, date: date)
+        if remaining == 0 { fire(now: now, date: date) }
+        return phase == .cut ? .cut : .process
+    }
+
+    private mutating func fire(now: ContinuousClock.Instant, date: Date) {
+        phase = fault?.kind == .powerCut ? .cut : .active
+        deadline = fault?.seconds.map { now + .seconds($0) }
+        record(.fired, date: date)
+    }
+
+    /// Call once per new request. Drain any release before processing this request.
+    public mutating func decide(_ type: FaultDiskRequest.RequestType, now: ContinuousClock.Instant, date: Date) -> Decision {
+        expire(now: now, date: date)
+        guard phase != .cut else { return .cut }
+        counts.requests += 1
+        guard phase == .active, type != .getID else { return .process }
+        if fault?.kind == .hold {
+            counts.held += 1
+            heldNumbers.append(counts.requests)
+            return .hold
+        }
+        counts.errors += 1
+        return .ioError
+    }
+
+    /// Report each processed guest command once, including released commands in order.
+    /// Never report internal write-backs. A cut here follows the completed guest command.
+    @discardableResult
+    public mutating func complete(_ type: FaultDiskRequest.RequestType, success: Bool,
+                                  now: ContinuousClock.Instant, date: Date) -> Decision {
+        expire(now: now, date: date)
+        guard phase != .cut else { return .cut }
+        let number = phase == .idle && heldAction == nil ? heldNumbers.popFirst() ?? counts.requests : counts.requests
+        guard success else { return .process }
+        switch type {
+        case .write: counts.successfulWrites += 1
+        case .flush:
+            counts.successfulFlushes += 1
+            counts.lastSuccessfulFlush = number
+        case .read, .getID: return .process
+        }
+        guard phase == .armed else { return .process }
+        switch (fault?.trigger, type) {
+        case (.afterWrites, .write), (.afterFlushes, .flush):
+            remaining -= 1
+            if remaining == 0 { fire(now: now, date: date) }
+        default: break
+        }
+        return phase == .cut ? .cut : .process
+    }
+
+    /// Also call on a timer while the guest is idle or paused. Expiry wins a tie with completion.
+    public mutating func expire(now: ContinuousClock.Instant, date: Date) {
+        if let deadline, now >= deadline { end(.expired, date: date) }
+    }
+
+    public mutating func clear(now: ContinuousClock.Instant, date: Date) {
+        expire(now: now, date: date)
+        end(.cleared, date: date)
+    }
+
+    /// The first of a normal stop and a power cut wins. Never flush on the cut path.
+    public mutating func stop(now: ContinuousClock.Instant, date: Date) {
+        stopping = true
+        clear(now: now, date: date)
+    }
+
+    /// Reset invalidates even a pending release. It leaves the write cache untouched.
+    public mutating func reset(date: Date) {
+        end(.endedByReset, date: date)
+        if !heldNumbers.isEmpty {
+            heldNumbers = []
+            heldAction = .drop
+        }
+    }
+
+    private mutating func end(_ reason: DiskFaultEvent.Kind, date: Date) {
+        guard phase == .active || phase == .armed else { return }
+        record(reason, date: date)
+        if !heldNumbers.isEmpty { heldAction = .release }
+        fault = nil
+        phase = .idle
+        remaining = 0
+        deadline = nil
+    }
+
+    /// Take once. On release, process in order without calling decide again.
+    public mutating func takeHeldAction() -> HeldAction? {
+        defer { heldAction = nil }
+        return heldAction
+    }
+
+    /// Called once after dropping the cache, before stopping the VM.
+    public mutating func recordPowerCut(droppedBytes: Int, pressureFlushes: Int, date: Date) {
+        guard phase == .cut, !cutRecorded else { return }
+        cutRecorded = true
+        record(.powerCut, date: date, droppedBytes: droppedBytes, pressureFlushes: pressureFlushes)
+    }
+
+    public mutating func recordHostError(_ operation: DiskFaultEvent.HostError.Operation, errno: Int32, date: Date) {
+        record(.hostIOError, date: date, hostError: .init(operation: operation, errno: errno))
+    }
+
+    private mutating func record(_ kind: DiskFaultEvent.Kind, date: Date, droppedBytes: Int? = nil,
+                                 pressureFlushes: Int? = nil, hostError: DiskFaultEvent.HostError? = nil) {
+        let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault, counts: counts,
+                                   droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError)
+        lastEvent = event
+        events.append(event)
+    }
+
+    /// Drain after each operation, including an arm that threw after expiring a previous fault.
+    public mutating func takeEvents() -> [DiskFaultEvent] {
+        defer { events = [] }
+        return events
+    }
+}

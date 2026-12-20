@@ -584,6 +584,8 @@ actor DriverCore {
             return await resume()
         case .hibernate:
             return await hibernate()
+        case .faultStatus, .faultArm, .faultClear:
+            return .failure("unknown request")
         case .usbReattach:
             guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
             guard !busy, !current.stopping, current.hibernating != true else { return .failure("the VM is starting or stopping") }
