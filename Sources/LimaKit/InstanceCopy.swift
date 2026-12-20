@@ -14,16 +14,22 @@ public enum InstanceCopy {
         sourceConfig.contains("macAddress:") ? ["del(.networks[].macAddress)"] : []
     }
 
-    /// Host agent and serial logs copied from the source; the copy starts with empty ones.
-    static let copiedLogs = ["ha.stdout.log", "ha.stderr.log", "serial.log", "serialp.log", "serialv.log"]
+    /// The copy starts with empty host agent, serial and fault disk logs.
+    static let copiedLogs = ["ha.stdout.log", "ha.stderr.log", "serial.log", "serialp.log", "serialv.log", DiskFaultEvent.logName]
 
     /// After `limactl clone`: empties the copied logs, gives the copy its own disk if it shares a
     /// moved one, and writes its record with the source as parent.
     public static func finish(copyDir: URL, name: String, source: InstanceMetadata?, sourceName: String,
                               snapshot: String? = nil, note: String, progress: @escaping @Sendable (Double) -> Void) async throws -> InstanceMetadata {
         for log in copiedLogs {
-            let url = copyDir.appending(path: log)
-            if FileManager.default.fileExists(atPath: url.path) { _ = truncate(url.path, 0) }
+            // Never truncate a link's target, which could be the original VM's log.
+            let fd = open(copyDir.appending(path: log).path, O_WRONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { continue }
+            defer { close(fd) }
+            var info = stat()
+            if fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1 {
+                _ = ftruncate(fd, 0)
+            }
         }
         if ExternalDisk.owner(sharingWith: copyDir) != nil {
             try await ExternalDisk.separate(instanceDir: copyDir, name: name, progress: progress)

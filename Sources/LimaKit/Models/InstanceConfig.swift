@@ -24,6 +24,7 @@ public struct InstanceConfig: Hashable, Sendable {
     /// `vmOpts.hanalima.clipboard`: HanaLima's driver only. true = share the Mac's clipboard
     /// with the guest's spice-vdagent (needs a display); nil/false = off.
     public var clipboard: Bool?
+    public var faultDiskID: UUID?
     /// The `vmOpts.hanalima` map Lima fills in from `_config` when lima.yaml has none of its own.
     /// Lima takes an instance's map in place of that one, so writing one key must copy it first.
     var inheritedDriverOpts: JSONValue?
@@ -66,6 +67,7 @@ public struct InstanceConfig: Hashable, Sendable {
         let driverOpts = (effective ?? raw)["vmOpts"]?["hanalima"]
         disposable = driverOpts?["disposable"]?.boolValue
         clipboard = driverOpts?["clipboard"]?.boolValue
+        faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)
         if raw["vmOpts"]?["hanalima"] == nil { inheritedDriverOpts = effective?["vmOpts"]?["hanalima"] }
 
         let nets = list("networks")
@@ -98,6 +100,10 @@ public struct InstanceConfig: Hashable, Sendable {
         }
         if (clipboard == true) != (original.clipboard == true) {
             exprs.append(".vmOpts.hanalima.clipboard = \(clipboard == true)")
+        }
+        if faultDiskID != original.faultDiskID {
+            let key = ".vmOpts.hanalima.faultDisk"
+            exprs.append(faultDiskID.map { "\(key) = \"\($0.uuidString.lowercased())\"" } ?? "del(\(key))")
         }
         if let inherited = original.inheritedDriverOpts, exprs.contains(where: { $0.contains(".vmOpts.hanalima.") }) {
             exprs.insert(".vmOpts.hanalima = \(inherited.jsonText)", at: 0)

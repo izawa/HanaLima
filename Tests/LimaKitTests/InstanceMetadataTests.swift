@@ -155,13 +155,27 @@ import Testing
         #expect(meta.template == "ubuntu-lts" && meta.creationImage == nil && meta.lastObservedOS == nil)
     }
 
+    @Test func copiedFaultLogLinkCannotTruncateTheSource() async throws {
+        let root = try temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let copy = try vm(root, "copy")
+        let log = root.appending(path: "hanalima-fault-events.jsonl")
+        try Data("event".utf8).write(to: log)
+        try FileManager.default.createSymbolicLink(at: copy.dir.appending(path: log.lastPathComponent), withDestinationURL: log)
+        _ = try await InstanceCopy.finish(copyDir: copy.dir, name: "copy", source: nil, sourceName: "src", note: "") { _ in }
+        #expect(try Data(contentsOf: log) == Data("event".utf8))
+    }
+
     @Test func aCopyMadeByHanaLimaStartsUnobserved() async throws {
         let root = try temp()
         defer { try? FileManager.default.removeItem(at: root) }
         let copy = try vm(root, "copy")
         var source = InstanceMetadata(instanceDir: root.appending(path: "src"))
         source.lastObservedOS = .init(name: "Alpine Linux v3.22")
+        let log = copy.dir.appending(path: "hanalima-fault-events.jsonl")
+        try Data("event".utf8).write(to: log)
         let meta = try await InstanceCopy.finish(copyDir: copy.dir, name: "copy", source: source, sourceName: "src", note: "") { _ in }
         #expect(meta.lastObservedOS == nil)
+        #expect(try Data(contentsOf: log).isEmpty)
     }
 }

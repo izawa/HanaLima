@@ -90,7 +90,8 @@ extension AppModel {
                 ready: isReady(name), hanaLimaDriver: inst.usesHanaLimaDriver, memory: inst.memory ?? 0,
                 refusal: refusal,
                 deletedNetworks: deletedNetworkSockets(of: inst).map(Self.networkName(ofSocket:)),
-                networkConflict: conflict, inOtherRun: others.contains(id), disposable: isDisposable(name))
+                networkConflict: conflict, inOtherRun: others.contains(id), disposable: isDisposable(name),
+                faultDiskID: inst.faultDiskID)
         }
     }
 

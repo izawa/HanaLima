@@ -135,7 +135,16 @@ public enum DriverControl {
 
     public struct Failure: Error, CustomStringConvertible {
         public let description: String
-        public init(_ description: String) { self.description = description }
+        /// A negative reply is final. A lost reply to an idempotent request can be retried.
+        public let isRefusal: Bool
+        public init(_ description: String) {
+            self.description = description
+            isRefusal = false
+        }
+        fileprivate init(refusal: String) {
+            description = refusal
+            isRefusal = true
+        }
     }
 
     public static func socketPath(instanceDir: URL) -> String { instanceDir.appending(path: socketName).path }
@@ -150,7 +159,7 @@ public enum DriverControl {
     public static func send(_ request: Request, instanceDir: URL, timeout: TimeInterval = 10) throws -> Response {
         let response = try exchange(try JSONEncoder().encode(request), socketPath: socketPath(instanceDir: instanceDir), timeout: timeout)
         let decoded = try JSONDecoder().decode(Response.self, from: response)
-        guard decoded.ok else { throw Failure(decoded.error ?? "the driver refused the request") }
+        guard decoded.ok else { throw Failure(refusal: decoded.error ?? "the driver refused the request") }
         return decoded
     }
 

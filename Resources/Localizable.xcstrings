@@ -301,6 +301,22 @@
         }
       }
     },
+    "%@ のディスクの変更を確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Confirm the Disk Change on %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のディスクの変更を確認できませんでした"
+          }
+        }
+      }
+    },
     "%@ の休止に失敗しました": {
       "localizations": {
         "en": {
@@ -349,6 +365,22 @@
         }
       }
     },
+    "%@ の設定を保存できません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Save the Settings of %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の設定を保存できません"
+          }
+        }
+      }
+    },
     "%@ の読み込みに失敗しました": {
       "localizations": {
         "en": {
@@ -361,6 +393,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ の読み込みに失敗しました"
+          }
+        }
+      }
+    },
+    "%@ の障害の予約を確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Confirm the Fault on %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の障害の予約を確認できませんでした"
+          }
+        }
+      }
+    },
+    "%@ の障害の解除を確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Confirm Clearing the Fault on %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の障害の解除を確認できませんでした"
           }
         }
       }
@@ -1028,6 +1092,22 @@
         }
       }
     },
+    "%lld バイト": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bytes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld バイト"
+          }
+        }
+      }
+    },
     "%lld フレーム・%@": {
       "localizations": {
         "en": {
@@ -1164,6 +1244,22 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$lld 台、実行中 %2$lld 台"
+          }
+        }
+      }
+    },
+    "%lld 回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld times"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回"
           }
         }
       }
@@ -2649,6 +2745,22 @@
         }
       }
     },
+    "I/O エラー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O Error"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O エラー"
+          }
+        }
+      }
+    },
     "IP": {
       "localizations": {
         "ja": {
@@ -3494,6 +3606,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac に途中までのファイルが残っていることがあります"
+          }
+        }
+      }
+    },
+    "Mac の I/O エラー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I/O error on the Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac の I/O エラー"
           }
         }
       }
@@ -5591,6 +5719,22 @@
         }
       }
     },
+    "「%@」でフラッシュが %lld 回成功したら電源を切りますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut the power of “%@” after %lld successful flushes?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」でフラッシュが %2$lld 回成功したら電源を切りますか？"
+          }
+        }
+      }
+    },
     "「%@」で処理をしています。": {
       "localizations": {
         "en": {
@@ -5619,6 +5763,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」で実行"
+          }
+        }
+      }
+    },
+    "「%@」で書き込みが %lld 回成功したら電源を切りますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut the power of “%@” after %lld successful writes?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」で書き込みが %2$lld 回成功したら電源を切りますか？"
           }
         }
       }
@@ -5827,6 +5987,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」のディスクを移動"
+          }
+        }
+      }
+    },
+    "「%@」のデータがすべて失われます。この操作は取り消せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All data on “%@” will be lost. You can’t undo this."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」のデータがすべて失われます。この操作は取り消せません。"
           }
         }
       }
@@ -8448,6 +8624,22 @@
         }
       }
     },
+    "まだ記録はありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No events yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ記録はありません。"
+          }
+        }
+      }
+    },
     "もう一度実行": {
       "localizations": {
         "en": {
@@ -8944,6 +9136,22 @@
         }
       }
     },
+    "キャッシュの上限による書き戻し": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write-backs at the cache limit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュの上限による書き戻し"
+          }
+        }
+      }
+    },
     "キャッシュを削除できませんでした": {
       "localizations": {
         "en": {
@@ -9200,6 +9408,22 @@
         }
       }
     },
+    "ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。"
+          }
+        }
+      }
+    },
     "ゲストから取り出す…": {
       "localizations": {
         "en": {
@@ -9216,6 +9440,22 @@
         }
       }
     },
+    "ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。"
+          }
+        }
+      }
+    },
     "ゲストでのマウント先": {
       "localizations": {
         "en": {
@@ -9228,6 +9468,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストでのマウント先"
+          }
+        }
+      }
+    },
+    "ゲストでの名前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name in the Guest"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストでの名前"
           }
         }
       }
@@ -9388,6 +9644,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストのパスは「/」か「~/」で始めます。"
+          }
+        }
+      }
+    },
+    "ゲストのフラッシュ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Flushes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのフラッシュ"
           }
         }
       }
@@ -11394,6 +11666,38 @@
         }
       }
     },
+    "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk change didn’t take effect. Check Lima’s _config/override.yaml."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。"
+          }
+        }
+      }
+    },
+    "ディスクの状態を確認しています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the disk…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの状態を確認しています…"
+          }
+        }
+      }
+    },
     "ディスクの独立": {
       "localizations": {
         "en": {
@@ -11422,6 +11726,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスクの移動"
+          }
+        }
+      }
+    },
+    "ディスクの障害が発動中です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disk fault is active."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの障害が発動中です。"
+          }
+        }
+      }
+    },
+    "ディスクの障害を予約中です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disk fault is armed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの障害を予約中です。"
           }
         }
       }
@@ -12564,6 +12900,22 @@
         }
       }
     },
+    "ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。"
+          }
+        }
+      }
+    },
     "ファイルを置き換えられませんでした: %@": {
       "localizations": {
         "en": {
@@ -12624,6 +12976,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "フォーム"
+          }
+        }
+      }
+    },
+    "フラッシュがあと %lld 回成功すると発動します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fires after %lld more successful flushes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュがあと %lld 回成功すると発動します。"
+          }
+        }
+      }
+    },
+    "フラッシュしていない書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unflushed Writes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュしていない書き込み"
+          }
+        }
+      }
+    },
+    "フラッシュの成功回数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Successful Flushes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュの成功回数"
           }
         }
       }
@@ -13572,6 +13972,22 @@
         }
       }
     },
+    "リセットで終了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended by Reset"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットで終了"
+          }
+        }
+      }
+    },
     "リリースのページを開く": {
       "localizations": {
         "en": {
@@ -14246,6 +14662,70 @@
         }
       }
     },
+    "予約": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arm"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約"
+          }
+        }
+      }
+    },
+    "予約の残り時間": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Left to Fire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約の残り時間"
+          }
+        }
+      }
+    },
+    "予約中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Armed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約中"
+          }
+        }
+      }
+    },
+    "今すぐ「%@」の電源を切りますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut the power of “%@” now?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ「%@」の電源を切りますか？"
+          }
+        }
+      }
+    },
     "今すぐ実行": {
       "localizations": {
         "en": {
@@ -14290,6 +14770,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "今すぐ接続"
+          }
+        }
+      }
+    },
+    "今すぐ発動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ発動"
+          }
+        }
+      }
+    },
+    "今はディスクの状態を読み取れません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read the disk’s state right now."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はディスクの状態を読み取れません。"
+          }
+        }
+      }
+    },
+    "今回の起動ではディスクが付いていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk isn’t attached in this boot."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の起動ではディスクが付いていません。"
           }
         }
       }
@@ -14339,6 +14867,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仕上げ用の ISO を作れませんでした: %@"
+          }
+        }
+      }
+    },
+    "付ける": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付ける"
           }
         }
       }
@@ -14728,6 +15272,22 @@
         }
       }
     },
+    "仮想マシンの状態が変わりました。設定を確認してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine’s state changed. Check its settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンの状態が変わりました。設定を確認してください。"
+          }
+        }
+      }
+    },
     "仮想マシンの画面は別のウインドウです": {
       "localizations": {
         "en": {
@@ -14904,6 +15464,22 @@
         }
       }
     },
+    "仮想マシンを停止するとディスクを変更できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the virtual machine to change the disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを停止するとディスクを変更できます。"
+          }
+        }
+      }
+    },
     "仮想マシンを停止すると移動できます。": {
       "localizations": {
         "en": {
@@ -14916,6 +15492,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンを停止すると移動できます。"
+          }
+        }
+      }
+    },
+    "仮想マシンを再開すると障害を予約できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume the virtual machine to arm a fault."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを再開すると障害を予約できます。"
           }
         }
       }
@@ -15029,6 +15621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想化方式"
+          }
+        }
+      }
+    },
+    "仮想化方式を変更するには、障害を入れられるディスクを外してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detach the fault disk to change the virtualization type."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想化方式を変更するには、障害を入れられるディスクを外してください。"
           }
         }
       }
@@ -15257,6 +15865,22 @@
         }
       }
     },
+    "休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t change the disk while hibernated. Resume and stop it, or discard the saved state."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。"
+          }
+        }
+      }
+    },
     "休止中は名前を変更できません。起動して再開するか、保存した状態を捨ててください。": {
       "localizations": {
         "en": {
@@ -15365,6 +15989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "作成したあと、最初の起動の前にディスクを移します（作成の途中は、いったん Mac の中に作ります）。ドライブを外しているあいだは起動できません。"
+          }
+        }
+      }
+    },
+    "作成して付ける": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create and Attach"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作成して付ける"
           }
         }
       }
@@ -15669,6 +16309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使い捨てモードをオフにしてから戻します。"
+          }
+        }
+      }
+    },
+    "使い捨てモードをオフにすると、障害を入れられるディスクを使えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off disposable mode to use a fault disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨てモードをオフにすると、障害を入れられるディスクを使えます。"
           }
         }
       }
@@ -16906,6 +17562,22 @@
         }
       }
     },
+    "処理中はディスクを変更できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t change the disk while another operation is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中はディスクを変更できません。"
+          }
+        }
+      }
+    },
     "処理中はファイルを送受信できません。": {
       "localizations": {
         "en": {
@@ -17126,6 +17798,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "別の HanaLima が受け付けています"
+          }
+        }
+      }
+    },
+    "別のディスクを付けるには、先に今のディスクを外してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To attach another disk, detach the current one first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のディスクを付けるには、先に今のディスクを外してください。"
           }
         }
       }
@@ -17937,6 +18625,22 @@
         }
       }
     },
+    "古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s running on an older driver. Restart the virtual machine from this HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。"
+          }
+        }
+      }
+    },
     "古い数（ヘルパーから更新が届いていません）": {
       "localizations": {
         "en": {
@@ -18574,6 +19278,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "変更する"
+          }
+        }
+      }
+    },
+    "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。"
+          }
+        }
+      }
+    },
+    "外したディスクを削除しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the Detached Disk?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外したディスクを削除しますか？"
+          }
+        }
+      }
+    },
+    "外したディスク（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detached disk (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外したディスク（%@）"
           }
         }
       }
@@ -19333,6 +20085,22 @@
         }
       }
     },
+    "応答の停止": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hang"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "応答の停止"
+          }
+        }
+      }
+    },
     "性能": {
       "localizations": {
         "en": {
@@ -19377,6 +20145,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "成功すると印（%@/<id>.done）を残し、以後の起動では何もしません。失敗したときは印を残さず、次の起動で再試行します。「今すぐ実行」でも印を残します。"
+          }
+        }
+      }
+    },
+    "成功回数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Successes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成功回数"
           }
         }
       }
@@ -20396,6 +21180,38 @@
         }
       }
     },
+    "書き込みがあと %lld 回成功すると発動します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fires after %lld more successful writes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みがあと %lld 回成功すると発動します。"
+          }
+        }
+      }
+    },
+    "書き込みの成功回数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Successful Writes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みの成功回数"
+          }
+        }
+      }
+    },
     "書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。": {
       "localizations": {
         "en": {
@@ -20440,6 +21256,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最初の起動だけ NIC 0 を付け、停止したら HanaLima が自動で外します。Alpine や systemd 256 より古いゲスト（Ubuntu 24.04 など）は、この 1 回で vsock の SSH 中継（socat）とプロビジョニングを入れられます。"
+          }
+        }
+      }
+    },
+    "最後に成功したフラッシュの要求番号は %lld です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last successful flush was request %lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後に成功したフラッシュの要求番号は %lld です。"
           }
         }
       }
@@ -20525,6 +21357,22 @@
         }
       }
     },
+    "有効": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効"
+          }
+        }
+      }
+    },
     "期限": {
       "localizations": {
         "en": {
@@ -20537,6 +21385,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "期限"
+          }
+        }
+      }
+    },
+    "期限切れ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期限切れ"
           }
         }
       }
@@ -20942,6 +21806,22 @@
         }
       }
     },
+    "無効": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無効"
+          }
+        }
+      }
+    },
     "状態": {
       "localizations": {
         "en": {
@@ -21314,6 +22194,54 @@
         }
       }
     },
+    "発動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "発動"
+          }
+        }
+      }
+    },
+    "発動の条件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trigger"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "発動の条件"
+          }
+        }
+      }
+    },
+    "発動中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "発動中"
+          }
+        }
+      }
+    },
     "直し終わったら「Lima で起動」で、いつもの仮想マシンとして起動します。": {
       "localizations": {
         "en": {
@@ -21326,6 +22254,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "直し終わったら「Lima で起動」で、いつもの仮想マシンとして起動します。"
+          }
+        }
+      }
+    },
+    "直近の結果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Result"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近の結果"
+          }
+        }
+      }
+    },
+    "破棄した書き込み %lld バイト · キャッシュの上限による書き戻し %lld 回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bytes of writes discarded · %lld write-backs at the cache limit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "破棄した書き込み %1$lld バイト · キャッシュの上限による書き戻し %2$lld 回"
           }
         }
       }
@@ -21838,6 +22798,22 @@
         }
       }
     },
+    "継続時間": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "継続時間"
+          }
+        }
+      }
+    },
     "編集": {
       "localizations": {
         "en": {
@@ -22305,6 +23281,22 @@
         }
       }
     },
+    "要求 %lld 件 · 書き込み成功 %lld 件 · フラッシュ成功 %lld 件 · エラー %lld 件 · 保留 %lld 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld requests · %lld writes · %lld flushes · %lld errors · %lld held"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "要求 %1$lld 件 · 書き込み成功 %2$lld 件 · フラッシュ成功 %3$lld 件 · エラー %4$lld 件 · 保留 %5$lld 件"
+          }
+        }
+      }
+    },
     "見つからない仮想マシン": {
       "extractionState": "stale",
       "localizations": {
@@ -22498,6 +23490,22 @@
         }
       }
     },
+    "解除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除"
+          }
+        }
+      }
+    },
     "計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。": {
       "localizations": {
         "en": {
@@ -22542,6 +23550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。"
+          }
+        }
+      }
+    },
+    "記録": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録"
           }
         }
       }
@@ -22686,6 +23710,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定で指定した場所（%@）は動かなかったので、見つかったものを使います。"
+          }
+        }
+      }
+    },
+    "設定を保存するか、元に戻してからディスクを変更してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or revert the settings before changing the disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を保存するか、元に戻してからディスクを変更してください。"
           }
         }
       }
@@ -23901,6 +24941,54 @@
         }
       }
     },
+    "障害なし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害なし"
+          }
+        }
+      }
+    },
+    "障害の指定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害の指定"
+          }
+        }
+      }
+    },
+    "障害の残り時間": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Left"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害の残り時間"
+          }
+        }
+      }
+    },
     "障害を入れられませんでした": {
       "localizations": {
         "en": {
@@ -23913,6 +25001,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を入れられませんでした"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスク": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault Disk"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスク"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクには macOS 27 以降が必要です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fault disk requires macOS 27 or later."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクには macOS 27 以降が必要です。"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fault disk keeps its changes, so it can’t be used with disposable mode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクを付けた仮想マシンは休止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine with a fault disk can’t be hibernated."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクを付けた仮想マシンは休止できません。"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose HanaLima’s driver to use a fault disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクを外すと、仮想マシンを書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detach the fault disk to export the virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクを外すと、仮想マシンを書き出せます。"
           }
         }
       }
@@ -23981,6 +25181,22 @@
         }
       }
     },
+    "電源を切る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut Power"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源を切る"
+          }
+        }
+      }
+    },
     "電源を切る（要求）": {
       "localizations": {
         "en": {
@@ -23993,6 +25209,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "電源を切る（要求）"
+          }
+        }
+      }
+    },
+    "電源断": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power Cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断"
+          }
+        }
+      }
+    },
+    "電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。"
+          }
+        }
+      }
+    },
+    "電源断を予約": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arm Power Cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断を予約"
           }
         }
       }

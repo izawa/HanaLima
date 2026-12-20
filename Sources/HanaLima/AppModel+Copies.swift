@@ -110,6 +110,9 @@ extension AppModel {
     func copyNow(_ source: String, as name: String, note: String, snapshot: SnapshotRef? = nil) async throws -> InstanceMetadata {
         guard let client, let src = instance(named: source) else { throw CopyFailure(errorDescription: CopyBlock.missing.reason) }
         if let block = copyBlock(source) { throw CopyFailure(errorDescription: block.text) }
+        if snapshot != nil, FaultDiskPolicy.copyFromSnapshot.refused(with: src.faultDiskID) {
+            throw CopyFailure(errorDescription: FaultDiskPolicy.copyFromSnapshot.reason)
+        }
         let sourceDir = URL(filePath: src.dir, directoryHint: .isDirectory)
         let config = (try? String(contentsOf: sourceDir.appending(path: "lima.yaml"), encoding: .utf8)) ?? ""
         let sourceRecord = metadata[source]
@@ -218,6 +221,12 @@ extension AppModel {
         if let owner = sharedDiskOwners[name] {
             return String(localized: "「\(owner)」とディスクを共有しています。先にディスクを独立させてください。")
         }
+        let policy: FaultDiskPolicy = switch kind {
+        case .snapshotCreate: .snapshotCreate
+        case .snapshotApply: .snapshotApply
+        default: .snapshotDelete
+        }
+        if policy.refused(with: inst.faultDiskID) { return policy.reason }
         if kind == .snapshotApply, isDisposable(name) {
             return String(localized: "使い捨てモードをオフにしてから戻します。")
         }

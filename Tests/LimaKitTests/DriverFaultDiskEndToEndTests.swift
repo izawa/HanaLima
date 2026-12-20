@@ -11,15 +11,14 @@ import Testing
 struct DriverFaultDiskEndToEndTests {
     let vm = "hanalima-e2e-fault-disk"
     let disk = "hanalima-e2e-fd1"
-    let id = UUID()
-    var device: String { "/dev/disk/by-id/virtio-\(FaultDiskRequest.serial(for: id))" }
+    private var device = ""
     static let drivers = URL(filePath: FileManager.default.currentDirectoryPath)
         .appending(path: "build/HanaLima.app/Contents/Helpers/HanaLimaDriver.app/Contents/MacOS")
     let client = LimaClient(limactlURL: LimaClient.locate()!,
                             environment: ProcessInfo.processInfo.environment.merging(["LIMA_DRIVERS_PATH": drivers.path]) { $1 })
 
     @Test(.timeLimit(.minutes(15)))
-    func injectFaults() async throws {
+    mutating func injectFaults() async throws {
         try #require(FileManager.default.isExecutableFile(atPath: Self.drivers.appending(path: "lima-driver-hanalima").path),
                      "run scripts/build-app.sh first")
         try? await drain(client.delete(vm, force: true))
@@ -34,11 +33,9 @@ struct DriverFaultDiskEndToEndTests {
             setExpressions: [#".additionalDisks = [{"name": "\#(disk)"}]"#])))
         let instance = try #require(try await client.list().first { $0.name == vm })
         let dir = instance.instanceDir
-        let file = dir.appending(path: "hanalima-fault-\(id.uuidString.lowercased()).raw")
-        try #require(FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]))
-        let raw = try FileHandle(forWritingTo: file)
-        try raw.truncate(atOffset: 64 << 20)
-        try raw.close()
+        let id = try FaultDiskImage.create(instanceDir: dir, bytes: 64 << 20)
+        device = "/dev/disk/by-id/virtio-\(FaultDiskRequest.serial(for: id))"
+        let file = FaultDiskImage.url(instanceDir: dir, id: id)
         try await drain(client.edit(vm, set: [#".vmOpts.hanalima.faultDisk = "\#(id.uuidString)""#]))
         try await drain(client.start(vm))
 

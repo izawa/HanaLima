@@ -55,8 +55,7 @@ struct InstanceSpec: Sendable {
         let image: URL
 
         init(_ value: Any, dir: URL) throws {
-            guard let text = value as? String, let id = UUID(uuidString: text),
-                  id.uuidString.lowercased() == text.lowercased() else {
+            guard let id = FaultDiskImage.parseID(value as? String) else {
                 throw DriverError("hanalima: vmOpts.hanalima.faultDisk must be a UUID string")
             }
             self.id = id

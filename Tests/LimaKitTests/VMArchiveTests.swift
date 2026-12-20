@@ -13,6 +13,14 @@ import Testing
             creationImage: "ubuntu-26.04", observedOS: "Ubuntu 26.04 LTS", omitted: .init())
     }
 
+    @Test func exportRefusesFaultDisk() throws {
+        let json = #"{"name":"vm","status":"Stopped","dir":"/tmp","vmType":"hanalima","arch":"aarch64"}"#
+        var vm = try JSONDecoder().decode(LimaInstance.self, from: Data(json.utf8))
+        #expect(VMArchive.exportProblem(vm) == nil)
+        vm.config = try JSONValue.parseYAML("vmOpts: {hanalima: {faultDisk: '\(UUID().uuidString)'}}")
+        #expect(VMArchive.exportProblem(vm) == .faultDisk)
+    }
+
     @Test func validManifestPasses() throws {
         try VMArchive.validate(Self.manifest())
     }

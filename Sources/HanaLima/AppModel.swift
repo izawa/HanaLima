@@ -266,6 +266,8 @@ final class AppModel {
     /// The fault disk of each running VM that has one (docs/27, `AppModel+FaultDisk`).
     var faultDiskStates: [String: FaultDiskRuntime] = [:]
     var pendingFaultArm: FaultArmPrompt?
+    @ObservationIgnored var faultWatchTask: Task<Void, Never>?
+    @ObservationIgnored var faultPollIDs: [String: UUID] = [:]
     /// Running instances whose HanaLima network was changed or deleted since they started:
     /// instance name → network names. They keep the old setup until restarted.
     var restartNeeded: [String: Set<String>] = [:]
@@ -475,13 +477,20 @@ final class AppModel {
     }
 
     func refresh() async {
-        guard let client else { return }
+        _ = await refreshAndReadList()
+    }
+
+    /// Return the fresh list for edits that must verify Lima's effective configuration.
+    func refreshAndReadList() async -> [LimaInstance]? {
+        guard let client else { return nil }
+        var fresh: [LimaInstance]?
         if let renameTask { await renameTask.value }
         let generation = renameGeneration
         do {
             let list = try await client.list()
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
-            guard generation == renameGeneration, renameTask == nil else { return }
+            guard generation == renameGeneration, renameTask == nil else { return nil }
+            fresh = list
             for inst in list {
                 if !inst.isRunning {
                     readyInstances.remove(inst.name)
@@ -522,6 +531,7 @@ final class AppModel {
             // Transient failures (e.g. an instance dir mid-creation) are retried by polling.
         }
         if let list = try? await client.disks(), list != disks { disks = list }
+        return fresh
     }
 
     /// Coalesces bursts of watch events into a single `limactl list`.
@@ -815,6 +825,16 @@ final class AppModel {
     /// Replaces lima.yaml wholesale; Lima validates it and rejects invalid configs.
     func replaceConfig(_ name: String, yaml: String, completion: @escaping @MainActor (Bool) -> Void) {
         guard let client else { return completion(false) }
+        do {
+            let proposed = InstanceConfig(raw: try JSONValue.parseYAML(yaml), effective: nil)
+            if let conflict = FaultDiskPolicy.conflict(in: proposed) {
+                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
+                return completion(false)
+            }
+        } catch {
+            alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: error.localizedDescription)
+            return completion(false)
+        }
         run(.edit, on: name, client.replaceConfig(name, yaml: yaml), completion: completion)
     }
 

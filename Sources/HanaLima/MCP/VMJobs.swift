@@ -535,6 +535,8 @@ final class VMJobs {
             if model.isPaused(name) { return "paused" }
             return model.isReady(name) ? nil : "still booting"
         case .snapshotCreate, .snapshotRestore:
+            let policy: FaultDiskPolicy = action == .snapshotCreate ? .snapshotCreate : .snapshotApply
+            if policy.refused(with: inst.faultDiskID) { return policy.reason }
             if inst.isRunning { return "stop the VM first" }
             if model.isHibernated(name) { return "hibernated; start or discard the saved state first" }
             if let owner = model.sharedDiskOwners[name] { return "shares its disk with \(owner); make it independent in the app first" }

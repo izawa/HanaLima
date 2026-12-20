@@ -7,6 +7,7 @@ struct InstanceDetailView: View {
         case console = "コンソール"
         case config = "設定"
         case snapshots = "スナップ"   // segments are equal width; a long label overflows the toolbar
+        case fault = "障害"
         case log = "ログ"
         var id: String { rawValue }
 
@@ -17,6 +18,7 @@ struct InstanceDetailView: View {
             case .console: String(localized: "コンソール")
             case .config: String(localized: "設定")
             case .snapshots: String(localized: "スナップ")
+            case .fault: String(localized: "障害")
             case .log: String(localized: "ログ")
             }
         }
@@ -35,8 +37,16 @@ struct InstanceDetailView: View {
     @State private var confirmDelete = false
     @State private var dropTargeted = false
 
+    private var showsFaultTab: Bool {
+        guard #available(macOS 27, *) else { return false }
+        return model.faultDiskID(name) != nil || !model.faultEvents(name, limit: 1).isEmpty
+    }
+
     var body: some View {
         let instance = model.instance(named: name)
+        let showFault = instance != nil && showsFaultTab
+        // Keep the picker selection valid even before onChange runs.
+        let selection = Binding(get: { tab == .fault && !showFault ? .overview : tab }, set: { tab = $0 })
         VStack(spacing: 0) {
             if let op = model.operations[name], op.isRunning || op.error != nil {
                 OperationBanner(name: name, operation: op)
@@ -45,11 +55,12 @@ struct InstanceDetailView: View {
             }
             Group {
                 if let instance {
-                    switch tab {
+                    switch selection.wrappedValue {
                     case .overview: OverviewTab(instance: instance)
                     case .console: ConsoleTab(instance: instance)
                     case .config: ConfigTab(instance: instance)
                     case .snapshots: SnapshotTab(instance: instance)
+                    case .fault: FaultTab(instance: instance)
                     case .log: LogTab(name: name)
                     }
                 } else {
@@ -66,6 +77,9 @@ struct InstanceDetailView: View {
             model.requestSend(to: name, sources: files)
             return true
         } isTargeted: { dropTargeted = $0 }
+        .onChange(of: showFault) { _, visible in
+            if !visible, tab == .fault { tab = .overview }
+        }
         .onChange(of: model.consoleRequest, initial: true) { _, request in
             guard request == name else { return }
             tab = .console
@@ -75,8 +89,8 @@ struct InstanceDetailView: View {
         .navigationSubtitle(model.statusText(of: name))
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Picker("表示", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.title).tag($0) }
+                Picker("表示", selection: selection) {
+                    ForEach(Tab.allCases.filter { $0 != .fault || showFault }) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()   // otherwise it fills the toolbar and pushes the actions into overflow

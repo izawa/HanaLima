@@ -145,29 +145,36 @@
 ## ContentView（Sources/HanaLima/Views/ContentView.swift:4）
 中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DeviceApprovalSheet、DiskListView、ExportInstanceSheet、GroupDetailView、GroupRunSheet、ImportInstanceSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
 
+- 13　文字列　今すぐ「…」の電源を切りますか？ ／ Cut the power of “…” now?
+- 15　文字列　「…」で書き込みが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful writes?
+- 17　文字列　「…」でフラッシュが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful flushes?
 - `body`
-  - 15　文字列　limactl を確認しています… ／ Checking limactl…
-  - 26　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
-  - 30　文字列　NIC を外して再起動 ／ Remove NIC and Restart
-  - 30　文字列　NIC を外して起動 ／ Remove NIC and Start
-  - 33　ボタン　キャンセル ／ Cancel
-  - 56　ラベル　仮想マシンがありません ／ No Virtual Machines
-  - 58　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
-  - 60　ボタン　新規仮想マシン… ／ New VM…
-  - 65　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
-  - 65　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
-  - 69　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
-  - 69　文字列　捨てる ／ Discard
-  - 72　ボタン　キャンセル ／ Cancel
-  - 79　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
-  - 83　文字列　このまま再起動 ／ Restart Anyway
-  - 83　文字列　このまま起動 ／ Start Anyway
-  - 86　ボタン　キャンセル ／ Cancel
-  - 93　文字列　「…」を再起動しますか？ ／ Restart “…”?
-  - 93　文字列　「…」を停止しますか？ ／ Stop “…”?
-  - 98　文字列　再起動 ／ Restart
-  - 98　文字列　停止 ／ Stop
-  - 99　ボタン　キャンセル ／ Cancel
+  - 26　文字列　limactl を確認しています… ／ Checking limactl…
+  - 37　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
+  - 41　文字列　NIC を外して再起動 ／ Remove NIC and Restart
+  - 41　文字列　NIC を外して起動 ／ Remove NIC and Start
+  - 44　ボタン　キャンセル ／ Cancel
+  - 67　ラベル　仮想マシンがありません ／ No Virtual Machines
+  - 69　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
+  - 71　ボタン　新規仮想マシン… ／ New VM…
+  - 76　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
+  - 76　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
+  - 80　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
+  - 80　文字列　捨てる ／ Discard
+  - 83　ボタン　キャンセル ／ Cancel
+  - 90　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
+  - 94　文字列　このまま再起動 ／ Restart Anyway
+  - 94　文字列　このまま起動 ／ Start Anyway
+  - 97　ボタン　キャンセル ／ Cancel
+  - 104　文字列　「…」を再起動しますか？ ／ Restart “…”?
+  - 104　文字列　「…」を停止しますか？ ／ Stop “…”?
+  - 109　文字列　再起動 ／ Restart
+  - 109　文字列　停止 ／ Stop
+  - 110　ボタン　キャンセル ／ Cancel
+  - 118　ボタン　キャンセル ／ Cancel
+  - 119　文字列　電源を切る ／ Cut Power
+  - 119　文字列　電源断を予約 ／ Arm Power Cut
+  - 123　文　電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too.
 
 ## ScriptRunSheet（Sources/HanaLima/Support/ScriptRun.swift:124）
 元: ContentView、ProvisionSection、TransferSheet
@@ -287,14 +294,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:200）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:222）
 元: ContentView
 
 - `body`
-  - 206　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 212　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 214　文　brew install lima lima-additional-guestagents
-  - 219　ボタン　再確認 ／ Check Again
+  - 228　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 234　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 236　文　brew install lima lima-additional-guestagents
+  - 241　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -538,47 +545,47 @@
   - 87　文字列　メモリ ／ Memory
   - 98　文　並び順は、サイドバーでドラッグして変えられます。 ／ Drag in the sidebar to change the order.
 
-## GroupRunPanel（Sources/HanaLima/Views/GroupRunViews.swift:155）
+## GroupRunPanel（Sources/HanaLima/Views/GroupRunViews.swift:156）
 元: GroupDetailView
 
 - `body`
-  - 167　ボタン　閉じる ／ Close
-  - 169　ボタン　中止 ／ Cancel
-  - 171　ヘルプ　いま処理している仮想マシンが終わったら、次へ進まずに止めます。 ／ Stops after the current virtual machine, without going on to the next.
-  - 183　ボタン　保存した状態を捨てて起動… ／ Discard Saved State and Start…
-- 198　文字列　中止しています… ／ Stopping…
-- 199　文字列　… を処理しています… ／ Working on ……
-- 202　文字列　終わりました ／ Finished
-- 202　文字列　終わりました（失敗 … 台） ／ Finished (… failed)
-- 227　文字列　飛ばしました: … ／ Skipped: …
-- 228　文字列　確認にチェックが無いので飛ばしました。 ／ Skipped: not confirmed.
-- 230　文字列　行いませんでした。 ／ Not done.
+  - 168　ボタン　閉じる ／ Close
+  - 170　ボタン　中止 ／ Cancel
+  - 172　ヘルプ　いま処理している仮想マシンが終わったら、次へ進まずに止めます。 ／ Stops after the current virtual machine, without going on to the next.
+  - 184　ボタン　保存した状態を捨てて起動… ／ Discard Saved State and Start…
+- 199　文字列　中止しています… ／ Stopping…
+- 200　文字列　… を処理しています… ／ Working on ……
+- 203　文字列　終わりました ／ Finished
+- 203　文字列　終わりました（失敗 … 台） ／ Finished (… failed)
+- 228　文字列　飛ばしました: … ／ Skipped: …
+- 229　文字列　確認にチェックが無いので飛ばしました。 ／ Skipped: not confirmed.
+- 231　文字列　行いませんでした。 ／ Not done.
 
-## GroupConfirmation（Sources/HanaLima/Views/GroupRunViews.swift:236）
+## GroupConfirmation（Sources/HanaLima/Views/GroupRunViews.swift:237）
 
-- 240　文字列　削除したネットワーク（…）の NIC を外して起動する ／ Remove the NICs on deleted networks (…) and start
-- 241　文字列　socket_vmnet と HanaLima の仮想ネットワークを同時に使って起動する ／ Start using socket_vmnet and HanaLima virtual networks together
-- 242　文字列　使い捨ての仮想マシンなので、この起動での変更を捨てて停止する ／ Stop it and discard the changes made since it started (disposable)
+- 241　文字列　削除したネットワーク（…）の NIC を外して起動する ／ Remove the NICs on deleted networks (…) and start
+- 242　文字列　socket_vmnet と HanaLima の仮想ネットワークを同時に使って起動する ／ Start using socket_vmnet and HanaLima virtual networks together
+- 243　文字列　使い捨ての仮想マシンなので、この起動での変更を捨てて停止する ／ Stop it and discard the changes made since it started (disposable)
 
-## InstanceActionsMenu（Sources/HanaLima/Views/SidebarView.swift:628）
+## InstanceActionsMenu（Sources/HanaLima/Views/SidebarView.swift:638）
 元: GroupDetailView、VMSidebarRow
 
 - `body`
-  - 638　ボタン　再開 ／ Resume
-  - 640　ボタン　一時停止 ／ Pause
-  - 642　ボタン　休止 ／ Hibernate
-  - 644　ボタン　停止 ／ Stop
-  - 645　ボタン　再起動 ／ Restart
-  - 647　文字列　再開 ／ Resume
-  - 647　文字列　起動 ／ Start
-  - 649　ボタン　保存した状態を捨てる… ／ Discard Saved State…
-  - 652　ボタン　複製… ／ Copy…
-  - 654　ボタン　書き出す… ／ Export…
-  - 656　ボタン　名前を変更… ／ Rename…
-  - 658　ボタン　救出起動… ／ Rescue Boot…
-  - 662　ボタン　ゲストへ送る… ／ Send to Guest…
-  - 664　ボタン　ゲストから取り出す… ／ Fetch from Guest…
-  - 669　ボタン　Finder で表示 ／ Show in Finder
+  - 648　ボタン　再開 ／ Resume
+  - 650　ボタン　一時停止 ／ Pause
+  - 652　ボタン　休止 ／ Hibernate
+  - 654　ボタン　停止 ／ Stop
+  - 655　ボタン　再起動 ／ Restart
+  - 657　文字列　再開 ／ Resume
+  - 657　文字列　起動 ／ Start
+  - 659　ボタン　保存した状態を捨てる… ／ Discard Saved State…
+  - 662　ボタン　複製… ／ Copy…
+  - 664　ボタン　書き出す… ／ Export…
+  - 666　ボタン　名前を変更… ／ Rename…
+  - 668　ボタン　救出起動… ／ Rescue Boot…
+  - 672　ボタン　ゲストへ送る… ／ Send to Guest…
+  - 674　ボタン　ゲストから取り出す… ／ Fetch from Guest…
+  - 679　ボタン　Finder で表示 ／ Show in Finder
 
 ## GroupRunSheet（Sources/HanaLima/Views/GroupRunViews.swift:6）
 元: ContentView
@@ -603,55 +610,56 @@
 - 142　文字列　ほかの処理の最中です。 ／ Busy with another operation.
 - 143　文字列　休止できるのは HanaLima のドライバーで動く仮想マシンだけです。 ／ Only virtual machines on HanaLima’s driver can hibernate.
 - 144　文字列　使い捨ての仮想マシンは休止できません。 ／ A disposable virtual machine can’t hibernate.
-- 145　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
-- 146　文字列　ほかのグループの一括操作の対象です。 ／ Part of another group’s operation.
-- 149　文字列　削除したネットワークの NIC があるので、休止した状態から再開できません。「保存した状態を捨てる…」のあとで起動してください。 ／ It has a NIC on a deleted network, so it can’t resume from hibernation. Choose Discard Saved State…, then start it.
+- 146　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
+- 147　文字列　ほかのグループの一括操作の対象です。 ／ Part of another group’s operation.
+- 150　文字列　削除したネットワークの NIC があるので、休止した状態から再開できません。「保存した状態を捨てる…」のあとで起動してください。 ／ It has a NIC on a deleted network, so it can’t resume from hibernation. Choose Discard Saved State…, then start it.
 
 ## InstanceDetailView（Sources/HanaLima/Views/InstanceDetailView.swift:4）
-中: ConfigTab、ConsoleTab、DropTargetOverlay、InstanceNoticeBanner、LogTab、OperationBanner、OverviewTab、SnapshotTab ／ 元: ContentView
+中: ConfigTab、ConsoleTab、DropTargetOverlay、FaultTab、InstanceNoticeBanner、LogTab、OperationBanner、OverviewTab、SnapshotTab ／ 元: ContentView
 
 - `body`
-  - 78　選択　表示 ／ View
-  - 90　文字列　強制停止して削除 ／ Force Stop and Delete
-  - 90　文字列　削除 ／ Delete
-  - 95　文　仮想マシンの設定などが削除されます。ディスクは「…」のものなので削除しません。この操作は取り消せません。 ／ The virtual machine’s settings and other files will be deleted. The disk belongs to “…” and is not deleted. You can’t undo this action.
-  - 99　文　仮想マシンのディスクを含むすべてのデータが削除されます。この操作は取り消せません。 ／ All of the VM's data, including its disk, will be deleted. This can't be undone.
-  - 101　文　仮想マシンのディスクを含むすべてのデータが削除されます。外部の保存先 … にあるディスクも削除します。この操作は取り消せません。 ／ All data, including the virtual machine's disk, will be deleted. The disk at … is deleted too. This can't be undone.
-  - 103　文　仮想マシンの設定などが削除されます。外付けドライブが接続されていないため、… にあるディスクは残ります（あとで手作業で削除してください）。この操作は取り消せません。 ／ The virtual machine's settings and other files will be deleted. The external drive isn't connected, so the disk at … stays (delete it manually later). This can't be undone.
+  - 92　選択　表示 ／ View
+  - 104　文字列　強制停止して削除 ／ Force Stop and Delete
+  - 104　文字列　削除 ／ Delete
+  - 109　文　仮想マシンの設定などが削除されます。ディスクは「…」のものなので削除しません。この操作は取り消せません。 ／ The virtual machine’s settings and other files will be deleted. The disk belongs to “…” and is not deleted. You can’t undo this action.
+  - 113　文　仮想マシンのディスクを含むすべてのデータが削除されます。この操作は取り消せません。 ／ All of the VM's data, including its disk, will be deleted. This can't be undone.
+  - 115　文　仮想マシンのディスクを含むすべてのデータが削除されます。外部の保存先 … にあるディスクも削除します。この操作は取り消せません。 ／ All data, including the virtual machine's disk, will be deleted. The disk at … is deleted too. This can't be undone.
+  - 117　文　仮想マシンの設定などが削除されます。外付けドライブが接続されていないため、… にあるディスクは残ります（あとで手作業で削除してください）。この操作は取り消せません。 ／ The virtual machine's settings and other files will be deleted. The external drive isn't connected, so the disk at … stays (delete it manually later). This can't be undone.
 - `toolbarActions`
-  - 115　ラベル　再開 ／ Resume
-  - 116　ヘルプ　一時停止した仮想マシンを再開 ／ Resume the paused virtual machine
-  - 119　ラベル　一時停止 ／ Pause
-  - 120　文字列　メモリの内容を保ったまま、仮想マシンを止める ／ Stop the virtual machine, keeping its memory
-  - 123　ラベル　休止 ／ Hibernate
-  - 124　文字列　メモリの内容を Mac に保存して電源を切る。次の起動でその状態から再開する ／ Save the memory to this Mac and power off. The next start resumes from there
-  - 127　ラベル　停止 ／ Stop
-  - 128　ヘルプ　停止 ／ Stop
-  - 130　ラベル　再起動 ／ Restart
-  - 131　ヘルプ　再起動 ／ Restart
-  - 135　文字列　再開 ／ Resume
-  - 135　文字列　起動 ／ Start
-  - 137　文字列　休止したときの状態から再開 ／ Resume from where it hibernated
-  - 137　文字列　起動 ／ Start
-  - 141　ラベル　複製 ／ Copy
-  - 143　文字列　この仮想マシンを複製 ／ Copy this virtual machine
-  - 146　ラベル　名前を変更 ／ Rename
-  - 148　文字列　この仮想マシンの名前を変更 ／ Rename this virtual machine
-  - 151　ラベル　救出起動 ／ Rescue Boot
-  - 153　文字列　SSH で届かない仮想マシンを、HanaLima が画面付きで起動して直す ／ Boot a VM that SSH can’t reach with a screen, to repair it
-  - 156　ラベル　削除 ／ Delete
-  - 158　文字列　削除を禁止しています。概要タブで外せます。 ／ Deletion is prevented. You can allow it in the Overview tab.
-  - 158　文字列　削除 ／ Delete
-- 164　文字列　実行中の「…」を強制停止して削除しますか？ ／ Force stop and delete “…”, which is running?
-- 165　文字列　「…」を削除しますか？ ／ Delete “…”?
+  - 129　ラベル　再開 ／ Resume
+  - 130　ヘルプ　一時停止した仮想マシンを再開 ／ Resume the paused virtual machine
+  - 133　ラベル　一時停止 ／ Pause
+  - 134　文字列　メモリの内容を保ったまま、仮想マシンを止める ／ Stop the virtual machine, keeping its memory
+  - 137　ラベル　休止 ／ Hibernate
+  - 138　文字列　メモリの内容を Mac に保存して電源を切る。次の起動でその状態から再開する ／ Save the memory to this Mac and power off. The next start resumes from there
+  - 141　ラベル　停止 ／ Stop
+  - 142　ヘルプ　停止 ／ Stop
+  - 144　ラベル　再起動 ／ Restart
+  - 145　ヘルプ　再起動 ／ Restart
+  - 149　文字列　再開 ／ Resume
+  - 149　文字列　起動 ／ Start
+  - 151　文字列　休止したときの状態から再開 ／ Resume from where it hibernated
+  - 151　文字列　起動 ／ Start
+  - 155　ラベル　複製 ／ Copy
+  - 157　文字列　この仮想マシンを複製 ／ Copy this virtual machine
+  - 160　ラベル　名前を変更 ／ Rename
+  - 162　文字列　この仮想マシンの名前を変更 ／ Rename this virtual machine
+  - 165　ラベル　救出起動 ／ Rescue Boot
+  - 167　文字列　SSH で届かない仮想マシンを、HanaLima が画面付きで起動して直す ／ Boot a VM that SSH can’t reach with a screen, to repair it
+  - 170　ラベル　削除 ／ Delete
+  - 172　文字列　削除を禁止しています。概要タブで外せます。 ／ Deletion is prevented. You can allow it in the Overview tab.
+  - 172　文字列　削除 ／ Delete
+- 178　文字列　実行中の「…」を強制停止して削除しますか？ ／ Force stop and delete “…”, which is running?
+- 179　文字列　「…」を削除しますか？ ／ Delete “…”?
 
 ## Tab（Sources/HanaLima/Views/InstanceDetailView.swift:5）
 
-- 16　文字列　概要 ／ Overview
-- 17　文字列　コンソール ／ Console
-- 18　文字列　設定 ／ Settings
-- 19　文字列　スナップ ／ Snapshots
-- 20　文字列　ログ ／ Log
+- 17　文字列　概要 ／ Overview
+- 18　文字列　コンソール ／ Console
+- 19　文字列　設定 ／ Settings
+- 20　文字列　スナップ ／ Snapshots
+- 21　文字列　障害 ／ Faults
+- 22　文字列　ログ ／ Log
 
 ## ConfigTab（Sources/HanaLima/Views/ConfigTab.swift:8）
 中: CodeEditor、ConfigForm、LockedBanner ／ 元: InstanceDetailView
@@ -666,6 +674,7 @@
   - 116　文　未保存の変更があります ／ Unsaved changes
   - 119　ボタン　元に戻す ／ Revert
   - 121　ボタン　保存 ／ Save
+- 166　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
 
 ## Mode（Sources/HanaLima/Views/ConfigTab.swift:9）
 
@@ -705,16 +714,19 @@
 ## SidebarRow（Sources/HanaLima/Views/SidebarView.swift:572）
 中: StatusDot ／ 元: VMSidebarRow
 
-- 601　文字列　… · ダウンロード …% ／ … · Downloading …%
-- 605　文字列　作成中… ／ Creating…
-- 606　文字列　一時停止中 ／ Paused
-- 607　文字列　休止中 ／ Hibernated
-- 609　文字列　インストール待ち ／ Install pending
-- 611　文字列　ディスクを共有 ／ Shares a disk
-- 613　文字列　ディスクが見つからない ／ Disk Not Found
-- 615　文字列　NIC の接続先なし ／ NIC Has No Network
-- 617　文字列　再起動が必要 ／ Needs Restart
-- 619　文字列　使い捨て ／ Disposable
+- `body`
+  - 592　ヘルプ　ディスクの障害を予約中です。 ／ A disk fault is armed.
+  - 596　ヘルプ　ディスクの障害が発動中です。 ／ A disk fault is active.
+- 611　文字列　… · ダウンロード …% ／ … · Downloading …%
+- 615　文字列　作成中… ／ Creating…
+- 616　文字列　一時停止中 ／ Paused
+- 617　文字列　休止中 ／ Hibernated
+- 619　文字列　インストール待ち ／ Install pending
+- 621　文字列　ディスクを共有 ／ Shares a disk
+- 623　文字列　ディスクが見つからない ／ Disk Not Found
+- 625　文字列　NIC の接続先なし ／ NIC Has No Network
+- 627　文字列　再起動が必要 ／ Needs Restart
+- 629　文字列　使い捨て ／ Disposable
 
 ## GroupCount（Sources/HanaLima/Views/SidebarView.swift:537）
 元: Coordinator、SidebarOutline
@@ -730,7 +742,7 @@
   - 564　文　…
 
 ## ConfigForm（Sources/HanaLima/Views/ConfigTab.swift）
-中: AnsibleSection、ClipboardSection、DiskLocationSection、DiskSection、DisposableSection、HardwareSection、MountSection、NetworkSection、PortForwardSection、ProvisionSection ／ 元: ConfigTab
+中: AnsibleSection、ClipboardSection、DiskLocationSection、DiskSection、DisposableSection、FaultDiskSection、HardwareSection、MountSection、NetworkSection、PortForwardSection、ProvisionSection ／ 元: ConfigTab
 
 
 ## AnsibleSection（Sources/HanaLima/Views/AnsibleSection.swift:9）
@@ -776,127 +788,170 @@
 - 195　文字列　選択 ／ Choose
 - 196　文字列　ansible-playbook の実行ファイルを選んでください。 ／ Choose the ansible-playbook executable.
 
-## RemoveButton（Sources/HanaLima/Views/ConfigTab.swift:641）
+## RemoveButton（Sources/HanaLima/Views/ConfigTab.swift:718）
 元: AnsibleSection、DiskSection、MountSection、NetworkEditorSheet、NetworkSection、PortForwardSection、ProvisionSection
 
-- 642　文字列　削除 ／ Delete
+- 719　文字列　削除 ／ Delete
 
-## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:229）
+## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:240）
 元: ConfigForm
 
 - `body`
-  - 235　区画　ハードウェア ／ Hardware
-  - 238　項目　仮想 CPU ／ CPUs
-  - 238　文　… コア ／ … cores
-  - 241　項目　メモリ ／ Memory
-  - 244　項目　ディスク ／ Disk
-  - 246　文　ディスクは拡張のみ可能です（縮小はできません）。 ／ Disks can only grow (they can't be shrunk).
-  - 250　文　画面（ディスプレイ） ／ Display
-  - 252　文字列　起動すると仮想マシンの画面ウィンドウが開きます。概要タブに画面のサムネイルを表示します。 ／ Opens the VM's display window when it starts, and shows a live thumbnail in the Overview tab.
-  - 253　文字列　起動すると仮想マシンの画面ウィンドウが開きます（QEMU ではサムネイルは表示できません）。 ／ Opens the VM's display window when it starts (QEMU VMs can't show a thumbnail).
-  - 256　選択　仮想化方式 ／ Virtualization
-  - 262　文　HanaLima のドライバー（VZ） ／ HanaLima's Driver (VZ)
-  - 263　文　VZ（Lima） ／ VZ (Lima)
-  - 265　文　どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、ターミナルの limactl からも使えます（HanaLima がドライバーを Lima の置き場所に写します）。HanaLima を入れていない Mac では起動できなくなります。 ／ Both run on Virtualization.framework and keep the disk and EFI variables as they are. With HanaLima's driver the screen can be closed and reopened, the Console tab gets a serial console, and the terminal's limactl works too (HanaLima places the driver where Lima looks). A Mac without HanaLima can no longer start it.
+  - 246　区画　ハードウェア ／ Hardware
+  - 249　項目　仮想 CPU ／ CPUs
+  - 249　文　… コア ／ … cores
+  - 252　項目　メモリ ／ Memory
+  - 255　項目　ディスク ／ Disk
+  - 257　文　ディスクは拡張のみ可能です（縮小はできません）。 ／ Disks can only grow (they can't be shrunk).
+  - 261　文　画面（ディスプレイ） ／ Display
+  - 263　文字列　起動すると仮想マシンの画面ウィンドウが開きます。概要タブに画面のサムネイルを表示します。 ／ Opens the VM's display window when it starts, and shows a live thumbnail in the Overview tab.
+  - 264　文字列　起動すると仮想マシンの画面ウィンドウが開きます（QEMU ではサムネイルは表示できません）。 ／ Opens the VM's display window when it starts (QEMU VMs can't show a thumbnail).
+  - 268　選択　仮想化方式 ／ Virtualization
+  - 274　文　HanaLima のドライバー（VZ） ／ HanaLima's Driver (VZ)
+  - 275　文　VZ（Lima） ／ VZ (Lima)
+  - 281　文　どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、ターミナルの limactl からも使えます（HanaLima がドライバーを Lima の置き場所に写します）。HanaLima を入れていない Mac では起動できなくなります。 ／ Both run on Virtualization.framework and keep the disk and EFI variables as they are. With HanaLima's driver the screen can be closed and reopened, the Console tab gets a serial console, and the terminal's limactl works too (HanaLima places the driver where Lima looks). A Mac without HanaLima can no longer start it.
 
-## DisposableSection（Sources/HanaLima/Views/ConfigTab.swift:283）
+## DisposableSection（Sources/HanaLima/Views/ConfigTab.swift:299）
 元: ConfigForm
 
 - `body`
-  - 296　スイッチ　使い捨てモード ／ Disposable Mode
-  - 297　文　起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。 ／ Each start runs on a copy of the current disk, and the copy is discarded at stop. The current disk stays unchanged.
-  - 303　ラベル　書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。 ／ Writes to shared folders that allow writing and to USB devices passed to the virtual machine are kept. To keep the changes of a run, turn this off before starting it.
-  - 307　アラート　「…」を使い捨てにしますか？ ／ Make “…” Disposable?
-  - 308　ボタン　キャンセル ／ Cancel
-  - 309　ボタン　使い捨てにする ／ Make Disposable
-  - 311　文　停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。  止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。  使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。  設定を保存すると有効になります。 ／ Every stop and restart discards what the guest changed on the boot disk and in the EFI store. Fetch any files you want to keep to your Mac before stopping.  What stays after a stop: writes to shared folders that allow writing, writes to USB devices passed to the virtual machine, files fetched to your Mac, and anything sent over the network.  A disposable virtual machine can’t hibernate, use a rescue boot, restore a snapshot, or move its disk. To keep the changes of a run, turn this off before starting it.  This takes effect when you save the settings.
+  - 312　スイッチ　使い捨てモード ／ Disposable Mode
+  - 313　文　起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。 ／ Each start runs on a copy of the current disk, and the copy is discarded at stop. The current disk stays unchanged.
+  - 319　ラベル　書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。 ／ Writes to shared folders that allow writing and to USB devices passed to the virtual machine are kept. To keep the changes of a run, turn this off before starting it.
+  - 323　アラート　「…」を使い捨てにしますか？ ／ Make “…” Disposable?
+  - 324　ボタン　キャンセル ／ Cancel
+  - 325　ボタン　使い捨てにする ／ Make Disposable
+  - 327　文　停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。  止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。  使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。  設定を保存すると有効になります。 ／ Every stop and restart discards what the guest changed on the boot disk and in the EFI store. Fetch any files you want to keep to your Mac before stopping.  What stays after a stop: writes to shared folders that allow writing, writes to USB devices passed to the virtual machine, files fetched to your Mac, and anything sent over the network.  A disposable virtual machine can’t hibernate, use a rescue boot, restore a snapshot, or move its disk. To keep the changes of a run, turn this off before starting it.  This takes effect when you save the settings.
 
-## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:318）
+## FaultDiskSection（Sources/HanaLima/Views/ConfigTab.swift:333）
+中: FaultDiskDetails ／ 元: ConfigForm
+
+- `body`
+  - 345　文字列　設定を保存するか、元に戻してからディスクを変更してください。 ／ Save or revert the settings before changing the disk.
+  - 347　区画　障害を入れられるディスク ／ Fault Disk
+  - 350　ボタン　外す ／ Remove
+  - 354　項目　サイズ ／ Size
+  - 357　ボタン　作成して付ける ／ Create and Attach
+  - 363　文　外したディスク（…） ／ Detached disk (…)
+  - 368　ボタン　付ける ／ Attach
+  - 370　ボタン　削除… ／ Delete…
+  - 377　文　別のディスクを付けるには、先に今のディスクを外してください。 ／ To attach another disk, detach the current one first.
+  - 381　アラート　外したディスクを削除しますか？ ／ Delete the Detached Disk?
+  - 384　ボタン　キャンセル ／ Cancel
+  - 385　ボタン　削除 ／ Delete
+  - 388　文　「…」のデータがすべて失われます。この操作は取り消せません。 ／ All data on “…” will be lost. You can’t undo this.
+
+## FaultDiskDetails（Sources/HanaLima/Views/FaultTab.swift:5）
+中: CopyableText ／ 元: FaultDiskSection、FaultTab
+
+- `body`
+  - 12　項目　サイズ ／ Size
+  - 13　項目　ゲストでの名前 ／ Name in the Guest
+
+## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:165）
+
+- 168　文字列　I/O エラー ／ I/O Error
+- 169　文字列　応答の停止 ／ Hang
+- 170　文字列　電源断 ／ Power Cut
+
+## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:175）
+
+- 178　文字列　今すぐ発動 ／ Now
+- 179　文字列　書き込みの成功回数 ／ Successful Writes
+- 180　文字列　フラッシュの成功回数 ／ Successful Flushes
+
+## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
+元: FaultDiskDetails、OverviewTab
+
+- `body`
+  - 187　ヘルプ　コピー ／ Copy
+
+## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:395）
 元: ConfigForm
 
 - `body`
-  - 329　スイッチ　Mac のクリップボードを共有 ／ Share the Mac’s Clipboard
-  - 330　文　画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。 ／ Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start.
-  - 333　ラベル　動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。 ／ While it runs, the guest can read and replace the Mac’s clipboard.
-  - 336　ラベル　隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。 ／ This virtual machine is isolated. If you try suspicious software in it, leave this off.
-  - 340　文　画面がオフなので働きません。 ／ This has no effect while the display is off.
-  - 344　文　休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。 ／ Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start).
+  - 406　スイッチ　Mac のクリップボードを共有 ／ Share the Mac’s Clipboard
+  - 407　文　画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。 ／ Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start.
+  - 410　ラベル　動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。 ／ While it runs, the guest can read and replace the Mac’s clipboard.
+  - 413　ラベル　隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。 ／ This virtual machine is isolated. If you try suspicious software in it, leave this off.
+  - 417　文　画面がオフなので働きません。 ／ This has no effect while the display is off.
+  - 421　文　休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。 ／ Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start).
 
-## NetworkSection（Sources/HanaLima/Views/ConfigTab.swift:356）
+## NetworkSection（Sources/HanaLima/Views/ConfigTab.swift:433）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 366　スイッチ　NIC 0: Lima のユーザーモード NAT ／ NIC 0: Lima's User-Mode NAT
-  - 368　文字列　外しています（隔離）。仮想マシンから届くのは、下に追加した NIC の先だけです。SSH は vsock を通ります（systemd 256 以降のゲストはそのまま。Alpine や古い systemd のゲストは、usernet を付けて一度起動すると HanaLima が socat を入れて同じ経路を作ります）。 ／ Off (isolated). The VM reaches only what the NICs added below lead to. SSH goes over vsock (built into guests with systemd 256 or later; for Alpine and older systemd, boot once with usernet on and HanaLima installs socat to provide the same route).
-  - 369　文字列　Lima と同じ、インターネットと Mac の 127.0.0.1 に届く NIC です。外すと、仮想マシンをホストから切り離せます（HanaLima のドライバーだけの機能）。 ／ The same NIC Lima gives every VM, reaching the internet and the Mac's 127.0.0.1. Turn it off to cut the VM off from the host (HanaLima's driver only).
-  - 372　ラベル　隔離中は、起動のたびに HanaLima のドライバーが Lima のホスト側の名前解決（hostResolver）と containerd（nerdctl）を無効にし、eth0 を待たずに起動させます。この lima.yaml の設定は変えません（NIC 0 を戻すとそのまま効きます）。 ／ While isolated, at every start HanaLima's driver turns off Lima's host-side name resolution (hostResolver) and containerd (nerdctl), and lets the boot go on without waiting for eth0. Those settings in lima.yaml are left as they are (they apply again once NIC 0 is back).
-  - 376　項目　NIC 0
-  - 376　文　ユーザーモード NAT（常に有効） ／ User-mode NAT (always on)
-  - 382　選択　NIC …
-  - 389　文　自動 ／ Automatic
-  - 389　入力欄　MAC アドレス ／ MAC Address
-  - 399　ラベル　socket_vmnet のネットワーク（…）と HanaLima の仮想ネットワーク（…）を同時に使います。HanaLima では動作を確認済みですが、macOS の不具合（FB25122122）のため、起動時に確認を表示します。 ／ Uses socket_vmnet networks (…) and HanaLima virtual networks (…) together. This works in HanaLima, but because of a macOS bug (FB25122122) you'll be asked to confirm when starting.
-  - 403　メニュー　NIC を追加 ／ Add NIC
-  - 411　区画　ネットワーク ／ Networks
-  - 414　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights. lima:shared, host and bridged are Lima's classic networks (socket_vmnet).
-  - 415　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights.
-- 441　文字列　vzNAT（NAT・高速） ／ vzNAT (NAT, fast)
-- 446　文字列　ホストオンリー … ／ Host-only …
-- 447　文字列　ブリッジ … ／ Bridge …
-- 448　文字列　VM 間ネットワーク … ／ VM-to-VM network …
-- 451　文字列　lima:…（…） ／ lima:… (…)
-- 457　文字列　削除したネットワーク「…」 ／ Deleted network “…”
-- 466　文字列　vzNAT は VZ でのみ使えます。 ／ vzNAT is available only for VZ.
-- 469　文字列　networks.yaml に「…」が定義されていません。 ／ “…” is not defined in networks.yaml.
-- 472　文字列　socket_vmnet が未インストールのため、このままでは起動に失敗します。HanaLima の仮想ネットワークに切り替えるか、Lima の手順で socket_vmnet を導入してください。 ／ socket_vmnet isn't installed, so this virtual machine won't start. Switch to a HanaLima virtual network, or install socket_vmnet by following Lima's instructions.
-- 477　文字列　このネットワークは削除されています。この NIC を外してください。 ／ This network was deleted. Remove this NIC.
-- 480　文字列　ソケット … が見つかりません。 ／ Socket … not found.
+  - 443　スイッチ　NIC 0: Lima のユーザーモード NAT ／ NIC 0: Lima's User-Mode NAT
+  - 445　文字列　外しています（隔離）。仮想マシンから届くのは、下に追加した NIC の先だけです。SSH は vsock を通ります（systemd 256 以降のゲストはそのまま。Alpine や古い systemd のゲストは、usernet を付けて一度起動すると HanaLima が socat を入れて同じ経路を作ります）。 ／ Off (isolated). The VM reaches only what the NICs added below lead to. SSH goes over vsock (built into guests with systemd 256 or later; for Alpine and older systemd, boot once with usernet on and HanaLima installs socat to provide the same route).
+  - 446　文字列　Lima と同じ、インターネットと Mac の 127.0.0.1 に届く NIC です。外すと、仮想マシンをホストから切り離せます（HanaLima のドライバーだけの機能）。 ／ The same NIC Lima gives every VM, reaching the internet and the Mac's 127.0.0.1. Turn it off to cut the VM off from the host (HanaLima's driver only).
+  - 449　ラベル　隔離中は、起動のたびに HanaLima のドライバーが Lima のホスト側の名前解決（hostResolver）と containerd（nerdctl）を無効にし、eth0 を待たずに起動させます。この lima.yaml の設定は変えません（NIC 0 を戻すとそのまま効きます）。 ／ While isolated, at every start HanaLima's driver turns off Lima's host-side name resolution (hostResolver) and containerd (nerdctl), and lets the boot go on without waiting for eth0. Those settings in lima.yaml are left as they are (they apply again once NIC 0 is back).
+  - 453　項目　NIC 0
+  - 453　文　ユーザーモード NAT（常に有効） ／ User-mode NAT (always on)
+  - 459　選択　NIC …
+  - 466　文　自動 ／ Automatic
+  - 466　入力欄　MAC アドレス ／ MAC Address
+  - 476　ラベル　socket_vmnet のネットワーク（…）と HanaLima の仮想ネットワーク（…）を同時に使います。HanaLima では動作を確認済みですが、macOS の不具合（FB25122122）のため、起動時に確認を表示します。 ／ Uses socket_vmnet networks (…) and HanaLima virtual networks (…) together. This works in HanaLima, but because of a macOS bug (FB25122122) you'll be asked to confirm when starting.
+  - 480　メニュー　NIC を追加 ／ Add NIC
+  - 488　区画　ネットワーク ／ Networks
+  - 491　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights. lima:shared, host and bridged are Lima's classic networks (socket_vmnet).
+  - 492　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights.
+- 518　文字列　vzNAT（NAT・高速） ／ vzNAT (NAT, fast)
+- 523　文字列　ホストオンリー … ／ Host-only …
+- 524　文字列　ブリッジ … ／ Bridge …
+- 525　文字列　VM 間ネットワーク … ／ VM-to-VM network …
+- 528　文字列　lima:…（…） ／ lima:… (…)
+- 534　文字列　削除したネットワーク「…」 ／ Deleted network “…”
+- 543　文字列　vzNAT は VZ でのみ使えます。 ／ vzNAT is available only for VZ.
+- 546　文字列　networks.yaml に「…」が定義されていません。 ／ “…” is not defined in networks.yaml.
+- 549　文字列　socket_vmnet が未インストールのため、このままでは起動に失敗します。HanaLima の仮想ネットワークに切り替えるか、Lima の手順で socket_vmnet を導入してください。 ／ socket_vmnet isn't installed, so this virtual machine won't start. Switch to a HanaLima virtual network, or install socket_vmnet by following Lima's instructions.
+- 554　文字列　このネットワークは削除されています。この NIC を外してください。 ／ This network was deleted. Remove this NIC.
+- 557　文字列　ソケット … が見つかりません。 ／ Socket … not found.
 
-## MountSection（Sources/HanaLima/Views/ConfigTab.swift:489）
+## MountSection（Sources/HanaLima/Views/ConfigTab.swift:566）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 495　文　共有フォルダはありません ／ No shared folders
-  - 500　入力欄　ホストのフォルダ ／ Host Folder
-  - 502　ボタン　選択… ／ Choose…
-  - 507　文　ホストと同じパス ／ Same as host
-  - 507　入力欄　ゲスト側のパス ／ Path in Guest
-  - 509　スイッチ　ゲストからの書き込みを許可 ／ Allow Writes from Guest
-  - 512　ボタン　共有フォルダを追加 ／ Add Shared Folder
-  - 517　区画　共有フォルダ ／ Shared Folders
-- 526　文字列　選択 ／ Choose
+  - 572　文　共有フォルダはありません ／ No shared folders
+  - 577　入力欄　ホストのフォルダ ／ Host Folder
+  - 579　ボタン　選択… ／ Choose…
+  - 584　文　ホストと同じパス ／ Same as host
+  - 584　入力欄　ゲスト側のパス ／ Path in Guest
+  - 586　スイッチ　ゲストからの書き込みを許可 ／ Allow Writes from Guest
+  - 589　ボタン　共有フォルダを追加 ／ Add Shared Folder
+  - 594　区画　共有フォルダ ／ Shared Folders
+- 603　文字列　選択 ／ Choose
 
-## PortForwardSection（Sources/HanaLima/Views/ConfigTab.swift:536）
+## PortForwardSection（Sources/HanaLima/Views/ConfigTab.swift:613）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 542　文　明示的なポートフォワードはありません（ゲストで待ち受けたポートは自動で転送されます） ／ No explicit port forwards (ports the guest listens on are forwarded automatically)
-  - 553　ヘルプ　この規則は YAML モードで編集してください ／ Edit this rule in YAML mode
-  - 555　文　127.0.0.1
-  - 555　入力欄　ホスト IP ／ Host IP
-  - 557　文　:
-  - 558　入力欄　ホスト ／ Host
-  - 559　文　同じ ／ Same
-  - 562　入力欄　ゲスト ／ Guest
-  - 565　選択　既定 ／ Default
-  - 566　文　TCP
-  - 567　文　UDP
-  - 568　文　TCP+UDP
-  - 578　ボタン　ポートフォワードを追加 ／ Add Port Forward
-  - 583　区画　ポートフォワード（ホスト → ゲスト） ／ Port Forwards (Host → Guest)
+  - 619　文　明示的なポートフォワードはありません（ゲストで待ち受けたポートは自動で転送されます） ／ No explicit port forwards (ports the guest listens on are forwarded automatically)
+  - 630　ヘルプ　この規則は YAML モードで編集してください ／ Edit this rule in YAML mode
+  - 632　文　127.0.0.1
+  - 632　入力欄　ホスト IP ／ Host IP
+  - 634　文　:
+  - 635　入力欄　ホスト ／ Host
+  - 636　文　同じ ／ Same
+  - 639　入力欄　ゲスト ／ Guest
+  - 642　選択　既定 ／ Default
+  - 643　文　TCP
+  - 644　文　UDP
+  - 645　文　TCP+UDP
+  - 655　ボタン　ポートフォワードを追加 ／ Add Port Forward
+  - 660　区画　ポートフォワード（ホスト → ゲスト） ／ Port Forwards (Host → Guest)
 
-## DiskSection（Sources/HanaLima/Views/ConfigTab.swift:588）
+## DiskSection（Sources/HanaLima/Views/ConfigTab.swift:665）
 中: CreateDiskSheet、RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 596　文　追加ディスクはありません ／ No additional disks
-  - 608　ラベル　見つかりません ／ Not found
-  - 612　文字列　取り外す ／ Detach
-  - 615　メニュー　ディスクを接続 ／ Attach Disk
-  - 620　ボタン　…（…） ／ … (…)
-  - 625　ボタン　新しいディスクを作成… ／ Create New Disk…
-  - 630　区画　追加ディスク ／ Additional Disks
-  - 632　文　ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。 ／ Mounted automatically at /mnt/lima-<disk name> in the guest. Detaching keeps the disk's data.
+  - 673　文　追加ディスクはありません ／ No additional disks
+  - 685　ラベル　見つかりません ／ Not found
+  - 689　文字列　取り外す ／ Detach
+  - 692　メニュー　ディスクを接続 ／ Attach Disk
+  - 697　ボタン　…（…） ／ … (…)
+  - 702　ボタン　新しいディスクを作成… ／ Create New Disk…
+  - 707　区画　追加ディスク ／ Additional Disks
+  - 709　文　ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。 ／ Mounted automatically at /mnt/lima-<disk name> in the guest. Detaching keeps the disk's data.
 
 ## DiskLocationSection（Sources/HanaLima/Views/DiskLocationViews.swift:32）
 中: MoveDiskSheet ／ 元: ConfigForm
@@ -1038,12 +1093,12 @@
   - 400　文　「追加」は起動のたびに実行する項目として入れます（済んでいれば何もしません。設定を保存すると次の起動から）。「今すぐ実行」は保存せずに一度だけ実行し、出力を表示します。 ／ “Add” inserts the example as entries that run at every start (they do nothing when already done; from the next start once you save). “Run Now” runs it once without saving, and shows the output.
   - 408　ボタン　閉じる ／ Close
 
-## LockedBanner（Sources/HanaLima/Views/ConfigTab.swift:167）
+## LockedBanner（Sources/HanaLima/Views/ConfigTab.swift:175）
 元: ConfigTab
 
 - `body`
-  - 174　文　仮想マシンの実行中は設定を変更できません。 ／ Settings can't be changed while the VM is running.
-  - 177　ボタン　停止 ／ Stop
+  - 182　文　仮想マシンの実行中は設定を変更できません。 ／ Settings can't be changed while the VM is running.
+  - 185　ボタン　停止 ／ Stop
 
 ## ConsoleTab（Sources/HanaLima/Views/ConsoleTab.swift:213）
 中: ShellTabStrip、TerminalHost ／ 元: InstanceDetailView
@@ -1097,50 +1152,119 @@
 - 405　文字列　シェル …（切断しています） ／ Shell … (Disconnected)
 - 407　文字列　切断しています ／ Disconnected
 
-## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:170）
+## FaultTab（Sources/HanaLima/Views/FaultTab.swift:19）
+中: FaultArmSection、FaultDiskDetails、FaultEventRow、FaultStatusSection ／ 元: InstanceDetailView
+
+- `body`
+  - 30　区画　記録 ／ Events
+  - 32　文　まだ記録はありません。 ／ No events yet.
+- `liveDisk`
+  - 47　区画　障害を入れられるディスク ／ Fault Disk
+  - 50　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+  - 52　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
+  - 54　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
+  - 56　項目　ゲストのフラッシュ ／ Guest Flushes
+  - 57　文字列　有効 ／ On
+  - 57　文字列　無効 ／ Off
+  - 59　文字列　ディスクの状態を確認しています… ／ Checking the disk…
+  - 66　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
+  - 73　区画　直近の結果 ／ Last Result
+
+## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:79）
+元: FaultTab
+
+- 86　文字列　障害なし ／ No Fault
+- 87　文字列　予約中 ／ Armed
+- 88　文字列　発動中 ／ Active
+- 89　文字列　電源断 ／ Power Cut
+- `body`
+  - 94　区画　状態 ／ Status
+  - 101　ボタン　解除 ／ Clear
+  - 106　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
+  - 107　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
+  - 112　文字列　予約の残り時間 ／ Time Left to Fire
+  - 112　文字列　障害の残り時間 ／ Time Left
+  - 113　文　… 秒 ／ … s
+  - 116　項目　フラッシュしていない書き込み ／ Unflushed Writes
+  - 116　文　… バイト ／ … bytes
+  - 117　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
+  - 117　文　… 回 ／ … times
+
+## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:122）
+元: FaultTab
+
+- `body`
+  - 130　区画　障害の指定 ／ Fault
+  - 131　選択　種類 ／ Type
+  - 136　選択　発動の条件 ／ Trigger
+  - 143　項目　成功回数 ／ Successes
+  - 143　文　… 回 ／ … times
+  - 145　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
+  - 150　項目　継続時間 ／ Duration
+  - 150　文　… 秒 ／ … s
+  - 154　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
+  - 157　文字列　発動 ／ Fire
+  - 157　文字列　予約 ／ Arm
+
+## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:185）
+元: FaultTab
+
+- 190　文字列　予約 ／ Arm
+- 191　文字列　発動 ／ Fire
+- 192　文字列　解除 ／ Clear
+- 193　文字列　期限切れ ／ Expired
+- 194　文字列　リセットで終了 ／ Ended by Reset
+- 195　文字列　電源断 ／ Power Cut
+- 196　文字列　Mac の I/O エラー ／ I/O error on the Mac
+- `body`
+  - 210　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
+  - 212　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 218　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+
+## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:184）
 中: DownloadProgressView ／ 元: InstanceDetailView
 
 - `body`
-  - 187　ボタン　中止 ／ Cancel
-  - 188　文字列　読み込みを中止します。仮想マシンは作られません。 ／ Stops the import. No virtual machine is created.
-  - 189　文字列　移動を中止します。元のディスクはそのまま残ります。 ／ Stops the move. The original disk stays as it is.
-  - 197　ボタン　中止 ／ Cancel
-  - 198　ヘルプ　書き出しを中止します。書きかけのファイルは残りません。 ／ Stops the export. The partly written file isn’t kept.
-  - 203　文　…に失敗: … ／ … failed: …
-  - 207　ボタン　閉じる ／ Close
+  - 201　ボタン　中止 ／ Cancel
+  - 202　文字列　読み込みを中止します。仮想マシンは作られません。 ／ Stops the import. No virtual machine is created.
+  - 203　文字列　移動を中止します。元のディスクはそのまま残ります。 ／ Stops the move. The original disk stays as it is.
+  - 211　ボタン　中止 ／ Cancel
+  - 212　ヘルプ　書き出しを中止します。書きかけのファイルは残りません。 ／ Stops the export. The partly written file isn’t kept.
+  - 217　文　…に失敗: … ／ … failed: …
+  - 221　ボタン　閉じる ／ Close
 
-## DownloadProgressView（Sources/HanaLima/Views/InstanceDetailView.swift:294）
+## DownloadProgressView（Sources/HanaLima/Views/InstanceDetailView.swift:308）
 元: OperationBanner
 
 - `body`
-  - 299　文　ダウンロード中: … ／ Downloading: …
-- 318　文字列　…/秒 ／ …/s
-- 321　文字列　残り 約 … ／ About … left
+  - 313　文　ダウンロード中: … ／ Downloading: …
+- 332　文字列　…/秒 ／ …/s
+- 335　文字列　残り 約 … ／ About … left
 
-## InstanceNoticeBanner（Sources/HanaLima/Views/InstanceDetailView.swift:221）
+## InstanceNoticeBanner（Sources/HanaLima/Views/InstanceDetailView.swift:235）
 元: InstanceDetailView
 
 - `body`
-  - 230　文字列　休止中です。起動すると、休止したときの状態から再開します。 ／ Hibernated. Starting it resumes from where it hibernated.
-  - 231　ボタン　保存した状態を捨てる… ／ Discard Saved State…
-  - 236　文字列　まだ OS が入っていません。インストーラーの ISO（…）から OS を入れると、仮想マシンとして使えるようになります。 ／ No OS yet. Install one from the installer ISO (…) and this becomes a usable virtual machine.
-  - 237　ボタン　インストーラーを開く ／ Open Installer
-  - 242　文字列　隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。 ／ Preparing isolation: NIC 0 (Lima's user-mode NAT) is attached for the first boot only. It comes off automatically when the VM stops after that boot has finished, and the next start is isolated.
-  - 247　文字列　この仮想マシンのディスクは「…」と同じファイルです（limactl clone でコピーした仮想マシンなど）。起動すると「…」のディスクを書き換えるため、起動できません。 ／ This virtual machine’s disk is the same file as that of “…” (for example, a VM copied with limactl clone). It can’t start, because it would write to the disk of “…”.
-  - 248　ボタン　ディスクを独立させる ／ Give Disk Its Own Copy
-  - 253　文字列　ディスクの保存先 … が見つかりません。外付けドライブを接続してください。 ／ The disk's location … can't be found. Connect the external drive.
-  - 258　文字列　NIC が、削除したネットワーク … を指しています。このままでは起動できません。 ／ A NIC points to the deleted network …, so this virtual machine can't start.
-  - 259　文字列　NIC を外して再起動 ／ Remove NIC and Restart
-  - 259　文字列　NIC を外す ／ Remove NIC
-  - 269　文字列　ネットワーク … のヘルパーが古いバージョンのまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しいバージョンに切り替わり、保存した設定を読めるようになります。 ／ The helper of network … is still the older build (it can't be replaced while a VM is connected). Restarting switches to the new one, which can read the saved settings.
-  - 270　文字列　ネットワーク … の設定を変更しました。再起動すると新しい設定で通信します。 ／ The settings of network … changed. Restart to use the new settings.
-  - 271　ボタン　再起動 ／ Restart
+  - 244　文字列　休止中です。起動すると、休止したときの状態から再開します。 ／ Hibernated. Starting it resumes from where it hibernated.
+  - 245　ボタン　保存した状態を捨てる… ／ Discard Saved State…
+  - 250　文字列　まだ OS が入っていません。インストーラーの ISO（…）から OS を入れると、仮想マシンとして使えるようになります。 ／ No OS yet. Install one from the installer ISO (…) and this becomes a usable virtual machine.
+  - 251　ボタン　インストーラーを開く ／ Open Installer
+  - 256　文字列　隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。 ／ Preparing isolation: NIC 0 (Lima's user-mode NAT) is attached for the first boot only. It comes off automatically when the VM stops after that boot has finished, and the next start is isolated.
+  - 261　文字列　この仮想マシンのディスクは「…」と同じファイルです（limactl clone でコピーした仮想マシンなど）。起動すると「…」のディスクを書き換えるため、起動できません。 ／ This virtual machine’s disk is the same file as that of “…” (for example, a VM copied with limactl clone). It can’t start, because it would write to the disk of “…”.
+  - 262　ボタン　ディスクを独立させる ／ Give Disk Its Own Copy
+  - 267　文字列　ディスクの保存先 … が見つかりません。外付けドライブを接続してください。 ／ The disk's location … can't be found. Connect the external drive.
+  - 272　文字列　NIC が、削除したネットワーク … を指しています。このままでは起動できません。 ／ A NIC points to the deleted network …, so this virtual machine can't start.
+  - 273　文字列　NIC を外して再起動 ／ Remove NIC and Restart
+  - 273　文字列　NIC を外す ／ Remove NIC
+  - 283　文字列　ネットワーク … のヘルパーが古いバージョンのまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しいバージョンに切り替わり、保存した設定を読めるようになります。 ／ The helper of network … is still the older build (it can't be replaced while a VM is connected). Restarting switches to the new one, which can read the saved settings.
+  - 284　文字列　ネットワーク … の設定を変更しました。再起動すると新しい設定で通信します。 ／ The settings of network … changed. Restart to use the new settings.
+  - 285　ボタン　再起動 ／ Restart
 
-## DropTargetOverlay（Sources/HanaLima/Views/InstanceDetailView.swift:328）
+## DropTargetOverlay（Sources/HanaLima/Views/InstanceDetailView.swift:342）
 元: InstanceDetailView
 
 - `body`
-  - 341　文　「…」へ送る ／ Send to “…”
+  - 355　文　「…」へ送る ／ Send to “…”
 
 ## LogTab（Sources/HanaLima/Views/LogTab.swift:7）
 中: FollowedLog、LogLinesView ／ 元: InstanceDetailView
@@ -1217,12 +1341,6 @@
   - 155　区画　その他 ／ Other
   - 156　項目　ディレクトリ ／ Directory
   - 162　項目　Lima バージョン ／ Lima Version
-
-## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
-元: OverviewTab
-
-- `body`
-  - 187　ヘルプ　コピー ／ Copy
 
 ## ScreenThumbnail（Sources/HanaLima/Views/OverviewTab.swift:194）
 元: OverviewTab
@@ -1371,39 +1489,39 @@
 中: CreateDiskSnapshotSheet、StopFirstBar ／ 元: SnapshotTab
 
 - `body`
-  - 188　文字列　ディスクのある外付けドライブが接続されていません ／ The External Drive with the Disk Isn’t Connected
-  - 189　文　スナップショットはディスクと同じドライブにあります。ドライブを接続すると表示します。 ／ Snapshots are kept on the same drive as the disk. Connect the drive to see them.
+  - 194　文字列　ディスクのある外付けドライブが接続されていません ／ The External Drive with the Disk Isn’t Connected
+  - 195　文　スナップショットはディスクと同じドライブにあります。ドライブを接続すると表示します。 ／ Snapshots are kept on the same drive as the disk. Connect the drive to see them.
 - `content`
-  - 202　文字列　名前 ／ Name
-  - 203　文字列　作成日時 ／ Created
-  - 209　ボタン　この状態に戻す… ／ Restore to This State…
-  - 210　ボタン　この状態から新しい仮想マシン… ／ New Virtual Machine from This State…
-  - 213　ボタン　削除… ／ Delete…
-  - 218　文字列　スナップショットはありません ／ No Snapshots
-  - 219　文　停止中に「作成」を押すと、今の状態を保存します。あとで、いつでもこの仮想マシンをその状態に戻せます。 ／ While stopped, click Create to save the current state. You can restore this virtual machine to it at any time.
-  - 225　文　起動ディスクと EFI の状態を APFS のクローンで保存します（すぐに終わり、容量はその後に変わった分だけ使います）。設定と追加ディスクは含みません。別の仮想マシンとして並べて使うなら「複製」を使います。 ／ Saves the boot disk and EFI state as APFS clones (instant; they take space only as the disk changes afterwards). Settings and additional disks aren’t included. To use another virtual machine side by side, use Copy instead.
-  - 232　ボタン　戻す… ／ Restore…
-  - 234　文字列　使い捨てモードをオフにしてから戻します。 ／ Turn disposable mode off to restore a snapshot.
-  - 235　ボタン　新しい仮想マシン… ／ New Virtual Machine…
-  - 237　ヘルプ　このスナップショットの状態から、新しい仮想マシンを作ります。 ／ Makes a new virtual machine in the state of this snapshot.
-  - 238　ボタン　削除… ／ Delete…
-  - 240　ボタン　作成… ／ Create…
-  - 251　確認　「…」の状態に戻しますか？ ／ Restore to “…”?
-  - 253　ボタン　戻す ／ Move Back
-  - 257　文　起動ディスクが、このスナップショットを作成した時点の内容に戻ります。それ以降の変更は失われます（残したいなら、先にスナップショットを作成してください）。スナップショット自体は残ります。 ／ The boot disk returns to its contents when this snapshot was made. Changes since then are lost (to keep them, make a snapshot first). The snapshot itself stays.
-  - 259　確認　スナップショット「…」を削除しますか？ ／ Delete snapshot “…”?
-  - 261　ボタン　削除 ／ Delete
-  - 265　文　この操作は取り消せません。 ／ This can't be undone.
+  - 208　文字列　名前 ／ Name
+  - 209　文字列　作成日時 ／ Created
+  - 215　ボタン　この状態に戻す… ／ Restore to This State…
+  - 216　ボタン　この状態から新しい仮想マシン… ／ New Virtual Machine from This State…
+  - 219　ボタン　削除… ／ Delete…
+  - 224　文字列　スナップショットはありません ／ No Snapshots
+  - 225　文　停止中に「作成」を押すと、今の状態を保存します。あとで、いつでもこの仮想マシンをその状態に戻せます。 ／ While stopped, click Create to save the current state. You can restore this virtual machine to it at any time.
+  - 234　文　起動ディスクと EFI の状態を APFS のクローンで保存します（すぐに終わり、容量はその後に変わった分だけ使います）。設定と追加ディスクは含みません。別の仮想マシンとして並べて使うなら「複製」を使います。 ／ Saves the boot disk and EFI state as APFS clones (instant; they take space only as the disk changes afterwards). Settings and additional disks aren’t included. To use another virtual machine side by side, use Copy instead.
+  - 241　ボタン　戻す… ／ Restore…
+  - 243　文字列　使い捨てモードをオフにしてから戻します。 ／ Turn disposable mode off to restore a snapshot.
+  - 244　ボタン　新しい仮想マシン… ／ New Virtual Machine…
+  - 246　ヘルプ　このスナップショットの状態から、新しい仮想マシンを作ります。 ／ Makes a new virtual machine in the state of this snapshot.
+  - 247　ボタン　削除… ／ Delete…
+  - 249　ボタン　作成… ／ Create…
+  - 260　確認　「…」の状態に戻しますか？ ／ Restore to “…”?
+  - 262　ボタン　戻す ／ Move Back
+  - 266　文　起動ディスクが、このスナップショットを作成した時点の内容に戻ります。それ以降の変更は失われます（残したいなら、先にスナップショットを作成してください）。スナップショット自体は残ります。 ／ The boot disk returns to its contents when this snapshot was made. Changes since then are lost (to keep them, make a snapshot first). The snapshot itself stays.
+  - 268　確認　スナップショット「…」を削除しますか？ ／ Delete snapshot “…”?
+  - 270　ボタン　削除 ／ Delete
+  - 274　文　この操作は取り消せません。 ／ This can't be undone.
 
-## CreateDiskSnapshotSheet（Sources/HanaLima/Views/SnapshotTab.swift:274）
+## CreateDiskSnapshotSheet（Sources/HanaLima/Views/SnapshotTab.swift:283）
 元: DiskSnapshotContent
 
 - `body`
-  - 283　文　例: アップデート前 ／ e.g. Before update
-  - 283　入力欄　名前 ／ Name
-  - 284　文　「…」の起動ディスクの今の状態を保存します。 ／ Saves the current state of the boot disk of “…”.
-  - 291　ボタン　キャンセル ／ Cancel
-  - 293　ボタン　作成 ／ Create
+  - 292　文　例: アップデート前 ／ e.g. Before update
+  - 292　入力欄　名前 ／ Name
+  - 293　文　「…」の起動ディスクの今の状態を保存します。 ／ Saves the current state of the boot disk of “…”.
+  - 300　ボタン　キャンセル ／ Cancel
+  - 302　ボタン　作成 ／ Create
 
 ## NetworkListView（Sources/HanaLima/Views/NetworkListView.swift:7）
 中: BuiltinRow、NetworkEditorSheet、NetworkMapView、NetworkRow ／ 元: ContentView

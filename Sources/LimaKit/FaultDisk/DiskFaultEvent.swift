@@ -33,3 +33,23 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let pressureFlushes: Int?
     public let hostError: HostError?
 }
+
+extension DiskFaultEvent {
+    static let logName = "hanalima-fault-events.jsonl"
+
+    /// Only newline-terminated records have been completely written by the driver.
+    public static func read(instanceDir: URL, limit: Int) -> [DiskFaultEvent] {
+        guard limit > 0 else { return [] }
+        let fd = open(instanceDir.appending(path: logName).path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return [] }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+              let data = try? handle.readToEnd(), let end = data.lastIndex(of: 10) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return Array(data[..<end].split(separator: 10).reversed().lazy.compactMap {
+            try? decoder.decode(DiskFaultEvent.self, from: $0)
+        }.prefix(limit))
+    }
+}

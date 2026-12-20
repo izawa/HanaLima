@@ -45,36 +45,60 @@ extension AppModel {
         return failure
     }
 
-    /// Asks each running `hanalima` VM's driver whether it's paused (also after a relaunch:
-    /// the driver keeps the VM, and its pause, when the app quits).
     /// Whether the driver has the guest paused; nil without an answer (a timeout, the driver
     /// restarting). Pausing and resuming last milliseconds; neither answers the guest.
     nonisolated static func driverPaused(instanceDir: URL) -> Bool? {
-        let state = try? DriverControl.send(DriverControl.Request(op: .status), instanceDir: instanceDir, timeout: 2).state
-        return state.map { ["paused", "pausing", "resuming"].contains($0) }
+        let response = try? DriverControl.send(.init(op: .status), instanceDir: instanceDir, timeout: 2)
+        return response?.state.map(pausedState)
     }
 
+    private nonisolated static func pausedState(_ state: String) -> Bool {
+        ["paused", "pausing", "resuming"].contains(state)
+    }
+
+    /// One status request per driver covers both pause and the disk attached on this boot.
     func refreshPausedInstances(_ list: [LimaInstance]) async {
-        let targets = list.filter { $0.isRunning && $0.usesHanaLimaDriver }.map { ($0.name, $0.instanceDir) }
-        let epochs = pauseEpochs
-        let answers = await Task.detached {
-            await withTaskGroup(of: (String, Bool?).self) { group in
-                for (name, dir) in targets {
-                    group.addTask { (name, Self.driverPaused(instanceDir: dir)) }
-                }
-                var answers: [String: Bool?] = [:]
-                for await (name, paused) in group { answers[name] = paused }
-                return answers
-            }
-        }.value
-        var updated = pausedInstances.intersection(targets.map(\.0))
-        for (name, paused) in answers {
-            // A pause or resume started or finished meanwhile knows better than this answer.
-            guard let paused, pauseEpochs[name, default: 0] == epochs[name, default: 0],
-                  operations[name]?.isRunning != true else { continue }
-            if paused { updated.insert(name) } else { updated.remove(name) }
+        let targets = list.filter { $0.isRunning && $0.usesHanaLimaDriver }
+        let names = Set(targets.map(\.name))
+        if !pausedInstances.isSubset(of: names) { pausedInstances.formIntersection(names) }
+        for name in faultDiskStates.keys where !names.contains(name) {
+            faultDiskStates[name] = nil
+            faultPollIDs[name] = nil
         }
-        if updated != pausedInstances { pausedInstances = updated }
+        await withTaskGroup(of: Void.self) { group in
+            for vm in targets {
+                let epoch = pauseEpochs[vm.name, default: 0]
+                group.addTask {
+                    let response = try? DriverControl.send(.init(op: .status), instanceDir: vm.instanceDir, timeout: 2)
+                    await self.applyDriverStatus(response, to: vm, pauseEpoch: epoch)
+                }
+            }
+        }
+    }
+
+    private func applyDriverStatus(_ response: DriverControl.Response?, to vm: LimaInstance, pauseEpoch: Int) async {
+        let name = vm.name
+        guard let current = instance(named: name), current.isRunning, current.usesHanaLimaDriver,
+              current.driverPID == vm.driverPID else { return }
+        guard let response else {
+            if faultDiskStates[name]?.unreachable != true {
+                faultDiskStates[name, default: FaultDiskRuntime()].unreachable = true
+            }
+            return
+        }
+        // A pause or resume started or finished meanwhile knows better than this answer.
+        if let state = response.state, pauseEpochs[name, default: 0] == pauseEpoch, !isBusy(name),
+           Self.pausedState(state) != isPaused(name) {
+            if Self.pausedState(state) { pausedInstances.insert(name) } else { pausedInstances.remove(name) }
+        }
+        if response.faultDisk == true {
+            if faultDiskStates[name]?.attached != true { faultDiskStates[name] = FaultDiskRuntime(attached: true) }
+            await pollFaultDisk(name)
+        } else {
+            faultPollIDs[name] = nil
+            let state = FaultDiskRuntime(attached: response.faultDisk)
+            if faultDiskStates[name] != state { faultDiskStates[name] = state }
+        }
     }
 
     /// Shows the window of a VM on HanaLima's own driver (`vmType: hanalima`), which the driver

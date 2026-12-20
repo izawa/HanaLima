@@ -586,6 +586,16 @@ struct SidebarRow: View {
                     .lineLimit(1)
             }
             Spacer()
+            switch model.faultDiskStates[name]?.status?.phase {
+            case .armed:
+                Image(systemName: "clock").font(.caption)
+                    .help("ディスクの障害を予約中です。")
+            case .active:
+                Image(systemName: "exclamationmark.triangle.fill").font(.caption)
+                    .foregroundStyle(.orange)
+                    .help("ディスクの障害が発動中です。")
+            default: EmptyView()
+            }
             if model.isBusy(name) {
                 ProgressView().controlSize(.small)
             } else {

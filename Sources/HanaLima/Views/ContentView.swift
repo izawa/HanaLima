@@ -7,6 +7,17 @@ struct ContentView: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
 
+    private var faultArmTitle: String {
+        guard let prompt = model.pendingFaultArm else { return "" }
+        switch prompt.fault.trigger {
+        case .immediate: return String(localized: "今すぐ「\(prompt.name)」の電源を切りますか？")
+        case .afterWrites(let count):
+            return String(localized: "「\(prompt.name)」で書き込みが \(count) 回成功したら電源を切りますか？")
+        case .afterFlushes(let count):
+            return String(localized: "「\(prompt.name)」でフラッシュが \(count) 回成功したら電源を切りますか？")
+        }
+    }
+
     var body: some View {
         @Bindable var model = model
         Group {
@@ -99,6 +110,17 @@ struct ContentView: View {
                         Button("キャンセル", role: .cancel) {}
                     } message: { prompt in
                         Text(prompt.message)
+                    }
+                    Color.clear.alert(faultArmTitle,
+                                      isPresented: Binding(get: { model.pendingFaultArm != nil },
+                                                           set: { if !$0 { model.pendingFaultArm = nil } }),
+                                      presenting: model.pendingFaultArm) { prompt in
+                        Button("キャンセル", role: .cancel) {}
+                        Button(prompt.fault.trigger == .immediate ? "電源を切る" : "電源断を予約", role: .destructive) {
+                            model.confirmFaultArm(prompt)
+                        }
+                    } message: { _ in
+                        Text("電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。")
                     }
                 }
             }

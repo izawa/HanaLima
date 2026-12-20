@@ -24,6 +24,17 @@ import Testing
         #expect(GroupPlan.make(.start, members: [member("throwaway", disposable: true)]).steps.first?.confirmations == [:])
     }
 
+    @Test func faultDiskSkipsOnlyHibernate() {
+        var vm = member("disk", running: true)
+        vm.faultDiskID = UUID()
+        let plan = GroupPlan.make(.hibernate, members: [vm, member("plain", running: true)])
+        #expect(plan.skipped == [.init(name: "disk", reason: .faultDisk)])
+        #expect(plan.steps.map(\.name) == ["plain"])
+        #expect(GroupPlan.make(.stop, members: [vm]).steps.count == 1)
+        vm.running = false
+        #expect(GroupPlan.make(.start, members: [vm]).steps.count == 1)
+    }
+
     @Test func startOrderSkipsAndPrecedence() {
         let first = member("first", memory: 20)
         let last = member("last", memory: 0)

@@ -12,49 +12,49 @@
 
 - 11　文字列　書き出せるのは、HanaLima のドライバーか Lima の vz で動く仮想マシンだけです。 ／ Only virtual machines that run on HanaLima’s driver or Lima’s vz can be exported.
 - 12　文字列　書き出せるのは、Apple シリコン用の Linux のゲストだけです。 ／ Only Linux guests for Apple silicon can be exported.
-- 13　文字列　追加ディスクをつないだ仮想マシンは書き出せません。追加ディスクを外すと書き出せます。 ／ A virtual machine with additional disks attached can’t be exported. Detach them to export it.
-- 16　文字列　停止すると書き出せます。 ／ Stop it to export it.
-- 17　文字列　停止している仮想マシンだけを書き出せます。 ／ Only a stopped virtual machine can be exported.
-- 18　文字列　処理中は書き出せません。 ／ It can’t be exported while busy.
-- 19　文字列　OS のインストールが終わると書き出せます。 ／ It can be exported once the OS is installed.
-- 20　文字列　一度起動して停止し、最初の準備が済むと書き出せます。 ／ Start and stop it once, so its first setup is done, to export it.
-- 21　文字列　休止中は書き出せません。起動して再開してから停止するか、保存した状態を捨ててください。 ／ It can’t be exported while hibernated. Start it to resume and then stop it, or discard the saved state.
-- 22　文字列　ほかの仮想マシンとディスクを共有しているあいだは書き出せません。 ／ It can’t be exported while it shares its disk with another virtual machine.
-- 23　文字列　ディスクのある外付けドライブを接続すると書き出せます。 ／ Connect the external drive that holds its disk to export it.
-- 62　文字列　… を書き出しました ／ … written
-- 71　文字列　… の書き出しに失敗しました ／ Couldn’t Export …
-- 87　文字列　このファイルは読み込めません ／ This File Can’t Be Imported
-- 104　文字列　英数字と . _ - が使えます（記号は連続不可、先頭と末尾は英数字）。 ／ Use letters, digits, . _ and - (no consecutive symbols; start and end with a letter or digit).
-- 106　文字列　「…」は既に存在します。 ／ “…” already exists.
-- 137　文字列　… の読み込みに失敗しました ／ Couldn’t Import …
-- 157　文字列　この仮想マシンの構成は書き出せません。 ／ This virtual machine’s configuration can’t be exported.
-- 158　文字列　ゲストのユーザーの設定を読めませんでした。 ／ Couldn’t read the guest user’s settings.
-- 159　文字列　ディスクのファイルが見つかりません。 ／ The disk file wasn’t found.
-- 160　文字列　一度起動して停止すると書き出せます。 ／ Start and stop it once to export it.
-- 161　文字列　ASIF 形式のディスクの仮想マシンは書き出せません。 ／ A virtual machine with an ASIF disk can’t be exported.
-- 162　文字列　書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。 ／ A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped.
-- 164　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
-- 165　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
-- 167　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
-- 168　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
-- 169　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
-- 171　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
-- 172　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
-- 173　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
-- 175　文字列　この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。 ／ Lima’s settings on this Mac (_config/override.yaml) replace the virtualization type or vmOpts.hanalima, so a virtual machine without NIC 0 can’t be imported without one. Change that setting, then import again.
-- 176　文字列　ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。 ／ The file is damaged. Export it again, or copy it again.
-- 177　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
-- 178　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
-- 179　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
+- 14　文字列　追加ディスクをつないだ仮想マシンは書き出せません。追加ディスクを外すと書き出せます。 ／ A virtual machine with additional disks attached can’t be exported. Detach them to export it.
+- 17　文字列　停止すると書き出せます。 ／ Stop it to export it.
+- 18　文字列　停止している仮想マシンだけを書き出せます。 ／ Only a stopped virtual machine can be exported.
+- 19　文字列　処理中は書き出せません。 ／ It can’t be exported while busy.
+- 20　文字列　OS のインストールが終わると書き出せます。 ／ It can be exported once the OS is installed.
+- 21　文字列　一度起動して停止し、最初の準備が済むと書き出せます。 ／ Start and stop it once, so its first setup is done, to export it.
+- 22　文字列　休止中は書き出せません。起動して再開してから停止するか、保存した状態を捨ててください。 ／ It can’t be exported while hibernated. Start it to resume and then stop it, or discard the saved state.
+- 23　文字列　ほかの仮想マシンとディスクを共有しているあいだは書き出せません。 ／ It can’t be exported while it shares its disk with another virtual machine.
+- 24　文字列　ディスクのある外付けドライブを接続すると書き出せます。 ／ Connect the external drive that holds its disk to export it.
+- 63　文字列　… を書き出しました ／ … written
+- 72　文字列　… の書き出しに失敗しました ／ Couldn’t Export …
+- 88　文字列　このファイルは読み込めません ／ This File Can’t Be Imported
+- 105　文字列　英数字と . _ - が使えます（記号は連続不可、先頭と末尾は英数字）。 ／ Use letters, digits, . _ and - (no consecutive symbols; start and end with a letter or digit).
+- 107　文字列　「…」は既に存在します。 ／ “…” already exists.
+- 138　文字列　… の読み込みに失敗しました ／ Couldn’t Import …
+- 158　文字列　この仮想マシンの構成は書き出せません。 ／ This virtual machine’s configuration can’t be exported.
+- 160　文字列　ゲストのユーザーの設定を読めませんでした。 ／ Couldn’t read the guest user’s settings.
+- 161　文字列　ディスクのファイルが見つかりません。 ／ The disk file wasn’t found.
+- 162　文字列　一度起動して停止すると書き出せます。 ／ Start and stop it once to export it.
+- 163　文字列　ASIF 形式のディスクの仮想マシンは書き出せません。 ／ A virtual machine with an ASIF disk can’t be exported.
+- 164　文字列　書き出しているあいだに、書き出し先に同じ名前のファイルができました。上書きせずにやめました。 ／ A file of the same name appeared at the destination during the export. It was left as it is, and the export was stopped.
+- 166　文字列　書き出しているあいだにディスクが変わりました。仮想マシンを止めたまま、もう一度書き出してください。 ／ The disk changed during the export. Keep the virtual machine stopped and export it again.
+- 167　文字列　HanaLima が書き出したファイルではありません。 ／ This isn’t a file exported by HanaLima.
+- 169　文字列　新しい形式（バージョン …）のファイルです。HanaLima を新しいバージョンにすると読み込めます。 ／ The file is in a newer format (version …). A newer version of HanaLima can import it.
+- 170　文字列　ファイルの中の設定に、受け付けられない値があります（…）。 ／ The settings in the file have a value that isn’t accepted (…).
+- 171　文字列　ファイルの中身が、設定の記述と合いません（…）。 ／ The file’s contents don’t match what its settings say (…).
+- 173　文字列　空き容量が足りません。… の空きが要ります。 ／ Not enough free space. … is needed.
+- 174　文字列　ファイルを展開すると、設定に書かれた大きさを超えます。読み込みをやめました。 ／ Unpacked, the file is larger than its settings say. The import was stopped.
+- 175　文字列　同じ名前の仮想マシンかフォルダがあります。 ／ A virtual machine or folder of that name already exists.
+- 177　文字列　この Mac の Lima の設定（_config/override.yaml）が、仮想化方式か vmOpts.hanalima を置き換えるので、NIC 0 の無い仮想マシンは、NIC 0 の無いまま読み込めません。その設定を直してから読み込んでください。 ／ Lima’s settings on this Mac (_config/override.yaml) replace the virtualization type or vmOpts.hanalima, so a virtual machine without NIC 0 can’t be imported without one. Change that setting, then import again.
+- 178　文字列　ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。 ／ The file is damaged. Export it again, or copy it again.
+- 179　文字列　名前が長すぎます。短い名前にしてください。 ／ The name is too long. Choose a shorter one.
+- 180　文字列　内容を表示したあとで、ファイルが変わりました。もう一度ファイルを選んでください。 ／ The file changed after its contents were shown. Choose the file again.
+- 181　文字列　ファイルを処理できませんでした。 ／ Couldn’t process the file.
 
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:5）
 
 - 46　文字列　メモを保存できませんでした ／ Couldn’t Save the Note
 - 98　文字列　… の複製に失敗しました ／ Couldn’t Copy …
-- 206　文字列　… の…に失敗しました ／ …: … failed
-- 215　文字列　停止していて、ほかの処理をしていない仮想マシンだけです。 ／ Only for a stopped virtual machine that isn’t busy.
-- 219　文字列　「…」とディスクを共有しています。先にディスクを独立させてください。 ／ It shares its disk with “…”. Make the disk independent first.
-- 222　文字列　使い捨てモードをオフにしてから戻します。 ／ Turn disposable mode off to restore a snapshot.
+- 209　文字列　… の…に失敗しました ／ …: … failed
+- 218　文字列　停止していて、ほかの処理をしていない仮想マシンだけです。 ／ Only for a stopped virtual machine that isn’t busy.
+- 222　文字列　「…」とディスクを共有しています。先にディスクを独立させてください。 ／ It shares its disk with “…”. Make the disk independent first.
+- 231　文字列　使い捨てモードをオフにしてから戻します。 ／ Turn disposable mode off to restore a snapshot.
 
 ## CopyBlock（Sources/HanaLima/AppModel+Copies.swift:53）
 
@@ -80,11 +80,11 @@
 
 ## AppModel（Sources/HanaLima/AppModel+Disposable.swift:8）
 
-- 20　文字列　追加ディスクがある仮想マシンは使い捨てにできません。外してからオンにしてください。 ／ A virtual machine with additional disks can’t be disposable. Remove them first.
-- 23　文字列　ディスクを外付けに移した仮想マシンは使い捨てにできません。内蔵ディスクに戻してからオンにしてください。 ／ A virtual machine whose disk was moved to another drive can’t be disposable. Move the disk back to the internal drive first.
-- 26　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててからオンにしてください。 ／ A hibernated state is saved. Resume the virtual machine or discard the saved state first.
-- 34　文字列　一度起動して、最初の起動の準備が終わってからオンにしてください。 ／ Start the virtual machine once and let its first-boot setup finish, then turn this on.
-- 45　文字列　使い捨ての仮想マシンです。止めると、この起動でゲストに加えた変更は消えます。残したいファイルは、先に Mac へ取り出してください。 ／ This is a disposable virtual machine. Stopping it discards the changes made in the guest since it started. Fetch any files you want to keep to your Mac first.
+- 21　文字列　追加ディスクがある仮想マシンは使い捨てにできません。外してからオンにしてください。 ／ A virtual machine with additional disks can’t be disposable. Remove them first.
+- 24　文字列　ディスクを外付けに移した仮想マシンは使い捨てにできません。内蔵ディスクに戻してからオンにしてください。 ／ A virtual machine whose disk was moved to another drive can’t be disposable. Move the disk back to the internal drive first.
+- 27　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててからオンにしてください。 ／ A hibernated state is saved. Resume the virtual machine or discard the saved state first.
+- 35　文字列　一度起動して、最初の起動の準備が終わってからオンにしてください。 ／ Start the virtual machine once and let its first-boot setup finish, then turn this on.
+- 46　文字列　使い捨ての仮想マシンです。止めると、この起動でゲストに加えた変更は消えます。残したいファイルは、先に Mac へ取り出してください。 ／ This is a disposable virtual machine. Stopping it discards the changes made in the guest since it started. Fetch any files you want to keep to your Mac first.
 
 ## AppModel（Sources/HanaLima/AppModel+Driver.swift:4）
 
@@ -93,7 +93,31 @@
 - 14　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
 - 15　文字列　処理中は一時停止できません。 ／ Can’t pause while an operation is in progress.
 - 24　文字列　… の…に失敗しました ／ …: … failed
-- 91　文字列　画面を開けませんでした ／ Couldn't Open the Screen
+- 115　文字列　画面を開けませんでした ／ Couldn't Open the Screen
+
+## AppModel（Sources/HanaLima/AppModel+FaultDisk.swift:7）
+
+- 38　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
+- 40　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
+- 42　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
+- 43　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
+- 44　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
+- 45　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
+- 69　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 92　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
+- 107　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
+- 112　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
+- 116　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
+- 183　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
+- 218　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
+
+## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:231）
+
+- 234　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
+- 236　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
+- 238　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
+- 239　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
+- 240　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 
@@ -123,14 +147,14 @@
 
 ## AppModel（Sources/HanaLima/AppModel+GroupRun.swift:45）
 
-- 138　文字列　見つかりません（削除されたか、作り直されました）。 ／ Not found (deleted, or made again).
-- 140　文字列　ほかの処理の最中です。 ／ Busy with another operation.
-- 143　文字列　すでに実行中です。 ／ Already running.
-- 146　文字列　すでに停止しています。 ／ Already stopped.
-- 149　文字列　計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。 ／ It became disposable after the plan was made. Check it, then stop this virtual machine on its own.
-- 159　文字列　見つかりません。 ／ Not found.
-- 167　文字列　計画のあとで、ほかのネットワークも削除されました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, another of its networks was deleted. Check, then start this virtual machine on its own.
-- 173　文字列　計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, starting it would use socket_vmnet and HanaLima virtual networks together. Check, then start this virtual machine on its own.
+- 139　文字列　見つかりません（削除されたか、作り直されました）。 ／ Not found (deleted, or made again).
+- 141　文字列　ほかの処理の最中です。 ／ Busy with another operation.
+- 144　文字列　すでに実行中です。 ／ Already running.
+- 147　文字列　すでに停止しています。 ／ Already stopped.
+- 150　文字列　計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。 ／ It became disposable after the plan was made. Check it, then stop this virtual machine on its own.
+- 160　文字列　見つかりません。 ／ Not found.
+- 168　文字列　計画のあとで、ほかのネットワークも削除されました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, another of its networks was deleted. Check, then start this virtual machine on its own.
+- 174　文字列　計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, starting it would use socket_vmnet and HanaLima virtual networks together. Check, then start this virtual machine on its own.
 
 ## AppModel（Sources/HanaLima/AppModel+Groups.swift:8）
 
@@ -152,14 +176,14 @@
 
 - 13　文字列　実行中ではありません。 ／ Not running.
 - 14　文字列　休止できるのは、HanaLima のドライバーで動く仮想マシンだけです。 ／ Only virtual machines on HanaLima’s driver can hibernate.
-- 15　文字列　使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。 ／ A disposable virtual machine can’t hibernate (stopping it discards its changes).
-- 16　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
-- 17　文字列　処理中は休止できません。 ／ Can’t hibernate while an operation is in progress.
-- 51　文字列　… の休止に失敗しました ／ Couldn’t hibernate …
-- 63　文字列　保存を断られました。この Mac で初めて休止するときは、保存に使う鍵を作るため、Mac の画面のロックを解除しておく必要があります。ロックを解除してから、もう一度休止してください。 ／ Saving was refused. The first time you hibernate on this Mac, its screen must be unlocked so the key for the saved state can be made. Unlock the Mac and hibernate again.
-- 81　文字列　保存した状態を削除できませんでした ／ Couldn’t delete the saved state
-- 101　文字列　保存した状態から再開できませんでした。休止したあとに設定やディスクを変えた場合は、元に戻すと再開できることがあります。保存した状態を捨てて起動すると、休止したときのメモリの内容（動いていたプログラムなど）は失われます。 ／ The VM couldn’t resume from its saved state. If you changed its settings or disks after hibernating, changing them back may let it resume. If you discard the saved state and start, the memory at the time of hibernation (running programs and so on) is lost.
-- 109　文字列　休止したときのメモリの内容（動いていたプログラムなど）は失われます。ディスクはそのままで、次の起動は電源を切ったあとの起動と同じになります。 ／ The memory at the time of hibernation (running programs and so on) is lost. The disk stays as it is, and the next start is like a start after a power cut.
+- 16　文字列　使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。 ／ A disposable virtual machine can’t hibernate (stopping it discards its changes).
+- 17　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
+- 18　文字列　処理中は休止できません。 ／ Can’t hibernate while an operation is in progress.
+- 52　文字列　… の休止に失敗しました ／ Couldn’t hibernate …
+- 64　文字列　保存を断られました。この Mac で初めて休止するときは、保存に使う鍵を作るため、Mac の画面のロックを解除しておく必要があります。ロックを解除してから、もう一度休止してください。 ／ Saving was refused. The first time you hibernate on this Mac, its screen must be unlocked so the key for the saved state can be made. Unlock the Mac and hibernate again.
+- 82　文字列　保存した状態を削除できませんでした ／ Couldn’t delete the saved state
+- 102　文字列　保存した状態から再開できませんでした。休止したあとに設定やディスクを変えた場合は、元に戻すと再開できることがあります。保存した状態を捨てて起動すると、休止したときのメモリの内容（動いていたプログラムなど）は失われます。 ／ The VM couldn’t resume from its saved state. If you changed its settings or disks after hibernating, changing them back may let it resume. If you discard the saved state and start, the memory at the time of hibernation (running programs and so on) is lost.
+- 110　文字列　休止したときのメモリの内容（動いていたプログラムなど）は失われます。ディスクはそのままで、次の起動は電源を切ったあとの起動と同じになります。 ／ The memory at the time of hibernation (running programs and so on) is lost. The disk stays as it is, and the next start is like a start after a power cut.
 
 ## MapCheckBlock（Sources/HanaLima/AppModel+MapChecks.swift:55）
 
@@ -296,25 +320,27 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:116）
 
-- 449　文字列　一時停止中 ／ Paused
-- 450　文字列　休止中 ／ Hibernated
-- 451　文字列　作成中 ／ Creating
-- 589　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 688　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 689　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 713　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 719　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 729　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 730　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 740　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 751　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 752　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 820　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 825　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 830　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 841　文字列　…に失敗しました ／ … failed
-- 883　文字列　処理中です。 ／ Busy.
-- 922　文字列　… の…に失敗しました ／ …: … failed
+- 454　文字列　一時停止中 ／ Paused
+- 455　文字列　休止中 ／ Hibernated
+- 456　文字列　作成中 ／ Creating
+- 602　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 701　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 702　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 726　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 732　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 742　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 743　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 753　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 764　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 765　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 831　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 835　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 843　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 848　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 853　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 864　文字列　…に失敗しました ／ … failed
+- 906　文字列　処理中です。 ／ Busy.
+- 945　文字列　… の…に失敗しました ／ …: … failed
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:136）
 
@@ -421,10 +447,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:307）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:313）
 
-- 381　文字列　（パス未設定） ／ (no path)
-- 386　文字列　（空のスクリプト） ／ (empty script)
+- 387　文字列　（パス未設定） ／ (no path)
+- 392　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 

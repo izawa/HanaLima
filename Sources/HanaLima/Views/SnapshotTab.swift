@@ -181,6 +181,12 @@ private struct DiskSnapshotContent: View {
     private var selected: DiskSnapshot? { list.first { $0.id == selection } }
     private var busy: Bool { model.isBusy(instance.name) }
     private var shared: Bool { model.sharedDiskOwners[instance.name] != nil }
+    private var canRestore: Bool {
+        canOperate && !model.isDisposable(instance.name) && !FaultDiskPolicy.snapshotApply.refused(with: instance.faultDiskID)
+    }
+    private var canCopy: Bool {
+        !shared && model.copyBlocker(instance.name) == nil && !FaultDiskPolicy.copyFromSnapshot.refused(with: instance.faultDiskID)
+    }
     private var canOperate: Bool { !instance.isRunning && !busy && !shared && !model.isHibernated(instance.name) }
 
     var body: some View {
@@ -206,9 +212,9 @@ private struct DiskSnapshotContent: View {
             }
             .contextMenu(forSelectionType: DiskSnapshot.ID.self) { ids in
                 if let s = list.first(where: { ids.contains($0.id) }) {
-                    Button("この状態に戻す…") { restoring = s }.disabled(!canOperate)
+                    Button("この状態に戻す…") { restoring = s }.disabled(!canRestore)
                     Button("この状態から新しい仮想マシン…") { copyFrom(s) }
-                        .disabled(model.copyBlocker(instance.name) != nil || shared)
+                        .disabled(!canCopy)
                     Divider()
                     Button("削除…", role: .destructive) { deleting = s }.disabled(!canOperate)
                 }
@@ -220,6 +226,9 @@ private struct DiskSnapshotContent: View {
                 }
             }
             Divider()
+            if FaultDiskPolicy.snapshotCreate.refused(with: instance.faultDiskID) {
+                Text(FaultDiskPolicy.snapshotCreate.reason).font(.caption).padding(.top, 8)
+            }
             // The note gets its own row: wrapped beside the buttons, its height set the window's
             // minimum height (the window could no longer be made shorter).
             Text("起動ディスクと EFI の状態を APFS のクローンで保存します（すぐに終わり、容量はその後に変わった分だけ使います）。設定と追加ディスクは含みません。別の仮想マシンとして並べて使うなら「複製」を使います。")
@@ -230,15 +239,15 @@ private struct DiskSnapshotContent: View {
             HStack(alignment: .center) {
                 Spacer()
                 Button("戻す…") { restoring = selected }
-                    .disabled(selected == nil || !canOperate || model.isDisposable(instance.name))
+                    .disabled(selected == nil || !canRestore)
                     .help(model.isDisposable(instance.name) ? String(localized: "使い捨てモードをオフにしてから戻します。") : "")
                 Button("新しい仮想マシン…") { selected.map(copyFrom) }
-                    .disabled(selected == nil || model.copyBlocker(instance.name) != nil || shared)
+                    .disabled(selected == nil || !canCopy)
                     .help("このスナップショットの状態から、新しい仮想マシンを作ります。")
                 Button("削除…") { deleting = selected }
                     .disabled(selected == nil || !canOperate)
                 Button("作成…") { isCreating = true }
-                    .disabled(!canOperate)
+                    .disabled(!canOperate || FaultDiskPolicy.snapshotCreate.refused(with: instance.faultDiskID))
                     .keyboardShortcut("n", modifiers: .command)
             }
             .padding([.horizontal, .bottom], 12)

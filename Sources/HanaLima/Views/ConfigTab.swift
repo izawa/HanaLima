@@ -158,7 +158,15 @@ struct ConfigTab: View {
             if ok { load() }
         }
         switch mode {
-        case .form: model.edit(instance.name, set: pendingExpressions, completion: done)
+        case .form:
+            // The VM's settings may have changed while this draft was open.
+            guard var proposed = draft else { return }
+            proposed.faultDiskID = model.faultDiskID(instance.name)
+            if let conflict = FaultDiskPolicy.conflict(in: proposed) {
+                model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: conflict.reason)
+                return
+            }
+            model.edit(instance.name, set: pendingExpressions, completion: done)
         case .yaml: model.replaceConfig(instance.name, yaml: yamlDraft, completion: done)
         }
     }
@@ -208,6 +216,9 @@ private struct ConfigForm: View {
                 ClipboardSection(config: $config, original: original, instance: instance)
                     .disabled(isLocked)
             }
+            if #available(macOS 27, *), instance.usesHanaLimaDriver {
+                FaultDiskSection(instance: instance, isDirty: config != original)
+            }
             // Acts right away (not part of the draft), and handles its own lock.
             DiskLocationSection(instance: instance)
             Group {
@@ -253,6 +264,7 @@ private struct HardwareSection: View {
                      : "起動すると仮想マシンの画面ウィンドウが開きます（QEMU ではサムネイルは表示できません）。")
             }
             if isVZ, AppModel.hasDriver || config.vmType?.lowercased() == "hanalima" {
+                let blocked = FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
                                                        config.vmType = $0
@@ -261,6 +273,10 @@ private struct HardwareSection: View {
                                                    })) {
                     Text("HanaLima のドライバー（VZ）").tag("hanalima")
                     Text("VZ（Lima）").tag("vz")
+                }
+                .disabled(blocked)
+                if blocked {
+                    Text(FaultDiskPolicy.switchDriver.reason).font(.caption).foregroundStyle(.secondary)
                 }
                 Text("どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、ターミナルの limactl からも使えます（HanaLima がドライバーを Lima の置き場所に写します）。HanaLima を入れていない Mac では起動できなくなります。")
                     .font(.caption).foregroundStyle(.secondary)
@@ -309,6 +325,67 @@ private struct DisposableSection: View {
             Button("使い捨てにする") { config.disposable = true }
         } message: {
             Text("停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。\n\n止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。\n\n使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。\n\n設定を保存すると有効になります。")
+        }
+    }
+}
+
+/// Changes the saved configuration immediately, so never act on top of a draft.
+private struct FaultDiskSection: View {
+    @Environment(AppModel.self) private var model
+    let instance: LimaInstance
+    let isDirty: Bool
+    @State private var sizeGiB = 2
+    @State private var pendingDelete: FaultDiskImage.Entry?
+
+    var body: some View {
+        let name = instance.name
+        let attached = model.faultDiskID(name)
+        let detached = model.detachedFaultDisks(name)
+        let blocker = isDirty
+            ? String(localized: "設定を保存するか、元に戻してからディスクを変更してください。")
+            : model.faultDiskChangeBlocker(name)
+        Section("障害を入れられるディスク") {
+            if let attached {
+                FaultDiskDetails(instance: instance, id: attached)
+                Button("外す") { model.detachFaultDisk(name) }
+                    .disabled(blocker != nil)
+            } else {
+                Stepper(value: $sizeGiB, in: 1...4096) {
+                    LabeledContent("サイズ", value: "\(sizeGiB) GiB")
+                }
+                .disabled(blocker != nil)
+                Button("作成して付ける") { model.createFaultDisk(name, bytes: Int64(sizeGiB) << 30) }
+                    .disabled(blocker != nil)
+            }
+            ForEach(detached) { disk in
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("外したディスク（\(Formatting.bytes(disk.bytes))）")
+                        Text(verbatim: FaultDiskRequest.serial(for: disk.id))
+                            .font(.caption.monospaced()).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("付ける") { model.attachFaultDisk(name, id: disk.id) }
+                        .disabled(attached != nil || blocker != nil)
+                    Button("削除…", role: .destructive) { pendingDelete = disk }
+                        .disabled(blocker != nil)
+                }
+            }
+            if let blocker {
+                Text(blocker).font(.caption).foregroundStyle(.secondary)
+            } else if attached != nil, !detached.isEmpty {
+                Text("別のディスクを付けるには、先に今のディスクを外してください。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .alert("外したディスクを削除しますか？",
+               isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+               presenting: pendingDelete) { disk in
+            Button("キャンセル", role: .cancel) {}
+            Button("削除", role: .destructive) { model.deleteFaultDisk(name, id: disk.id) }
+                .disabled(blocker != nil)
+        } message: { disk in
+            Text("「\(FaultDiskRequest.serial(for: disk.id))」のデータがすべて失われます。この操作は取り消せません。")
         }
     }
 }
