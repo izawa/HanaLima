@@ -25,6 +25,7 @@ struct ConfigTab: View {
     @State private var mode: Mode = .form
     @State private var original: InstanceConfig?
     @State private var draft: InstanceConfig?
+    @State private var detachedFaultDisks: [FaultDiskImage.Entry] = []
     @State private var yamlOriginal = ""
     @State private var yamlDraft = ""
     @State private var loadError: String?
@@ -58,7 +59,7 @@ struct ConfigTab: View {
                 case .form:
                     if let draftBinding = Binding($draft), let original {
                         // Locked per section, not on the Form: a disabled Form can't even scroll.
-                        ConfigForm(config: draftBinding, original: original, vmType: instance.vmType,
+                        ConfigForm(config: draftBinding, original: original, detachedFaultDisks: detachedFaultDisks, vmType: instance.vmType,
                                    isLocked: isLocked, instance: instance)
                     }
                 case .yaml:
@@ -73,6 +74,10 @@ struct ConfigTab: View {
         .onChange(of: instance.config) { _, _ in
             // Picks up edits made elsewhere (or our own save) unless the user has pending changes.
             if !isDirty { load() }
+        }
+        .onChange(of: model.isBusy(instance.name)) { _, busy in
+            // Deleting a file or editing under an override may leave the effective config unchanged.
+            if !busy, model.operations[instance.name]?.kind == .edit, !isDirty { load() }
         }
     }
 
@@ -131,7 +136,9 @@ struct ConfigTab: View {
         do {
             yamlOriginal = try client.configYAML(of: instance)
             yamlDraft = yamlOriginal
-            let config = try client.config(of: instance)
+            let raw = try JSONValue.parseYAML(yamlOriginal)
+            let config = InstanceConfig(raw: raw, effective: instance.config)
+            detachedFaultDisks = model.detachedFaultDisks(instance, raw: raw)
             original = config
             draft = config
             loadError = nil
@@ -199,6 +206,7 @@ private struct ConfigForm: View {
     @Environment(AppModel.self) private var model
     @Binding var config: InstanceConfig
     let original: InstanceConfig
+    let detachedFaultDisks: [FaultDiskImage.Entry]
     let vmType: String?
     /// Read-only while the VM runs: the controls are disabled, but the form still scrolls.
     var isLocked = false
@@ -217,7 +225,7 @@ private struct ConfigForm: View {
                     .disabled(isLocked)
             }
             if #available(macOS 27, *), instance.usesHanaLimaDriver {
-                FaultDiskSection(instance: instance, isDirty: config != original)
+                FaultDiskSection(instance: instance, detached: detachedFaultDisks, isDirty: config != original)
             }
             // Acts right away (not part of the draft), and handles its own lock.
             DiskLocationSection(instance: instance)
@@ -333,6 +341,7 @@ private struct DisposableSection: View {
 private struct FaultDiskSection: View {
     @Environment(AppModel.self) private var model
     let instance: LimaInstance
+    let detached: [FaultDiskImage.Entry]
     let isDirty: Bool
     @State private var sizeGiB = 2
     @State private var pendingDelete: FaultDiskImage.Entry?
@@ -340,7 +349,6 @@ private struct FaultDiskSection: View {
     var body: some View {
         let name = instance.name
         let attached = model.faultDiskID(name)
-        let detached = model.detachedFaultDisks(name)
         let blocker = isDirty
             ? String(localized: "設定を保存するか、元に戻してからディスクを変更してください。")
             : model.faultDiskChangeBlocker(name)

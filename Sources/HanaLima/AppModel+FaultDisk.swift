@@ -27,10 +27,11 @@ extension AppModel {
     /// The fault disk's UUID in the VM's effective configuration, or nil. HanaLima's driver only.
     func faultDiskID(_ name: String) -> UUID? { instance(named: name)?.faultDiskID }
 
-    /// Raw files in the VM's folder that are not attached (re-attach or delete them).
-    func detachedFaultDisks(_ name: String) -> [FaultDiskImage.Entry] {
-        guard let vm = instance(named: name) else { return [] }
-        return FaultDiskImage.list(instanceDir: vm.instanceDir).filter { $0.id != vm.faultDiskID }
+    /// Only offer files that neither configuration references.
+    func detachedFaultDisks(_ vm: LimaInstance, raw: JSONValue) -> [FaultDiskImage.Entry] {
+        guard vm.usesHanaLimaDriver, let effective = vm.config else { return [] }
+        let referenced = FaultDiskImage.referencedIDs(raw: raw, effective: effective)
+        return FaultDiskImage.list(instanceDir: vm.instanceDir).filter { !referenced.contains($0.id) }
     }
 
     /// Why the settings section can't change the fault disk now, or nil.
@@ -65,17 +66,20 @@ extension AppModel {
                 // Check again before touching files, especially after a delete confirmation.
                 guard let current = try await client.list().first(where: { $0.name == name }),
                       current.dir == vm.dir, current.usesHanaLimaDriver, current.status == .stopped,
-                      current.config != nil, current.faultDiskID == vm.faultDiskID, !isHibernated(name) else {
+                      let effective = current.config, current.faultDiskID == vm.faultDiskID, !isHibernated(name) else {
                     throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
                 }
-                let original = try client.config(of: current)
+                let raw = try JSONValue.parseYAML(client.configYAML(of: current))
+                let original = InstanceConfig(raw: raw, effective: effective)
                 guard original.disposable != true else { throw DiskChangeError(FaultDiskPolicy.disposable.reason) }
                 let dir = current.instanceDir
                 var updated = original
                 var created: UUID?
                 switch change {
                 case .delete(let id):
-                    guard id != current.faultDiskID else { return }
+                    guard !FaultDiskImage.referencedIDs(raw: raw, effective: effective).contains(id) else {
+                        throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
+                    }
                     try FaultDiskImage.delete(instanceDir: dir, id: id)
                     return
                 case .create(let bytes):
@@ -101,14 +105,13 @@ extension AppModel {
                     if let created { try FaultDiskImage.delete(instanceDir: dir, id: created) }
                     throw error
                 }
-                // If listing failed, the new disk may be in use. Keep it.
+                // After a successful edit, lima.yaml can reference the new disk even under an override.
                 guard let actual = await refreshAndReadList()?.first(where: { $0.name == name }),
                       actual.dir == current.dir, actual.usesHanaLimaDriver, let config = actual.config else {
                     throw DiskChangeError(String(localized: "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。"))
                 }
                 let value = config["vmOpts"]?["hanalima"]?["faultDisk"]
                 guard actual.faultDiskID == updated.faultDiskID, updated.faultDiskID != nil || value == nil else {
-                    if let created { try FaultDiskImage.delete(instanceDir: dir, id: created) }
                     throw DiskChangeError(String(localized: "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。"))
                 }
             } catch {
@@ -164,7 +167,7 @@ extension AppModel {
         }
     }
 
-    private func armableStatus(_ name: String) -> FaultDiskStatus? {
+    func armableStatus(_ name: String) -> FaultDiskStatus? {
         guard !isPaused(name), !isBusy(name), instance(named: name)?.isRunning == true,
               let state = faultDiskStates[name], state.attached == true, !state.unreachable,
               let status = state.status, status.phase == .idle else { return nil }

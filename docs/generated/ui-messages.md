@@ -97,27 +97,28 @@
 
 ## AppModel（Sources/HanaLima/AppModel+FaultDisk.swift:7）
 
-- 38　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
-- 40　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
-- 42　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
-- 43　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
-- 44　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
-- 45　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
-- 69　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 92　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
-- 107　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
-- 112　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
-- 116　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
-- 183　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
-- 218　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
+- 39　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
+- 41　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
+- 43　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
+- 44　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
+- 45　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
+- 46　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
+- 70　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 81　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 96　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
+- 111　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
+- 115　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
+- 119　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
+- 186　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
+- 221　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
 
-## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:231）
+## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:234）
 
-- 234　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
-- 236　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
-- 238　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
-- 239　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
-- 240　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
+- 237　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
+- 239　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
+- 241　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
+- 242　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
+- 243　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 

@@ -3,7 +3,7 @@ import Foundation
 extension LimaInstance {
     public var faultDiskID: UUID? {
         guard usesHanaLimaDriver else { return nil }
-        return FaultDiskImage.parseID(config?["vmOpts"]?["hanalima"]?["faultDisk"]?.stringValue)
+        return config.flatMap(FaultDiskImage.configuredID(in:))
     }
 }
 
@@ -21,8 +21,19 @@ public enum FaultDiskPolicy: Sendable {
 
     /// Check the proposed settings together so one edit can detach and switch drivers.
     public static func conflict(in config: InstanceConfig) -> Self? {
-        if config.vmType?.lowercased() != "hanalima", switchDriver.refused(with: config.faultDiskID) { return .switchDriver }
-        if config.disposable == true, disposable.refused(with: config.faultDiskID) { return .disposable }
+        conflict(vmType: config.vmType, disk: config.faultDiskID, disposable: config.disposable)
+    }
+
+    /// Leave unrelated fields in the unvalidated YAML to Lima.
+    public static func conflict(in raw: JSONValue) -> Self? {
+        conflict(vmType: raw["vmType"]?.stringValue, disk: FaultDiskImage.configuredID(in: raw),
+                 disposable: raw["vmOpts"]?["hanalima"]?["disposable"]?.boolValue)
+    }
+
+    private static func conflict(vmType: String?, disk: UUID?, disposable enabled: Bool?) -> Self? {
+        // An omitted vmType can be inherited from _config/default.yaml.
+        if let vmType, vmType.lowercased() != "hanalima", switchDriver.refused(with: disk) { return .switchDriver }
+        if enabled == true, disposable.refused(with: disk) { return .disposable }
         return nil
     }
 }

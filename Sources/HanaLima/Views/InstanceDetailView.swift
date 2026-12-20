@@ -39,7 +39,8 @@ struct InstanceDetailView: View {
 
     private var showsFaultTab: Bool {
         guard #available(macOS 27, *) else { return false }
-        return model.faultDiskID(name) != nil || !model.faultEvents(name, limit: 1).isEmpty
+        return model.faultDiskStates[name]?.attached == true || model.faultDiskID(name) != nil
+            || !model.faultEvents(name, limit: 1).isEmpty
     }
 
     var body: some View {

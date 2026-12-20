@@ -17706,6 +17706,22 @@
         }
       }
     },
+    "処理中は障害を予約したり発動したりできません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t arm or fire a fault while another operation is running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中は障害を予約したり発動したりできません。"
+          }
+        }
+      }
+    },
     "出口を絞るゲートウェイ（ゲスト専用ネットワークの経路役）": {
       "localizations": {
         "en": {

@@ -826,7 +826,7 @@ final class AppModel {
     func replaceConfig(_ name: String, yaml: String, completion: @escaping @MainActor (Bool) -> Void) {
         guard let client else { return completion(false) }
         do {
-            let proposed = InstanceConfig(raw: try JSONValue.parseYAML(yaml), effective: nil)
+            let proposed = try JSONValue.parseYAML(yaml)
             if let conflict = FaultDiskPolicy.conflict(in: proposed) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
                 return completion(false)

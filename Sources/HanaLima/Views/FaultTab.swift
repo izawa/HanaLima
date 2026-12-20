@@ -22,10 +22,16 @@ struct FaultTab: View {
 
     var body: some View {
         let name = instance.name
+        let runtime = model.faultDiskStates[name]
+        let id = model.faultDiskID(name)
         let events = model.faultEvents(name)
         Form {
-            if instance.isRunning, let id = model.faultDiskID(name) {
-                liveDisk(id: id, runtime: model.faultDiskStates[name])
+            if instance.isRunning, runtime?.attached == true || id != nil {
+                liveDisk(id: id, runtime: runtime)
+            } else if let id {
+                Section("障害を入れられるディスク") {
+                    FaultDiskDetails(instance: instance, id: id)
+                }
             }
             Section("記録") {
                 if events.isEmpty {
@@ -42,10 +48,10 @@ struct FaultTab: View {
     }
 
     @ViewBuilder
-    private func liveDisk(id: UUID, runtime: AppModel.FaultDiskRuntime?) -> some View {
+    private func liveDisk(id: UUID?, runtime: AppModel.FaultDiskRuntime?) -> some View {
         let status = runtime?.attached == true && runtime?.unreachable == false ? runtime?.status : nil
         Section("障害を入れられるディスク") {
-            FaultDiskDetails(instance: instance, id: id)
+            if let id { FaultDiskDetails(instance: instance, id: id) }
             if runtime?.unreachable == true {
                 Text("今はディスクの状態を読み取れません。")
             } else if let runtime, runtime.attached == nil {
@@ -127,6 +133,7 @@ private struct FaultArmSection: View {
 
     var body: some View {
         let spec = form.spec(flushNegotiated: flushNegotiated)
+        let blocked = model.armableStatus(name) == nil
         Section("障害の指定") {
             Picker("種類", selection: $form.kind) {
                 ForEach(FaultArmForm.kinds(flushNegotiated: flushNegotiated), id: \.self) { kind in
@@ -157,7 +164,10 @@ private struct FaultArmSection: View {
             Button(form.trigger == .immediate ? "発動" : "予約") {
                 if let spec { model.armFault(name, spec) }
             }
-            .disabled(spec == nil)
+            .disabled(spec == nil || blocked)
+            if blocked {
+                Text("処理中は障害を予約したり発動したりできません。").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

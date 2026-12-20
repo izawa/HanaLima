@@ -68,6 +68,16 @@ import Testing
         #expect(draft.setExpressions(comparedTo: local) == [".vmOpts.hanalima.faultDisk = \"\(id.uuidString.lowercased())\""])
     }
 
+    @Test func overrideDoesNotDetachReferencedFiles() throws {
+        let local = UUID(), override = UUID()
+        let raw = try JSONValue.parseYAML("vmOpts: {hanalima: {faultDisk: '\(local.uuidString)'}}")
+        let hidden = try JSONValue.parseYAML("vmOpts: {hanalima: {clipboard: true}}")
+        let replaced = try JSONValue.parseYAML("vmOpts: {hanalima: {faultDisk: '\(override.uuidString)'}}")
+        #expect(FaultDiskImage.referencedIDs(raw: raw, effective: hidden) == [local])
+        #expect(FaultDiskImage.referencedIDs(raw: raw, effective: replaced) == [local, override])
+        #expect(FaultDiskImage.referencedIDs(raw: hidden, effective: replaced) == [override])
+    }
+
     @Test func refusals() {
         let disk = UUID()
         for action: FaultDiskPolicy in [.hibernate, .snapshotCreate, .snapshotApply, .copyFromSnapshot, .export, .disposable, .switchDriver] {
@@ -87,6 +97,18 @@ import Testing
         #expect(try conflict("hanalima", key + ", disposable: true") == .disposable)
         #expect(try conflict("vz", key) == .switchDriver)
         #expect(try conflict("vz", "") == nil)
+    }
+
+    @Test func inheritedDriverAndUnvalidatedYAML() throws {
+        let disk = "faultDisk: '\(UUID().uuidString)'"
+        let inherited = try JSONValue.parseYAML("vmOpts: {hanalima: {\(disk)}}")
+        #expect(FaultDiskPolicy.conflict(in: InstanceConfig(raw: inherited, effective: nil)) == nil)
+        #expect(FaultDiskPolicy.conflict(in: inherited) == nil)
+
+        let raw = try JSONValue.parseYAML("cpus: 1e30\nvmOpts: {hanalima: {\(disk), disposable: true}}")
+        #expect(FaultDiskPolicy.conflict(in: raw) == .disposable)
+        let switched = try JSONValue.parseYAML("vmType: vz\nvmOpts: {hanalima: {\(disk)}}")
+        #expect(FaultDiskPolicy.conflict(in: switched) == .switchDriver)
     }
 
     @Test func newestCompleteEvents() throws {

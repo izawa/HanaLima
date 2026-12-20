@@ -17,6 +17,15 @@ public enum FaultDiskImage {
         return id
     }
 
+    static func configuredID(in config: JSONValue) -> UUID? {
+        parseID(config["vmOpts"]?["hanalima"]?["faultDisk"]?.stringValue)
+    }
+
+    /// An override can hide a disk that lima.yaml will use again when the override is removed.
+    public static func referencedIDs(raw: JSONValue, effective: JSONValue) -> Set<UUID> {
+        Set([raw, effective].compactMap(configuredID(in:)))
+    }
+
     public static func url(instanceDir: URL, id: UUID) -> URL {
         instanceDir.appending(path: "hanalima-fault-\(id.uuidString.lowercased()).raw")
     }
