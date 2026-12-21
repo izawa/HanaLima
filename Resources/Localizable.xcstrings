@@ -206,6 +206,22 @@
         }
       }
     },
+    "%@ · %@ · %lld 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · %3$lld s"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ · %3$lld 秒"
+          }
+        }
+      }
+    },
     "%@ · ダウンロード %lld%%": {
       "localizations": {
         "en": {
@@ -394,6 +410,38 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@ の%2$@に失敗しました"
+          }
+        }
+      }
+    },
+    "%@ のシナリオの中止を確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Confirm That the Scenario on %@ Was Cancelled"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のシナリオの中止を確認できませんでした"
+          }
+        }
+      }
+    },
+    "%@ のシナリオの開始を確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Confirm That the Scenario on %@ Started"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のシナリオの開始を確認できませんでした"
           }
         }
       }
@@ -1177,6 +1225,16 @@
         }
       }
     },
+    "%lld / %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "%lld 〜 %lld（%lld セクタ）": {
       "localizations": {
         "en": {
@@ -1490,6 +1548,22 @@
         }
       }
     },
+    "%lld 秒待つ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait %lld s"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒待つ"
+          }
+        }
+      }
+    },
     "%lld 秒経過": {
       "localizations": {
         "en": {
@@ -1602,6 +1676,22 @@
         }
       }
     },
+    "1 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 件"
+          }
+        }
+      }
+    },
     "1 台の仮想マシンで開けるシェルのタブは %lld つまでです。もっと要るときは、タブの中で tmux などを使ってください。": {
       "localizations": {
         "en": {
@@ -1704,6 +1794,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "2 GiB のスワップファイル /swapfile を作り、/etc/fstab に登録して毎回の起動で有効にします（Fedora の btrfs では copy-on-write を外し、Alpine では swap サービスを boot に加えます）。メモリの少ない VM でビルドが落ちるのを防ぎます。"
+          }
+        }
+      }
+    },
+    "30 分以内に発動の条件を満たさず、終わりました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended: the trigger wasn’t met within 30 minutes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 分以内に発動の条件を満たさず、終わりました"
+          }
+        }
+      }
+    },
+    "32 KiB 以下の UTF-8 のテキストファイルを選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a UTF-8 text file of 32 KiB or less."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "32 KiB 以下の UTF-8 のテキストファイルを選んでください。"
           }
         }
       }
@@ -4933,6 +5055,22 @@
         }
       }
     },
+    "YAML を読めません: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read the YAML: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YAML を読めません: %@"
+          }
+        }
+      }
+    },
     "ansible-playbook": {
       "localizations": {
         "en": {
@@ -5925,6 +6063,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」が既にあります。"
+          }
+        }
+      }
+    },
+    "「%@」で、最後に電源を切るシナリオを開始しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a scenario that ends by cutting the power to “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」で、最後に電源を切るシナリオを開始しますか？"
           }
         }
       }
@@ -7581,6 +7735,22 @@
         }
       }
     },
+    "このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This scenario’s end can’t be confirmed (the driver probably ended before it finished)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。"
+          }
+        }
+      }
+    },
     "このスナップショットの状態から、新しい仮想マシンを作ります。": {
       "localizations": {
         "en": {
@@ -8238,6 +8408,22 @@
         }
       }
     },
+    "すぐに発動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "right away"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すぐに発動"
+          }
+        }
+      }
+    },
     "すでに停止しています。": {
       "localizations": {
         "en": {
@@ -8298,6 +8484,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべての仮想マシンへ届くフレームにかかります。行きも帰りも遅れるので、ping の往復は遅延の 2 倍延びます。"
+          }
+        }
+      }
+    },
+    "すべての手順を終えました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All steps finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての手順を終えました"
           }
         }
       }
@@ -10211,6 +10413,22 @@
         }
       }
     },
+    "ゲストの再起動で終わりました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended: the guest restarted"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの再起動で終わりました"
+          }
+        }
+      }
+    },
     "ゲストの画面のコンソール（tty1）にログインして直します。Lima はユーザーのパスワードをロックしているので、設定タブの「プロビジョニング」の「例から追加…」で「コンソールに自動ログイン（画面・シリアル）」を入れて一度 Lima で起動しておいた仮想マシンでないと、ログインできません。この画面にはクリップボードが届かないので、手で入力します。": {
       "localizations": {
         "en": {
@@ -10928,6 +11146,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "システム（root で実行）"
+          }
+        }
+      }
+    },
+    "シナリオ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオ"
+          }
+        }
+      }
+    },
+    "シナリオ: %@（手順 %lld / %lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario: %1$@ (step %2$lld of %3$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "シナリオ: %1$@（手順 %2$lld / %3$lld）"
+          }
+        }
+      }
+    },
+    "シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenarios need a newer driver. Restart the virtual machine from this HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。"
+          }
+        }
+      }
+    },
+    "シナリオの手順 %lld / %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario step %1$lld of %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "シナリオの手順 %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "シナリオの終了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario ended"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオの終了"
+          }
+        }
+      }
+    },
+    "シナリオを中止": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Scenario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオを中止"
+          }
+        }
+      }
+    },
+    "シナリオを開始": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Scenario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオを開始"
+          }
+        }
+      }
+    },
+    "シナリオ（%lld 手順）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario (%lld steps)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオ（%lld 手順）"
           }
         }
       }
@@ -13238,6 +13584,22 @@
         }
       }
     },
+    "ファイルから読み込む…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load from File…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルから読み込む…"
+          }
+        }
+      }
+    },
     "ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。": {
       "localizations": {
         "en": {
@@ -13699,6 +14061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "フォーム"
+          }
+        }
+      }
+    },
+    "フラッシュ %lld 回で発動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "after %lld flushes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュ %lld 回で発動"
           }
         }
       }
@@ -15113,6 +15491,22 @@
         }
       }
     },
+    "一時停止のあいだは次の手順に進みません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While the VM is paused, the scenario doesn’t move to the next step."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止のあいだは次の手順に進みません。"
+          }
+        }
+      }
+    },
     "一時停止中": {
       "localizations": {
         "en": {
@@ -15975,6 +16369,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンの作成や起動が終わるまで、キャッシュは削除できません。"
+          }
+        }
+      }
+    },
+    "仮想マシンの停止で終わりました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended: the virtual machine stopped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンの停止で終わりました"
           }
         }
       }
@@ -18361,6 +18771,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "処理中です。"
+          }
+        }
+      }
+    },
+    "処理中はシナリオを開始できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t start a scenario while an operation is in progress."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中はシナリオを開始できません。"
           }
         }
       }
@@ -21064,6 +21490,22 @@
         }
       }
     },
+    "待ちの残り時間": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait Remaining"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待ちの残り時間"
+          }
+        }
+      }
+    },
     "待機中": {
       "localizations": {
         "en": {
@@ -21236,6 +21678,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "戻す…"
+          }
+        }
+      }
+    },
+    "手順 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順 %lld"
+          }
+        }
+      }
+    },
+    "手順 %lld / %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %1$lld of %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "手順 %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "手順 %lld: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %1$lld: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "手順 %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "手順 %lld: waitSeconds は 1〜3,600 にしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld: waitSeconds must be 1–3,600."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順 %lld: waitSeconds は 1〜3,600 にしてください。"
+          }
+        }
+      }
+    },
+    "手順 %lld: ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld: the guest doesn’t use flushes, so a power cut and a flush-count trigger aren’t available."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順 %lld: ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は使えません。"
+          }
+        }
+      }
+    },
+    "手順 %lld: 電源断は最後の手順にだけ置けます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld: a power cut can only be the last step."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順 %lld: 電源断は最後の手順にだけ置けます。"
+          }
+        }
+      }
+    },
+    "手順は 1〜64 個にしてください（いまは %lld 個）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 1 to 64 steps (now %lld)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順は 1〜64 個にしてください（いまは %lld 個）。"
+          }
+        }
+      }
+    },
+    "手順を上から順に実行します。障害の手順は、発動して継続時間が過ぎると次へ進みます。30 分以内に発動しなければ、そこで終わります。waitSeconds は障害を入れずに待つ手順です（1〜3,600 秒）。電源断は最後の手順にだけ置けます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps run from the top. A fault step moves on once it has fired and its duration has passed; if it doesn’t fire within 30 minutes, the scenario ends there. A waitSeconds step waits without a fault (1–3,600 seconds). A power cut can only be the last step."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順を上から順に実行します。障害の手順は、発動して継続時間が過ぎると次へ進みます。30 分以内に発動しなければ、そこで終わります。waitSeconds は障害を入れずに待つ手順です（1〜3,600 秒）。電源断は最後の手順にだけ置けます。"
+          }
+        }
+      }
+    },
+    "手順を始められず、終わりました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended: a step couldn’t start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順を始められず、終わりました"
           }
         }
       }
@@ -22336,6 +22922,22 @@
         }
       }
     },
+    "書き込み %lld 回で発動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "after %lld writes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み %lld 回で発動"
+          }
+        }
+      }
+    },
     "書き込みがあと %lld 回成功すると発動します。": {
       "localizations": {
         "en": {
@@ -22494,6 +23096,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最後の失敗: %@"
+          }
+        }
+      }
+    },
+    "最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power cut in the last step force-stops the whole virtual machine. You’ll be asked to confirm when you start."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。"
           }
         }
       }
@@ -23871,6 +24489,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "範囲の中から VM に自動で割り当てます。既定の経路としてルーターを、DNS としてこのサーバーとルーターを配ります。"
+          }
+        }
+      }
+    },
+    "終わった時点の手順": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step at End"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終わった時点の手順"
           }
         }
       }
@@ -26815,6 +27449,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。"
+          }
+        }
+      }
+    },
+    "電源断で終わりました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended with a power cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断で終わりました"
           }
         }
       }

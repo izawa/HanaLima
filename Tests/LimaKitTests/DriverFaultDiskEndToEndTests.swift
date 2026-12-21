@@ -165,6 +165,109 @@ struct DriverFaultDiskEndToEndTests {
         #expect(try status(dir).pending == 0)
         #expect(try events(.delay).map(\.kind).suffix(3) == [.armed, .fired, .cleared])
 
+        // Scenarios (docs/27 chapter 11): faults in order, run by the driver.
+        func startScenario(_ yaml: String) throws -> String {
+            let scenario = try FaultScenario.parse(yaml: yaml, flushNegotiated: true)
+            let id = UUID().uuidString
+            // The current run: the last scenario starts after the VM restarted.
+            let run = try status(dir).runID
+            _ = try DriverControl.send(.init(op: .faultScenarioStart, faultScenario: .init(runID: run, requestID: id, scenario: scenario)),
+                                       instanceDir: dir)
+            return id
+        }
+        func scenarioResult(_ id: String, within seconds: Int) async throws -> FaultScenarioRun.Result? {
+            for _ in 0..<(seconds * 4) {
+                if let scenario = try status(dir).scenario, scenario.id == id, let result = scenario.result { return result }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            return nil
+        }
+        // An I/O error, a quiet wait, then a delay: the guest's reads fail, pass, then slow down.
+        let switching = try startScenario("""
+            steps:
+              - kind: ioError
+                seconds: 3
+              - waitSeconds: 3
+              - kind: delay
+                delayMilliseconds: 500
+                seconds: 3
+            """)
+        let reads = try await sh("""
+            end=$(( $(cut -d. -f1 /proc/uptime) + 10 ))
+            while [ "$(cut -d. -f1 /proc/uptime)" -lt "$end" ]; do
+                read -r before rest < /proc/uptime
+                if \(directRead) 2>/dev/null; then result=ok; else result=err; fi
+                read -r after rest < /proc/uptime
+                echo "$before $after $result"
+                sleep 0.2
+            done
+            """).split(separator: "\n").compactMap { line -> String? in
+                let parts = line.split(separator: " ")
+                guard parts.count == 3, let before = Double(parts[0]), let after = Double(parts[1]) else { return nil }
+                return parts[2] == "err" ? "err" : after - before >= 0.45 ? "slow" : "ok"
+            }
+        // Collapse repeats: the phases in the order the guest saw them.
+        let phases = reads.reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+        print("scenario: guest saw \(phases)")
+        #expect(phases.starts(with: ["err", "ok", "slow"]), "\(reads)")
+        #expect(try await scenarioResult(switching, within: 10) == .finished)
+        let tagged = try events(.delay).last { $0.kind == .fired }
+        #expect(tagged?.scenario?.id == switching && tagged?.scenario?.step == 3 && tagged?.scenario?.total == 3)
+
+        // Requests a hold kept don't count toward the next step's trigger.
+        let counting = try startScenario("""
+            steps:
+              - kind: hold
+                seconds: 2
+              - kind: ioError
+                afterWrites: 1
+                seconds: 5
+            """)
+        // One 4 KiB request each: a larger write could be split, and its later parts would fail.
+        let write4K = "\(dd) if=/dev/urandom of=\(device) bs=4K count=1 seek=768 oflag=direct conv=notrunc status=none"
+        _ = try await sh(write4K)  // held, then released
+        var next = try status(dir)
+        #expect(next.phase == .armed && next.remaining == 1 && next.scenario?.step == 2)
+        _ = try await sh(write4K)  // this one fires the I/O error
+        #expect(try await sh("if \(directRead) 2>/dev/null; then echo ok; else echo err; fi") == "err")
+        #expect(try await scenarioResult(counting, within: 10) == .finished)
+
+        // Cancelling releases a held read, and the power cut after it never arms.
+        let cancelled = try startScenario("""
+            steps:
+              - kind: hold
+                seconds: 60
+              - kind: powerCut
+            """)
+        try await startHeldRead()
+        // A cancel for another scenario, and a clear for a single fault, are refused.
+        for other in [UUID().uuidString, nil] {
+            #expect(throws: DriverControl.Failure.self) {
+                try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: runID, scenarioID: other)), instanceDir: dir)
+            }
+        }
+        try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: runID, scenarioID: cancelled)), instanceDir: dir)
+        try await Task.sleep(for: .seconds(1))
+        #expect(try await sh("cat /run/held.exit") == "0")
+        next = try status(dir)
+        #expect(next.scenario?.result == .cancelled && next.phase == .idle)
+
+        // While paused, a step that ends starts no new one until the resume.
+        let pausing = try startScenario("""
+            steps:
+              - waitSeconds: 2
+              - kind: ioError
+                seconds: 2
+            """)
+        _ = try DriverControl.send(.init(op: .pause), instanceDir: dir)
+        try await Task.sleep(for: .seconds(4))
+        next = try status(dir)
+        #expect(next.scenario?.step == 1 && next.phase == .idle)
+        _ = try DriverControl.send(.init(op: .resume), instanceDir: dir)
+        next = try status(dir)
+        #expect(next.scenario?.step == 2 && next.phase == .active)
+        #expect(try await scenarioResult(pausing, within: 10) == .finished)
+
         // Bad sectors (docs/27 chapter 9) on MiB 4 to 6, which nothing above touched.
         func sectors(_ edit: (BadSectorTable, String) -> FaultSectorsEdit) throws -> BadSectorTable {
             let current = try DriverControl.send(.init(op: .faultSectors), instanceDir: dir)
@@ -340,6 +443,24 @@ struct DriverFaultDiskEndToEndTests {
                     """)
             }
         }
+        // A scenario's last step cuts the power; the run's end is logged before the VM stops.
+        _ = try startScenario("steps:\n  - waitSeconds: 1\n  - kind: powerCut")
+        for _ in 0..<60 {
+            if try await client.list().first(where: { $0.name == vm })?.status == .stopped { break }
+            try await Task.sleep(for: .seconds(1))
+        }
+        if try await client.list().first(where: { $0.name == vm })?.status != .stopped {
+            print("scenario: not stopped; status \(String(describing: try? status(dir)))")
+            let log = (try? String(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl"), encoding: .utf8)) ?? ""
+            print(log.split(separator: "\n").suffix(6).joined(separator: "\n"))
+        }
+        try #require(try await client.list().first { $0.name == vm }?.status == .stopped)
+        let lastLines = try Data(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl")).split(separator: 10).suffix(2)
+        let lineDecoder = JSONDecoder()
+        lineDecoder.dateDecodingStrategy = .iso8601
+        let tail = try lastLines.map { try lineDecoder.decode(DiskFaultEvent.self, from: $0) }
+        #expect(tail.map(\.kind) == [.powerCut, .scenarioEnded])
+        #expect(tail.last?.scenario?.result == .powerCut && tail.first?.scenario?.step == 2)
     }
 
     private func status(_ dir: URL) throws -> FaultDiskStatus {

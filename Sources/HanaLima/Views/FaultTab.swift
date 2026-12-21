@@ -1,5 +1,6 @@
 import LimaKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Shared by Settings and the fault tab. The guest's /dev/vdX name can change between boots.
 struct FaultDiskDetails: View {
@@ -25,6 +26,24 @@ struct FaultTab: View {
         let runtime = model.faultDiskStates[name]
         let id = model.faultDiskID(name)
         let events = model.faultEvents(name)
+        // A scenario whose driver ended before it did has no end record. Mark its newest event,
+        // which is on screen even when the start has scrolled out of the list (newest first).
+        // By run and scenario: the driver tells request IDs apart only within one run.
+        let ended = Set(events.compactMap { event in event.kind == .scenarioEnded ? event.scenario.map { event.runID + " " + $0.id } : nil })
+        let running = runtime?.status.flatMap { status in status.scenario?.result == nil ? status.scenario.map { status.runID + " " + $0.id } : nil }
+        // While the VM runs, only the driver's answer tells whether a scenario is still going.
+        let known = !instance.isRunning || runtime?.attached == false || (runtime?.status != nil && runtime?.unreachable == false)
+        let endUnknown: Set<Int> = {
+            guard known else { return [] }
+            var seen: Set<String> = [], marked: Set<Int> = []
+            for (index, event) in events.enumerated() {
+                guard let scenario = event.scenario else { continue }
+                let id = event.runID + " " + scenario.id
+                guard seen.insert(id).inserted, !ended.contains(id), id != running else { continue }
+                marked.insert(index)
+            }
+            return marked
+        }()
         Form {
             if instance.isRunning, runtime?.attached == true || id != nil {
                 // While running, show the disk the driver attached; the config may have changed since.
@@ -42,7 +61,7 @@ struct FaultTab: View {
                     Text("まだ記録はありません。").foregroundStyle(.secondary)
                 }
                 ForEach(events.indices, id: \.self) { index in
-                    FaultEventRow(event: events[index])
+                    FaultEventRow(event: events[index], endUnknown: endUnknown.contains(index))
                 }
             }
         }
@@ -71,7 +90,10 @@ struct FaultTab: View {
         }
         if let status {
             FaultStatusSection(name: instance.name, status: status)
-            if status.phase == .idle {
+            if let scenario = status.scenario {
+                FaultScenarioStatusSection(name: instance.name, scenario: scenario)
+            }
+            if status.phase == .idle, status.scenario?.result != nil || status.scenario == nil {
                 if model.isPaused(instance.name) {
                     Text("仮想マシンを再開すると障害を予約できます。").foregroundStyle(.secondary)
                 } else {
@@ -106,7 +128,8 @@ private struct FaultStatusSection: View {
                 Text(phase).fontWeight(.medium)
                 if let fault = status.fault, status.phase != .cut { Text(fault.label) }
                 Spacer()
-                if status.phase == .armed || status.phase == .active {
+                // A scenario is cancelled as a whole, in its own section.
+                if status.phase == .armed || status.phase == .active, status.scenario?.result != nil || status.scenario == nil {
                     // A held guest request may itself be keeping an app operation busy.
                     Button("解除") { model.clearFault(name) }
                 }
@@ -149,6 +172,30 @@ private struct FaultArmSection: View {
         let spec = form.spec(flushNegotiated: flushNegotiated)
         let blocked = model.armableStatus(name) == nil
         Section("障害の指定") {
+            Picker("指定のしかた", selection: scenarioMode) {
+                Text("1 件").tag(false)
+                Text("シナリオ").tag(true)
+            }
+            .pickerStyle(.segmented)
+            if scenarioMode.wrappedValue {
+                FaultScenarioForm(name: name, flushNegotiated: flushNegotiated, blocked: blocked)
+            } else {
+                singleFault(form: form, spec: spec, blocked: blocked)
+            }
+        }
+        // The kept form changes with the key too (a record written or replaced while the tab is open).
+        .onAppear { delayText = String(self.form.wrappedValue.delayMilliseconds) }
+        .onChange(of: model.faultArmKey(name)) { delayText = String(self.form.wrappedValue.delayMilliseconds) }
+    }
+
+    private var scenarioMode: Binding<Bool> {
+        let key = model.faultArmKey(name)
+        return Binding(get: { model.faultScenarioModes.contains(key) },
+                       set: { if $0 { model.faultScenarioModes.insert(key) } else { model.faultScenarioModes.remove(key) } })
+    }
+
+    @ViewBuilder
+    private func singleFault(form: FaultArmForm, spec: DiskFaultSpec?, blocked: Bool) -> some View {
             Picker("種類", selection: self.form.kind) {
                 ForEach(FaultArmForm.kinds(flushNegotiated: flushNegotiated), id: \.self) { kind in
                     Text(kind.title).tag(kind)
@@ -192,10 +239,172 @@ private struct FaultArmSection: View {
             if blocked {
                 Text("処理中は障害を予約したり発動したりできません。").font(.caption).foregroundStyle(.secondary)
             }
+    }
+}
+
+/// Faults in order, written as YAML (docs/27 chapter 11). Checked here, then again by the driver.
+private struct FaultScenarioForm: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+    let flushNegotiated: Bool
+    let blocked: Bool
+    @State private var importing = false
+    @State private var importError: String?
+
+    private var draft: Binding<String> {
+        let key = model.faultArmKey(name)
+        return Binding(get: { model.faultScenarioDrafts[key] ?? Self.example },
+                       set: { model.faultScenarioDrafts[key] = $0 })
+    }
+
+    private static let example = """
+        steps:
+          - kind: ioError
+            seconds: 5
+          - waitSeconds: 10
+          - kind: delay
+            delayMilliseconds: 500
+            seconds: 20
+
+        """
+
+    var body: some View {
+        // Checked on every edit, so a result never describes an older text.
+        let result = Result { () throws(FaultScenario.Problem) in try FaultScenario.parse(yaml: draft.wrappedValue, flushNegotiated: flushNegotiated) }
+        TextEditor(text: draft)
+            .font(.body.monospaced())
+            .frame(minHeight: 160)
+            .accessibilityLabel("シナリオ")
+        HStack {
+            Button("ファイルから読み込む…") { importing = true }
+            Spacer()
+            Button("開始") {
+                if case .success(let scenario) = result { model.startFaultScenario(name, scenario) }
+            }
+            .disabled(blocked || (try? result.get()) == nil)
         }
-        // The kept form changes with the key too (a record written or replaced while the tab is open).
-        .onAppear { delayText = String(self.form.wrappedValue.delayMilliseconds) }
-        .onChange(of: model.faultArmKey(name)) { delayText = String(self.form.wrappedValue.delayMilliseconds) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.yaml, .plainText]) { load($0) }
+        if let importError {
+            Text(importError).font(.caption).foregroundStyle(.red)
+        }
+        switch result {
+        case .success(let scenario):
+            ForEach(scenario.steps.indices, id: \.self) { index in
+                LabeledContent(String(localized: "手順 \(index + 1)"), value: scenario.steps[index].label)
+            }
+            if case .fault(let last) = scenario.steps.last, last.kind == .powerCut {
+                Text("最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .failure(let problem):
+            Text(problem.message).font(.caption).foregroundStyle(.red)
+        }
+        Text("手順を上から順に実行します。障害の手順は、発動して継続時間が過ぎると次へ進みます。30 分以内に発動しなければ、そこで終わります。waitSeconds は障害を入れずに待つ手順です（1〜3,600 秒）。電源断は最後の手順にだけ置けます。")
+            .font(.caption).foregroundStyle(.secondary)
+        if blocked {
+            Text("処理中はシナリオを開始できません。").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func load(_ picked: Result<URL, Error>) {
+        importError = nil
+        do {
+            let url = try picked.get()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            // The control socket takes 64 KiB a request; a scenario of 64 steps is far smaller.
+            // Read one byte past the limit, not the whole file.
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            let data = try handle.read(upToCount: FaultScenario.byteLimit + 1) ?? Data()
+            guard data.count <= FaultScenario.byteLimit, let text = String(data: data, encoding: .utf8) else {
+                importError = String(localized: "32 KiB 以下の UTF-8 のテキストファイルを選んでください。")
+                return
+            }
+            draft.wrappedValue = text
+        } catch {
+            importError = error.localizedDescription
+        }
+    }
+}
+
+/// The scenario running, or the last one this boot.
+private struct FaultScenarioStatusSection: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+    let scenario: FaultScenarioStatus
+
+    var body: some View {
+        Section("シナリオ") {
+            HStack {
+                if let result = scenario.result {
+                    Text(result.title).fontWeight(.medium)
+                } else {
+                    Text("手順 \(scenario.step) / \(scenario.total)").fontWeight(.medium).monospacedDigit()
+                }
+                Spacer()
+                if scenario.result == nil {
+                    Button("シナリオを中止") { model.cancelFaultScenario(name) }
+                }
+            }
+            if let seconds = scenario.waitRemainingSeconds {
+                LabeledContent("待ちの残り時間") { Text("\(seconds) 秒").monospacedDigit() }
+            }
+            if scenario.result != nil {
+                // The step running when it ended, not the number of steps finished.
+                LabeledContent("終わった時点の手順") { Text("\(scenario.step) / \(scenario.total)").monospacedDigit() }
+            }
+            if let failure = scenario.failure {
+                Text(failure).font(.caption).foregroundStyle(.secondary)
+            }
+            if model.isPaused(name), scenario.result == nil {
+                Text("一時停止のあいだは次の手順に進みません。").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private extension FaultScenario.Step {
+    var label: String {
+        switch self {
+        case .wait(let seconds): return String(localized: "\(seconds) 秒待つ")
+        case .fault(let spec):
+            let trigger = switch spec.trigger {
+            case .immediate: String(localized: "すぐに発動")
+            case .afterWrites(let n): String(localized: "書き込み \(n) 回で発動")
+            case .afterFlushes(let n): String(localized: "フラッシュ \(n) 回で発動")
+            }
+            guard spec.kind != .powerCut, let seconds = spec.seconds else { return "\(spec.label) · \(trigger)" }
+            return String(localized: "\(spec.label) · \(trigger) · \(seconds) 秒")
+        }
+    }
+}
+
+private extension FaultScenario.Problem {
+    var message: String {
+        switch self {
+        case .syntax(let detail): String(localized: "YAML を読めません: \(detail)")
+        case .stepCount(let count): String(localized: "手順は 1〜64 個にしてください（いまは \(count) 個）。")
+        case .invalid(let step, let detail): String(localized: "手順 \(step): \(detail)")
+        case .waitRange(let step): String(localized: "手順 \(step): waitSeconds は 1〜3,600 にしてください。")
+        case .powerCutNotLast(let step): String(localized: "手順 \(step): 電源断は最後の手順にだけ置けます。")
+        case .needsFlush(let step):
+            String(localized: "手順 \(step): ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は使えません。")
+        }
+    }
+}
+
+private extension FaultScenarioRun.Result {
+    var title: String {
+        switch self {
+        case .finished: String(localized: "すべての手順を終えました")
+        case .powerCut: String(localized: "電源断で終わりました")
+        case .cancelled: String(localized: "中止しました")
+        case .triggerNotMet: String(localized: "30 分以内に発動の条件を満たさず、終わりました")
+        case .vmStopped: String(localized: "仮想マシンの停止で終わりました")
+        case .reset: String(localized: "ゲストの再起動で終わりました")
+        case .failed: String(localized: "手順を始められず、終わりました")
+        }
     }
 }
 
@@ -230,6 +439,7 @@ private extension FaultArmForm.Trigger {
 
 private struct FaultEventRow: View {
     let event: DiskFaultEvent
+    var endUnknown = false
 
     private var title: String {
         switch event.kind {
@@ -246,6 +456,8 @@ private struct FaultEventRow: View {
         case .sectorsRepaired: String(localized: "書き直しですべて修復")
         case .sectorsSaveFailed: String(localized: "壊れたセクタの表を保存できませんでした")
         case .sectorsFirstHit: String(localized: "壊れたセクタに初めて当たった")
+        case .scenarioStarted: String(localized: "シナリオを開始")
+        case .scenarioEnded: String(localized: "シナリオの終了")
         }
     }
 
@@ -262,6 +474,19 @@ private struct FaultEventRow: View {
                 Text("破棄した書き込み \(dropped) バイト · キャッシュの上限による書き戻し \(pressure) 回")
                 if let number = counts.lastSuccessfulFlush {
                     Text("最後に成功したフラッシュの要求番号は \(number) です。")
+                }
+            }
+            if let scenario = event.scenario {
+                if let result = scenario.result {
+                    Text("シナリオ: \(result.title)（手順 \(scenario.step) / \(scenario.total)）")
+                } else if scenario.step > 0 {
+                    Text("シナリオの手順 \(scenario.step) / \(scenario.total)").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("シナリオ（\(scenario.total) 手順）").font(.caption).foregroundStyle(.secondary)
+                }
+                if endUnknown {
+                    Text("このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let info = event.badSectors {

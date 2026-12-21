@@ -145,36 +145,38 @@
 ## ContentView（Sources/HanaLima/Views/ContentView.swift:4）
 中: AgentApprovalSheet、BuildApprovalSheet、CopyInstanceSheet、CreateInstanceSheet、DeviceApprovalSheet、DiskListView、ExportInstanceSheet、GroupDetailView、GroupRunSheet、ImportInstanceSheet、InstanceDetailView、NetworkListView、RenameInstanceSheet、ScriptRunSheet、SetupView、SidebarView、StorageView、TransferSheet、USBRoutingView ／ 元: HanaLimaApp
 
-- 13　文字列　今すぐ「…」の電源を切りますか？ ／ Cut the power of “…” now?
-- 15　文字列　「…」で書き込みが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful writes?
-- 17　文字列　「…」でフラッシュが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful flushes?
+- 12　文字列　「…」で、最後に電源を切るシナリオを開始しますか？ ／ Start a scenario that ends by cutting the power to “…”?
+- 14　文字列　今すぐ「…」の電源を切りますか？ ／ Cut the power of “…” now?
+- 16　文字列　「…」で書き込みが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful writes?
+- 18　文字列　「…」でフラッシュが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful flushes?
 - `body`
-  - 26　文字列　limactl を確認しています… ／ Checking limactl…
-  - 37　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
-  - 41　文字列　NIC を外して再起動 ／ Remove NIC and Restart
-  - 41　文字列　NIC を外して起動 ／ Remove NIC and Start
-  - 44　ボタン　キャンセル ／ Cancel
-  - 67　ラベル　仮想マシンがありません ／ No Virtual Machines
-  - 69　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
-  - 71　ボタン　新規仮想マシン… ／ New VM…
-  - 76　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
-  - 76　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
-  - 80　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
-  - 80　文字列　捨てる ／ Discard
-  - 83　ボタン　キャンセル ／ Cancel
-  - 90　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
-  - 94　文字列　このまま再起動 ／ Restart Anyway
-  - 94　文字列　このまま起動 ／ Start Anyway
-  - 97　ボタン　キャンセル ／ Cancel
-  - 104　文字列　「…」を再起動しますか？ ／ Restart “…”?
-  - 104　文字列　「…」を停止しますか？ ／ Stop “…”?
-  - 109　文字列　再起動 ／ Restart
-  - 109　文字列　停止 ／ Stop
-  - 110　ボタン　キャンセル ／ Cancel
-  - 118　ボタン　キャンセル ／ Cancel
-  - 119　文字列　電源を切る ／ Cut Power
-  - 119　文字列　電源断を予約 ／ Arm Power Cut
-  - 123　文　電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too.
+  - 27　文字列　limactl を確認しています… ／ Checking limactl…
+  - 38　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
+  - 42　文字列　NIC を外して再起動 ／ Remove NIC and Restart
+  - 42　文字列　NIC を外して起動 ／ Remove NIC and Start
+  - 45　ボタン　キャンセル ／ Cancel
+  - 68　ラベル　仮想マシンがありません ／ No Virtual Machines
+  - 70　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
+  - 72　ボタン　新規仮想マシン… ／ New VM…
+  - 77　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
+  - 77　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
+  - 81　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
+  - 81　文字列　捨てる ／ Discard
+  - 84　ボタン　キャンセル ／ Cancel
+  - 91　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
+  - 95　文字列　このまま再起動 ／ Restart Anyway
+  - 95　文字列　このまま起動 ／ Start Anyway
+  - 98　ボタン　キャンセル ／ Cancel
+  - 105　文字列　「…」を再起動しますか？ ／ Restart “…”?
+  - 105　文字列　「…」を停止しますか？ ／ Stop “…”?
+  - 110　文字列　再起動 ／ Restart
+  - 110　文字列　停止 ／ Stop
+  - 111　ボタン　キャンセル ／ Cancel
+  - 119　ボタン　キャンセル ／ Cancel
+  - 120　文字列　シナリオを開始 ／ Start Scenario
+  - 120　文字列　電源を切る ／ Cut Power
+  - 120　文字列　電源断を予約 ／ Arm Power Cut
+  - 125　文　電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too.
 
 ## ScriptRunSheet（Sources/HanaLima/Support/ScriptRun.swift:124）
 元: ContentView、ProvisionSection、TransferSheet
@@ -294,14 +296,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:222）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:224）
 元: ContentView
 
 - `body`
-  - 228　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 234　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 236　文　brew install lima lima-additional-guestagents
-  - 241　ボタン　再確認 ／ Check Again
+  - 230　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 236　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 238　文　brew install lima lima-additional-guestagents
+  - 243　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -843,26 +845,50 @@
   - 400　ボタン　削除 ／ Delete
   - 403　文　「…」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。 ／ All data and bad sector settings on “…” will be deleted. You can’t undo this action.
 
-## FaultDiskDetails（Sources/HanaLima/Views/FaultTab.swift:5）
+## FaultDiskDetails（Sources/HanaLima/Views/FaultTab.swift:6）
 中: CopyableText ／ 元: FaultDiskSection、FaultTab
 
 - `body`
-  - 12　項目　サイズ ／ Size
-  - 13　項目　ゲストでの名前 ／ Name in the Guest
+  - 13　項目　サイズ ／ Size
+  - 14　項目　ゲストでの名前 ／ Name in the Guest
 
-## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:213）
+## FaultScenario（Sources/HanaLima/Views/FaultTab.swift:367）
 
-- 205　文字列　I/O エラー ／ I/O Error
-- 206　文字列　応答の停止 ／ Hang
-- 207　文字列　電源断 ／ Power Cut
-- 208　文字列　遅延 ／ Delay
-- 217　文字列　遅延 … ms ／ delay … ms
+- 370　文字列　… 秒待つ ／ Wait … s
+- 373　文字列　すぐに発動 ／ right away
+- 374　文字列　書き込み … 回で発動 ／ after … writes
+- 375　文字列　フラッシュ … 回で発動 ／ after … flushes
+- 378　文字列　… · … · … 秒 ／ … · … · … s
+- 386　文字列　YAML を読めません: … ／ Can’t read the YAML: …
+- 387　文字列　手順は 1〜64 個にしてください（いまは … 個）。 ／ Use 1 to 64 steps (now …).
+- 388　文字列　手順 …: … ／ Step …: …
+- 389　文字列　手順 …: waitSeconds は 1〜3,600 にしてください。 ／ Step …: waitSeconds must be 1–3,600.
+- 390　文字列　手順 …: 電源断は最後の手順にだけ置けます。 ／ Step …: a power cut can only be the last step.
+- 392　文字列　手順 …: ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は使えません。 ／ Step …: the guest doesn’t use flushes, so a power cut and a flush-count trigger aren’t available.
 
-## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:221）
+## FaultScenarioRun（Sources/HanaLima/Views/FaultTab.swift:397）
 
-- 224　文字列　今すぐ発動 ／ Now
-- 225　文字列　書き込みの成功回数 ／ Successful Writes
-- 226　文字列　フラッシュの成功回数 ／ Successful Flushes
+- 400　文字列　すべての手順を終えました ／ All steps finished
+- 401　文字列　電源断で終わりました ／ Ended with a power cut
+- 402　文字列　中止しました ／ Cancelled
+- 403　文字列　30 分以内に発動の条件を満たさず、終わりました ／ Ended: the trigger wasn’t met within 30 minutes
+- 404　文字列　仮想マシンの停止で終わりました ／ Ended: the virtual machine stopped
+- 405　文字列　ゲストの再起動で終わりました ／ Ended: the guest restarted
+- 406　文字列　手順を始められず、終わりました ／ Ended: a step couldn’t start
+
+## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:422）
+
+- 414　文字列　I/O エラー ／ I/O Error
+- 415　文字列　応答の停止 ／ Hang
+- 416　文字列　電源断 ／ Power Cut
+- 417　文字列　遅延 ／ Delay
+- 426　文字列　遅延 … ms ／ delay … ms
+
+## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:430）
+
+- 433　文字列　今すぐ発動 ／ Now
+- 434　文字列　書き込みの成功回数 ／ Successful Writes
+- 435　文字列　フラッシュの成功回数 ／ Successful Flushes
 
 ## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
 元: FaultDiskDetails、OverviewTab
@@ -1156,24 +1182,24 @@
 - 405　文字列　シェル …（切断しています） ／ Shell … (Disconnected)
 - 407　文字列　切断しています ／ Disconnected
 
-## FaultTab（Sources/HanaLima/Views/FaultTab.swift:19）
-中: BadSectorSection、FaultArmSection、FaultDiskDetails、FaultEventRow、FaultStatusSection ／ 元: InstanceDetailView
+## FaultTab（Sources/HanaLima/Views/FaultTab.swift:20）
+中: BadSectorSection、FaultArmSection、FaultDiskDetails、FaultEventRow、FaultScenarioStatusSection、FaultStatusSection ／ 元: InstanceDetailView
 
 - `body`
-  - 33　区画　障害を入れられるディスク ／ Fault Disk
-  - 40　区画　記録 ／ Events
-  - 42　文　まだ記録はありません。 ／ No events yet.
+  - 52　区画　障害を入れられるディスク ／ Fault Disk
+  - 59　区画　記録 ／ Events
+  - 61　文　まだ記録はありません。 ／ No events yet.
 - `liveDisk`
-  - 57　区画　障害を入れられるディスク ／ Fault Disk
-  - 60　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
-  - 62　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
-  - 64　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
-  - 66　項目　ゲストのフラッシュ ／ Guest Flushes
-  - 67　文字列　有効 ／ On
-  - 67　文字列　無効 ／ Off
-  - 69　文字列　ディスクの状態を確認しています… ／ Checking the disk…
-  - 76　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
-  - 83　区画　直近の結果 ／ Last Result
+  - 76　区画　障害を入れられるディスク ／ Fault Disk
+  - 79　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+  - 81　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
+  - 83　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
+  - 85　項目　ゲストのフラッシュ ／ Guest Flushes
+  - 86　文字列　有効 ／ On
+  - 86　文字列　無効 ／ Off
+  - 88　文字列　ディスクの状態を確認しています… ／ Checking the disk…
+  - 98　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
+  - 105　区画　直近の結果 ／ Last Result
 
 ## BadSectorSection（Sources/HanaLima/Views/BadSectorSection.swift:4）
 中: AddBadSectorSheet、BadSectorRow ／ 元: FaultTab
@@ -1262,70 +1288,106 @@
   - 216　文　開始セクタ … · 残り … セクタ · 範囲数 … ／ First sector: … · Sectors remaining: … · Ranges: …
   - 220　文　今回の起動で当たった回数：… ／ Hits this run: …
 
-## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:89）
+## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:111）
 元: FaultTab
 
-- 96　文字列　障害なし ／ No Fault
-- 97　文字列　予約中 ／ Armed
-- 98　文字列　発動中 ／ Active
-- 99　文字列　電源断 ／ Power Cut
+- 118　文字列　障害なし ／ No Fault
+- 119　文字列　予約中 ／ Armed
+- 120　文字列　発動中 ／ Active
+- 121　文字列　電源断 ／ Power Cut
 - `body`
-  - 104　区画　時間の障害 ／ Timed Faults
-  - 111　ボタン　解除 ／ Clear
-  - 116　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
-  - 117　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
-  - 122　文字列　予約の残り時間 ／ Time Left to Fire
-  - 122　文字列　障害の残り時間 ／ Time Left
-  - 123　文　… 秒 ／ … s
-  - 127　項目　待たせている要求 ／ Waiting Requests
-  - 127　文　… 件 ／ …
-  - 129　項目　フラッシュしていない書き込み ／ Unflushed Writes
-  - 129　文　… バイト ／ … bytes
-  - 130　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
-  - 130　文　… 回 ／ … times
+  - 126　区画　時間の障害 ／ Timed Faults
+  - 134　ボタン　解除 ／ Clear
+  - 139　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
+  - 140　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
+  - 145　文字列　予約の残り時間 ／ Time Left to Fire
+  - 145　文字列　障害の残り時間 ／ Time Left
+  - 146　文　… 秒 ／ … s
+  - 150　項目　待たせている要求 ／ Waiting Requests
+  - 150　文　… 件 ／ …
+  - 152　項目　フラッシュしていない書き込み ／ Unflushed Writes
+  - 152　文　… バイト ／ … bytes
+  - 153　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
+  - 153　文　… 回 ／ … times
 
-## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:135）
+## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:158）
+中: FaultScenarioForm ／ 元: FaultTab
+
+- `body`
+  - 174　区画　障害の指定 ／ Fault
+  - 175　選択　指定のしかた ／ Specify By
+  - 176　選択　1 件 ／ One Fault
+  - 177　文　シナリオ ／ Scenario
+- `singleFault`
+  - 199　選択　種類 ／ Type
+  - 204　選択　発動の条件 ／ Trigger
+  - 211　項目　成功回数 ／ Successes
+  - 211　文　… 回 ／ … times
+  - 213　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
+  - 218　入力欄　遅延（ミリ秒） ／ Delay (ms)
+  - 221　文　遅延には 1〜10,000 の整数（半角）を入力してください。 ／ Enter a whole number from 1 to 10,000 for the delay.
+  - 223　文　読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。 ／ Each read, write and flush waits this long before it is processed (1–10,000 ms). The wait is per request, so queued requests don’t add up. When the fault ends, waiting requests are processed at once.
+  - 228　項目　継続時間 ／ Duration
+  - 228　文　… 秒 ／ … s
+  - 232　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
+  - 235　文字列　発動 ／ Fire
+  - 235　文字列　予約 ／ Arm
+  - 240　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
+
+## FaultScenarioForm（Sources/HanaLima/Views/FaultTab.swift:246）
+元: FaultArmSection
+
+- `body`
+  - 277　文字列　シナリオ ／ Scenario
+  - 279　ボタン　ファイルから読み込む… ／ Load from File…
+  - 281　ボタン　開始 ／ Start
+  - 293　文字列　手順 … ／ Step …
+  - 296　文　最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。 ／ The power cut in the last step force-stops the whole virtual machine. You’ll be asked to confirm when you start.
+  - 302　文　手順を上から順に実行します。障害の手順は、発動して継続時間が過ぎると次へ進みます。30 分以内に発動しなければ、そこで終わります。waitSeconds は障害を入れずに待つ手順です（1〜3,600 秒）。電源断は最後の手順にだけ置けます。 ／ Steps run from the top. A fault step moves on once it has fired and its duration has passed; if it doesn’t fire within 30 minutes, the scenario ends there. A waitSeconds step waits without a fault (1–3,600 seconds). A power cut can only be the last step.
+  - 305　文　処理中はシナリオを開始できません。 ／ You can’t start a scenario while an operation is in progress.
+- 321　文字列　32 KiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of 32 KiB or less.
+
+## FaultScenarioStatusSection（Sources/HanaLima/Views/FaultTab.swift:332）
 元: FaultTab
 
 - `body`
-  - 151　区画　障害の指定 ／ Fault
-  - 152　選択　種類 ／ Type
-  - 157　選択　発動の条件 ／ Trigger
-  - 164　項目　成功回数 ／ Successes
-  - 164　文　… 回 ／ … times
-  - 166　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
-  - 171　入力欄　遅延（ミリ秒） ／ Delay (ms)
-  - 174　文　遅延には 1〜10,000 の整数（半角）を入力してください。 ／ Enter a whole number from 1 to 10,000 for the delay.
-  - 176　文　読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。 ／ Each read, write and flush waits this long before it is processed (1–10,000 ms). The wait is per request, so queued requests don’t add up. When the fault ends, waiting requests are processed at once.
-  - 181　項目　継続時間 ／ Duration
-  - 181　文　… 秒 ／ … s
-  - 185　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
-  - 188　文字列　発動 ／ Fire
-  - 188　文字列　予約 ／ Arm
-  - 193　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
+  - 338　区画　シナリオ ／ Scenario
+  - 343　文　手順 … / … ／ Step … of …
+  - 347　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 351　項目　待ちの残り時間 ／ Wait Remaining
+  - 351　文　… 秒 ／ … s
+  - 355　項目　終わった時点の手順 ／ Step at End
+  - 355　文　… / …
+  - 361　文　一時停止のあいだは次の手順に進みません。 ／ While the VM is paused, the scenario doesn’t move to the next step.
 
-## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:231）
+## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:440）
 元: FaultTab
 
-- 236　文字列　予約 ／ Arm
-- 237　文字列　発動 ／ Fire
-- 238　文字列　解除 ／ Clear
-- 239　文字列　期限切れ ／ Expired
-- 240　文字列　リセットで終了 ／ Ended by Reset
-- 241　文字列　電源断 ／ Power Cut
-- 242　文字列　Mac の I/O エラー ／ I/O error on the Mac
-- 243　文字列　壊れたセクタを追加 ／ Add Bad Sectors
-- 244　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
-- 245　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
-- 246　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
-- 247　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
-- 248　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
+- 446　文字列　予約 ／ Arm
+- 447　文字列　発動 ／ Fire
+- 448　文字列　解除 ／ Clear
+- 449　文字列　期限切れ ／ Expired
+- 450　文字列　リセットで終了 ／ Ended by Reset
+- 451　文字列　電源断 ／ Power Cut
+- 452　文字列　Mac の I/O エラー ／ I/O error on the Mac
+- 453　文字列　壊れたセクタを追加 ／ Add Bad Sectors
+- 454　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
+- 455　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
+- 456　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
+- 457　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
+- 458　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
+- 459　文字列　シナリオを開始 ／ Start Scenario
+- 460　文字列　シナリオの終了 ／ Scenario ended
 - `body`
-  - 262　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
-  - 264　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 269　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
-  - 275　文　遅延させた要求 … 件 ／ Delayed requests: …
-  - 277　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+  - 474　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
+  - 476　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 481　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
+  - 483　文　シナリオの手順 … / … ／ Scenario step … of …
+  - 485　文　シナリオ（… 手順） ／ Scenario (… steps)
+  - 488　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
+  - 494　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
+  - 500　文　遅延させた要求 … 件 ／ Delayed requests: …
+  - 502　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView

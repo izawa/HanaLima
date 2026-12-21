@@ -6,6 +6,23 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
         case armed, fired, cleared, expired, endedByReset, powerCut, hostIOError
         /// Bad sectors: table edits, repairs, a failed save, and an entry's first hit in a run.
         case sectorsAdded, sectorsRemoved, sectorsCleared, sectorsRepaired, sectorsSaveFailed, sectorsFirstHit
+        /// A scenario (docs/27 chapter 11) began or ended.
+        case scenarioStarted, scenarioEnded
+    }
+
+    /// The scenario step an event belongs to. `step` counts from 1; 0 before the first step.
+    public struct ScenarioInfo: Codable, Equatable, Sendable {
+        public let id: String
+        public let step: Int
+        public let total: Int
+        /// Only on `scenarioEnded`.
+        public var result: FaultScenarioRun.Result?
+        public init(id: String, step: Int, total: Int, result: FaultScenarioRun.Result? = nil) {
+            self.id = id
+            self.step = step
+            self.total = total
+            self.result = result
+        }
     }
 
     /// For the sectors* kinds. Never guest data or paths.
@@ -64,6 +81,7 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let pressureFlushes: Int?
     public let hostError: HostError?
     public var badSectors: BadSectorInfo? = nil
+    public var scenario: ScenarioInfo? = nil
 }
 
 extension DiskFaultEvent {

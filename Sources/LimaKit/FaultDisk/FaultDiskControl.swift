@@ -15,7 +15,12 @@ public struct FaultDiskArm: Codable, Equatable, Sendable {
 
 public struct FaultDiskClear: Codable, Equatable, Sendable {
     public let runID: String
-    public init(runID: String) { self.runID = runID }
+    /// Cancels this scenario, and only if it is the one running. Nil clears a single fault.
+    public let scenarioID: String?
+    public init(runID: String, scenarioID: String? = nil) {
+        self.runID = runID
+        self.scenarioID = scenarioID
+    }
 }
 
 /// A snapshot for the control socket. The deadline is relative to the driver's clock.
@@ -34,6 +39,8 @@ public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public let pending: Int
     /// Nil from drivers before bad sectors (docs/27 chapter 9).
     public var badSectors: BadSectorSummary?
+    /// The scenario running, or the last one this run (docs/27 chapter 11).
+    public var scenario: FaultScenarioStatus?
 }
 
 extension DiskFaultState {
@@ -70,6 +77,10 @@ public struct FaultDiskControl: Sendable {
     }
 
     public mutating func edit(_ request: FaultSectorsEdit, perform: () -> DriverControl.Response) -> DriverControl.Response {
+        handle(runID: request.runID, requestID: request.requestID, perform: perform)
+    }
+
+    public mutating func scenario(_ request: FaultScenarioStart, perform: () -> DriverControl.Response) -> DriverControl.Response {
         handle(runID: request.runID, requestID: request.requestID, perform: perform)
     }
 

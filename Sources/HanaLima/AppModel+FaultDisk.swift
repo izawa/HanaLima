@@ -17,12 +17,14 @@ extension AppModel {
     }
 
     /// A power cut waiting for the person's confirmation (the 障害 tab shows a dialog).
+    /// For a scenario, `fault` is its last step, the power cut.
     struct FaultArmPrompt: Identifiable, Sendable {
         let id = UUID()
         let name: String
         let runID: String
         let requestID: String
         let fault: DiskFaultSpec
+        var scenario: FaultScenario? = nil
     }
 
     /// The fault disk's UUID in the VM's effective configuration, or nil. HanaLima's driver only.
@@ -229,7 +231,8 @@ extension AppModel {
         guard vm.isRunning else { return .busy }
         guard let runtime = faultDiskStates[name], runtime.attached == true, !runtime.unreachable,
               let status = runtime.status, status.badSectors != nil else { return .unreachable }
-        if status.phase == .cut { return .busy }
+        // A scenario's steps were checked against the table as it was; the driver refuses edits too.
+        if status.phase == .cut || status.scenario.map({ $0.result == nil }) == true { return .busy }
         return isPaused(name) ? .paused : .running
     }
 
@@ -518,7 +521,8 @@ extension AppModel {
     func armableStatus(_ name: String) -> FaultDiskStatus? {
         guard !isPaused(name), !isBusy(name), instance(named: name)?.isRunning == true,
               let state = faultDiskStates[name], state.attached == true, !state.unreachable,
-              let status = state.status, status.phase == .idle else { return nil }
+              let status = state.status, status.phase == .idle, status.pending == 0,
+              status.scenario?.result != nil || status.scenario == nil else { return nil }
         return status
     }
 
@@ -526,12 +530,66 @@ extension AppModel {
         if pendingFaultArm?.id == prompt.id { pendingFaultArm = nil }
         let name = prompt.name
         guard armableStatus(name)?.runID == prompt.runID, let dir = instance(named: name)?.instanceDir else { return }
+        if let scenario = prompt.scenario {
+            sendFaultScenario(.init(runID: prompt.runID, requestID: prompt.requestID, scenario: scenario), to: name, dir: dir)
+            return
+        }
         let arm = FaultDiskArm(runID: prompt.runID, requestID: prompt.requestID, fault: prompt.fault)
         Task {
             do {
                 try await sendFaultArm(arm, to: name, dir: dir)
             } catch {
                 alert = AlertMessage(title: String(localized: "\(name) の障害の予約を確認できませんでした"), message: "\(error)")
+            }
+            await pollFaultDisk(name)
+        }
+    }
+
+    // MARK: - Scenarios (docs/27 chapter 11)
+
+    /// Starts `scenario`. One that ends in a power cut waits in `pendingFaultArm` for confirmation.
+    func startFaultScenario(_ name: String, _ scenario: FaultScenario) {
+        guard let status = armableStatus(name) else { return }
+        guard case .fault(let last) = scenario.steps.last, last.kind == .powerCut else {
+            guard let dir = instance(named: name)?.instanceDir else { return }
+            sendFaultScenario(.init(runID: status.runID, requestID: UUID().uuidString, scenario: scenario), to: name, dir: dir)
+            return
+        }
+        pendingFaultArm = FaultArmPrompt(name: name, runID: status.runID, requestID: UUID().uuidString, fault: last, scenario: scenario)
+    }
+
+    private func sendFaultScenario(_ start: FaultScenarioStart, to name: String, dir: URL) {
+        let request = DriverControl.Request(op: .faultScenarioStart, faultScenario: start)
+        Task {
+            do {
+                // The request ID makes a resend count once, so a lost reply can be retried.
+                do {
+                    _ = try await Self.sendFaultRequest(request, to: dir)
+                } catch let failure as DriverControl.Failure where failure.isRefusal {
+                    throw failure
+                } catch {
+                    _ = try await Self.sendFaultRequest(request, to: dir)
+                }
+            } catch let failure as DriverControl.Failure where failure.isRefusal && failure.description == "unknown request" {
+                // A driver started before scenarios, still running after the app was updated.
+                alert = AlertMessage(title: String(localized: "\(name) のシナリオの開始を確認できませんでした"),
+                                     message: String(localized: "シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。"))
+            } catch {
+                alert = AlertMessage(title: String(localized: "\(name) のシナリオの開始を確認できませんでした"), message: "\(error)")
+            }
+            await pollFaultDisk(name)
+        }
+    }
+
+    func cancelFaultScenario(_ name: String) {
+        guard let vm = instance(named: name), vm.isRunning, let status = faultDiskStates[name]?.status,
+              let scenario = status.scenario, scenario.result == nil else { return }
+        let clear = FaultDiskClear(runID: status.runID, scenarioID: scenario.id)
+        Task {
+            do {
+                _ = try await Self.sendFaultRequest(.init(op: .faultClear, faultClear: clear), to: vm.instanceDir)
+            } catch {
+                alert = AlertMessage(title: String(localized: "\(name) のシナリオの中止を確認できませんでした"), message: "\(error)")
             }
             await pollFaultDisk(name)
         }

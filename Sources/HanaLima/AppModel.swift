@@ -269,6 +269,9 @@ final class AppModel {
     /// The last fault form of each VM, kept while the app runs (the form is rebuilt each time a fault ends).
     /// Keyed by `faultArmKey`.
     var faultArmForms: [String: FaultArmForm] = [:]
+    /// The scenario YAML being written for each VM, and whether its 障害の指定 shows the scenario (same keys).
+    var faultScenarioDrafts: [String: String] = [:]
+    var faultScenarioModes: Set<String> = []
 
     /// The record ID, so a rename keeps the form and a new VM of the same name starts afresh;
     /// the name for a VM without a record yet.
@@ -810,7 +813,10 @@ final class AppModel {
             if let dir, !shared { self.cleanUpExternalDisk(after: name, placement: placement, instanceDir: dir) }
             self.operations[name] = nil
             self.events[name] = nil
-            self.faultArmForms[recordID?.uuidString ?? "name:" + name] = nil
+            let formKey = recordID?.uuidString ?? "name:" + name
+            self.faultArmForms[formKey] = nil
+            self.faultScenarioDrafts[formKey] = nil
+            self.faultScenarioModes.remove(formKey)
             if self.selection == .instance(name) { self.selection = self.instances.first.map { .instance($0.name) } }
         }
     }

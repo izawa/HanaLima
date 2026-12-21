@@ -639,7 +639,7 @@ actor DriverCore {
             return await resume()
         case .hibernate:
             return await hibernate()
-        case .faultStatus, .faultArm, .faultClear, .faultSectors, .faultEditSectors:
+        case .faultStatus, .faultArm, .faultClear, .faultSectors, .faultEditSectors, .faultScenarioStart:
             guard let disk = run?.faultDisk else { return .failure("the VM has no fault disk") }
             // Same rules as the GUI (BadSectorAccess): no edits while starting or stopping, removals only while paused.
             var refusal: String?
@@ -679,10 +679,13 @@ actor DriverCore {
         guard vm.state == .running else { return .failure("the VM is \(vm.stateName)") }
         busy = true
         defer { busy = false }
+        // Before the pause, so a scenario starts no step (a power cut above all) on a paused VM.
+        current.faultDisk?.setPause(.paused)
         do {
             try await vm.pause()
         } catch {
             log("pause failed: \(error)")
+            current.faultDisk?.setPause(.running)
             return .failure("\(error)")
         }
         await cutGuestAgentConnections()
@@ -708,12 +711,16 @@ actor DriverCore {
         guard vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }
         busy = true
         defer { busy = false }
+        // A guest request before the resume returns starts the scenario's next step itself.
+        current.faultDisk?.setPause(.resuming)
         do {
             try await vm.resume()
         } catch {
             log("resume failed: \(error)")
+            current.faultDisk?.setPause(.paused)
             return .failure("\(error)")
         }
+        current.faultDisk?.setPause(.running)
         let paused = run?.pausedAt.map { Date().timeIntervalSince($0) } ?? 0
         run?.pausedAt = nil
         // What arrived while paused; not if a stop began during the resume (it holds USB).

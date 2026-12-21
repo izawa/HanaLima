@@ -58,12 +58,6 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: CodingKey { case kind, afterWrites, afterFlushes, seconds, delayMilliseconds }
-    private struct AnyKey: CodingKey {
-        let stringValue: String
-        var intValue: Int? { nil }
-        init(stringValue: String) { self.stringValue = stringValue }
-        init?(intValue: Int) { nil }
-    }
 
     /// Unknown keys and nulls are refused: a misspelt trigger must not arm an immediate power cut.
     public init(from decoder: Decoder) throws {
@@ -103,4 +97,13 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
         case .afterFlushes(let n): try c.encode(n, forKey: .afterFlushes)
         }
     }
+}
+
+/// Any key, to list or reject keys a container doesn't know.
+struct AnyKey: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+    init(_ string: String) { stringValue = string }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
 }

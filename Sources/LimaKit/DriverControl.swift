@@ -41,6 +41,8 @@ public enum DriverControl {
         case faultStatus, faultArm, faultClear
         /// Read the bad-sector table, or add, remove or clear entries (docs/27 chapter 9).
         case faultSectors, faultEditSectors
+        /// Run faults in order (docs/27 chapter 11). Cancel with faultClear and its scenarioID.
+        case faultScenarioStart
     }
 
     /// The pid file of a hosted boot (`lima-driver-hanalima --hosted`: the rescue boot and the
@@ -92,13 +94,15 @@ public enum DriverControl {
         public var faultArm: FaultDiskArm?
         public var faultClear: FaultDiskClear?
         public var faultEditSectors: FaultSectorsEdit?
+        public var faultScenario: FaultScenarioStart?
         public init(op: Op, usbDevice: String? = nil, usbRevision: String? = nil,
                     faultArm: FaultDiskArm? = nil, faultClear: FaultDiskClear? = nil,
-                    faultEditSectors: FaultSectorsEdit? = nil) {
+                    faultEditSectors: FaultSectorsEdit? = nil, faultScenario: FaultScenarioStart? = nil) {
             self.op = op; self.usbDevice = usbDevice; self.usbRevision = usbRevision
             self.faultArm = faultArm
             self.faultClear = faultClear
             self.faultEditSectors = faultEditSectors
+            self.faultScenario = faultScenario
         }
     }
 

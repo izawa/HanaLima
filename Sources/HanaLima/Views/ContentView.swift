@@ -9,6 +9,7 @@ struct ContentView: View {
 
     private var faultArmTitle: String {
         guard let prompt = model.pendingFaultArm else { return "" }
+        if prompt.scenario != nil { return String(localized: "「\(prompt.name)」で、最後に電源を切るシナリオを開始しますか？") }
         switch prompt.fault.trigger {
         case .immediate: return String(localized: "今すぐ「\(prompt.name)」の電源を切りますか？")
         case .afterWrites(let count):
@@ -116,7 +117,8 @@ struct ContentView: View {
                                                            set: { if !$0 { model.pendingFaultArm = nil } }),
                                       presenting: model.pendingFaultArm) { prompt in
                         Button("キャンセル", role: .cancel) {}
-                        Button(prompt.fault.trigger == .immediate ? "電源を切る" : "電源断を予約", role: .destructive) {
+                        Button(prompt.scenario != nil ? "シナリオを開始" : prompt.fault.trigger == .immediate ? "電源を切る" : "電源断を予約",
+                               role: .destructive) {
                             model.confirmFaultArm(prompt)
                         }
                     } message: { _ in

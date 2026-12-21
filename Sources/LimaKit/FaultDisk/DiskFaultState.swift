@@ -7,6 +7,11 @@ public struct DiskFaultState: Sendable {
     /// `delay` holds the request like `hold`, until the instant given or the fault ends.
     public enum Decision: Equatable, Sendable { case process, hold, delay(until: ContinuousClock.Instant), ioError, cut }
     public enum HeldAction: Equatable, Sendable { case release, drop }
+    /// How the last fault ended, and whether it had fired (a scenario moves on only after a fired fault expires).
+    public struct Ending: Equatable, Sendable {
+        public let reason: DiskFaultEvent.Kind
+        public let fired: Bool
+    }
 
     public let runID: String
     public private(set) var phase: Phase = .idle
@@ -15,6 +20,9 @@ public struct DiskFaultState: Sendable {
     public private(set) var remaining = 0
     public private(set) var counts = DiskFaultEvent.Counts()
     public private(set) var lastEvent: DiskFaultEvent?
+    public private(set) var lastEnding: Ending?
+    /// Stamped on the events of the scenario step now running.
+    public var scenarioStep: DiskFaultEvent.ScenarioInfo?
 
     private var stopping = false
     private var cutRecorded = false
@@ -25,6 +33,9 @@ public struct DiskFaultState: Sendable {
 
     /// Requests held or delayed and not yet completed.
     public var pending: Int { heldNumbers.count }
+    /// No fault, and nothing held or being released: a new fault can be armed.
+    public var isSettled: Bool { phase == .idle && heldNumbers.isEmpty && heldAction == nil }
+    public var isStopping: Bool { stopping }
 
     public init(runID: String) { self.runID = runID }
 
@@ -43,6 +54,7 @@ public struct DiskFaultState: Sendable {
             throw DriverControl.Failure("the guest does not use FLUSH, so afterFlushes would never fire")
         }
         fault = spec
+        lastEnding = nil
         phase = .armed
         remaining = spec.trigger.count
         deadline = now + .seconds(1800)
@@ -143,6 +155,7 @@ public struct DiskFaultState: Sendable {
     private mutating func end(_ reason: DiskFaultEvent.Kind, date: Date) {
         guard phase == .active || phase == .armed else { return }
         record(reason, date: date)
+        lastEnding = Ending(reason: reason, fired: phase == .active)
         if !heldNumbers.isEmpty { heldAction = .release }
         fault = nil
         phase = .idle
@@ -172,7 +185,7 @@ public struct DiskFaultState: Sendable {
                                  badSectors: DiskFaultEvent.BadSectorInfo? = nil) {
         let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault, counts: counts,
                                    droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError,
-                                   badSectors: badSectors)
+                                   badSectors: badSectors, scenario: scenarioStep)
         lastEvent = event
         events.append(event)
     }
@@ -181,7 +194,13 @@ public struct DiskFaultState: Sendable {
     /// Not `lastEvent`, which reports the time fault's latest result, and without the armed fault.
     public mutating func recordBadSectors(_ kind: DiskFaultEvent.Kind, _ info: DiskFaultEvent.BadSectorInfo, date: Date) {
         events.append(DiskFaultEvent(runID: runID, date: date, kind: kind, fault: nil, counts: counts, droppedBytes: nil,
-                                     pressureFlushes: nil, hostError: nil, badSectors: info))
+                                     pressureFlushes: nil, hostError: nil, badSectors: info, scenario: scenarioStep))
+    }
+
+    /// The start and end of a scenario. Not `lastEvent`, like the bad-sector events.
+    public mutating func recordScenario(_ kind: DiskFaultEvent.Kind, _ info: DiskFaultEvent.ScenarioInfo, date: Date) {
+        events.append(DiskFaultEvent(runID: runID, date: date, kind: kind, fault: nil, counts: counts, droppedBytes: nil,
+                                     pressureFlushes: nil, hostError: nil, scenario: info))
     }
 
     /// Drain after each operation, including an arm that threw after expiring a previous fault.

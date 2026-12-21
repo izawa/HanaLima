@@ -12,6 +12,18 @@ protocol FaultDiskSession: AnyObject, Sendable {
     func beginStop() -> Bool
     func cancelStop()
     func finish()
+    /// A scenario starts no new step while the VM is paused (docs/27 chapter 11).
+    func setPause(_ pause: FaultDiskPause)
+}
+
+/// What the driver is doing with the VM's run state, for a scenario's next step.
+enum FaultDiskPause {
+    case running
+    /// From just before the pause until a resume begins. Requests queued before the pause
+    /// may still be handled; they start no step.
+    case paused
+    /// From just before a resume until it is done: a guest request proves the VM runs again.
+    case resuming
 }
 
 /// VZ calls the device delegate on this serial queue. Control requests, the timer and
@@ -38,6 +50,9 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private let dir: URL
     private var table: BadSectorTable
     private var stats = BadSectorStats()
+    /// The scenario running, or the last one this run.
+    private var scenario: FaultScenarioRun?
+    private var pause = FaultDiskPause.running
 
     init(disk: InstanceSpec.FaultDisk, runID: String, onCut: @escaping @Sendable () -> Void) throws {
         file = try FaultDiskFile(disk)
@@ -95,6 +110,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     func customVirtioDeviceWillReset(_ device: VZCustomVirtioDevice) {
         flushNegotiated = false
         state.reset(date: Date())
+        scenario?.end(.reset, &state, date: Date())
         drain()
     }
 
@@ -128,18 +144,26 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
 
         let arrived = ContinuousClock.now  // A delay counts from here, not from after the requests below.
-        drain()  // Requests already due go before this one.
+        // While resuming, a guest request means the VM runs again: the scenario's next step
+        // starts before this request is decided.
+        drain(guestRunning: true)  // Requests already due go before this one.
         let decision = state.decide(request.type, now: arrived, date: Date())
         let number = state.counts.requests
-        drain()  // A hold may have expired. Its requests go first.
+        // Queued before the next drain: a fault that ends there releases this request with the rest.
         switch decision {
         case .hold: held.append((request, element, number, nil))
         case .delay(let due): held.append((request, element, number, due))
-        case .cut: return
+        default: break
+        }
+        drain(guestRunning: true)  // A hold may have expired. Its requests go first.
+        // A scenario's power cut may have fired in that drain: nothing after it reaches the disk.
+        guard state.phase != .cut else { return }
+        switch decision {
         case .ioError: complete(request, element, fail: true)
         case .process: complete(request, element)
+        default: break
         }
-        drain()
+        drain(guestRunning: true)
     }
 
     /// On release the header has already been consumed and the request already counted.
@@ -280,7 +304,11 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         log("fault disk: \(error)")
     }
 
-    private func drain() {
+    /// `guestRunning`: called for a guest request, which proves a resuming VM runs.
+    private func drain(guestRunning: Bool = false) {
+        // A fault past its time ends here, before a new request is decided, so a scenario's next
+        // step is armed first and that request meets it.
+        state.expire(now: .now, date: Date())
         while true {
             // Completing a delayed request can end the fault, which releases the rest.
             if let action = state.takeHeldAction() {
@@ -295,6 +323,13 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             guard let first = held.first, let due = first.due, due <= .now, state.phase != .cut else { break }
             held.removeFirst()
             complete(first.request, first.element, number: first.number)
+        }
+        // The next scenario step, once the last one has ended and released what it held.
+        if scenario?.isRunning == true,
+           scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: pause == .paused || (pause == .resuming && !guestRunning),
+                                  now: .now, date: Date()) == .cut {
+            cut()
+            onCut()
         }
         scheduleDelay()
         record.append(state.takeEvents())
@@ -315,6 +350,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
 
     private func cut() {
         state.recordPowerCut(droppedBytes: cache.drop(), pressureFlushes: cache.pressureFlushes, date: Date())
+        scenario?.end(.powerCut, &state, date: Date())
         drain()
         record.sync()
     }
@@ -329,14 +365,20 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             case .faultStatus, .faultSectors:
                 var status = state.status(cache: cache, flushNegotiated: flushNegotiated, now: .now, date: Date())
                 status.badSectors = BadSectorSummary(diskID: diskID, revision: table.revision, entries: table.entries.count, stats: stats)
+                status.scenario = scenario?.status(now: .now)
                 return .init(ok: true, faultStatus: status, badSectors: request.op == .faultSectors ? table : nil)
             case .faultEditSectors:
                 guard let edit = request.faultEditSectors else { return .failure("missing faultEditSectors payload") }
                 // A state refusal is recorded like any other answer, so a retry gets the same one.
-                return requests.edit(edit) { editRefusal.map { .failure($0) } ?? editSectors(edit) }
+                return requests.edit(edit) {
+                    // The scenario's steps were checked against the table as it was.
+                    if scenario?.isRunning == true { return .failure("a scenario is running") }
+                    return editRefusal.map { .failure($0) } ?? editSectors(edit)
+                }
             case .faultArm:
                 guard let arm = request.faultArm else { return .failure("missing faultArm payload") }
                 return requests.arm(arm) {
+                    if scenario?.isRunning == true { return .failure("a scenario is running") }
                     do {
                         if try state.arm(arm.fault, flushNegotiated: flushNegotiated, now: .now, date: Date()) == .cut {
                             cut()
@@ -348,8 +390,34 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             case .faultClear:
                 guard let clear = request.faultClear else { return .failure("missing faultClear payload") }
                 do { try requests.validate(clear) } catch { return .failure("\(error)") }
+                // A late cancel, or a late clear of a single fault, must not stop a newer scenario.
+                if scenario?.isRunning == true || clear.scenarioID != nil {
+                    guard scenario?.isRunning == true, scenario?.id == clear.scenarioID else {
+                        return .failure(clear.scenarioID == nil ? "a scenario is running" : "that scenario is not running")
+                    }
+                }
                 state.clear(now: .now, date: Date())
+                scenario?.end(.cancelled, &state, date: Date())
                 return .init(ok: true)
+            case .faultScenarioStart:
+                guard let start = request.faultScenario else { return .failure("missing faultScenario payload") }
+                return requests.scenario(start) {
+                    if let editRefusal { return .failure(editRefusal) }
+                    guard pause == .running else { return .failure("the VM is paused") }
+                    guard !state.isStopping, state.phase != .cut else { return .failure("the VM is stopping") }
+                    guard scenario?.isRunning != true else { return .failure("a scenario is already running") }
+                    guard state.isSettled else { return .failure("a fault is armed, active or releasing requests") }
+                    let checked: FaultScenario
+                    do { checked = try start.scenario.validated(flushNegotiated: flushNegotiated) } catch {
+                        return .failure("\(error)")
+                    }
+                    scenario = FaultScenarioRun(id: start.requestID, scenario: checked)
+                    if scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: false, now: .now, date: Date()) == .cut {
+                        cut()
+                        afterSend = onCut
+                    }
+                    return .init(ok: true)
+                }
             default: return .failure("unknown request")
             }
         }
@@ -378,6 +446,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     func beginStop() -> Bool {
         queue.sync {
             state.stop(now: .now, date: Date())
+            scenario?.end(.vmStopped, &state, date: Date())
             drain()
             return state.phase != .cut
         }
@@ -387,6 +456,13 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         queue.sync { state.cancelStop() }
     }
 
+    func setPause(_ pause: FaultDiskPause) {
+        queue.sync {
+            self.pause = pause
+            drain()  // A step that ended while paused lets the next one start.
+        }
+    }
+
     /// The VM is off. No more guest writes can race the final write-back.
     func finish() {
         queue.sync {
@@ -394,6 +470,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             delayTimer.cancel()
             guard state.phase != .cut else { return }
             state.stop(now: .now, date: Date())
+            scenario?.end(.vmStopped, &state, date: Date())
             held = []  // A guest-initiated shutdown may have invalidated pending elements.
             do {
                 try cache.flush(to: file)
