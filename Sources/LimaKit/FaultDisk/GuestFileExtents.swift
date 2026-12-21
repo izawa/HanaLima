@@ -155,10 +155,10 @@ public struct GuestFileExtents: Equatable, Sendable {
 
     private static func problem(_ flags: Set<String>) throws(Failure) -> Extent.Problem? {
         let known: Set = ["last", "eof", "merged", "unknown_loc", "delalloc", "unwritten", "inline", "tail_packed",
-                          "shared", "encoded", "data_encrypted", "not_aligned"]
+                          "shared", "encoded", "encrypted", "not_aligned"]
         guard flags.isSubset(of: known) else { throw .malformed }
         if !flags.isDisjoint(with: ["unknown_loc", "delalloc"]) { return .notPlaced }
-        if !flags.isDisjoint(with: ["inline", "tail_packed", "shared", "encoded", "data_encrypted", "not_aligned"]) { return .notOwn }
+        if !flags.isDisjoint(with: ["inline", "tail_packed", "shared", "encoded", "encrypted", "not_aligned"]) { return .notOwn }
         if flags.contains("unwritten") { return .unwritten }
         return nil
     }

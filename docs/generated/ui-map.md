@@ -1236,7 +1236,7 @@
   - 311　文　…
   - 312　項目　サイズ ／ Size
   - 312　文　… バイト ／ … bytes
-  - 319　文　ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。 ／ The file is looked up as the guest’s login user, and must be on ext4 on the fault disk. What is added are disk sectors: if the file is deleted or rewritten, another file using the same sectors may hit the fault.
+  - 319　文　ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。ゲストのページキャッシュに残っている内容は読めてしまうので、確かめるときは直接 I/O で読むか、キャッシュを捨ててください。 ／ The file is looked up as the guest’s login user, and must be on ext4 on the fault disk. What is added are disk sectors: if the file is deleted or rewritten, another file using the same sectors may hit the fault. Data still in the guest’s page cache can be read, so read with direct I/O or drop the caches when checking.
   - 323　文　「書き直すと直る」は、合わせて約 8 MiB（16,384 セクタ）まで登録できます。書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。 ／ “Repair on Write” ranges can total about 8 MiB (16,384 sectors). A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed.
   - 330　ボタン　キャンセル ／ Cancel
   - 335　ボタン　追加 ／ Add

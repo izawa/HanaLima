@@ -10098,6 +10098,7 @@
       }
     },
     "ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -10109,6 +10110,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。"
+          }
+        }
+      }
+    },
+    "ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。ゲストのページキャッシュに残っている内容は読めてしまうので、確かめるときは直接 I/O で読むか、キャッシュを捨ててください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is looked up as the guest’s login user, and must be on ext4 on the fault disk. What is added are disk sectors: if the file is deleted or rewritten, another file using the same sectors may hit the fault. Data still in the guest’s page cache can be read, so read with direct I/O or drop the caches when checking."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。ゲストのページキャッシュに残っている内容は読めてしまうので、確かめるときは直接 I/O で読むか、キャッシュを捨ててください。"
           }
         }
       }

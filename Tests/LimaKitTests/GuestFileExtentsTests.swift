@@ -94,6 +94,66 @@ struct GuestFileExtentsTests {
         #expect(a.sameFile(as: try GuestFileExtents.parse(output(size: 4096, rows: row))))
     }
 
+    /// Alpine, 2026-12-21: 4 KiB, a 12 KiB hole, 4 KiB, synced.
+    static let sparse: [String] = [
+        "ok",
+        "device=253:32",
+        "partition=",
+        "start=0",
+        "inode=13",
+        "size=20480",
+        "mtime=2026-12-21 12:05:07.652000005 +0900",
+        "--filefrag",
+        "Filesystem type is: ef53",
+        "File size of /proc/self/fd/3 is 20480 (40 blocks of 512 bytes)",
+        " ext:     logical_offset:        physical_offset: length:   expected: flags:",
+        "   0:        0..       7:      16962..     16969:      8:            ",
+        "   1:       32..      39:      16994..     17001:      8:             last,eof",
+        "/proc/self/fd/3: 1 extent found",
+        "status=0",
+    ]
+
+    /// Alpine, 2026-12-21: six 4 KiB blocks written one at a time between other files.
+    static let fragmented: [String] = [
+        "ok",
+        "device=253:32",
+        "partition=",
+        "start=0",
+        "inode=15",
+        "size=24576",
+        "mtime=2026-12-21 12:05:07.674000005 +0900",
+        "--filefrag",
+        "Filesystem type is: ef53",
+        "File size of /proc/self/fd/3 is 24576 (48 blocks of 512 bytes)",
+        " ext:     logical_offset:        physical_offset: length:   expected: flags:",
+        "   0:        0..       7:      17418..     17425:      8:            ",
+        "   1:        8..      15:      17434..     17441:      8:      17426:",
+        "   2:       16..      23:      17450..     17457:      8:      17442:",
+        "   3:       24..      31:      17466..     17473:      8:      17458:",
+        "   4:       32..      39:      16906..     16913:      8:      17474:",
+        "   5:       40..      47:      16970..     16977:      8:      16914: last,eof",
+        "/proc/self/fd/3: 6 extents found",
+        "status=0",
+    ]
+
+    @Test func realSparseFile() throws {
+        let file = try GuestFileExtents.parse(Self.sparse)
+        #expect(try file.ranges(offset: 16384, length: 4096) == [SectorRange(start: 16994, count: 8)])
+        #expect(throws: GuestFileExtents.Failure.notAllocated(nil)) { try file.ranges(offset: 0, length: 20480) }
+        #expect(throws: GuestFileExtents.Failure.notAllocated(nil)) { try file.ranges(offset: 4096, length: 1) }
+    }
+
+    @Test func realFragmentedFile() throws {
+        let file = try GuestFileExtents.parse(Self.fragmented)
+        #expect(file.extents.count == 6)
+        #expect(try file.ranges(offset: 0, length: 24576) == [
+            SectorRange(start: 17418, count: 8), SectorRange(start: 17434, count: 8), SectorRange(start: 17450, count: 8),
+            SectorRange(start: 17466, count: 8), SectorRange(start: 16906, count: 8), SectorRange(start: 16970, count: 8),
+        ])
+        // Bytes 6000..<10000 are file sectors 11...19: five in the second extent, four in the third.
+        #expect(try file.ranges(offset: 6000, length: 4000) == [SectorRange(start: 17437, count: 5), SectorRange(start: 17450, count: 4)])
+    }
+
     @Test func scriptQuotesThePath() throws {
         let script = try #require(GuestFileExtents.script(path: "/mnt/f/it's $(x)", serial: "hlfault-0123456789ab"))
         #expect(script.contains(#"p='/mnt/f/it'\''s $(x)'"#))
