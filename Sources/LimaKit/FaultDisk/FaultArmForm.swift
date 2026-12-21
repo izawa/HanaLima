@@ -26,6 +26,14 @@ public struct FaultArmForm: Equatable, Sendable {
         flushNegotiated ? [.immediate, .afterWrites, .afterFlushes] : [.immediate, .afterWrites]
     }
 
+    /// A kept form with a choice the guest no longer offers goes back to the default for that choice.
+    public func fitted(flushNegotiated: Bool) -> FaultArmForm {
+        var form = self
+        if !Self.kinds(flushNegotiated: flushNegotiated).contains(kind) { form.kind = FaultArmForm().kind }
+        if !Self.triggers(flushNegotiated: flushNegotiated).contains(trigger) { form.trigger = FaultArmForm().trigger }
+        return form
+    }
+
     /// Recheck the choices in case the guest reset the device while the form was open.
     public func spec(flushNegotiated: Bool) -> DiskFaultSpec? {
         guard Self.kinds(flushNegotiated: flushNegotiated).contains(kind),

@@ -37,6 +37,16 @@ struct FaultArmFormTests {
         #expect(form.spec(flushNegotiated: true)?.trigger == .immediate)
     }
 
+    @Test func keptFormFitsTheGuest() {
+        var form = FaultArmForm()
+        form.kind = .powerCut
+        form.trigger = .afterFlushes
+        form.seconds = 7
+        let fitted = form.fitted(flushNegotiated: false)
+        #expect(fitted.kind == .ioError && fitted.trigger == .immediate && fitted.seconds == 7)
+        #expect(form.fitted(flushNegotiated: true) == form)
+    }
+
     @Test func delayText() {
         #expect(FaultArmForm.milliseconds("500") == 500)
         #expect(FaultArmForm.milliseconds("10,000") == 10_000)

@@ -136,25 +136,31 @@ private struct FaultArmSection: View {
     @Environment(AppModel.self) private var model
     let name: String
     let flushNegotiated: Bool
-    @State private var form = FaultArmForm()
     @State private var delayText = String(DiskFaultSpec.defaultDelayMilliseconds)
 
+    private var form: Binding<FaultArmForm> {
+        let key = model.faultArmKey(name)
+        return Binding(get: { (model.faultArmForms[key] ?? FaultArmForm()).fitted(flushNegotiated: flushNegotiated) },
+                       set: { model.faultArmForms[key] = $0 })
+    }
+
     var body: some View {
+        let form = form.wrappedValue
         let spec = form.spec(flushNegotiated: flushNegotiated)
         let blocked = model.armableStatus(name) == nil
         Section("障害の指定") {
-            Picker("種類", selection: $form.kind) {
+            Picker("種類", selection: self.form.kind) {
                 ForEach(FaultArmForm.kinds(flushNegotiated: flushNegotiated), id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
             }
-            Picker("発動の条件", selection: $form.trigger) {
+            Picker("発動の条件", selection: self.form.trigger) {
                 ForEach(FaultArmForm.triggers(flushNegotiated: flushNegotiated), id: \.self) { trigger in
                     Text(trigger.title).tag(trigger)
                 }
             }
             if form.trigger != .immediate {
-                Stepper(value: $form.count, in: 1...Int.max) {
+                Stepper(value: self.form.count, in: 1...Int.max) {
                     LabeledContent("成功回数") { Text("\(form.count) 回") }
                 }
                 Text("ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。")
@@ -163,7 +169,7 @@ private struct FaultArmSection: View {
             if form.kind == .delay {
                 // The whole text must be a number; a lenient parse would read "12abc" as 12.
                 TextField("遅延（ミリ秒）", text: $delayText)
-                    .onChange(of: delayText) { form.delayMilliseconds = FaultArmForm.milliseconds(delayText) ?? 0 }
+                    .onChange(of: delayText) { self.form.wrappedValue.delayMilliseconds = FaultArmForm.milliseconds(delayText) ?? 0 }
                 if !DiskFaultSpec.delayRange.contains(form.delayMilliseconds) {
                     Text("遅延には 1〜10,000 の整数（半角）を入力してください。").font(.caption).foregroundStyle(.red)
                 }
@@ -171,7 +177,7 @@ private struct FaultArmSection: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             if form.kind != .powerCut {
-                Stepper(value: $form.seconds, in: 1...300) {
+                Stepper(value: self.form.seconds, in: 1...300) {
                     LabeledContent("継続時間") { Text("\(form.seconds) 秒") }
                 }
             }
@@ -187,6 +193,9 @@ private struct FaultArmSection: View {
                 Text("処理中は障害を予約したり発動したりできません。").font(.caption).foregroundStyle(.secondary)
             }
         }
+        // The kept form changes with the key too (a record written or replaced while the tab is open).
+        .onAppear { delayText = String(self.form.wrappedValue.delayMilliseconds) }
+        .onChange(of: model.faultArmKey(name)) { delayText = String(self.form.wrappedValue.delayMilliseconds) }
     }
 }
 
