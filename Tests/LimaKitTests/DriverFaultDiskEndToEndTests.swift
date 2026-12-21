@@ -212,8 +212,10 @@ struct DriverFaultDiskEndToEndTests {
         #expect(refused)
         #expect(try Data(contentsOf: tableFile) == Data("{".utf8))
         // Refused for the table, not for a lock still held by the previous driver.
-        let log = (try? String(contentsOf: dir.appending(path: "ha.stderr.log"), encoding: .utf8)) ?? ""
-        #expect(log.contains(tableFile.lastPathComponent), "the start was refused for another reason")
+        let log = ["ha.stderr.log", "driver.stderr.log"].map {
+            (try? String(contentsOf: dir.appending(path: $0), encoding: .utf8)) ?? ""
+        }.joined()
+        #expect(log.contains("\(tableFile.lastPathComponent): "), "the start was refused for another reason: \(log.suffix(1500))")
         try? await drain(client.stop(vm, force: true))
         try saved.write(to: tableFile)
     }
