@@ -24,6 +24,11 @@ public struct DiskFaultState: Sendable {
     /// Stamped on the events of the scenario step now running.
     public var scenarioStep: DiskFaultEvent.ScenarioInfo?
 
+    /// The cache when the current fault was armed, for a lying power cut.
+    public private(set) var armedCache: DiskFaultEvent.ArmedCache?
+    /// A flush was lied about and no write-back of the whole cache has happened since.
+    public private(set) var liedSinceSync = false
+
     private var stopping = false
     private var cutRecorded = false
     private var events: [DiskFaultEvent] = []
@@ -36,12 +41,14 @@ public struct DiskFaultState: Sendable {
     /// No fault, and nothing held or being released: a new fault can be armed.
     public var isSettled: Bool { phase == .idle && heldNumbers.isEmpty && heldAction == nil }
     public var isStopping: Bool { stopping }
+    /// While a lying power cut is armed, a flush succeeds without writing back.
+    public var liesOnFlush: Bool { phase == .armed && fault?.lieOnFlush != nil }
 
     public init(runID: String) { self.runID = runID }
 
     /// A cut can fire here, even if no further request arrives.
     @discardableResult
-    public mutating func arm(_ spec: DiskFaultSpec, flushNegotiated: Bool,
+    public mutating func arm(_ spec: DiskFaultSpec, flushNegotiated: Bool, cache: DiskFaultEvent.ArmedCache? = nil,
                              now: ContinuousClock.Instant, date: Date) throws -> Decision {
         expire(now: now, date: date)
         guard !stopping else { throw DriverControl.Failure("the VM is stopping") }
@@ -61,6 +68,8 @@ public struct DiskFaultState: Sendable {
         counts.errors = 0
         counts.held = 0
         counts.delayed = 0
+        counts.liedFlushes = 0
+        armedCache = spec.lieOnFlush == nil ? nil : cache
         record(.armed, date: date)
         if remaining == 0 { fire(now: now, date: date) }
         return phase == .cut ? .cut : .process
@@ -97,22 +106,32 @@ public struct DiskFaultState: Sendable {
     /// Report each processed guest command once, including released commands in order.
     /// Never report internal write-backs. A cut here follows the completed guest command.
     /// `number` is the request number `decide` gave a held or delayed request; nil for one processed on arrival.
+    /// `lied`: a flush answered without writing back (`liesOnFlush` when the device processed it).
+    /// `synced`: its write-back and fsync succeeded, whether or not the reply reached the guest.
+    /// Counted before an expiry, so the record of a fault that expired includes it; only firing loses the tie.
     @discardableResult
     public mutating func complete(_ type: FaultDiskRequest.RequestType, success: Bool, number: Int? = nil,
+                                  lied: Bool = false, synced: Bool = false,
                                   now: ContinuousClock.Instant, date: Date) -> Decision {
-        expire(now: now, date: date)
         guard phase != .cut else { return .cut }
         if let number, heldNumbers.first == number { heldNumbers.removeFirst() }
         let number = number ?? counts.requests
-        guard success else { return .process }
-        switch type {
-        case .write: counts.successfulWrites += 1
-        case .flush:
-            counts.successfulFlushes += 1
-            counts.lastSuccessfulFlush = number
-        case .read, .getID: return .process
+        if synced {
+            counts.lastSyncedFlush = number
+            liedSinceSync = false
         }
-        guard phase == .armed else { return .process }
+        if success {
+            switch type {
+            case .write: counts.successfulWrites += 1
+            case .flush:
+                counts.successfulFlushes += 1
+                counts.lastSuccessfulFlush = number
+                if lied { counts.liedFlushes += 1 }
+            case .read, .getID: break
+            }
+        }
+        expire(now: now, date: date)
+        guard success, phase == .armed else { return phase == .cut ? .cut : .process }
         switch (fault?.trigger, type) {
         case (.afterWrites, .write), (.afterFlushes, .flush):
             remaining -= 1
@@ -174,6 +193,16 @@ public struct DiskFaultState: Sendable {
         return heldAction
     }
 
+    /// A flush was lied about while the cache held writes.
+    public mutating func noteUnsavedLie() {
+        liedSinceSync = true
+    }
+
+    /// The whole cache was written back for room or for a stop, so nothing lied about is at risk.
+    public mutating func noteWriteBack() {
+        liedSinceSync = false
+    }
+
     /// Called once after dropping the cache, before stopping the VM.
     public mutating func recordPowerCut(droppedBytes: Int, pressureFlushes: Int, date: Date) {
         guard phase == .cut, !cutRecorded else { return }
@@ -188,9 +217,10 @@ public struct DiskFaultState: Sendable {
     private mutating func record(_ kind: DiskFaultEvent.Kind, date: Date, droppedBytes: Int? = nil,
                                  pressureFlushes: Int? = nil, hostError: DiskFaultEvent.HostError? = nil,
                                  badSectors: DiskFaultEvent.BadSectorInfo? = nil) {
-        let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault, counts: counts,
+        let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault?.withoutLie, counts: counts,
                                    droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError,
-                                   badSectors: badSectors, scenario: scenarioStep)
+                                   badSectors: badSectors, scenario: scenarioStep, lieOnFlush: fault?.lieOnFlush,
+                                   armedCache: fault?.lieOnFlush == nil ? nil : armedCache)
         lastEvent = event
         events.append(event)
     }

@@ -39,7 +39,7 @@ public struct FaultScenarioRun: Sendable {
     /// Start the steps whose turn has come, until one needs the device (see `Action`).
     /// A paused VM finishes the current step but starts no new one until it resumes.
     @discardableResult
-    public mutating func advance(_ state: inout DiskFaultState, flushNegotiated: Bool, paused: Bool,
+    public mutating func advance(_ state: inout DiskFaultState, flushNegotiated: Bool, cache: DiskFaultEvent.ArmedCache? = nil, paused: Bool,
                                  now: ContinuousClock.Instant, date: Date) -> Action {
         if index < 0 {
             state.recordScenario(.scenarioStarted, info(step: 0), date: date)
@@ -61,7 +61,7 @@ public struct FaultScenarioRun: Sendable {
                 waitUntil = now + .seconds(seconds)
             case .fault(let spec):
                 do {
-                    if try state.arm(spec, flushNegotiated: flushNegotiated, now: now, date: date) == .cut { return .cut }
+                    if try state.arm(spec, flushNegotiated: flushNegotiated, cache: cache, now: now, date: date) == .cut { return .cut }
                 } catch {
                     failure = "\(error)"
                     end(.failed, &state, date: date)

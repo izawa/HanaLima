@@ -141,28 +141,30 @@
 - 540　文字列　選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。 ／ The selection is shared, compressed, encrypted or inline, so its sectors don’t hold the file’s bytes as they are. It can’t be picked.
 - 541　文字列　選んだ部分に、ディスクのセクタが割り当てられていない穴があります。 ／ The selection includes a hole with no disk sectors.
 - 542　文字列　選んだ部分は断片が多すぎます。範囲を狭めてください。 ／ The selection is in too many pieces. Make it smaller.
-- 581　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
-- 593　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
-- 656　文字列　ファイルが変わりました。もう一度「開始」を押してください。 ／ A file has changed. Click Start again.
-- 663　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
-- 677　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
-- 680　文字列　仮想マシンが再起動したか、作り直されました。もう一度やり直してください。 ／ The virtual machine has restarted or been re-created. Try again.
-- 700　文字列　ファイルを調べられませんでした。 ／ The file couldn’t be checked.
-- 710　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
-- 711　文字列　ほかの処理の最中です。 ／ Busy with another operation.
-- 731　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
-- 732　文字列　シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。 ／ Scenarios need a newer driver. Restart the virtual machine from this HanaLima.
-- 734　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
-- 748　文字列　… のシナリオの中止を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Was Cancelled
-- 783　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
+- 556　文字列　… に障害を入れられません ／ Can’t Inject a Fault into …
+- 569　文字列　この仮想マシンを動かしているドライバーは、フラッシュに嘘をつく電源断に対応していません。この HanaLima から仮想マシンを起動し直してください。 ／ The driver running this virtual machine doesn’t support a power cut that lies about flushes. Restart the virtual machine from this HanaLima.
+- 590　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
+- 602　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
+- 669　文字列　ファイルが変わりました。もう一度「開始」を押してください。 ／ A file has changed. Click Start again.
+- 676　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
+- 690　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+- 693　文字列　仮想マシンが再起動したか、作り直されました。もう一度やり直してください。 ／ The virtual machine has restarted or been re-created. Try again.
+- 713　文字列　ファイルを調べられませんでした。 ／ The file couldn’t be checked.
+- 723　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
+- 724　文字列　ほかの処理の最中です。 ／ Busy with another operation.
+- 744　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
+- 745　文字列　シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。 ／ Scenarios need a newer driver. Restart the virtual machine from this HanaLima.
+- 747　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
+- 761　文字列　… のシナリオの中止を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Was Cancelled
+- 796　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
 
-## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:800）
+## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:813）
 
-- 803　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
-- 805　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
-- 807　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
-- 808　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
-- 809　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
+- 816　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
+- 818　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
+- 820　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
+- 821　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
+- 822　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 

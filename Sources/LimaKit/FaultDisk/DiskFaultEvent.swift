@@ -49,6 +49,11 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
         public internal(set) var errors = 0
         public internal(set) var held = 0
         public internal(set) var delayed = 0
+        /// Flushes answered without writing back, since the lying power cut was armed (docs/27 chapter 13).
+        public internal(set) var liedFlushes = 0
+        /// The last guest flush whose write-back and fsync succeeded. Write-backs for a full cache
+        /// or a stop have no request number and don't count.
+        public internal(set) var lastSyncedFlush: Int?
 
         public init() {}
 
@@ -62,6 +67,19 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
             errors = try c.decode(Int.self, forKey: .errors)
             held = try c.decode(Int.self, forKey: .held)
             delayed = try c.decodeIfPresent(Int.self, forKey: .delayed) ?? 0
+            liedFlushes = try c.decodeIfPresent(Int.self, forKey: .liedFlushes) ?? 0
+            lastSyncedFlush = try c.decodeIfPresent(Int.self, forKey: .lastSyncedFlush)
+        }
+    }
+
+    /// The cache when a lying power cut was armed. Writes back for a full cache after this kept
+    /// some of the writes the flushes lied about.
+    public struct ArmedCache: Codable, Equatable, Sendable {
+        public let dirtyBytes: Int
+        public let pressureFlushes: Int
+        public init(dirtyBytes: Int, pressureFlushes: Int) {
+            self.dirtyBytes = dirtyBytes
+            self.pressureFlushes = pressureFlushes
         }
     }
 
@@ -75,6 +93,7 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let runID: String
     public let date: Date
     public let kind: Kind
+    /// Without `lieOnFlush`, which goes beside it so older apps can read the line.
     public let fault: DiskFaultSpec?
     public let counts: Counts
     public let droppedBytes: Int?
@@ -82,6 +101,11 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let hostError: HostError?
     public var badSectors: BadSectorInfo? = nil
     public var scenario: ScenarioInfo? = nil
+    public var lieOnFlush: DiskFaultSpec.LieOnFlush? = nil
+    public var armedCache: ArmedCache? = nil
+
+    /// The fault as it was armed.
+    public var armedFault: DiskFaultSpec? { fault?.with(lieOnFlush) }
 }
 
 extension DiskFaultEvent {

@@ -181,10 +181,16 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     /// On release the header has already been consumed and the request already counted.
     private func complete(_ request: FaultDiskRequest, _ element: VZVirtioQueueElement, number: Int? = nil, fail: Bool = false) {
         var status = FaultDiskRequest.Status.ioError
+        // Decided as the flush is processed: a flush held before the lying cut was armed writes back.
+        let lie = request.type == .flush && state.liesOnFlush
+        var synced = false
+        var unsaved = false
         if !fail {
             do {
-                try process(request, element)
+                try process(request, element, lie: lie)
                 status = .ok
+                synced = request.type == .flush && !lie
+                unsaved = lie && cache.dirtyBytes > 0
             } catch is BadSectorRead {
                 // Counted in stats; a log line per guest read would flood the driver log.
             } catch {
@@ -192,13 +198,15 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             }
         }
         let success = reply(element, status: status)
-        if state.complete(request.type, success: success, number: number, now: .now, date: Date()) == .cut {
+        if unsaved, success { state.noteUnsavedLie() }
+        if state.complete(request.type, success: success, number: number, lied: lie, synced: synced,
+                          now: .now, date: Date()) == .cut {
             cut()
             onCut()
         }
     }
 
-    private func process(_ request: FaultDiskRequest, _ element: VZVirtioQueueElement) throws {
+    private func process(_ request: FaultDiskRequest, _ element: VZVirtioQueueElement, lie: Bool) throws {
         switch request.type {
         case .read:
             if let range = sectors(request) {
@@ -224,7 +232,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             if !lostEntirely { try store(data, request) }
             if let plan { try repair(plan) }
         case .flush:
-            try cache.flush(to: file)
+            // Not inside FaultDiskCache.flush: a write-back for room or for a stop never lies.
+            if !lie { try cache.flush(to: file) }
         case .getID:
             try element.write(serial.prefix(request.length))
         }
@@ -278,10 +287,15 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
 
     private func store(_ data: Data, _ request: FaultDiskRequest) throws {
         if flushNegotiated {
+            let before = cache.pressureFlushes
             try cache.write(data, offset: request.offset, writer: file)
+            if cache.pressureFlushes != before { state.noteWriteBack() }
         } else {
             // A previous driver may have left dirty sectors across a reset.
-            if cache.dirtyBytes > 0 { try cache.flush(to: file) }
+            if cache.dirtyBytes > 0 {
+                try cache.flush(to: file)
+                state.noteWriteBack()
+            }
             try file.write(data, offset: request.offset)
         }
     }
@@ -357,6 +371,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         delayTimer.schedule(deadline: .now() + .nanoseconds(Int(nanoseconds)), leeway: .milliseconds(1))
     }
 
+    private var armedCache: DiskFaultEvent.ArmedCache {
+        .init(dirtyBytes: cache.dirtyBytes, pressureFlushes: cache.pressureFlushes)
+    }
+
     private func cut() {
         state.recordPowerCut(droppedBytes: cache.drop(), pressureFlushes: cache.pressureFlushes, date: Date())
         scenario?.end(.powerCut, &state, date: Date())
@@ -391,7 +409,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                 return requests.arm(arm) {
                     if scenario?.isRunning == true { return .failure("a scenario is running") }
                     do {
-                        if try state.arm(arm.fault, flushNegotiated: flushNegotiated, now: .now, date: Date()) == .cut {
+                        if try state.arm(arm.fault, flushNegotiated: flushNegotiated, cache: armedCache, now: .now, date: Date()) == .cut {
                             cut()
                             afterSend = onCut
                         }
@@ -447,7 +465,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     /// Runs the scenario's steps whose turn has come; true if a power cut fired.
     private func advanceScenario() -> Bool {
         while scenario?.isRunning == true {
-            switch scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: paused, now: .now, date: Date()) {
+            switch scenario?.advance(&state, flushNegotiated: flushNegotiated, cache: armedCache, paused: paused,
+                                   now: .now, date: Date()) {
             case .cut?: return true
             case .addBadSectors(let entry)?:
                 var failure: String?

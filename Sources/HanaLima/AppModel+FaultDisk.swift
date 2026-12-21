@@ -552,12 +552,21 @@ extension AppModel {
     /// Arms `fault`. A power cut is not sent: it is stored in `pendingFaultArm` for confirmation.
     func armFault(_ name: String, _ fault: DiskFaultSpec) {
         guard let status = armableStatus(name) else { return }
+        guard fault.lieOnFlush == nil || status.lieOnFlushVersion != nil else {
+            alert = AlertMessage(title: String(localized: "\(name) に障害を入れられません"), message: Self.noLieMessage)
+            return
+        }
         let prompt = FaultArmPrompt(name: name, runID: status.runID, requestID: UUID().uuidString, fault: fault)
         if fault.kind == .powerCut {
             pendingFaultArm = prompt
         } else {
             confirmFaultArm(prompt)
         }
+    }
+
+    /// Older drivers refuse the key; say why before sending.
+    static var noLieMessage: String {
+        String(localized: "この仮想マシンを動かしているドライバーは、フラッシュに嘘をつく電源断に対応していません。この HanaLima から仮想マシンを起動し直してください。")
     }
 
     func armableStatus(_ name: String) -> FaultDiskStatus? {
@@ -591,6 +600,10 @@ extension AppModel {
     func startFaultScenario(_ name: String, _ draft: FaultScenarioDraft) {
         guard canStartFaultScenario, let status = armableStatus(name), let vm = instance(named: name) else { return }
         let title = String(localized: "\(name) のシナリオを開始できません")
+        guard !draft.liesOnFlush || status.lieOnFlushVersion != nil else {
+            alert = AlertMessage(title: title, message: Self.noLieMessage)
+            return
+        }
         guard draft.addsBadSectors || draft.endsInPowerCut else {
             do {
                 let scenario = try draft.resolved { _, _ in throw DiskChangeError("") }
@@ -762,7 +775,7 @@ extension AppModel {
             guard let status = try? await Self.sendFaultRequest(.init(op: .faultStatus), to: dir).faultStatus,
                   status.runID == arm.runID else { throw error }
             if status.phase != .idle {
-                guard status.fault == (try? arm.fault.validated()) else { throw error }
+                guard status.armedFault == (try? arm.fault.validated()) else { throw error }
                 return
             }
             guard armableStatus(name)?.runID == arm.runID else { throw error }

@@ -27,6 +27,7 @@ public struct FaultDiskClear: Codable, Equatable, Sendable {
 public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public let runID: String
     public let phase: DiskFaultState.Phase
+    /// Without `lieOnFlush` (see `DiskFaultEvent.fault`).
     public let fault: DiskFaultSpec?
     public let remaining: Int
     public let remainingSeconds: Int?
@@ -41,6 +42,15 @@ public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public var badSectors: BadSectorSummary?
     /// The scenario running, or the last one this run (docs/27 chapter 11).
     public var scenario: FaultScenarioStatus?
+    /// 1 from drivers that take `lieOnFlush`; nil before (docs/27 chapter 13).
+    public var lieOnFlushVersion: Int?
+    public var lieOnFlush: DiskFaultSpec.LieOnFlush?
+    public var armedCache: DiskFaultEvent.ArmedCache?
+    /// A flush was lied about and the cache still holds writes not written back since.
+    public var liedSinceSync: Bool?
+
+    /// The fault as it was armed.
+    public var armedFault: DiskFaultSpec? { fault?.with(lieOnFlush) }
 }
 
 extension DiskFaultState {
@@ -52,9 +62,15 @@ extension DiskFaultState {
             let parts = now.duration(to: $0).components
             return Int(parts.seconds) + (parts.attoseconds > 0 ? 1 : 0)
         }
-        return FaultDiskStatus(runID: runID, phase: phase, fault: fault, remaining: remaining, remainingSeconds: seconds,
-                               counts: counts, dirtyBytes: cache.dirtyBytes, pressureFlushes: cache.pressureFlushes,
-                               flushNegotiated: flushNegotiated, lastEvent: lastEvent, pending: pending)
+        var status = FaultDiskStatus(runID: runID, phase: phase, fault: fault?.withoutLie, remaining: remaining,
+                                     remainingSeconds: seconds, counts: counts, dirtyBytes: cache.dirtyBytes,
+                                     pressureFlushes: cache.pressureFlushes, flushNegotiated: flushNegotiated,
+                                     lastEvent: lastEvent, pending: pending)
+        status.lieOnFlushVersion = 1
+        status.lieOnFlush = fault?.lieOnFlush
+        status.armedCache = fault?.lieOnFlush == nil ? nil : armedCache
+        status.liedSinceSync = liedSinceSync && cache.dirtyBytes > 0
+        return status
     }
 }
 

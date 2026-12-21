@@ -101,6 +101,10 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
         if case .ready(.fault(let spec)) = steps.last { spec.kind == .powerCut } else { false }
     }
 
+    public var liesOnFlush: Bool {
+        if case .ready(.fault(let spec)) = steps.last { spec.lieOnFlush != nil } else { false }
+    }
+
     /// Read and check. Errors name the step, counting from 1.
     public static func parse(yaml: String, flushNegotiated: Bool) throws(Problem) -> FaultScenarioDraft {
         let byteLimit = FaultScenario.byteLimit
@@ -192,8 +196,8 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
     /// skipped by the decoder's unknown-key check (a misspelt trigger), and aliases can multiply
     /// what has to be walked.
     private static let numberKeys: Set<String> = ["afterWrites", "afterFlushes", "seconds", "delayMilliseconds", "waitSeconds",
-                                                  "start", "count", "offset", "length"]
-    private static let keys = numberKeys.union(["steps", "kind", "addBadSectors", "ranges", "file", "path"])
+                                                  "keepPercent", "seed", "start", "count", "offset", "length"]
+    private static let keys = numberKeys.union(["steps", "kind", "addBadSectors", "ranges", "file", "path", "lieOnFlush"])
 
     private static func checkNodes(_ root: Node) throws(Problem) {
         let plain: Set<String> = ["str", "int", "bool", "float", "null", "map", "seq"].map { "tag:yaml.org,2002:" + $0 }

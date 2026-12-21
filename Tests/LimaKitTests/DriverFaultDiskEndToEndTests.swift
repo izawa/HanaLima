@@ -488,6 +488,63 @@ struct DriverFaultDiskEndToEndTests {
                     """)
             }
         }
+        let lineDecoder = JSONDecoder()
+        lineDecoder.dateDecodingStrategy = .iso8601
+        // The flush-lying power cut (docs/27 chapter 13), on MiB 12, which nothing above touched.
+        try await sh("umount /mnt/f")
+        func onMac(_ mib: Int) throws -> String {
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: UInt64(mib) << 20)
+            return Self.sha256(try #require(try handle.read(upToCount: 1 << 20)))
+        }
+        func waitStopped() async throws {
+            for _ in 0..<60 {
+                if try await client.list().first(where: { $0.name == vm })?.status == .stopped { return }
+                try await Task.sleep(for: .seconds(1))
+            }
+            Issue.record("the VM did not stop within 60 seconds")
+        }
+        let synced = try await writeMiB(at: 12, flush: true)
+        #expect(try onMac(12) == synced)
+        // A lie answers the flush: the guest's fsync succeeds and reads B, the file keeps A.
+        let lying = try startScenario("steps:\n  - {kind: powerCut, afterFlushes: 1000, lieOnFlush: {}}")
+        let lied1 = try await writeMiB(at: 12, flush: true)
+        #expect(try await readMiB(at: 12) == lied1)
+        #expect(try onMac(12) == synced)
+        let lied = try status(dir)
+        let perWrite = lied.counts.liedFlushes  // flushes one `dd ... conv=fsync` sends
+        try #require(perWrite >= 1)
+        #expect(lied.liedSinceSync == true)
+        #expect(lied.armedFault?.lieOnFlush == .init())
+        // Cancelling ends the lie without writing back; the next flush writes everything.
+        _ = try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: lied.runID, scenarioID: lying)), instanceDir: dir)
+        #expect(try onMac(12) == synced)
+        #expect(try status(dir).liedSinceSync == true)
+        _ = try await writeMiB(at: 13, flush: true)
+        #expect(try onMac(12) == lied1)
+        #expect(try status(dir).liedSinceSync == false)
+
+        // A single lying cut: one write lied about, the next one cuts. After the restart the guest reads B, not C.
+        let lieRun = try status(dir).runID
+        _ = try DriverControl.send(.init(op: .faultArm, faultArm: .init(
+            runID: lieRun, requestID: UUID().uuidString,
+            fault: .init(kind: .powerCut, trigger: .afterFlushes(perWrite + 1), lieOnFlush: .init()))), instanceDir: dir)
+        let lied2 = try await writeMiB(at: 12, flush: true)
+        #expect(try await readMiB(at: 12) == lied2)
+        #expect(try onMac(12) == lied1)
+        // Start it a second later in the background: the cut can close this SSH session.
+        _ = try? await sh("nohup sh -c 'sleep 1; \(dd) if=/dev/urandom of=\(device) bs=1M seek=12 count=1 oflag=direct conv=notrunc,fsync' >/dev/null 2>&1 &")
+        try await waitStopped()
+        let lieCut = try #require(try Data(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl")).split(separator: 10)
+            .map { try lineDecoder.decode(DiskFaultEvent.self, from: $0) }.last { $0.runID == lieRun && $0.kind == .powerCut })
+        #expect(lieCut.lieOnFlush == .init())
+        #expect(lieCut.counts.liedFlushes == perWrite + 1)
+        #expect(lieCut.armedCache?.pressureFlushes == lieCut.pressureFlushes)
+        try await drain(client.start(vm))
+        #expect(try await readMiB(at: 12) == lied1)
+        #expect(try onMac(12) == lied1)
+
         // A scenario's last step cuts the power; the run's end is logged before the VM stops.
         _ = try startScenario("steps:\n  - waitSeconds: 1\n  - kind: powerCut")
         for _ in 0..<60 {
@@ -511,8 +568,6 @@ struct DriverFaultDiskEndToEndTests {
         }
         try #require(try await client.list().first { $0.name == vm }?.status == .stopped)
         let lastLines = try Data(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl")).split(separator: 10).suffix(2)
-        let lineDecoder = JSONDecoder()
-        lineDecoder.dateDecodingStrategy = .iso8601
         let tail = try lastLines.map { try lineDecoder.decode(DiskFaultEvent.self, from: $0) }
         #expect(tail.map(\.kind) == [.powerCut, .scenarioEnded])
         #expect(tail.last?.scenario?.result == .powerCut && tail.first?.scenario?.step == 2)

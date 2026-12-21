@@ -19,6 +19,19 @@ struct ContentView: View {
     }
 
     private static let powerCutWarning = String(localized: "電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。")
+    private static let lyingPowerCutWarning = String(localized: "電源断を予約した時点から、障害を入れたディスクはゲストのフラッシュに成功と答えますが、書き込みをファイルに書き戻しません。電源断が発動すると、そのときキャッシュに残っている書き込みは、ゲストが保存済みと判断したものも含めて失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。")
+
+    /// `step`: the scenario step that cuts the power. A flush lied about earlier and not yet
+    /// written back is lost by any power cut, lying or not.
+    private func powerCutWarning(_ name: String, lies: Bool, step: Int? = nil) -> String {
+        var parts: [String] = []
+        if lies, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
+        parts.append(lies ? Self.lyingPowerCutWarning : Self.powerCutWarning)
+        if model.faultDiskStates[name]?.status?.liedSinceSync == true {
+            parts.append(String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。"))
+        }
+        return parts.joined(separator: "\n\n")
+    }
 
     private var faultScenarioTitle: String {
         guard let prompt = model.pendingFaultScenario else { return "" }
@@ -27,7 +40,7 @@ struct ContentView: View {
             : String(localized: "「\(prompt.name)」で、壊れたセクタを足すシナリオを開始しますか？")
     }
 
-    private static func faultScenarioMessage(_ prompt: AppModel.FaultScenarioPrompt) -> String {
+    private func faultScenarioMessage(_ prompt: AppModel.FaultScenarioPrompt) -> String {
         var parts: [String] = []
         let entries = prompt.entries
         if !entries.isEmpty {
@@ -38,7 +51,9 @@ struct ContentView: View {
         if !prompt.files.isEmpty {
             parts.append(String(localized: "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"))
         }
-        if prompt.endsInPowerCut { parts.append(powerCutWarning) }
+        if prompt.endsInPowerCut {
+            parts.append(powerCutWarning(prompt.name, lies: prompt.draft.liesOnFlush, step: prompt.draft.steps.count))
+        }
         return parts.joined(separator: "\n\n")
     }
 
@@ -143,8 +158,8 @@ struct ContentView: View {
                         Button(prompt.fault.trigger == .immediate ? "電源を切る" : "電源断を予約", role: .destructive) {
                             model.confirmFaultArm(prompt)
                         }
-                    } message: { _ in
-                        Text(Self.powerCutWarning)
+                    } message: { prompt in
+                        Text(powerCutWarning(prompt.name, lies: prompt.fault.lieOnFlush != nil))
                     }
                     Color.clear.alert(faultScenarioTitle,
                                       isPresented: Binding(get: { model.pendingFaultScenario != nil },
@@ -153,7 +168,7 @@ struct ContentView: View {
                         Button("キャンセル", role: .cancel) {}
                         Button("シナリオを開始", role: .destructive) { model.confirmFaultScenario(prompt) }
                     } message: { prompt in
-                        Text(Self.faultScenarioMessage(prompt))
+                        Text(faultScenarioMessage(prompt))
                     }
                 }
             }
