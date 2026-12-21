@@ -143,7 +143,8 @@ struct DriverFaultDiskEndToEndTests {
         try #require(parallel.count == 2)
         let together = parallel[1] - parallel[0]
         #expect(together >= 0.45 && together < 1.0, "four parallel reads took \(together) s")
-        #expect(try status(dir).counts.delayed >= 9)
+        let delayedCount = try status(dir).counts.delayed
+        #expect(delayedCount >= 9, "delayed \(delayedCount)")
         try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: runID)), instanceDir: dir)
         let recovered = try await medianRead()
         print("delay: base \(base) s, delayed \(delayed) s, parallel \(parallel[1] - parallel[0]) s, after clear \(recovered) s")
@@ -453,6 +454,8 @@ struct DriverFaultDiskEndToEndTests {
             print("scenario: not stopped; status \(String(describing: try? status(dir)))")
             let log = (try? String(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl"), encoding: .utf8)) ?? ""
             print(log.split(separator: "\n").suffix(6).joined(separator: "\n"))
+            let driverLog = (try? String(contentsOf: dir.appending(path: "driver.stderr.log"), encoding: .utf8)) ?? ""
+            print("driver log:\n" + driverLog.split(separator: "\n").suffix(25).joined(separator: "\n"))
         }
         try #require(try await client.list().first { $0.name == vm }?.status == .stopped)
         let lastLines = try Data(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl")).split(separator: 10).suffix(2)
