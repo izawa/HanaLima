@@ -1201,33 +1201,63 @@
 - 84　文字列　書いても残らない ／ Writes Are Lost
 - 85　文字列　書き直すと直る ／ Repair on Write
 
-## BadSectorRow（Sources/HanaLima/Views/BadSectorSection.swift:90）
+## AddBadSectorSheet（Sources/HanaLima/Views/BadSectorSection.swift:95）
+中: ExtentList ／ 元: BadSectorSection
+
+- `fileFields`
+  - 99　入力欄　ゲストのパス ／ Guest Path
+  - 100　ボタン　調べる ／ Look Up
+  - 111　項目　大きさ ／ Size
+  - 111　文　… バイト ／ … bytes
+  - 112　項目　置き場所 ／ Location
+  - 114　文　パーティション …（開始セクタ …） ／ Partition … (starts at sector …)
+  - 116　文　ディスク全体 ／ Whole disk
+  - 120　入力欄　位置（バイト） ／ Offset (bytes)
+  - 121　入力欄　長さ（バイト） ／ Length (bytes)
+  - 122　ボタン　ファイル全体 ／ Whole File
+  - 129　項目　ディスクのセクタ ／ Disk Sectors
+  - 130　文　… から … セクタ · 範囲数 … ／ … sectors from … · … ranges
+- 243　文字列　位置には 0 以上の整数を、長さには 1 以上の整数を入力してください。 ／ Enter a whole number of 0 or more for the offset, and 1 or more for the length.
+- 253　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 257　文字列　開始セクタには 0 以上の整数を、セクタ数には 1 以上の整数を入力してください。 ／ Enter a whole number of 0 or more for the first sector and 1 or more for the number of sectors.
+- 265　文字列　ディスクの範囲の外です。 ／ The range is outside the disk.
+- 266　文字列　登録済みの範囲と重なっています。 ／ The range overlaps a registered range.
+- 268　文字列　「書き直すと直る」の範囲が多すぎます。合わせて約 8 MiB（16,384 セクタ）までにしてください。 ／ There are too many “Repair on Write” ranges. Keep them to about 8 MiB (16,384 sectors) in total.
+- `body`
+  - 283　文　壊れたセクタを追加 ／ Add Bad Sectors
+  - 285　選択　壊れ方 ／ Failure Mode
+  - 290　選択　指定のしかた ／ Specify By
+  - 291　選択　セクタの番号 ／ Sector Numbers
+  - 292　文　ゲストのファイル ／ Guest File
+  - 296　入力欄　開始セクタ ／ First Sector
+  - 297　入力欄　セクタ数 ／ Number of Sectors
+  - 299　項目　終了セクタ ／ Last Sector
+  - 299　文　…
+  - 300　項目　サイズ ／ Size
+  - 300　文　… バイト ／ … bytes
+  - 307　文　ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。 ／ The file is looked up as the guest’s login user, and must be on ext4 on the fault disk. What is added are disk sectors: if the file is deleted or rewritten, another file using the same sectors may hit the fault.
+  - 311　文　「書き直すと直る」は、合わせて約 8 MiB（16,384 セクタ）まで登録できます。書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。 ／ “Repair on Write” ranges can total about 8 MiB (16,384 sectors). A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed.
+  - 318　ボタン　キャンセル ／ Cancel
+  - 319　ボタン　追加 ／ Add
+
+## ExtentList（Sources/HanaLima/Views/BadSectorSection.swift:171）
+元: AddBadSectorSheet
+
+- `body`
+  - 176　文　ファイルの配置 ／ File Layout
+  - 181　文　ほかに … 個 ／ … more
+- 187　文字列　ファイルのセクタ … から … 個 ／ … file sectors from …
+- 189　文字列　 → ディスクのセクタ … ／  → disk sector …
+- 190　文字列　 → 置き場所が未定 ／  → not yet placed
+- 191　文字列　 → 未書き込み ／  → not yet written
+- 192　文字列　 → ほかのデータと共有 ／  → shared with other data
+
+## BadSectorRow（Sources/HanaLima/Views/BadSectorSection.swift:197）
 元: BadSectorSection
 
 - `body`
-  - 99　文　開始セクタ … · 残り … セクタ · 範囲数 … ／ First sector: … · Sectors remaining: … · Ranges: …
-  - 103　文　今回の起動で当たった回数：… ／ Hits this run: …
-
-## AddBadSectorSheet（Sources/HanaLima/Views/BadSectorSection.swift:110）
-元: BadSectorSection
-
-- 128　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 132　文字列　開始セクタには 0 以上の整数を、セクタ数には 1 以上の整数を入力してください。 ／ Enter a whole number of 0 or more for the first sector and 1 or more for the number of sectors.
-- 140　文字列　ディスクの範囲の外です。 ／ The range is outside the disk.
-- 141　文字列　登録済みの範囲と重なっています。 ／ The range overlaps a registered range.
-- 143　文字列　「書き直すと直る」の範囲が多すぎます。合わせて約 8 MiB（16,384 セクタ）までにしてください。 ／ There are too many “Repair on Write” ranges. Keep them to about 8 MiB (16,384 sectors) in total.
-- `body`
-  - 155　文　壊れたセクタを追加 ／ Add Bad Sectors
-  - 157　選択　壊れ方 ／ Failure Mode
-  - 162　入力欄　開始セクタ ／ First Sector
-  - 163　入力欄　セクタ数 ／ Number of Sectors
-  - 165　項目　終了セクタ ／ Last Sector
-  - 165　文　…
-  - 166　項目　サイズ ／ Size
-  - 166　文　… バイト ／ … bytes
-  - 170　文　「書き直すと直る」は、合わせて約 8 MiB（16,384 セクタ）まで登録できます。書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。 ／ “Repair on Write” ranges can total about 8 MiB (16,384 sectors). A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed.
-  - 176　ボタン　キャンセル ／ Cancel
-  - 177　ボタン　追加 ／ Add
+  - 206　文　開始セクタ … · 残り … セクタ · 範囲数 … ／ First sector: … · Sectors remaining: … · Ranges: …
+  - 210　文　今回の起動で当たった回数：… ／ Hits this run: …
 
 ## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:89）
 元: FaultTab

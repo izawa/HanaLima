@@ -43,6 +43,70 @@
         }
       }
     },
+    " → ほかのデータと共有": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → shared with other data"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → ほかのデータと共有"
+          }
+        }
+      }
+    },
+    " → ディスクのセクタ %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → disk sector %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → ディスクのセクタ %lld"
+          }
+        }
+      }
+    },
+    " → 未書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → not yet written"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → 未書き込み"
+          }
+        }
+      }
+    },
+    " → 置き場所が未定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → not yet placed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → 置き場所が未定"
+          }
+        }
+      }
+    },
     " ＋ ": {
       "comment": "Between sizes, as in 1.2 GB + external 300 MB",
       "localizations": {
@@ -830,6 +894,22 @@
         }
       }
     },
+    "%@（%lld バイト目から %lld バイト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%3$lld bytes from byte %2$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$lld バイト目から %3$lld バイト）"
+          }
+        }
+      }
+    },
     "%@（%lld/%lld）": {
       "localizations": {
         "en": {
@@ -1076,6 +1156,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld から %lld セクタ · 範囲数 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld sectors from %1$lld · %3$lld ranges"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld から %2$lld セクタ · 範囲数 %3$lld"
           }
         }
       }
@@ -5106,6 +5202,22 @@
         }
       }
     },
+    "limactl が見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limactl was not found."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limactl が見つかりません。"
+          }
+        }
+      }
+    },
     "limactl で直接削除した仮想マシンの、スナップショットや外付けドライブ上のディスクです。HanaLima で仮想マシンを削除すると一緒に削除しますが、limactl はこれらを知らないため残ります。": {
       "localizations": {
         "en": {
@@ -8576,6 +8688,38 @@
         }
       }
     },
+    "ふつうのファイルではありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a regular file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ふつうのファイルではありません。"
+          }
+        }
+      }
+    },
+    "ほかに %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかに %lld 個"
+          }
+        }
+      }
+    },
     "ほかの VM の経路になる VM のアドレス": {
       "localizations": {
         "en": {
@@ -9488,6 +9632,38 @@
         }
       }
     },
+    "ゲストからの出力を読み取れませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read the output from the guest."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストからの出力を読み取れませんでした。"
+          }
+        }
+      }
+    },
+    "ゲストからの応答が 10 秒以内にありませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest didn’t answer within 10 seconds."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストからの応答が 10 秒以内にありませんでした。"
+          }
+        }
+      }
+    },
     "ゲストからの書き込みを許可": {
       "localizations": {
         "en": {
@@ -9600,6 +9776,22 @@
         }
       }
     },
+    "ゲストに filefrag がありません（e2fsprogs に含まれます）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest has no filefrag (it is part of e2fsprogs)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに filefrag がありません（e2fsprogs に含まれます）。"
+          }
+        }
+      }
+    },
     "ゲストに「%@」がありません。": {
       "localizations": {
         "en": {
@@ -9680,6 +9872,22 @@
         }
       }
     },
+    "ゲストに障害を入れられるディスクが見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fault disk was not found in the guest."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに障害を入れられるディスクが見つかりません。"
+          }
+        }
+      }
+    },
     "ゲストの「%@」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。": {
       "localizations": {
         "en": {
@@ -9712,6 +9920,22 @@
         }
       }
     },
+    "ゲストのパス": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest Path"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのパス"
+          }
+        }
+      }
+    },
     "ゲストのパスは「/」か「~/」で始めてください。": {
       "localizations": {
         "en": {
@@ -9740,6 +9964,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストのパスは「/」か「~/」で始めます。"
+          }
+        }
+      }
+    },
+    "ゲストのファイル": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのファイル"
+          }
+        }
+      }
+    },
+    "ゲストのファイルから選ぶには、仮想マシンを起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the virtual machine to pick from a guest file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのファイルから選ぶには、仮想マシンを起動してください。"
           }
         }
       }
@@ -9788,6 +10044,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストのユーザーの設定を読めませんでした。"
+          }
+        }
+      }
+    },
+    "ゲストのログインユーザーでは読めないファイルです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest’s login user can’t read this file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのログインユーザーでは読めないファイルです。"
+          }
+        }
+      }
+    },
+    "ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is looked up as the guest’s login user, and must be on ext4 on the fault disk. What is added are disk sectors: if the file is deleted or rewritten, another file using the same sectors may hit the fault."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのログインユーザーのまま、障害を入れられるディスクの ext4 のファイルを調べます。登録するのはディスクのセクタなので、ファイルを消したり書き直したりすると、同じセクタを使う別のファイルに障害が出ることがあります。"
           }
         }
       }
@@ -11122,6 +11410,22 @@
         }
       }
     },
+    "セクタの番号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sector Numbers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セクタの番号"
+          }
+        }
+      }
+    },
     "セクタ数": {
       "localizations": {
         "en": {
@@ -11698,6 +12002,22 @@
         }
       }
     },
+    "ディスクのセクタ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクのセクタ"
+          }
+        }
+      }
+    },
     "ディスクのファイルが見つかりません。": {
       "localizations": {
         "en": {
@@ -12207,6 +12527,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスク上のデータはすべて失われます。この操作は取り消せません。"
+          }
+        }
+      }
+    },
+    "ディスク全体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole disk"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスク全体"
           }
         }
       }
@@ -12739,6 +13075,22 @@
         }
       }
     },
+    "パスは「/」で始めてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the path with “/”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスは「/」で始めてください。"
+          }
+        }
+      }
+    },
     "パッケージの自動更新を止めます（apt は apt-daily のタイマーと unattended-upgrades、dnf は dnf-automatic と makecache のタイマーを mask）。起動直後の更新に CPU やロックを取られなくなります。更新は自分の手で行います。": {
       "localizations": {
         "en": {
@@ -12767,6 +13119,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "パッケージをすべて更新（一度だけ）"
+          }
+        }
+      }
+    },
+    "パーティション %@（開始セクタ %lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partition %1$@ (starts at sector %2$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パーティション %1$@（開始セクタ %2$lld）"
           }
         }
       }
@@ -12835,6 +13203,38 @@
         }
       }
     },
+    "ファイルが変わりました。もう一度調べてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file has changed. Look it up again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが変わりました。もう一度調べてください。"
+          }
+        }
+      }
+    },
+    "ファイルが見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file was not found."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが見つかりません。"
+          }
+        }
+      }
+    },
     "ファイルに入らないもの": {
       "localizations": {
         "en": {
@@ -12863,6 +13263,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルに入るもの"
+          }
+        }
+      }
+    },
+    "ファイルのセクタ %lld から %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld file sectors from %1$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルのセクタ %1$lld から %2$lld 個"
           }
         }
       }
@@ -12959,6 +13375,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルの転送"
+          }
+        }
+      }
+    },
+    "ファイルの配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Layout"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの配置"
           }
         }
       }
@@ -13120,6 +13552,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルを転送中"
+          }
+        }
+      }
+    },
+    "ファイルシステム %@ には対応していません。ext4 のファイルだけを選べます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %@ file system is not supported. Only files on ext4 can be picked."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルシステム %@ には対応していません。ext4 のファイルだけを選べます。"
+          }
+        }
+      }
+    },
+    "ファイル全体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole File"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル全体"
           }
         }
       }
@@ -15480,6 +15944,22 @@
         }
       }
     },
+    "仮想マシンの準備ができてから選べます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can pick once the virtual machine is ready."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンの準備ができてから選べます。"
+          }
+        }
+      }
+    },
     "仮想マシンの状態が変わりました。設定を確認してください。": {
       "localizations": {
         "en": {
@@ -16149,6 +16629,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "休止中は複製できません。起動して再開するか、保存した状態を捨ててください。"
+          }
+        }
+      }
+    },
+    "位置には 0 以上の整数を、長さには 1 以上の整数を入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a whole number of 0 or more for the offset, and 1 or more for the length."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置には 0 以上の整数を、長さには 1 以上の整数を入力してください。"
+          }
+        }
+      }
+    },
+    "位置（バイト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offset (bytes)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置（バイト）"
           }
         }
       }
@@ -20037,6 +20549,22 @@
         }
       }
     },
+    "大きさ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きさ"
+          }
+        }
+      }
+    },
     "大きさの上限": {
       "localizations": {
         "en": {
@@ -20657,6 +21185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "指定した MAC アドレスの NIC に常に同じ IP を割り当てます。VM の一覧には、このネットワークに接続している VM が表示されます。反映には VM の再起動が必要です。"
+          }
+        }
+      }
+    },
+    "指定のしかた": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Specify By"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定のしかた"
           }
         }
       }
@@ -21400,6 +21944,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "時間の障害"
+          }
+        }
+      }
+    },
+    "時間の障害を予約しているか発動しているあいだは、ゲストのファイルから選べません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t pick from a guest file while a timed fault is armed or active."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間の障害を予約しているか発動しているあいだは、ゲストのファイルから選べません。"
           }
         }
       }
@@ -23425,6 +23985,22 @@
         }
       }
     },
+    "置き場所": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置き場所"
+          }
+        }
+      }
+    },
     "署名と公証を確かめ、新しい HanaLima を用意しています…": {
       "localizations": {
         "en": {
@@ -24580,6 +25156,22 @@
         }
       }
     },
+    "調べる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look Up"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調べる"
+          }
+        }
+      }
+    },
     "起動": {
       "localizations": {
         "en": {
@@ -25279,6 +25871,102 @@
         }
       }
     },
+    "選んだ部分がファイルの範囲の外です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection is outside the file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分がファイルの範囲の外です。"
+          }
+        }
+      }
+    },
+    "選んだ部分に、ディスクのセクタが割り当てられていない穴があります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection includes a hole with no disk sectors."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分に、ディスクのセクタが割り当てられていない穴があります。"
+          }
+        }
+      }
+    },
+    "選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection is not placed on the disk yet. Run sync in the guest, then look it up again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。"
+          }
+        }
+      }
+    },
+    "選んだ部分は、ほかのデータとセクタを共有しているため選べません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection shares sectors with other data and can’t be picked."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分は、ほかのデータとセクタを共有しているため選べません。"
+          }
+        }
+      }
+    },
+    "選んだ部分は断片が多すぎます。範囲を狭めてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection is in too many pieces. Make it smaller."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分は断片が多すぎます。範囲を狭めてください。"
+          }
+        }
+      }
+    },
+    "選んだ部分は確保されただけで、まだ書き込まれていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection is allocated but not yet written."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分は確保されただけで、まだ書き込まれていません。"
+          }
+        }
+      }
+    },
     "選択": {
       "localizations": {
         "en": {
@@ -25307,6 +25995,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "選択…"
+          }
+        }
+      }
+    },
+    "長さ（バイト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Length (bytes)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長さ（バイト）"
           }
         }
       }
@@ -25707,6 +26411,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。"
+          }
+        }
+      }
+    },
+    "障害を入れられるディスクの上のファイルではありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not on the fault disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れられるディスクの上のファイルではありません。"
           }
         }
       }

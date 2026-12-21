@@ -394,6 +394,106 @@ extension AppModel {
         return table
     }
 
+    // MARK: - Picking bad sectors from a guest file
+
+    /// Why a guest file can't be looked at now, nil when it can.
+    func guestFileBlocker(_ disk: BadSectorDisk) -> String? {
+        guard disk.runID != nil else {
+            return String(localized: "ゲストのファイルから選ぶには、仮想マシンを起動してください。")
+        }
+        guard badSectorState(disk.name) == .running, isReady(disk.name) else {
+            return String(localized: "仮想マシンの準備ができてから選べます。")
+        }
+        guard faultDiskStates[disk.name]?.status?.phase == .idle else {
+            // Looking at the file is I/O on the fault disk: it would advance a timed fault or hang.
+            return String(localized: "時間の障害を予約しているか発動しているあいだは、ゲストのファイルから選べません。")
+        }
+        return nil
+    }
+
+    /// Where `path` lies on the fault disk, read in the guest as the login user.
+    func probeGuestFile(_ disk: BadSectorDisk, path: String) async throws -> GuestFileExtents {
+        if let blocker = guestFileBlocker(disk) { throw DiskChangeError(blocker) }
+        guard let client else { throw DiskChangeError(String(localized: "limactl が見つかりません。")) }
+        guard let script = GuestFileExtents.script(path: path, serial: FaultDiskRequest.serial(for: disk.table.diskID)) else {
+            throw DiskChangeError(Self.message(.malformed))
+        }
+        let stream = client.runScript(in: disk.name, script: script, asRoot: false)
+        let lines = try await withThrowingTaskGroup(of: [String]?.self) { group in
+            group.addTask {
+                var lines: [String] = []
+                for try await line in stream {
+                    guard case .stdout(let text) = line else { continue }
+                    lines.append(text)
+                    if lines.count > GuestFileExtents.maxLines { break }
+                }
+                return lines
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(10))
+                return nil
+            }
+            let first = try await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        guard let lines else { throw DiskChangeError(String(localized: "ゲストからの応答が 10 秒以内にありませんでした。")) }
+        do {
+            return try GuestFileExtents.parse(lines)
+        } catch {
+            throw DiskChangeError(Self.message(error))
+        }
+    }
+
+    /// Looks at the file again and adds the entry only if the file and the picked sectors are
+    /// unchanged (the guest may have rewritten or moved it since the sheet showed it).
+    func addGuestFileSectors(_ disk: BadSectorDisk, kind: BadSectorEntry.Kind, path: String, seen: GuestFileExtents,
+                             offset: UInt64, length: UInt64) async throws {
+        let fresh = try await probeGuestFile(disk, path: path)
+        let ranges = try Self.ranges(seen, offset: offset, length: length)
+        guard fresh.sameFile(as: seen), (try? Self.ranges(fresh, offset: offset, length: length)) == ranges else {
+            throw DiskChangeError(String(localized: "ファイルが変わりました。もう一度調べてください。"))
+        }
+        let whole = offset == 0 && length >= seen.size
+        let label = whole ? path
+            : String(localized: "\(path)（\(Int(offset)) バイト目から \(Int(min(length, seen.size - offset))) バイト）")
+        editBadSectors(disk, .add(BadSectorEntry(kind: kind, ranges: ranges, label: String(label.utf8.prefix(BadSectorEntry.maxLabelBytes)) ?? path)))
+    }
+
+    static func ranges(_ file: GuestFileExtents, offset: UInt64, length: UInt64) throws -> [SectorRange] {
+        do {
+            return try file.ranges(offset: offset, length: length)
+        } catch {
+            throw DiskChangeError(message(error))
+        }
+    }
+
+    static func message(_ failure: GuestFileExtents.Failure) -> String {
+        switch failure {
+        case .relativePath: String(localized: "パスは「/」で始めてください。")
+        case .notFound: String(localized: "ファイルが見つかりません。")
+        case .notRegular: String(localized: "ふつうのファイルではありません。")
+        case .permission: String(localized: "ゲストのログインユーザーでは読めないファイルです。")
+        case .noFaultDisk: String(localized: "ゲストに障害を入れられるディスクが見つかりません。")
+        case .notOnFaultDisk: String(localized: "障害を入れられるディスクの上のファイルではありません。")
+        case .unsupportedFilesystem(let type):
+            String(localized: "ファイルシステム \(type) には対応していません。ext4 のファイルだけを選べます。")
+        case .noFilefrag: String(localized: "ゲストに filefrag がありません（e2fsprogs に含まれます）。")
+        case .malformed: String(localized: "ゲストからの出力を読み取れませんでした。")
+        case .emptySelection: String(localized: "選んだ部分がファイルの範囲の外です。")
+        case .notAllocated(.notPlaced?):
+            String(localized: "選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。")
+        case .notAllocated(.unwritten?): String(localized: "選んだ部分は確保されただけで、まだ書き込まれていません。")
+        case .notAllocated(.notOwn?): String(localized: "選んだ部分は、ほかのデータとセクタを共有しているため選べません。")
+        case .notAllocated(nil): String(localized: "選んだ部分に、ディスクのセクタが割り当てられていない穴があります。")
+        case .tooManyRanges: String(localized: "選んだ部分は断片が多すぎます。範囲を狭めてください。")
+        }
+    }
+
+    private static func message(_ error: Error) -> String {
+        (error as? GuestFileExtents.Failure).map(message) ?? error.localizedDescription
+    }
+
     // MARK: - Timed faults
 
     /// Arms `fault`. A power cut is not sent: it is stored in `pendingFaultArm` for confirmation.

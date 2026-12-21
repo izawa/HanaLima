@@ -218,6 +218,67 @@ struct DriverFaultDiskEndToEndTests {
         #expect(log.contains("\(tableFile.lastPathComponent): "), "the start was refused for another reason: \(log.suffix(1500))")
         try? await drain(client.stop(vm, force: true))
         try saved.write(to: tableFile)
+
+        // Stage 5B: pick bad sectors from a guest file on ext4, first on the whole disk, then on a partition.
+        try FileManager.default.removeItem(at: tableFile)
+        try await drain(client.start(vm))
+        let serial = FaultDiskRequest.serial(for: id)
+        func probe(_ path: String) async throws -> GuestFileExtents {
+            let script = try #require(GuestFileExtents.script(path: path, serial: serial))
+            var lines: [String] = []
+            for try await line in client.runScript(in: vm, script: script, asRoot: false) {
+                if case .stdout(let text) = line { lines.append(text) }
+            }
+            return try GuestFileExtents.parse(lines)
+        }
+        func fileFails(block: Int) async throws -> Bool {
+            try await sh("if \(dd) if=/mnt/f/data.bin of=/dev/null bs=4K skip=\(block) count=1 iflag=direct status=none 2>/dev/null; then echo ok; else echo failed; fi") == "failed"
+        }
+        try await sh("""
+            if command -v apk >/dev/null; then apk add --no-cache e2fsprogs e2fsprogs-extra sfdisk; fi
+            mkfs.ext4 -q -F \(device)
+            mkdir -p /mnt/f
+            mount \(device) /mnt/f
+            """)
+        for partitioned in [false, true] {
+            try await sh("""
+                head -c 1048576 /dev/urandom > /mnt/f/data.bin
+                chmod 644 /mnt/f/data.bin
+                sync
+                head -c 100 /dev/urandom > /mnt/f/fresh.bin
+                chmod 644 /mnt/f/fresh.bin
+                """)
+            let file = try await probe("/mnt/f/data.bin")
+            #expect((file.partition != nil) == partitioned)
+            #expect(file.partitionStart == (partitioned ? 2048 : 0))
+            let ranges = try file.ranges(offset: 0, length: 4096)
+            #expect(ranges.count == 1 && ranges.first?.count == 8)
+            _ = try sectors { table, run in
+                FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision,
+                                 add: BadSectorEntry(kind: .unreadable, ranges: ranges, label: "/mnt/f/data.bin"))
+            }
+            #expect(try await fileFails(block: 0), "partitioned: \(partitioned)")
+            #expect(try await !fileFails(block: 1), "partitioned: \(partitioned)")
+            // Written but not synced: ext4 has not placed it yet. The boot disk is refused.
+            let fresh = try await probe("/mnt/f/fresh.bin")
+            #expect(throws: GuestFileExtents.Failure.notAllocated(.notPlaced)) { try fresh.ranges(offset: 0, length: 100) }
+            await #expect(throws: GuestFileExtents.Failure.notOnFaultDisk) { _ = try await probe("/etc/hostname") }
+            _ = try sectors { table, run in
+                FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision, removeAll: true)
+            }
+            if !partitioned {
+                try await sh("""
+                    umount /mnt/f
+                    printf 'start=2048, size=81920, type=83\\n' | sfdisk -q \(device)
+                    sleep 1
+                    if command -v mdev >/dev/null; then mdev -s || true; fi
+                    disk=$(readlink -f \(device))
+                    part=${disk}1; [ -b "$part" ] || part=${disk}p1
+                    mkfs.ext4 -q -F "$part"
+                    mount "$part" /mnt/f
+                    """)
+            }
+        }
     }
 
     private func status(_ dir: URL) throws -> FaultDiskStatus {
