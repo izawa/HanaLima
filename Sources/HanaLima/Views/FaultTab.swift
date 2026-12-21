@@ -211,7 +211,7 @@ private struct FaultEventRow: View {
         case .sectorsAdded: String(localized: "壊れたセクタを追加")
         case .sectorsRemoved: String(localized: "壊れたセクタを削除")
         case .sectorsCleared: String(localized: "壊れたセクタをすべて削除")
-        case .sectorsRepaired: String(localized: "書き直しで修復")
+        case .sectorsRepaired: String(localized: "書き直しですべて修復")
         case .sectorsSaveFailed: String(localized: "壊れたセクタの表を保存できませんでした")
         case .sectorsFirstHit: String(localized: "壊れたセクタに初めて当たった")
         }
@@ -231,6 +231,10 @@ private struct FaultEventRow: View {
                 if let number = counts.lastSuccessfulFlush {
                     Text("最後に成功したフラッシュの要求番号は \(number) です。")
                 }
+            }
+            if let info = event.badSectors {
+                let kind = info.kind?.title ?? String()
+                Text("\(kind) \(Int(info.sectors)) セクタ · 表のリビジョン \(Int(info.revision))")
             }
             if let error = event.hostError {
                 Text(verbatim: "\(error.operation.rawValue) (errno \(error.errno))")

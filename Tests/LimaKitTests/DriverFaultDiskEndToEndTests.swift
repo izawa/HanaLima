@@ -160,6 +160,21 @@ struct DriverFaultDiskEndToEndTests {
             #expect(failure.description.contains("the bad-sector table has changed"), "\(failure)")
         }
 
+        // While paused, the driver refuses additions and accepts removals (BadSectorAccess).
+        let lostID = try #require(healed.entries.first { $0.kind == .writeLost }?.id)
+        _ = try DriverControl.send(.init(op: .pause), instanceDir: dir)
+        do {
+            _ = try add(.unreadable, 16384, 8)
+            Issue.record("The driver added bad sectors to a paused VM")
+        } catch let failure as DriverControl.Failure {
+            #expect(failure.description.contains("the VM is paused"), "\(failure)")
+        }
+        let removed = try sectors { table, run in
+            FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision, remove: lostID)
+        }
+        #expect(!removed.entries.contains { $0.id == lostID })
+        _ = try DriverControl.send(.init(op: .resume), instanceDir: dir)
+
         // Use untouched ranges. Both must be readable before the cut, including the cached B.
         let a = try await writeMiB(at: 1, flush: true)
         let b = try await writeMiB(at: 2, flush: false)
@@ -196,6 +211,9 @@ struct DriverFaultDiskEndToEndTests {
         do { try await drain(client.start(vm)) } catch { refused = true }
         #expect(refused)
         #expect(try Data(contentsOf: tableFile) == Data("{".utf8))
+        // Refused for the table, not for a lock still held by the previous driver.
+        let log = (try? String(contentsOf: dir.appending(path: "ha.stderr.log"), encoding: .utf8)) ?? ""
+        #expect(log.contains(tableFile.lastPathComponent), "the start was refused for another reason")
         try? await drain(client.stop(vm, force: true))
         try saved.write(to: tableFile)
     }

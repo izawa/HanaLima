@@ -209,9 +209,13 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
         // A failed save leaves the sectors bad and the write unacknowledged.
         stats.recordRepair(plan)
+        // Log an entry once, when its last sector is repaired; a line per write would push out the time faults.
+        let healed = table.entries.filter { old in plan.hits.contains(old.id) && !next.entries.contains { $0.id == old.id } }
         table = next
-        state.recordBadSectors(.sectorsRepaired, .init(entryID: nil, kind: .repairOnWrite, sectors: sectors,
-                                                        revision: table.revision), date: Date())
+        for entry in healed {
+            state.recordBadSectors(.sectorsRepaired, .init(entryID: entry.id, kind: entry.kind, sectors: entry.sectors,
+                                                            revision: table.revision), date: Date())
+        }
     }
 
     private func recordFirstHits(_ ids: [UUID]) {

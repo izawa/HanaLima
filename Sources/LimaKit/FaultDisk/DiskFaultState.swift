@@ -164,8 +164,10 @@ public struct DiskFaultState: Sendable {
     }
 
     /// Queue a bad-sector event behind the time-fault events, so the log keeps their order.
+    /// Not `lastEvent`, which reports the time fault's latest result, and without the armed fault.
     public mutating func recordBadSectors(_ kind: DiskFaultEvent.Kind, _ info: DiskFaultEvent.BadSectorInfo, date: Date) {
-        record(kind, date: date, badSectors: info)
+        events.append(DiskFaultEvent(runID: runID, date: date, kind: kind, fault: nil, counts: counts, droppedBytes: nil,
+                                     pressureFlushes: nil, hostError: nil, badSectors: info))
     }
 
     /// Drain after each operation, including an arm that threw after expiring a previous fault.

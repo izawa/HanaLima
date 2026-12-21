@@ -1215,18 +1215,19 @@
 - 132　文字列　開始セクタには 0 以上の整数を、セクタ数には 1 以上の整数を入力してください。 ／ Enter a whole number of 0 or more for the first sector and 1 or more for the number of sectors.
 - 140　文字列　ディスクの範囲の外です。 ／ The range is outside the disk.
 - 141　文字列　登録済みの範囲と重なっています。 ／ The range overlaps a registered range.
+- 143　文字列　「書き直すと直る」の範囲が多すぎます。合わせて約 8 MiB（16,384 セクタ）までにしてください。 ／ There are too many “Repair on Write” ranges. Keep them to about 8 MiB (16,384 sectors) in total.
 - `body`
-  - 153　文　壊れたセクタを追加 ／ Add Bad Sectors
-  - 155　選択　壊れ方 ／ Failure Mode
-  - 160　入力欄　開始セクタ ／ First Sector
-  - 161　入力欄　セクタ数 ／ Number of Sectors
-  - 163　項目　終了セクタ ／ Last Sector
-  - 163　文　…
-  - 164　項目　サイズ ／ Size
-  - 164　文　… バイト ／ … bytes
-  - 168　文　書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。 ／ A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed.
-  - 174　ボタン　キャンセル ／ Cancel
-  - 175　ボタン　追加 ／ Add
+  - 155　文　壊れたセクタを追加 ／ Add Bad Sectors
+  - 157　選択　壊れ方 ／ Failure Mode
+  - 162　入力欄　開始セクタ ／ First Sector
+  - 163　入力欄　セクタ数 ／ Number of Sectors
+  - 165　項目　終了セクタ ／ Last Sector
+  - 165　文　…
+  - 166　項目　サイズ ／ Size
+  - 166　文　… バイト ／ … bytes
+  - 170　文　「書き直すと直る」は、合わせて約 8 MiB（16,384 セクタ）まで登録できます。書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。 ／ “Repair on Write” ranges can total about 8 MiB (16,384 sectors). A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed.
+  - 176　ボタン　キャンセル ／ Cancel
+  - 177　ボタン　追加 ／ Add
 
 ## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:89）
 元: FaultTab
@@ -1278,13 +1279,14 @@
 - 211　文字列　壊れたセクタを追加 ／ Add Bad Sectors
 - 212　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
 - 213　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
-- 214　文字列　書き直しで修復 ／ Repaired on Write
+- 214　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
 - 215　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
 - 216　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
 - `body`
   - 230　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
   - 232　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 238　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+  - 237　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
+  - 242　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView

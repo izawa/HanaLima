@@ -77,7 +77,7 @@ private extension BadSectorAccess.VMState {
     }
 }
 
-private extension BadSectorEntry.Kind {
+extension BadSectorEntry.Kind {
     var title: String {
         switch self {
         case .unreadable: String(localized: "読めない")
@@ -139,6 +139,8 @@ private struct AddBadSectorSheet: View {
             switch failure.description {
             case "invalid sector range": return String(localized: "ディスクの範囲の外です。")
             case "overlapping bad-sector entries": return String(localized: "登録済みの範囲と重なっています。")
+            case "too many ranges after possible repairs":
+                return String(localized: "「書き直すと直る」の範囲が多すぎます。合わせて約 8 MiB（16,384 セクタ）までにしてください。")
             default: return failure.description
             }
         } catch {
@@ -165,7 +167,7 @@ private struct AddBadSectorSheet: View {
                 }
             }
             if kind == .repairOnWrite {
-                Text("書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。")
+                Text("「書き直すと直る」は、合わせて約 8 MiB（16,384 セクタ）まで登録できます。書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let reason { Text(reason).foregroundStyle(.secondary) }

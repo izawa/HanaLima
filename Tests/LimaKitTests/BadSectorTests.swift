@@ -211,8 +211,12 @@ import Testing
         try state.arm(.init(kind: .powerCut, trigger: .afterWrites(1)), flushNegotiated: true, now: now, date: date)
         #expect(state.decide(.write, now: now, date: date) == .process)
         let info = DiskFaultEvent.BadSectorInfo(entryID: UUID(), kind: .repairOnWrite, sectors: 1, revision: 2)
+        let armed = state.lastEvent
         state.recordBadSectors(.sectorsRepaired, info, date: date)
-        let event = try #require(state.lastEvent)
+        // A bad-sector event never replaces the time fault's latest result.
+        #expect(state.lastEvent == armed)
+        let event = DiskFaultEvent(runID: "r", date: date, kind: .sectorsRepaired, fault: nil, counts: state.counts,
+                                   droppedBytes: nil, pressureFlushes: nil, hostError: nil, badSectors: info)
         #expect(event.badSectors == info)
         #expect(event.counts == state.counts)
         #expect(event.counts.requests == 1)
@@ -222,6 +226,7 @@ import Testing
         #expect(events.map(\.kind) == [.armed, .sectorsRepaired, .fired])
         #expect(events.dropFirst().first == event)
         #expect(state.lastEvent == events.last)
+        #expect(state.lastEvent?.kind == .fired)
         #expect(state.takeEvents().isEmpty)
     }
 
