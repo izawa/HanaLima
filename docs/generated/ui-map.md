@@ -1216,7 +1216,7 @@
   - 121　入力欄　長さ（バイト） ／ Length (bytes)
   - 122　ボタン　ファイル全体 ／ Whole File
   - 129　項目　ディスクのセクタ ／ Disk Sectors
-  - 130　文　… セクタ · 範囲数 …
+  - 130　文　… セクタ · 範囲数 … ／ … sectors · … ranges
   - 135　文　… 〜 …（… セクタ） ／ …–… (… sectors)
 - 254　文字列　位置には 0 以上の整数を、長さには 1 以上の整数を入力してください。 ／ Enter a whole number of 0 or more for the offset, and 1 or more for the length.
 - 264　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.

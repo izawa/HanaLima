@@ -1239,9 +1239,15 @@
     },
     "%lld セクタ · 範囲数 %lld": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sectors · %2$lld ranges"
+          }
+        },
         "ja": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "%1$lld セクタ · 範囲数 %2$lld"
           }
         }
