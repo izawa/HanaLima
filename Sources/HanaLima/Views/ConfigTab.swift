@@ -133,12 +133,14 @@ struct ConfigTab: View {
 
     private func load() {
         guard let client = model.client else { return }
+        // After a save, `instance` is the value from before it; the model has already refreshed.
+        let current = model.instance(named: instance.name) ?? instance
         do {
-            yamlOriginal = try client.configYAML(of: instance)
+            yamlOriginal = try client.configYAML(of: current)
             yamlDraft = yamlOriginal
             let raw = try JSONValue.parseYAML(yamlOriginal)
-            let config = InstanceConfig(raw: raw, effective: instance.config)
-            detachedFaultDisks = model.detachedFaultDisks(instance, raw: raw)
+            let config = InstanceConfig(raw: raw, effective: current.config)
+            detachedFaultDisks = model.detachedFaultDisks(current, raw: raw)
             original = config
             draft = config
             loadError = nil

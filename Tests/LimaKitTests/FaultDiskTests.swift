@@ -103,12 +103,20 @@ import Testing
         let disk = "faultDisk: '\(UUID().uuidString)'"
         let inherited = try JSONValue.parseYAML("vmOpts: {hanalima: {\(disk)}}")
         #expect(FaultDiskPolicy.conflict(in: InstanceConfig(raw: inherited, effective: nil)) == nil)
-        #expect(FaultDiskPolicy.conflict(in: inherited) == nil)
+        #expect(FaultDiskPolicy.conflict(in: inherited, replacing: inherited) == nil)
+        #expect(FaultDiskPolicy.conflict(in: inherited, replacing: nil) == nil)
+        // Dropping an explicit vmType would let _config or Lima's default pick another driver.
+        let explicit = try JSONValue.parseYAML("vmType: hanalima\nvmOpts: {hanalima: {\(disk)}}")
+        #expect(FaultDiskPolicy.conflict(in: inherited, replacing: explicit) == .switchDriver)
+        #expect(FaultDiskPolicy.conflict(in: explicit, replacing: explicit) == nil)
+        let null = try JSONValue.parseYAML("vmType: null\nvmOpts: {hanalima: {\(disk)}}")
+        #expect(FaultDiskPolicy.conflict(in: null, replacing: null) == nil)
+        #expect(FaultDiskPolicy.conflict(in: inherited, replacing: null) == nil)
 
         let raw = try JSONValue.parseYAML("cpus: 1e30\nvmOpts: {hanalima: {\(disk), disposable: true}}")
-        #expect(FaultDiskPolicy.conflict(in: raw) == .disposable)
+        #expect(FaultDiskPolicy.conflict(in: raw, replacing: nil) == .disposable)
         let switched = try JSONValue.parseYAML("vmType: vz\nvmOpts: {hanalima: {\(disk)}}")
-        #expect(FaultDiskPolicy.conflict(in: switched) == .switchDriver)
+        #expect(FaultDiskPolicy.conflict(in: switched, replacing: nil) == .switchDriver)
     }
 
     @Test func newestCompleteEvents() throws {

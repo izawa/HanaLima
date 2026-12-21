@@ -24,10 +24,13 @@ public enum FaultDiskPolicy: Sendable {
         conflict(vmType: config.vmType, disk: config.faultDiskID, disposable: config.disposable)
     }
 
-    /// Leave unrelated fields in the unvalidated YAML to Lima.
-    public static func conflict(in raw: JSONValue) -> Self? {
-        conflict(vmType: raw["vmType"]?.stringValue, disk: FaultDiskImage.configuredID(in: raw),
-                 disposable: raw["vmOpts"]?["hanalima"]?["disposable"]?.boolValue)
+    /// Leave unrelated fields in the unvalidated YAML to Lima. An omitted vmType is inherited
+    /// from _config, so it is only safe when `current` (the lima.yaml it replaces) omits it too.
+    public static func conflict(in raw: JSONValue, replacing current: JSONValue?) -> Self? {
+        let disk = FaultDiskImage.configuredID(in: raw)
+        // `vmType: null` (Lima's templates) inherits like an omitted key.
+        let vmType = raw["vmType"]?.stringValue ?? (current?["vmType"]?.stringValue == nil ? nil : "")
+        return conflict(vmType: vmType, disk: disk, disposable: raw["vmOpts"]?["hanalima"]?["disposable"]?.boolValue)
     }
 
     private static func conflict(vmType: String?, disk: UUID?, disposable enabled: Bool?) -> Self? {

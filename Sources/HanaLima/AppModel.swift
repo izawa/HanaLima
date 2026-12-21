@@ -827,7 +827,8 @@ final class AppModel {
         guard let client else { return completion(false) }
         do {
             let proposed = try JSONValue.parseYAML(yaml)
-            if let conflict = FaultDiskPolicy.conflict(in: proposed) {
+            let current = try instance(named: name).map { try JSONValue.parseYAML(client.configYAML(of: $0)) }
+            if let conflict = FaultDiskPolicy.conflict(in: proposed, replacing: current) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
                 return completion(false)
             }
