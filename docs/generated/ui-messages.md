@@ -334,14 +334,14 @@
 - 753　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
 - 764　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
 - 765　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 831　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 835　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 843　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 848　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 853　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 864　文字列　…に失敗しました ／ … failed
-- 906　文字列　処理中です。 ／ Busy.
-- 945　文字列　… の…に失敗しました ／ …: … failed
+- 832　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 836　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 844　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 849　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 854　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 865　文字列　…に失敗しました ／ … failed
+- 907　文字列　処理中です。 ／ Busy.
+- 946　文字列　… の…に失敗しました ／ …: … failed
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:136）
 
