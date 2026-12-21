@@ -1318,6 +1318,22 @@
         }
       }
     },
+    "%lld 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件"
+          }
+        }
+      }
+    },
     "%lld 個": {
       "localizations": {
         "en": {
@@ -21032,6 +21048,22 @@
         }
       }
     },
+    "待たせている要求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting Requests"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待たせている要求"
+          }
+        }
+      }
+    },
     "待機中": {
       "localizations": {
         "en": {
@@ -25127,6 +25159,22 @@
         }
       }
     },
+    "読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each read, write and flush waits this long before it is processed (1–10,000 ms). The wait is per request, so queued requests don’t add up. When the fault ends, waiting requests are processed at once."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。"
+          }
+        }
+      }
+    },
     "読み込みを中止します。仮想マシンは作られません。": {
       "localizations": {
         "en": {
@@ -25858,6 +25906,22 @@
         }
       }
     },
+    "遅延": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遅延"
+          }
+        }
+      }
+    },
     "遅延 %lld ms": {
       "localizations": {
         "en": {
@@ -25870,6 +25934,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "遅延 %lld ms"
+          }
+        }
+      }
+    },
+    "遅延させた要求 %lld 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delayed requests: %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遅延させた要求 %lld 件"
           }
         }
       }
@@ -25918,6 +25998,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "遅延（ミリ秒、0〜5000）"
+          }
+        }
+      }
+    },
+    "遅延（ミリ秒）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay (ms)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遅延（ミリ秒）"
           }
         }
       }

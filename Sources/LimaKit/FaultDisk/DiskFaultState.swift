@@ -4,7 +4,8 @@ import Foundation
 /// for deadlines and wall time for the record. Only the device owns queue elements.
 public struct DiskFaultState: Sendable {
     public enum Phase: String, Codable, Sendable { case idle, armed, active, cut }
-    public enum Decision: Equatable, Sendable { case process, hold, ioError, cut }
+    /// `delay` holds the request like `hold`, until the instant given or the fault ends.
+    public enum Decision: Equatable, Sendable { case process, hold, delay(until: ContinuousClock.Instant), ioError, cut }
     public enum HeldAction: Equatable, Sendable { case release, drop }
 
     public let runID: String
@@ -21,6 +22,9 @@ public struct DiskFaultState: Sendable {
     private var heldAction: HeldAction?
     // GET_ID can pass a hold, so held request numbers need not be consecutive.
     private var heldNumbers: ArraySlice<Int> = []
+
+    /// Requests held or delayed and not yet completed.
+    public var pending: Int { heldNumbers.count }
 
     public init(runID: String) { self.runID = runID }
 
@@ -44,6 +48,7 @@ public struct DiskFaultState: Sendable {
         deadline = now + .seconds(1800)
         counts.errors = 0
         counts.held = 0
+        counts.delayed = 0
         record(.armed, date: date)
         if remaining == 0 { fire(now: now, date: date) }
         return phase == .cut ? .cut : .process
@@ -61,10 +66,17 @@ public struct DiskFaultState: Sendable {
         guard phase != .cut else { return .cut }
         counts.requests += 1
         guard phase == .active, type != .getID else { return .process }
-        if fault?.kind == .hold {
+        switch fault?.kind {
+        case .hold?:
             counts.held += 1
             heldNumbers.append(counts.requests)
             return .hold
+        case .delay?:
+            counts.delayed += 1
+            heldNumbers.append(counts.requests)
+            let due = now + .milliseconds(fault?.delayMilliseconds ?? DiskFaultSpec.defaultDelayMilliseconds)
+            return .delay(until: deadline.map { min(due, $0) } ?? due)
+        default: break
         }
         counts.errors += 1
         return .ioError
@@ -72,12 +84,14 @@ public struct DiskFaultState: Sendable {
 
     /// Report each processed guest command once, including released commands in order.
     /// Never report internal write-backs. A cut here follows the completed guest command.
+    /// `number` is the request number `decide` gave a held or delayed request; nil for one processed on arrival.
     @discardableResult
-    public mutating func complete(_ type: FaultDiskRequest.RequestType, success: Bool,
+    public mutating func complete(_ type: FaultDiskRequest.RequestType, success: Bool, number: Int? = nil,
                                   now: ContinuousClock.Instant, date: Date) -> Decision {
         expire(now: now, date: date)
         guard phase != .cut else { return .cut }
-        let number = phase == .idle && heldAction == nil ? heldNumbers.popFirst() ?? counts.requests : counts.requests
+        if let number, heldNumbers.first == number { heldNumbers.removeFirst() }
+        let number = number ?? counts.requests
         guard success else { return .process }
         switch type {
         case .write: counts.successfulWrites += 1

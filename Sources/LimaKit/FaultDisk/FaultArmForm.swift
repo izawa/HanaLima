@@ -8,11 +8,12 @@ public struct FaultArmForm: Equatable, Sendable {
     public var trigger: Trigger = .immediate
     public var count = 1
     public var seconds = 30
+    public var delayMilliseconds = DiskFaultSpec.defaultDelayMilliseconds
 
     public init() {}
 
     public static func kinds(flushNegotiated: Bool) -> [DiskFaultSpec.Kind] {
-        flushNegotiated ? [.ioError, .hold, .powerCut] : [.ioError, .hold]
+        flushNegotiated ? [.ioError, .hold, .delay, .powerCut] : [.ioError, .hold, .delay]
     }
 
     public static func triggers(flushNegotiated: Bool) -> [Trigger] {
@@ -28,6 +29,7 @@ public struct FaultArmForm: Equatable, Sendable {
         case .afterWrites: .afterWrites(count)
         case .afterFlushes: .afterFlushes(count)
         }
-        return try? DiskFaultSpec(kind: kind, trigger: condition, seconds: kind == .powerCut ? nil : seconds).validated()
+        return try? DiskFaultSpec(kind: kind, trigger: condition, seconds: kind == .powerCut ? nil : seconds,
+                                  delayMilliseconds: kind == .delay ? delayMilliseconds : nil).validated()
     }
 }

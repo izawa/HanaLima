@@ -29,7 +29,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private var requests: FaultDiskControl
     private var cache = FaultDiskCache()
     private var flushNegotiated = false
-    private var held: [(FaultDiskRequest, VZVirtioQueueElement)] = []
+    /// Held or delayed requests in arrival order. `due` is nil for a hold; delays share one length,
+    /// so their deadlines are in order too and only the first one needs a timer.
+    private var held: [(request: FaultDiskRequest, element: VZVirtioQueueElement, number: Int, due: ContinuousClock.Instant?)] = []
+    private let delayTimer: DispatchSourceTimer
     private let diskID: UUID
     private let dir: URL
     private var table: BadSectorTable
@@ -46,7 +49,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         requests = FaultDiskControl(runID: runID)
         self.onCut = onCut
         timer = DispatchSource.makeTimerSource(queue: queue)
+        delayTimer = DispatchSource.makeTimerSource(queue: queue)
         super.init()
+        delayTimer.setEventHandler { [weak self] in self?.drain() }
+        delayTimer.resume()
         timer.schedule(deadline: .now() + 0.25, repeating: 0.25)
         timer.setEventHandler { [weak self] in
             guard let self else { return }
@@ -117,10 +123,14 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             return
         }
 
-        let decision = state.decide(request.type, now: .now, date: Date())
+        let arrived = ContinuousClock.now  // A delay counts from here, not from after the requests below.
+        drain()  // Requests already due go before this one.
+        let decision = state.decide(request.type, now: arrived, date: Date())
+        let number = state.counts.requests
         drain()  // A hold may have expired. Its requests go first.
         switch decision {
-        case .hold: held.append((request, element))
+        case .hold: held.append((request, element, number, nil))
+        case .delay(let due): held.append((request, element, number, due))
         case .cut: return
         case .ioError: complete(request, element, fail: true)
         case .process: complete(request, element)
@@ -129,7 +139,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     }
 
     /// On release the header has already been consumed and the request already counted.
-    private func complete(_ request: FaultDiskRequest, _ element: VZVirtioQueueElement, fail: Bool = false) {
+    private func complete(_ request: FaultDiskRequest, _ element: VZVirtioQueueElement, number: Int? = nil, fail: Bool = false) {
         var status = FaultDiskRequest.Status.ioError
         if !fail {
             do {
@@ -142,7 +152,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             }
         }
         let success = reply(element, status: status)
-        if state.complete(request.type, success: success, now: .now, date: Date()) == .cut {
+        if state.complete(request.type, success: success, number: number, now: .now, date: Date()) == .cut {
             cut()
             onCut()
         }
@@ -267,14 +277,33 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     }
 
     private func drain() {
-        if let action = state.takeHeldAction() {
-            let pending = held
-            held = []
-            if action == .release {
-                for (request, element) in pending { complete(request, element) }
+        while true {
+            // Completing a delayed request can end the fault, which releases the rest.
+            if let action = state.takeHeldAction() {
+                let pending = held
+                held = []
+                if action == .release {
+                    for item in pending { complete(item.request, item.element, number: item.number) }
+                }
+                continue
             }
+            // Delayed requests whose time has come, in arrival order.
+            guard let first = held.first, let due = first.due, due <= .now, state.phase != .cut else { break }
+            held.removeFirst()
+            complete(first.request, first.element, number: first.number)
         }
+        scheduleDelay()
         record.append(state.takeEvents())
+    }
+
+    private func scheduleDelay() {
+        guard let due = held.first?.due, state.phase != .cut else {
+            delayTimer.schedule(deadline: .distantFuture)
+            return
+        }
+        let wait = ContinuousClock.now.duration(to: due)
+        let nanoseconds = max(0, wait.components.seconds * 1_000_000_000 + wait.components.attoseconds / 1_000_000_000)
+        delayTimer.schedule(deadline: .now() + .nanoseconds(Int(nanoseconds)), leeway: .milliseconds(1))
     }
 
     private func cut() {
@@ -355,6 +384,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     func finish() {
         queue.sync {
             timer.cancel()
+            delayTimer.cancel()
             guard state.phase != .cut else { return }
             state.stop(now: .now, date: Date())
             held = []  // A guest-initiated shutdown may have invalidated pending elements.

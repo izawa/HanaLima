@@ -38,8 +38,8 @@ struct FaultArmFormTests {
     }
 
     @Test func negotiatedChoices() {
-        #expect(FaultArmForm.kinds(flushNegotiated: true) == [.ioError, .hold, .powerCut])
-        #expect(FaultArmForm.kinds(flushNegotiated: false) == [.ioError, .hold])
+        #expect(FaultArmForm.kinds(flushNegotiated: true) == [.ioError, .hold, .delay, .powerCut])
+        #expect(FaultArmForm.kinds(flushNegotiated: false) == [.ioError, .hold, .delay])
         #expect(FaultArmForm.triggers(flushNegotiated: true) == [.immediate, .afterWrites, .afterFlushes])
         #expect(FaultArmForm.triggers(flushNegotiated: false) == [.immediate, .afterWrites])
     }

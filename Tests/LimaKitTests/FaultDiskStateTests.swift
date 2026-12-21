@@ -125,10 +125,11 @@ struct FaultDiskStateTests {
         #expect(state.lastEvent?.counts.held == 2)
         #expect(state.takeHeldAction() == (reason == "reset" ? .drop : .release))
         if reason != "reset" {
-            state.complete(.flush, success: true, now: now, date: date)
+            state.complete(.flush, success: true, number: 1, now: now, date: date)
             #expect(state.counts.lastSuccessfulFlush == 1)
             #expect(throws: DriverControl.Failure.self) { try state.arm(spec, flushNegotiated: true, now: now, date: date) }
-            state.complete(.write, success: false, now: now, date: date)
+            state.complete(.write, success: false, number: 3, now: now, date: date)
+            #expect(state.pending == 0)
         } else {
             #expect(state.lastEvent?.kind == .endedByReset)
         }
@@ -138,6 +139,33 @@ struct FaultDiskStateTests {
         #expect(state.takeHeldAction() == nil)
         #expect(state.takeEvents().count == 3)
         if reason != "stop" { try state.arm(spec, flushNegotiated: true, now: now, date: date) }
+    }
+
+    @Test func delayGivesEachRequestItsOwnDeadline() throws {
+        var state = DiskFaultState(runID: "run")
+        try state.arm(.init(kind: .delay, seconds: 1, delayMilliseconds: 200), flushNegotiated: true, now: now, date: date)
+        #expect(state.decide(.read, now: now, date: date) == .delay(until: now + .milliseconds(200)))
+        #expect(state.decide(.write, now: now + .milliseconds(10), date: date) == .delay(until: now + .milliseconds(210)))
+        #expect(state.decide(.getID, now: now + .milliseconds(20), date: date) == .process)
+        state.complete(.getID, success: true, now: now + .milliseconds(20), date: date)
+        // Never past the end of the fault.
+        #expect(state.decide(.flush, now: now + .milliseconds(900), date: date) == .delay(until: now + .seconds(1)))
+        #expect(state.pending == 3)
+        // Completed while the fault is still active; the flush keeps its own request number.
+        state.complete(.read, success: true, number: 1, now: now + .milliseconds(200), date: date)
+        state.complete(.write, success: true, number: 2, now: now + .milliseconds(210), date: date)
+        #expect(state.pending == 1)
+        #expect(state.decide(.read, now: now + .milliseconds(950), date: date) == .delay(until: now + .seconds(1)))
+        state.complete(.flush, success: true, number: 4, now: now + .milliseconds(990), date: date)
+        #expect(state.counts.lastSuccessfulFlush == 4)
+        #expect(state.counts.delayed == 4)
+        // The fault ends: the rest is released, and new requests are not delayed.
+        state.expire(now: now + .seconds(1), date: date)
+        #expect(state.takeHeldAction() == .release)
+        state.complete(.read, success: true, number: 5, now: now + .seconds(1), date: date)
+        #expect(state.pending == 0)
+        #expect(state.decide(.read, now: now + .seconds(2), date: date) == .process)
+        #expect(state.lastEvent?.fault?.delayMilliseconds == 200)
     }
 
     @Test func resetCancelsArmedFaultAndOverridesPendingRelease() throws {

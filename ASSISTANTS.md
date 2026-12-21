@@ -65,7 +65,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | VM の画面を開く | 画面はドライバーのプロセス | OverviewTab |
 | ファイルを送る・取り出す | ファイルの送受信 | TransferSheet、FileTransferSection |
 | 使い捨てにする | 使い捨てモード | DisposableSection |
-| ディスクの故障（I/O エラー、応答の停止、電源断、壊れたセクタ。ゲストのファイルから選ぶ）を試す | 障害を入れられるディスク | FaultDiskSection、FaultTab |
+| ディスクの故障（I/O エラー、応答の停止、遅延、電源断、壊れたセクタ。ゲストのファイルから選ぶ）を試す | 障害を入れられるディスク | FaultDiskSection、FaultTab |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
 | 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |

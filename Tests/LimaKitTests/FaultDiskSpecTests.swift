@@ -20,6 +20,32 @@ struct FaultDiskSpecTests {
         }
     }
 
+    @Test func delayAmount() throws {
+        #expect(try DiskFaultSpec(kind: .delay).validated().delayMilliseconds == 100)
+        #expect(try DiskFaultSpec(kind: .delay).validated().seconds == 30)
+        for ms in [1, 10_000] {
+            #expect(try DiskFaultSpec(kind: .delay, delayMilliseconds: ms).validated().delayMilliseconds == ms)
+        }
+        for ms in [0, 10_001] {
+            #expect(throws: DriverControl.Failure.self) { try DiskFaultSpec(kind: .delay, delayMilliseconds: ms).validated() }
+        }
+        for kind in [DiskFaultSpec.Kind.hold, .ioError, .powerCut] {
+            #expect(throws: DriverControl.Failure.self) { try DiskFaultSpec(kind: kind, delayMilliseconds: 100).validated() }
+        }
+        let json = Data(#"{"delayMilliseconds":500,"kind":"delay","seconds":10}"#.utf8)
+        let spec = try JSONDecoder().decode(DiskFaultSpec.self, from: json)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        #expect(try encoder.encode(spec) == json)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(DiskFaultSpec.self, from: Data(#"{"kind":"delay","delayMilliseconds":null}"#.utf8))
+        }
+        // Event lines written before the delay fault have no `delayed` count.
+        let counts = try JSONDecoder().decode(DiskFaultEvent.Counts.self, from: Data(
+            #"{"requests":3,"successfulWrites":1,"successfulFlushes":0,"errors":0,"held":0}"#.utf8))
+        #expect(counts.delayed == 0)
+    }
+
     @Test func flatTriggerKeys() throws {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()

@@ -30,6 +30,8 @@ public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public let pressureFlushes: Int
     public let flushNegotiated: Bool
     public let lastEvent: DiskFaultEvent?
+    /// Requests held or delayed in the driver now.
+    public let pending: Int
     /// Nil from drivers before bad sectors (docs/27 chapter 9).
     public var badSectors: BadSectorSummary?
 }
@@ -45,7 +47,7 @@ extension DiskFaultState {
         }
         return FaultDiskStatus(runID: runID, phase: phase, fault: fault, remaining: remaining, remainingSeconds: seconds,
                                counts: counts, dirtyBytes: cache.dirtyBytes, pressureFlushes: cache.pressureFlushes,
-                               flushNegotiated: flushNegotiated, lastEvent: lastEvent)
+                               flushNegotiated: flushNegotiated, lastEvent: lastEvent, pending: pending)
     }
 }
 

@@ -64,8 +64,9 @@ struct DriverFaultDiskEndToEndTests {
         #expect(Self.sha256(bytes) == initial)
 
         let runID = try status(dir).runID
-        func arm(_ kind: DiskFaultSpec.Kind, seconds: Int? = nil) throws {
-            let arm = FaultDiskArm(runID: runID, requestID: UUID().uuidString, fault: .init(kind: kind, seconds: seconds))
+        func arm(_ kind: DiskFaultSpec.Kind, seconds: Int? = nil, delayMilliseconds: Int? = nil) throws {
+            let arm = FaultDiskArm(runID: runID, requestID: UUID().uuidString,
+                                   fault: .init(kind: kind, seconds: seconds, delayMilliseconds: delayMilliseconds))
             _ = try DriverControl.send(.init(op: .faultArm, faultArm: arm), instanceDir: dir)
         }
         func events(_ kind: DiskFaultSpec.Kind) throws -> [DiskFaultEvent] {
@@ -107,6 +108,45 @@ struct DriverFaultDiskEndToEndTests {
             #expect(failure.description.contains("fault disk can't be hibernated"), "\(failure)")
         }
         try #require(try await client.list().first { $0.name == vm }?.status == .running)
+
+        // Delay (docs/27 chapter 10): each request waits on its own deadline, so parallel reads don't add up.
+        func medianRead() async throws -> Double {
+            let lines = try await sh("""
+                for i in 1 2 3 4 5; do
+                    read -r before rest < /proc/uptime
+                    \(directRead)
+                    read -r after rest < /proc/uptime
+                    echo "$before $after"
+                done
+                """).split(separator: "\n")
+            let times = lines.compactMap { line -> Double? in
+                let parts = line.split(separator: " ").compactMap { Double($0) }
+                return parts.count == 2 ? parts[1] - parts[0] : nil
+            }.sorted()
+            try #require(times.count == 5, "\(lines)")
+            return times[2]
+        }
+        let base = try await medianRead()
+        try arm(.delay, seconds: 60, delayMilliseconds: 500)
+        let delayed = try await medianRead()
+        #expect(delayed >= 0.45 && delayed < 1.5, "base \(base), delayed \(delayed)")
+        let parallel = try await sh("""
+            read -r before rest < /proc/uptime
+            pids=
+            for i in 0 1 2 3; do \(dd) if=\(device) of=/dev/null bs=4K skip=$i count=1 iflag=direct status=none & pids="$pids $!"; done
+            for p in $pids; do wait $p; done
+            read -r after rest < /proc/uptime
+            echo "$before $after"
+            """).split(separator: " ").compactMap { Double($0) }
+        try #require(parallel.count == 2)
+        #expect(parallel[1] - parallel[0] < 1.0, "four parallel reads took \(parallel[1] - parallel[0]) s")
+        #expect(try status(dir).counts.delayed >= 9)
+        try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: runID)), instanceDir: dir)
+        let recovered = try await medianRead()
+        print("delay: base \(base) s, delayed \(delayed) s, parallel \(parallel[1] - parallel[0]) s, after clear \(recovered) s")
+        #expect(recovered < 0.3, "base \(base), after clear \(recovered)")
+        #expect(try status(dir).pending == 0)
+        #expect(try events(.delay).map(\.kind).suffix(3) == [.armed, .fired, .cleared])
 
         // Bad sectors (docs/27 chapter 9) on MiB 4 to 6, which nothing above touched.
         func sectors(_ edit: (BadSectorTable, String) -> FaultSectorsEdit) throws -> BadSectorTable {

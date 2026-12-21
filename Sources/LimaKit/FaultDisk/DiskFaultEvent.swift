@@ -31,6 +31,21 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
         /// These two counts start over when a fault is armed.
         public internal(set) var errors = 0
         public internal(set) var held = 0
+        public internal(set) var delayed = 0
+
+        public init() {}
+
+        /// Lines written before the delay fault have no `delayed`.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            requests = try c.decode(Int.self, forKey: .requests)
+            successfulWrites = try c.decode(Int.self, forKey: .successfulWrites)
+            successfulFlushes = try c.decode(Int.self, forKey: .successfulFlushes)
+            lastSuccessfulFlush = try c.decodeIfPresent(Int.self, forKey: .lastSuccessfulFlush)
+            errors = try c.decode(Int.self, forKey: .errors)
+            held = try c.decode(Int.self, forKey: .held)
+            delayed = try c.decodeIfPresent(Int.self, forKey: .delayed) ?? 0
+        }
     }
 
     public struct HostError: Codable, Equatable, Sendable {

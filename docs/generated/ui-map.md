@@ -850,17 +850,19 @@
   - 12　項目　サイズ ／ Size
   - 13　項目　ゲストでの名前 ／ Name in the Guest
 
-## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:179）
+## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:201）
 
-- 182　文字列　I/O エラー ／ I/O Error
-- 183　文字列　応答の停止 ／ Hang
-- 184　文字列　電源断 ／ Power Cut
+- 193　文字列　I/O エラー ／ I/O Error
+- 194　文字列　応答の停止 ／ Hang
+- 195　文字列　電源断 ／ Power Cut
+- 196　文字列　遅延 ／ Delay
+- 205　文字列　遅延 … ms ／ delay … ms
 
-## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:189）
+## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:209）
 
-- 192　文字列　今すぐ発動 ／ Now
-- 193　文字列　書き込みの成功回数 ／ Successful Writes
-- 194　文字列　フラッシュの成功回数 ／ Successful Flushes
+- 212　文字列　今すぐ発動 ／ Now
+- 213　文字列　書き込みの成功回数 ／ Successful Writes
+- 214　文字列　フラッシュの成功回数 ／ Successful Flushes
 
 ## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
 元: FaultDiskDetails、OverviewTab
@@ -1275,49 +1277,54 @@
   - 122　文字列　予約の残り時間 ／ Time Left to Fire
   - 122　文字列　障害の残り時間 ／ Time Left
   - 123　文　… 秒 ／ … s
-  - 126　項目　フラッシュしていない書き込み ／ Unflushed Writes
-  - 126　文　… バイト ／ … bytes
-  - 127　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
-  - 127　文　… 回 ／ … times
+  - 127　項目　待たせている要求 ／ Waiting Requests
+  - 127　文　… 件 ／ …
+  - 129　項目　フラッシュしていない書き込み ／ Unflushed Writes
+  - 129　文　… バイト ／ … bytes
+  - 130　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
+  - 130　文　… 回 ／ … times
 
-## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:132）
+## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:135）
 元: FaultTab
 
 - `body`
-  - 141　区画　障害の指定 ／ Fault
-  - 142　選択　種類 ／ Type
-  - 147　選択　発動の条件 ／ Trigger
-  - 154　項目　成功回数 ／ Successes
-  - 154　文　… 回 ／ … times
-  - 156　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
-  - 161　項目　継続時間 ／ Duration
-  - 161　文　… 秒 ／ … s
-  - 165　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
-  - 168　文字列　発動 ／ Fire
-  - 168　文字列　予約 ／ Arm
-  - 173　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
+  - 145　区画　障害の指定 ／ Fault
+  - 146　選択　種類 ／ Type
+  - 151　選択　発動の条件 ／ Trigger
+  - 158　項目　成功回数 ／ Successes
+  - 158　文　… 回 ／ … times
+  - 160　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
+  - 165　入力欄　遅延（ミリ秒） ／ Delay (ms)
+  - 167　文　読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。 ／ Each read, write and flush waits this long before it is processed (1–10,000 ms). The wait is per request, so queued requests don’t add up. When the fault ends, waiting requests are processed at once.
+  - 172　項目　継続時間 ／ Duration
+  - 172　文　… 秒 ／ … s
+  - 176　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
+  - 179　文字列　発動 ／ Fire
+  - 179　文字列　予約 ／ Arm
+  - 184　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
 
-## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:199）
+## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:219）
 元: FaultTab
 
-- 204　文字列　予約 ／ Arm
-- 205　文字列　発動 ／ Fire
-- 206　文字列　解除 ／ Clear
-- 207　文字列　期限切れ ／ Expired
-- 208　文字列　リセットで終了 ／ Ended by Reset
-- 209　文字列　電源断 ／ Power Cut
-- 210　文字列　Mac の I/O エラー ／ I/O error on the Mac
-- 211　文字列　壊れたセクタを追加 ／ Add Bad Sectors
-- 212　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
-- 213　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
-- 214　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
-- 215　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
-- 216　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
+- 224　文字列　予約 ／ Arm
+- 225　文字列　発動 ／ Fire
+- 226　文字列　解除 ／ Clear
+- 227　文字列　期限切れ ／ Expired
+- 228　文字列　リセットで終了 ／ Ended by Reset
+- 229　文字列　電源断 ／ Power Cut
+- 230　文字列　Mac の I/O エラー ／ I/O error on the Mac
+- 231　文字列　壊れたセクタを追加 ／ Add Bad Sectors
+- 232　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
+- 233　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
+- 234　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
+- 235　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
+- 236　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
 - `body`
-  - 230　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
-  - 232　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 237　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
-  - 242　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+  - 250　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
+  - 252　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 257　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
+  - 263　文　遅延させた要求 … 件 ／ Delayed requests: …
+  - 265　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView

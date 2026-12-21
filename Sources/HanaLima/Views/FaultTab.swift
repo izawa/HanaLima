@@ -104,7 +104,7 @@ private struct FaultStatusSection: View {
         Section("時間の障害") {
             HStack {
                 Text(phase).fontWeight(.medium)
-                if let fault = status.fault, status.phase != .cut { Text(fault.kind.title) }
+                if let fault = status.fault, status.phase != .cut { Text(fault.label) }
                 Spacer()
                 if status.phase == .armed || status.phase == .active {
                     // A held guest request may itself be keeping an app operation busy.
@@ -123,6 +123,9 @@ private struct FaultStatusSection: View {
                     Text("\(seconds) 秒").monospacedDigit()
                 }
             }
+            if status.pending > 0 {
+                LabeledContent("待たせている要求") { Text("\(status.pending) 件").monospacedDigit() }
+            }
             LabeledContent("フラッシュしていない書き込み") { Text("\(status.dirtyBytes) バイト") }
             LabeledContent("キャッシュの上限による書き戻し") { Text("\(status.pressureFlushes) 回") }
         }
@@ -134,6 +137,7 @@ private struct FaultArmSection: View {
     let name: String
     let flushNegotiated: Bool
     @State private var form = FaultArmForm()
+    @State private var delayText = String(DiskFaultSpec.defaultDelayMilliseconds)
 
     var body: some View {
         let spec = form.spec(flushNegotiated: flushNegotiated)
@@ -154,6 +158,13 @@ private struct FaultArmSection: View {
                     LabeledContent("成功回数") { Text("\(form.count) 回") }
                 }
                 Text("ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if form.kind == .delay {
+                // The whole text must be a number; a lenient parse would read "12abc" as 12.
+                TextField("遅延（ミリ秒）", text: $delayText)
+                    .onChange(of: delayText) { form.delayMilliseconds = Int(delayText.replacing(",", with: "")) ?? 0 }
+                Text("読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if form.kind != .powerCut {
@@ -182,7 +193,16 @@ private extension DiskFaultSpec.Kind {
         case .ioError: String(localized: "I/O エラー")
         case .hold: String(localized: "応答の停止")
         case .powerCut: String(localized: "電源断")
+        case .delay: String(localized: "遅延")
         }
+    }
+}
+
+private extension DiskFaultSpec {
+    /// The kind, with the amount for a delay.
+    var label: String {
+        guard kind == .delay, let delayMilliseconds else { return kind.title }
+        return String(localized: "遅延 \(delayMilliseconds) ms")
     }
 }
 
@@ -224,7 +244,7 @@ private struct FaultEventRow: View {
                 Text(event.date, format: .dateTime.year().month().day().hour().minute().second())
                     .monospacedDigit().foregroundStyle(.secondary)
                 Text(title).fontWeight(.medium)
-                if let fault = event.fault, event.kind != .powerCut { Text(fault.kind.title) }
+                if let fault = event.fault, event.kind != .powerCut { Text(fault.label) }
             }
             if let dropped = event.droppedBytes, let pressure = event.pressureFlushes {
                 Text("破棄した書き込み \(dropped) バイト · キャッシュの上限による書き戻し \(pressure) 回")
@@ -238,6 +258,9 @@ private struct FaultEventRow: View {
             }
             if let error = event.hostError {
                 Text(verbatim: "\(error.operation.rawValue) (errno \(error.errno))")
+            }
+            if counts.delayed > 0 {
+                Text("遅延させた要求 \(counts.delayed) 件").font(.caption).foregroundStyle(.secondary)
             }
             Text("要求 \(counts.requests) 件 · 書き込み成功 \(counts.successfulWrites) 件 · フラッシュ成功 \(counts.successfulFlushes) 件 · エラー \(counts.errors) 件 · 保留 \(counts.held) 件")
                 .font(.caption).foregroundStyle(.secondary)
