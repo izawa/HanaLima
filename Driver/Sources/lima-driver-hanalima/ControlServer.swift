@@ -63,14 +63,21 @@ final class ControlServer: @unchecked Sendable {
         defer { Darwin.close(client) }
         var line = Data()
         var buffer = [UInt8](repeating: 0, count: 4096)
-        while !line.contains(10), line.count < 65536 {
+        while !line.contains(10), line.count < DriverControl.maxRequestBytes {
             let n = buffer.withUnsafeMutableBytes { recv(client, $0.baseAddress, $0.count, 0) }
             if n < 0 && errno == EINTR { continue }
             guard n > 0 else { return }
             line.append(contentsOf: buffer[0..<n])
         }
         let reply: Reply
-        if let request = try? JSONDecoder().decode(DriverControl.Request.self, from: line) {
+        // One line, newline included, within the limit; a longer one is not read at all, and
+        // nothing after the first newline is part of the request.
+        let request = line.firstIndex(of: 10).map { line[line.startIndex..<$0] }
+        if let request, request.count + 1 > DriverControl.maxRequestBytes {
+            reply = Reply(response: .failure("the request is larger than 64 KiB"))
+        } else if request == nil, line.count >= DriverControl.maxRequestBytes {
+            reply = Reply(response: .failure("the request is larger than 64 KiB"))
+        } else if let request, let request = try? JSONDecoder().decode(DriverControl.Request.self, from: Data(request)) {
             let done = DispatchSemaphore(value: 0)
             nonisolated(unsafe) var result = Reply(response: .failure("no answer"))
             let handler = handler

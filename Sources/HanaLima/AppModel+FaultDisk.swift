@@ -17,15 +17,43 @@ extension AppModel {
     }
 
     /// A power cut waiting for the person's confirmation (the 障害 tab shows a dialog).
-    /// For a scenario, `fault` is its last step, the power cut.
     struct FaultArmPrompt: Identifiable, Sendable {
         let id = UUID()
         let name: String
         let runID: String
         let requestID: String
         let fault: DiskFaultSpec
-        var scenario: FaultScenario? = nil
     }
+
+    /// A scenario waiting for the person's confirmation: it cuts the power or adds bad sectors.
+    /// The steps keep their entry IDs, so a resend adds nothing twice.
+    struct FaultScenarioPrompt: Identifiable, Sendable {
+        let id = UUID()
+        let name: String
+        let start: FaultScenarioStart
+        let draft: FaultScenarioDraft
+        /// The guest files as first looked at; looked at again before sending.
+        /// Keyed by the path's UTF-8 bytes (`FaultScenarioDraft.filePaths`).
+        let files: [Data: GuestFileExtents]
+        let disk: BadSectorDisk?
+
+        var endsInPowerCut: Bool { draft.endsInPowerCut }
+        /// Each bad-sector step's number, counting from 1, and its entry.
+        var entries: [(step: Int, entry: BadSectorEntry)] {
+            start.scenario.steps.enumerated().compactMap {
+                if case .addBadSectors(let entry) = $1 { ($0 + 1, entry) } else { nil }
+            }
+        }
+    }
+
+    struct FaultScenarioProbe {
+        let id = UUID()
+        let name: String
+        var task: Task<Void, Never>? = nil
+    }
+
+    /// Whether a scenario can be started now: no look at guest files and no confirmation pending.
+    var canStartFaultScenario: Bool { faultScenarioProbe == nil && pendingFaultScenario == nil }
 
     /// The fault disk's UUID in the VM's effective configuration, or nil. HanaLima's driver only.
     func faultDiskID(_ name: String) -> UUID? { instance(named: name)?.faultDiskID }
@@ -201,7 +229,7 @@ extension AppModel {
     }
 
     /// A sheet or confirmation keeps the exact disk and revision the user saw.
-    struct BadSectorDisk: Identifiable {
+    struct BadSectorDisk: Identifiable, Sendable {
         let id = UUID()
         let name: String
         let dir: URL
@@ -407,8 +435,16 @@ extension AppModel {
         guard badSectorState(disk.name) == .running, isReady(disk.name) else {
             return String(localized: "仮想マシンの準備ができてから選べます。")
         }
-        guard faultDiskStates[disk.name]?.status?.phase == .idle else {
-            // Looking at the file is I/O on the fault disk: it would advance a timed fault or hang.
+        // The same run of the same VM: a restart or a VM made again under the name is another guest.
+        guard let vm = instance(named: disk.name), disk.matches(vm, status: faultDiskStates[disk.name]?.status) else {
+            return String(localized: "仮想マシンが再起動したか、作り直されました。もう一度やり直してください。")
+        }
+        return Self.guestFileFaultBlocker(faultDiskStates[disk.name]?.status)
+    }
+
+    /// Looking at the file is I/O on the fault disk: it would advance a timed fault or hang.
+    private static func guestFileFaultBlocker(_ status: FaultDiskStatus?) -> String? {
+        guard status?.phase == .idle, status?.scenario.map({ $0.result != nil }) ?? true else {
             return String(localized: "時間の障害を予約しているか発動しているあいだは、ゲストのファイルから選べません。")
         }
         return nil
@@ -460,15 +496,21 @@ extension AppModel {
         // The sheet may have been cancelled, or a timed fault armed, while the guest answered.
         try Task.checkCancellation()
         if let blocker = guestFileBlocker(disk) { throw DiskChangeError(blocker) }
-        let whole = offset == 0 && length >= seen.size
+        editBadSectors(disk, .add(BadSectorEntry(kind: kind, ranges: ranges,
+                                                 label: Self.guestFileLabel(path, offset: offset, length: length, size: seen.size))))
+    }
+
+    /// The path, and the bytes when not the whole file, cut to the label limit.
+    static func guestFileLabel(_ path: String, offset: UInt64, length: UInt64, size: UInt64) -> String {
+        let whole = offset == 0 && length >= size
         let label = whole ? path
-            : String(localized: "\(path)（\(Int(offset)) バイト目から \(Int(min(length, seen.size - offset))) バイト）")
+            : String(localized: "\(path)（\(Int(offset)) バイト目から \(Int(min(length, size - offset))) バイト）")
         var kept = ""
         for character in label {
             guard kept.utf8.count + character.utf8.count <= BadSectorEntry.maxLabelBytes else { break }
             kept.append(character)
         }
-        editBadSectors(disk, .add(BadSectorEntry(kind: kind, ranges: ranges, label: kept)))
+        return kept
     }
 
     static func ranges(_ file: GuestFileExtents, offset: UInt64, length: UInt64) throws -> [SectorRange] {
@@ -519,7 +561,8 @@ extension AppModel {
     }
 
     func armableStatus(_ name: String) -> FaultDiskStatus? {
-        guard !isPaused(name), !isBusy(name), instance(named: name)?.isRunning == true,
+        // Not while its guest files are looked at: a held request would stall the look.
+        guard !isPaused(name), !isBusy(name), faultScenarioProbe?.name != name, instance(named: name)?.isRunning == true,
               let state = faultDiskStates[name], state.attached == true, !state.unreachable,
               let status = state.status, status.phase == .idle, status.pending == 0,
               status.scenario?.result != nil || status.scenario == nil else { return nil }
@@ -530,10 +573,6 @@ extension AppModel {
         if pendingFaultArm?.id == prompt.id { pendingFaultArm = nil }
         let name = prompt.name
         guard armableStatus(name)?.runID == prompt.runID, let dir = instance(named: name)?.instanceDir else { return }
-        if let scenario = prompt.scenario {
-            sendFaultScenario(.init(runID: prompt.runID, requestID: prompt.requestID, scenario: scenario), to: name, dir: dir)
-            return
-        }
         let arm = FaultDiskArm(runID: prompt.runID, requestID: prompt.requestID, fault: prompt.fault)
         Task {
             do {
@@ -547,15 +586,132 @@ extension AppModel {
 
     // MARK: - Scenarios (docs/27 chapter 11)
 
-    /// Starts `scenario`. One that ends in a power cut waits in `pendingFaultArm` for confirmation.
-    func startFaultScenario(_ name: String, _ scenario: FaultScenario) {
-        guard let status = armableStatus(name) else { return }
-        guard case .fault(let last) = scenario.steps.last, last.kind == .powerCut else {
-            guard let dir = instance(named: name)?.instanceDir else { return }
-            sendFaultScenario(.init(runID: status.runID, requestID: UUID().uuidString, scenario: scenario), to: name, dir: dir)
+    /// Starts `draft`. One that cuts the power or adds bad sectors waits in `pendingFaultScenario`
+    /// for confirmation; guest files are looked at first (docs/27 chapter 12), and again on confirming.
+    func startFaultScenario(_ name: String, _ draft: FaultScenarioDraft) {
+        guard canStartFaultScenario, let status = armableStatus(name), let vm = instance(named: name) else { return }
+        let title = String(localized: "\(name) のシナリオを開始できません")
+        guard draft.addsBadSectors || draft.endsInPowerCut else {
+            do {
+                let scenario = try draft.resolved { _, _ in throw DiskChangeError("") }
+                sendFaultScenario(.init(runID: status.runID, requestID: UUID().uuidString, scenario: scenario), to: name, dir: vm.instanceDir)
+            } catch {
+                alert = AlertMessage(title: title, message: scenarioErrorMessage(error))
+            }
             return
         }
-        pendingFaultArm = FaultArmPrompt(name: name, runID: status.runID, requestID: UUID().uuidString, fault: last, scenario: scenario)
+        runFaultScenarioProbe(name) { [self] in
+            do {
+                let disk = draft.addsBadSectors ? try await loadBadSectors(vm, runID: status.runID) : nil
+                let files = try await probeScenarioFiles(draft, disk)
+                let scenario = try Self.resolve(draft, files)
+                if let disk { try scenario.checkTable(disk.table, capacitySectors: disk.capacitySectors) }
+                let start = FaultScenarioStart(runID: status.runID, requestID: UUID().uuidString, scenario: scenario,
+                                               diskID: disk?.table.diskID, expectedRevision: disk?.table.revision)
+                _ = try DriverControl.encode(.init(op: .faultScenarioStart, faultScenario: start))
+                try Task.checkCancellation()
+                pendingFaultScenario = FaultScenarioPrompt(name: name, start: start, draft: draft, files: files, disk: disk)
+            } catch where error is CancellationError || Task.isCancelled {
+                // The person cancelled: a look cut short reports its own error.
+            } catch {
+                alert = AlertMessage(title: title, message: scenarioErrorMessage(error))
+            }
+        }
+    }
+
+    /// The task clears its own mark only: after a cancel, a new look may already have started.
+    private func runFaultScenarioProbe(_ name: String, _ body: @escaping @MainActor () async -> Void) {
+        var probe = FaultScenarioProbe(name: name)
+        let id = probe.id
+        probe.task = Task {
+            await body()
+            if faultScenarioProbe?.id == id { faultScenarioProbe = nil }
+        }
+        faultScenarioProbe = probe
+    }
+
+    /// Also drops a confirmation waiting for the old text: it would add other sectors.
+    func cancelFaultScenarioProbe(_ name: String) {
+        if pendingFaultScenario?.name == name { pendingFaultScenario = nil }
+        guard let probe = faultScenarioProbe, probe.name == name else { return }
+        probe.task?.cancel()
+        faultScenarioProbe = nil
+    }
+
+    func confirmFaultScenario(_ prompt: FaultScenarioPrompt) {
+        if pendingFaultScenario?.id == prompt.id { pendingFaultScenario = nil }
+        let name = prompt.name
+        // The driver checks the run, the phase and the table again and gives its reason.
+        guard faultScenarioProbe == nil, let dir = instance(named: name)?.instanceDir else { return }
+        guard !prompt.files.isEmpty, let disk = prompt.disk else {
+            sendConfirmedFaultScenario(prompt.start, to: name, dir: dir)
+            return
+        }
+        runFaultScenarioProbe(name) { [self] in
+            do {
+                // The sectors the person agreed to, or nothing: a changed file is not followed.
+                let fresh = try await probeScenarioFiles(prompt.draft, disk)
+                let changed = prompt.files.contains { path, seen in fresh[path].map { !$0.sameFile(as: seen) } ?? true }
+                guard !changed, try Self.resolve(prompt.draft, fresh).steps.map(\.sectors) == prompt.start.scenario.steps.map(\.sectors) else {
+                    throw DiskChangeError(String(localized: "ファイルが変わりました。もう一度「開始」を押してください。"))
+                }
+                try Task.checkCancellation()
+                sendConfirmedFaultScenario(prompt.start, to: name, dir: dir)
+            } catch where error is CancellationError || Task.isCancelled {
+                // The person cancelled: a look cut short reports its own error.
+            } catch {
+                alert = AlertMessage(title: String(localized: "\(name) のシナリオを開始できません"), message: scenarioErrorMessage(error))
+            }
+        }
+    }
+
+    /// Each path once, in order.
+    private func probeScenarioFiles(_ draft: FaultScenarioDraft, _ disk: BadSectorDisk?) async throws -> [Data: GuestFileExtents] {
+        var files: [Data: GuestFileExtents] = [:]
+        guard let disk else { return files }
+        for (step, path) in draft.fileSteps {
+            try Task.checkCancellation()
+            // The driver's state now, from this request: another client may have armed a fault
+            // since the last poll, and a poll's answer can be dropped for a later one.
+            guard let status = try? await Self.sendFaultRequest(.init(op: .faultStatus), to: disk.dir).faultStatus else {
+                throw DiskChangeError(String(localized: "今はディスクの状態を読み取れません。"))
+            }
+            guard status.runID == disk.runID else {
+                throw DiskChangeError(String(localized: "仮想マシンが再起動したか、作り直されました。もう一度やり直してください。"))
+            }
+            if let blocker = Self.guestFileFaultBlocker(status) { throw DiskChangeError(blocker) }
+            // The request above can't be cancelled: a cancel during it must not start a look.
+            try Task.checkCancellation()
+            do {
+                files[Data(path.utf8)] = try await probeGuestFile(disk, path: path)
+            } catch where !(error is CancellationError) && !Task.isCancelled {
+                throw FaultScenario.Problem.invalid(step: step, "\(path): \(scenarioErrorMessage(error))")
+            }
+        }
+        return files
+    }
+
+    private func scenarioErrorMessage(_ error: Error) -> String {
+        (error as? FaultScenario.Problem)?.message ?? diskErrorMessage(error)
+    }
+
+    private static func resolve(_ draft: FaultScenarioDraft, _ files: [Data: GuestFileExtents]) throws -> FaultScenario {
+        try draft.resolved { kind, selection in
+            guard let file = files[Data(selection.path.utf8)] else { throw DiskChangeError(String(localized: "ファイルを調べられませんでした。")) }
+            let length = selection.length ?? .max
+            return BadSectorEntry(kind: kind, ranges: try ranges(file, offset: selection.offset, length: length),
+                                  label: guestFileLabel(selection.path, offset: selection.offset, length: length, size: file.size))
+        }
+    }
+
+    /// The driver can't see the app's operations (a file transfer started during the look).
+    private func sendConfirmedFaultScenario(_ start: FaultScenarioStart, to name: String, dir: URL) {
+        guard !isBusy(name) else {
+            alert = AlertMessage(title: String(localized: "\(name) のシナリオを開始できません"),
+                                 message: String(localized: "ほかの処理の最中です。"))
+            return
+        }
+        sendFaultScenario(start, to: name, dir: dir)
     }
 
     private func sendFaultScenario(_ start: FaultScenarioStart, to name: String, dir: URL) {
@@ -652,5 +808,12 @@ extension FaultDiskPolicy {
         case .disposable: String(localized: "障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。")
         case .switchDriver: String(localized: "仮想化方式を変更するには、障害を入れられるディスクを外してください。")
         }
+    }
+}
+
+private extension FaultScenario.Step {
+    /// What a resend must keep: the sectors of a bad-sector step, ignoring the entry ID.
+    var sectors: [SectorRange]? {
+        if case .addBadSectors(let entry) = self { entry.ranges } else { nil }
     }
 }

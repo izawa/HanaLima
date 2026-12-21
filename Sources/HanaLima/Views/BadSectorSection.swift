@@ -12,7 +12,8 @@ struct BadSectorSection: View {
         let state = model.badSectorState(instance.name)
         let disk = model.badSectorDisk
         let loaded = disk?.matches(instance, status: runtime?.status) == true
-        let editable = loaded && model.badSectorLoadError == nil
+        // Not while a scenario looks at guest files: a manual look or an edit would race it.
+        let editable = loaded && model.badSectorLoadError == nil && model.faultScenarioProbe?.name != instance.name
         let canRemove = editable && BadSectorAccess.canRemove(state)
         Section("壊れたセクタ") {
             if let disk, loaded {

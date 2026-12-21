@@ -446,6 +446,22 @@
         }
       }
     },
+    "%@ のシナリオを開始できません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Start the Scenario on %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のシナリオを開始できません"
+          }
+        }
+      }
+    },
     "%@ のディスクの変更を確認できませんでした": {
       "localizations": {
         "en": {
@@ -907,6 +923,38 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@（%2$@ %3$@）"
+          }
+        }
+      }
+    },
+    "%@（%@ バイト目から %@ バイト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%3$@ bytes from byte %2$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（%2$@ バイト目から %3$@ バイト）"
+          }
+        }
+      }
+    },
+    "%@（%@ バイト目から末尾まで）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (from byte %2$@ to the end)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（%2$@ バイト目から末尾まで）"
           }
         }
       }
@@ -1432,6 +1480,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 個の仮想ネットワーク"
+          }
+        }
+      }
+    },
+    "%lld 個の範囲、%@ セクタ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ranges, %@ sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 個の範囲、%2$@ セクタ"
           }
         }
       }
@@ -6067,6 +6131,22 @@
         }
       }
     },
+    "「%@」で、壊れたセクタを足すシナリオを開始しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the scenario that adds bad sectors on “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」で、壊れたセクタを足すシナリオを開始しますか？"
+          }
+        }
+      }
+    },
     "「%@」で、最後に電源を切るシナリオを開始しますか？": {
       "localizations": {
         "en": {
@@ -10268,6 +10348,22 @@
         }
       }
     },
+    "ゲストのファイルを調べています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking guest files…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのファイルを調べています…"
+          }
+        }
+      }
+    },
     "ゲストのフラッシュ": {
       "localizations": {
         "en": {
@@ -11835,6 +11931,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "スワップファイル"
+          }
+        }
+      }
+    },
+    "セクタ %@〜%@（%@ 個）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sectors %1$@–%2$@ (%3$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "セクタ %1$@〜%2$@（%3$@ 個）"
           }
         }
       }
@@ -13600,6 +13712,22 @@
         }
       }
     },
+    "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected. The files are checked again just before the start, and the scenario doesn’t start if they changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"
+          }
+        }
+      }
+    },
     "ファイルかフォルダを 1 つ指定します。ゲストのパスは「/」か「~/」で始めます。": {
       "localizations": {
         "en": {
@@ -13644,6 +13772,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルが壊れています。書き出した側でもう一度書き出すか、写し直してください。"
+          }
+        }
+      }
+    },
+    "ファイルが変わりました。もう一度「開始」を押してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file has changed. Click Start again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが変わりました。もう一度「開始」を押してください。"
           }
         }
       }
@@ -13981,6 +14125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルを置き換えられませんでした: %@"
+          }
+        }
+      }
+    },
+    "ファイルを調べられませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file couldn’t be checked."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを調べられませんでした。"
           }
         }
       }
@@ -16208,6 +16368,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンが依頼のときと変わりました。"
+          }
+        }
+      }
+    },
+    "仮想マシンが再起動したか、作り直されました。もう一度やり直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine has restarted or been re-created. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンが再起動したか、作り直されました。もう一度やり直してください。"
           }
         }
       }
@@ -20606,6 +20782,38 @@
         }
       }
     },
+    "壊れたセクタを足す · %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add bad sectors · %1$@ · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "壊れたセクタを足す · %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "壊れたセクタを足す · %@ · %@ · セクタは開始のときに調べる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add bad sectors · %1$@ · %2$@ · sectors checked at the start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "壊れたセクタを足す · %1$@ · %2$@ · セクタは開始のときに調べる"
+          }
+        }
+      }
+    },
     "壊れたセクタを追加": {
       "localizations": {
         "en": {
@@ -21726,6 +21934,22 @@
           "stringUnit": {
             "state": "new",
             "value": "手順 %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "手順 %lld: %@ セクタ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld: %@ sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "手順 %1$lld: %2$@ セクタ"
           }
         }
       }
@@ -26312,6 +26536,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "起動初期（boot）"
+          }
+        }
+      }
+    },
+    "足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。"
+          }
+        }
+      }
+    },
+    "足した壊れたセクタは、シナリオが終わっても残ります。ゲストのファイルは、開始のときと、確かめて開始するときの 2 回調べます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bad sectors that are added remain after the scenario ends. Guest files are checked twice: when you click Start and when you confirm."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足した壊れたセクタは、シナリオが終わっても残ります。ゲストのファイルは、開始のときと、確かめて開始するときの 2 回調べます。"
           }
         }
       }

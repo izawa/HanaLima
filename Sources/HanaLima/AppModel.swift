@@ -266,6 +266,12 @@ final class AppModel {
     /// The fault disk of each running VM that has one (docs/27, `AppModel+FaultDisk`).
     var faultDiskStates: [String: FaultDiskRuntime] = [:]
     var pendingFaultArm: FaultArmPrompt?
+    /// A scenario with a power cut or bad sectors, waiting for the user to confirm it.
+    var pendingFaultScenario: FaultScenarioPrompt?
+    /// Looking at the guest files of a scenario before it starts (not an operation: the checks
+    /// before a file is looked at would refuse their own look). One at a time, and none while a
+    /// confirmation waits, so a second VM's confirmation can't replace the first.
+    var faultScenarioProbe: FaultScenarioProbe?
     /// The last fault form of each VM, kept while the app runs (the form is rebuilt each time a fault ends).
     /// Keyed by `faultArmKey`.
     var faultArmForms: [String: FaultArmForm] = [:]

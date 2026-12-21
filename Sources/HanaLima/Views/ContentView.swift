@@ -9,7 +9,6 @@ struct ContentView: View {
 
     private var faultArmTitle: String {
         guard let prompt = model.pendingFaultArm else { return "" }
-        if prompt.scenario != nil { return String(localized: "「\(prompt.name)」で、最後に電源を切るシナリオを開始しますか？") }
         switch prompt.fault.trigger {
         case .immediate: return String(localized: "今すぐ「\(prompt.name)」の電源を切りますか？")
         case .afterWrites(let count):
@@ -17,6 +16,30 @@ struct ContentView: View {
         case .afterFlushes(let count):
             return String(localized: "「\(prompt.name)」でフラッシュが \(count) 回成功したら電源を切りますか？")
         }
+    }
+
+    private static let powerCutWarning = String(localized: "電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。")
+
+    private var faultScenarioTitle: String {
+        guard let prompt = model.pendingFaultScenario else { return "" }
+        return prompt.endsInPowerCut
+            ? String(localized: "「\(prompt.name)」で、最後に電源を切るシナリオを開始しますか？")
+            : String(localized: "「\(prompt.name)」で、壊れたセクタを足すシナリオを開始しますか？")
+    }
+
+    private static func faultScenarioMessage(_ prompt: AppModel.FaultScenarioPrompt) -> String {
+        var parts: [String] = []
+        let entries = prompt.entries
+        if !entries.isEmpty {
+            let lines = entries.map { String(localized: "手順 \($0.step): \(String($0.entry.sectors)) セクタ") }
+            parts.append(lines.joined(separator: "\n"))
+            parts.append(String(localized: "足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。"))
+        }
+        if !prompt.files.isEmpty {
+            parts.append(String(localized: "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"))
+        }
+        if prompt.endsInPowerCut { parts.append(powerCutWarning) }
+        return parts.joined(separator: "\n\n")
     }
 
     var body: some View {
@@ -117,12 +140,20 @@ struct ContentView: View {
                                                            set: { if !$0 { model.pendingFaultArm = nil } }),
                                       presenting: model.pendingFaultArm) { prompt in
                         Button("キャンセル", role: .cancel) {}
-                        Button(prompt.scenario != nil ? "シナリオを開始" : prompt.fault.trigger == .immediate ? "電源を切る" : "電源断を予約",
-                               role: .destructive) {
+                        Button(prompt.fault.trigger == .immediate ? "電源を切る" : "電源断を予約", role: .destructive) {
                             model.confirmFaultArm(prompt)
                         }
                     } message: { _ in
-                        Text("電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。")
+                        Text(Self.powerCutWarning)
+                    }
+                    Color.clear.alert(faultScenarioTitle,
+                                      isPresented: Binding(get: { model.pendingFaultScenario != nil },
+                                                           set: { if !$0 { model.pendingFaultScenario = nil } }),
+                                      presenting: model.pendingFaultScenario) { prompt in
+                        Button("キャンセル", role: .cancel) {}
+                        Button("シナリオを開始", role: .destructive) { model.confirmFaultScenario(prompt) }
+                    } message: { prompt in
+                        Text(Self.faultScenarioMessage(prompt))
                     }
                 }
             }

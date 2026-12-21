@@ -336,6 +336,38 @@ struct DriverFaultDiskEndToEndTests {
         #expect(!removed.entries.contains { $0.id == lostID })
         _ = try DriverControl.send(.init(op: .resume), instanceDir: dir)
 
+        // A scenario adds bad sectors at its turn (docs/27 chapter 12), against the table it was checked with.
+        func startSectorScenario(_ scenario: FaultScenario, revision: UInt64? = nil) throws -> String {
+            let current = try #require(try DriverControl.send(.init(op: .faultSectors), instanceDir: dir).badSectors)
+            let requestID = UUID().uuidString
+            _ = try DriverControl.send(.init(op: .faultScenarioStart, faultScenario: .init(
+                runID: try status(dir).runID, requestID: requestID, scenario: scenario,
+                diskID: id, expectedRevision: revision ?? current.revision)), instanceDir: dir)
+            return requestID
+        }
+        let adding = try FaultScenario.parse(yaml: """
+            steps:
+              - waitSeconds: 2
+              - addBadSectors: {kind: unreadable, ranges: [{start: 18432, count: 8}]}
+            """, flushNegotiated: true)  // 9 MiB, untouched so far
+        #expect(try await !fails(2304))
+        let staleRevision = try #require(try DriverControl.send(.init(op: .faultSectors), instanceDir: dir).badSectors).revision - 1
+        do {
+            _ = try startSectorScenario(adding, revision: staleRevision)
+            Issue.record("The driver started a scenario checked against an old table")
+        } catch let failure as DriverControl.Failure {
+            #expect(failure.description.contains("the bad-sector table has changed"), "\(failure)")
+        }
+        let addingID = try startSectorScenario(adding)
+        #expect(try await !fails(2304))  // still waiting
+        #expect(try await scenarioResult(addingID, within: 10) == .finished)
+        #expect(try await fails(2304))
+        // The entry stays after the end, and its record carries the scenario's step.
+        let added = try Data(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl")).split(separator: 10).last {
+            $0.contains(Data("sectorsAdded".utf8))
+        }
+        #expect(String(decoding: try #require(added), as: UTF8.self).contains(addingID))
+
         // Use untouched ranges. Both must be readable before the cut, including the cached B.
         let a = try await writeMiB(at: 1, flush: true)
         let b = try await writeMiB(at: 2, flush: false)
@@ -428,6 +460,18 @@ struct DriverFaultDiskEndToEndTests {
             }
             // The boot disk is refused.
             await #expect(throws: GuestFileExtents.Failure.notOnFaultDisk) { _ = try await probe("/etc/hostname") }
+            // A scenario's step names the file's second 4 KiB; the app turns it into sectors before the start.
+            let draft = try FaultScenarioDraft.parse(yaml: """
+                steps:
+                  - addBadSectors: {kind: unreadable, file: {path: /mnt/f/data.bin, offset: 4096, length: 4096}}
+                """, flushNegotiated: true)
+            let fromFile = try draft.resolved { kind, selection in
+                BadSectorEntry(kind: kind, ranges: try file.ranges(offset: selection.offset, length: selection.length ?? .max))
+            }
+            #expect(try await !fileFails(block: 1))
+            #expect(try await scenarioResult(try startSectorScenario(fromFile), within: 10) == .finished)
+            #expect(try await fileFails(block: 1), "partitioned: \(partitioned)")
+            #expect(try await !fileFails(block: 2), "partitioned: \(partitioned)")
             _ = try sectors { table, run in
                 FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision, removeAll: true)
             }

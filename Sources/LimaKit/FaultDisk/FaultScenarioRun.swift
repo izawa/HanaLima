@@ -18,28 +18,41 @@ public struct FaultScenarioRun: Sendable {
 
     public var isRunning: Bool { result == nil }
 
+    /// What the device must do for the step just started.
+    public enum Action: Equatable, Sendable {
+        case none
+        /// A power cut fired at once.
+        case cut
+        /// Add the entry to the table as it is now (repairs during the run stay), save it, then
+        /// call `completeAddition`.
+        case addBadSectors(BadSectorEntry)
+    }
+
+    /// An `addBadSectors` step waits for `completeAddition`.
+    private var adding = false
+
     public init(id: String, scenario: FaultScenario) {
         self.id = id
         steps = scenario.steps
     }
 
-    /// Start the steps whose turn has come. `.cut` if a step's power cut fired at once.
+    /// Start the steps whose turn has come, until one needs the device (see `Action`).
     /// A paused VM finishes the current step but starts no new one until it resumes.
     @discardableResult
     public mutating func advance(_ state: inout DiskFaultState, flushNegotiated: Bool, paused: Bool,
-                                 now: ContinuousClock.Instant, date: Date) -> DiskFaultState.Decision {
+                                 now: ContinuousClock.Instant, date: Date) -> Action {
         if index < 0 {
             state.recordScenario(.scenarioStarted, info(step: 0), date: date)
         }
         while result == nil {
-            if index >= 0, !currentStepDone(&state, now: now, date: date) { return .process }
-            guard result == nil else { return .process }
+            if index >= 0, !currentStepDone(&state, now: now, date: date) { return .none }
+            guard result == nil else { return .none }
             // The last step's number stays in the end record; a paused VM can still finish.
             guard index + 1 < steps.count else {
                 end(.finished, &state, date: date)
-                return .process
+                return .none
             }
-            guard !paused else { return .process }
+            guard !paused else { return .none }
             index += 1
             state.scenarioStep = info(step: index + 1)
             waitUntil = nil
@@ -53,9 +66,23 @@ public struct FaultScenarioRun: Sendable {
                     failure = "\(error)"
                     end(.failed, &state, date: date)
                 }
+            case .addBadSectors(let entry):
+                adding = true
+                return .addBadSectors(entry)
             }
         }
-        return .process
+        return .none
+    }
+
+    /// The device's answer to `.addBadSectors`: nil when saved. A failure ends the run; the
+    /// entries added before stay.
+    public mutating func completeAddition(failure: String?, _ state: inout DiskFaultState, date: Date) {
+        guard adding else { return }
+        adding = false
+        if let failure {
+            self.failure = failure
+            end(.failed, &state, date: date)
+        }
     }
 
     /// Ends the run once; later calls keep the first result.
@@ -79,6 +106,8 @@ public struct FaultScenarioRun: Sendable {
 
     private mutating func currentStepDone(_ state: inout DiskFaultState, now: ContinuousClock.Instant, date: Date) -> Bool {
         switch steps[index] {
+        case .addBadSectors:
+            return !adding
         case .wait:
             // Checked again on every call: a paused VM can find it over and still not move on.
             guard let waitUntil else { return false }
@@ -119,10 +148,16 @@ public struct FaultScenarioStart: Codable, Equatable, Sendable {
     public let runID: String
     public let requestID: String
     public let scenario: FaultScenario
+    /// Required when the scenario adds bad sectors: the table the app checked it against. Compared
+    /// once, at the start; each step adds to the table as it is then (repairs move the revision on).
+    public let diskID: UUID?
+    public let expectedRevision: UInt64?
 
-    public init(runID: String, requestID: String, scenario: FaultScenario) {
+    public init(runID: String, requestID: String, scenario: FaultScenario, diskID: UUID? = nil, expectedRevision: UInt64? = nil) {
         self.runID = runID
         self.requestID = requestID
         self.scenario = scenario
+        self.diskID = diskID
+        self.expectedRevision = expectedRevision
     }
 }

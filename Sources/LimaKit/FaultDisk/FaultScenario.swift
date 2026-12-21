@@ -1,18 +1,32 @@
 import Foundation
-import Yams
 
-/// Faults in order, run by the driver one after another (docs/27 chapter 11).
-/// The app reads the YAML; the driver gets the same steps as JSON and checks them again.
+/// Faults in order, run by the driver one after another (docs/27 chapters 11 and 12).
+/// The app reads the YAML into a `FaultScenarioDraft`, turns guest files into sectors, and sends
+/// this as JSON; the driver checks it again.
 public struct FaultScenario: Codable, Equatable, Sendable {
     public enum Step: Codable, Equatable, Sendable {
         case fault(DiskFaultSpec)
         case wait(seconds: Int)
+        /// Sectors only: a guest file has been turned into sectors by the app.
+        case addBadSectors(BadSectorEntry)
 
-        private enum Keys: String, CodingKey { case waitSeconds }
+        private enum Keys: String, CodingKey { case waitSeconds, addBadSectors }
 
-        /// A step is either a `DiskFaultSpec` (its keys, flat) or `waitSeconds` alone.
+        /// A step is a `DiskFaultSpec` (its keys, flat), `waitSeconds` alone or `addBadSectors` alone.
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: AnyKey.self)
+            if c.contains(AnyKey(Keys.addBadSectors.rawValue)) {
+                guard c.allKeys.count == 1 else { throw corrupted(decoder, "addBadSectors takes no other key") }
+                // The synthesized decoders skip unknown keys: refuse them here, inside too.
+                let entry = try c.nestedContainer(keyedBy: AnyKey.self, forKey: AnyKey(Keys.addBadSectors.rawValue))
+                try requireKeys(entry, ["id", "kind", "ranges", "label"])
+                var ranges = try entry.nestedUnkeyedContainer(forKey: AnyKey("ranges"))
+                while !ranges.isAtEnd {
+                    try requireKeys(try ranges.nestedContainer(keyedBy: AnyKey.self), ["start", "count"])
+                }
+                self = .addBadSectors(try c.decode(BadSectorEntry.self, forKey: AnyKey(Keys.addBadSectors.rawValue)))
+                return
+            }
             guard c.contains(AnyKey(Keys.waitSeconds.rawValue)) else {
                 self = .fault(try DiskFaultSpec(from: decoder))
                 return
@@ -30,6 +44,9 @@ public struct FaultScenario: Codable, Equatable, Sendable {
             case .wait(let seconds):
                 var c = encoder.container(keyedBy: Keys.self)
                 try c.encode(seconds, forKey: .waitSeconds)
+            case .addBadSectors(let entry):
+                var c = encoder.container(keyedBy: Keys.self)
+                try c.encode(entry, forKey: .addBadSectors)
             }
         }
     }
@@ -63,31 +80,11 @@ public struct FaultScenario: Codable, Equatable, Sendable {
         steps = try decoder.container(keyedBy: CodingKeys.self).decode([Step].self, forKey: .steps)
     }
 
-    /// Read and check. Errors name the step, counting from 1.
+    /// Read and check a scenario without guest files (tests, and the E2E through the control socket).
     public static func parse(yaml: String, flushNegotiated: Bool) throws(Problem) -> FaultScenario {
-        // Size and aliases before Yams reads it: Yams replaces an alias with what it names, so the
-        // nodes can't show one, and a few nested aliases multiply what has to be walked.
-        guard yaml.utf8.count <= byteLimit else { throw .syntax("longer than 32 KiB") }
-        guard !yaml.contains(where: { $0 == "&" || $0 == "*" }) else {
-            throw .syntax("anchors and aliases (& and *) are not allowed")
+        try FaultScenarioDraft.parse(yaml: yaml, flushNegotiated: flushNegotiated).resolved { _, _ in
+            throw FaultScenarioDraft.FileNeedsGuest()
         }
-        // Tags too, even standard ones: a node shows only the resolved tag, so `!!null powerCut`
-        // looks like plain text there.
-        guard !yaml.contains("!") else { throw .syntax("tags (!) are not allowed") }
-        let scenario: FaultScenario
-        do {
-            // One document only (compose refuses a second, even a broken one): it would otherwise be ignored.
-            guard let node = try Yams.compose(yaml: yaml) else { throw Problem.syntax("expected one YAML document") }
-            try Self.checkNodes(node)
-            scenario = try YAMLDecoder().decode(FaultScenario.self, from: node)
-        } catch let problem as Problem {
-            throw problem
-        } catch let error as DecodingError {
-            throw Self.problem(error)
-        } catch {
-            throw .syntax("\(error)")
-        }
-        return try scenario.validated(flushNegotiated: flushNegotiated)
     }
 
     /// Defaults filled in. Everything is checked before the first step runs.
@@ -95,88 +92,84 @@ public struct FaultScenario: Codable, Equatable, Sendable {
         guard (1...Self.stepLimit).contains(steps.count) else { throw .stepCount(steps.count) }
         var checked: [Step] = []
         for (index, step) in steps.enumerated() {
-            let number = index + 1
-            switch step {
-            case .wait(let seconds):
-                guard Self.waitRange.contains(seconds) else { throw .waitRange(step: number) }
-                checked.append(step)
-            case .fault(let raw):
-                let spec: DiskFaultSpec
-                do { spec = try raw.validated() } catch { throw .invalid(step: number, "\(error)") }
-                // The power cut stops the VM, so nothing after it would run.
-                guard spec.kind != .powerCut || number == steps.count else { throw .powerCutNotLast(step: number) }
-                if !flushNegotiated, spec.kind == .powerCut || spec.trigger.isAfterFlushes { throw .needsFlush(step: number) }
-                checked.append(.fault(spec))
-            }
+            checked.append(try Self.check(step, number: index + 1, total: steps.count, flushNegotiated: flushNegotiated))
         }
         return FaultScenario(steps: checked)
     }
 
-    /// Plain YAML only, before anything is built from it. The text is checked on every edit, so
-    /// nothing here may trap or take long: Yams traps on a sequence as a key and on a long base-60
-    /// number (even in a str-tagged scalar), a tagged key or one of Yams's own keys (yamlTag) is
-    /// skipped by the decoder's unknown-key check (a misspelt trigger), and aliases can multiply
-    /// what has to be walked.
-    private static let numberKeys: Set<String> = ["afterWrites", "afterFlushes", "seconds", "delayMilliseconds", "waitSeconds"]
-    private static let keys = numberKeys.union(["steps", "kind"])
-
-    private static func checkNodes(_ root: Node) throws(Problem) {
-        let plain: Set<String> = ["str", "int", "bool", "float", "null", "map", "seq"].map { "tag:yaml.org,2002:" + $0 }
-            .reduce(into: []) { $0.insert($1) }
-        var budget = 4096  // 64 steps of a few keys each need far fewer.
-        // `step` counts from 1 inside an item of `steps`, so the message can name it.
-        func walk(_ node: Node, depth: Int, step: Int?) throws(Problem) {
-            func fail(_ message: String) -> Problem { step.map { .invalid(step: $0, message) } ?? .syntax(message) }
-            budget -= 1
-            guard budget >= 0, depth <= 8 else { throw .syntax("too many values or levels") }
-            let tag = node.tag.description
-            guard plain.contains(tag) else { throw fail("tags are not allowed (\(tag))") }
-            switch node {
-            case .scalar(let scalar):
-                // Numbers in plain decimal only: Yams reads 1:05 as base 60 (and traps on a long
-                // one) and 010 as octal, even quoted. No value here needs a colon.
-                if scalar.string.contains(":") { throw fail("base-60 numbers are not allowed") }
-            case .mapping(let mapping):
-                for (key, value) in mapping {
-                    guard case .scalar(let name) = key, key.tag.description == "tag:yaml.org,2002:str" else {
-                        throw fail("a key must be text")
-                    }
-                    // Where each key may go is the decoder's to check.
-                    guard keys.contains(name.string) else { throw fail("unknown key \(name.string)") }
-                    // Yams reads 010 as octal and drops underscores (_010), even quoted.
-                    if numberKeys.contains(name.string), case .scalar(let number) = value,
-                       number.string.wholeMatch(of: /-?(0|[1-9][0-9]*)/) == nil {
-                        throw fail("write \(name.string) in plain decimal (\(number.string))")
-                    }
-                    try walk(value, depth: depth + 1, step: step)
-                }
-            case .sequence(let sequence):
-                let isSteps = depth == 1 && step == nil
-                for (index, item) in sequence.enumerated() { try walk(item, depth: depth + 1, step: isSteps ? index + 1 : step) }
-            case .alias:
-                throw .syntax("anchors and aliases (& and *) are not allowed")
-            }
+    static func check(_ step: Step, number: Int, total: Int, flushNegotiated: Bool) throws(Problem) -> Step {
+        switch step {
+        case .wait(let seconds):
+            guard waitRange.contains(seconds) else { throw .waitRange(step: number) }
+            return step
+        case .fault(let raw):
+            let spec: DiskFaultSpec
+            do { spec = try raw.validated() } catch { throw .invalid(step: number, "\(error)") }
+            // The power cut stops the VM, so nothing after it would run.
+            guard spec.kind != .powerCut || number == total else { throw .powerCutNotLast(step: number) }
+            if !flushNegotiated, spec.kind == .powerCut || spec.trigger.isAfterFlushes { throw .needsFlush(step: number) }
+            return .fault(spec)
+        case .addBadSectors(let entry):
+            try checkRanges(entry.ranges, number: number)
+            guard (entry.label?.utf8.count ?? 0) <= BadSectorEntry.maxLabelBytes else { throw .invalid(step: number, "label too long") }
+            return step
         }
-        try walk(root, depth: 0, step: nil)
     }
 
-    private static func problem(_ error: DecodingError) -> Problem {
-        let (path, detail): ([CodingKey], String) = switch error {
-        case .dataCorrupted(let c), .keyNotFound(_, let c), .typeMismatch(_, let c), .valueNotFound(_, let c):
-            (c.codingPath, c.debugDescription)
-        @unknown default: ([], "\(error)")
+    static func checkRanges(_ ranges: [SectorRange], number: Int) throws(Problem) {
+        guard !ranges.isEmpty else { throw .invalid(step: number, "ranges: at least one range") }
+        guard ranges.count <= BadSectorTable.maxRangesPerEntry else {
+            throw .invalid(step: number, "ranges: at most \(BadSectorTable.maxRangesPerEntry) ranges")
         }
-        // steps[i] is the second element of the path.
-        if path.count >= 2, path[0].stringValue == CodingKeys.steps.rawValue, let index = path[1].intValue {
-            let key = path.dropFirst(2).map(\.stringValue).joined(separator: ".")
-            return .invalid(step: index + 1, key.isEmpty ? detail : "\(key): \(detail)")
+        guard ranges.allSatisfy({ $0.isValid(capacitySectors: .max) }) else { throw .invalid(step: number, "ranges: invalid range") }
+    }
+
+    public var addsBadSectors: Bool {
+        steps.contains { if case .addBadSectors = $0 { true } else { false } }
+    }
+
+    /// Adds every step's bad sectors to a copy of `table` in order, as the driver will: overlaps,
+    /// limits and the file size are found before anything runs, at the step that first fails.
+    /// The copy is not kept.
+    public func checkTable(_ table: BadSectorTable, capacitySectors: UInt64) throws(Problem) {
+        var copy = table
+        var tables: [(step: Int, table: BadSectorTable)] = []
+        for (index, step) in steps.enumerated() {
+            guard case .addBadSectors(let entry) = step else { continue }
+            do { try copy.add(entry, capacitySectors: capacitySectors) } catch {
+                // An earlier step may already have made the file too large: that one fails first.
+                try Self.checkSize(tables)
+                throw .invalid(step: index + 1, "\(error)")
+            }
+            tables.append((index + 1, copy))
         }
-        return .syntax(detail)
+        try Self.checkSize(tables)
+    }
+
+    /// The file only grows, so encode the last table, and walk back only when it is too large
+    /// (encoding the whole table at every step took about 0.5 s for a table of many ranges).
+    private static func checkSize(_ tables: [(step: Int, table: BadSectorTable)]) throws(Problem) {
+        guard let last = tables.last, (try? BadSectorStore.encoded(last.table)) == nil else { return }
+        for (step, table) in tables {
+            do { _ = try BadSectorStore.encoded(table) } catch { throw .invalid(step: step, "\(error)") }
+        }
     }
 }
 
 extension DiskFaultSpec.Trigger {
     var isAfterFlushes: Bool {
         if case .afterFlushes = self { true } else { false }
+    }
+}
+
+private func corrupted(_ decoder: Decoder, _ message: String) -> DecodingError {
+    .dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: message))
+}
+
+/// The synthesized decoders skip unknown keys; a misspelt key must not be ignored.
+func requireKeys(_ container: KeyedDecodingContainer<AnyKey>, _ allowed: Set<String>) throws {
+    if let unknown = container.allKeys.first(where: { !allowed.contains($0.stringValue) }) {
+        throw DecodingError.dataCorrupted(.init(codingPath: container.codingPath + [unknown],
+                                                debugDescription: "unknown key \(unknown.stringValue)"))
     }
 }

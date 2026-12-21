@@ -254,7 +254,15 @@ private struct FaultScenarioForm: View {
     private var draft: Binding<String> {
         let key = model.faultArmKey(name)
         return Binding(get: { model.faultScenarioDrafts[key] ?? Self.example },
-                       set: { model.faultScenarioDrafts[key] = $0 })
+                       set: { [model, name] text in
+                           // A look at the guest files belongs to the text it was started for. Cancel
+                           // here, not in onChange, which can run after the look has finished. As
+                           // bytes: "é" and "e" with a combining accent are equal strings but different paths.
+                           if Data((model.faultScenarioDrafts[key] ?? Self.example).utf8) != Data(text.utf8) {
+                               model.cancelFaultScenarioProbe(name)
+                           }
+                           model.faultScenarioDrafts[key] = text
+                       })
     }
 
     private static let example = """
@@ -270,7 +278,8 @@ private struct FaultScenarioForm: View {
 
     var body: some View {
         // Checked on every edit, so a result never describes an older text.
-        let result = Result { () throws(FaultScenario.Problem) in try FaultScenario.parse(yaml: draft.wrappedValue, flushNegotiated: flushNegotiated) }
+        let result = Result { () throws(FaultScenario.Problem) in try FaultScenarioDraft.parse(yaml: draft.wrappedValue, flushNegotiated: flushNegotiated) }
+        let probing = model.faultScenarioProbe?.name == name
         TextEditor(text: draft)
             .font(.body.monospaced())
             .frame(minHeight: 160)
@@ -278,10 +287,15 @@ private struct FaultScenarioForm: View {
         HStack {
             Button("ファイルから読み込む…") { importing = true }
             Spacer()
+            if probing {
+                ProgressView().controlSize(.small)
+                Text("ゲストのファイルを調べています…").font(.caption).foregroundStyle(.secondary)
+                Button("中止") { model.cancelFaultScenarioProbe(name) }
+            }
             Button("開始") {
                 if case .success(let scenario) = result { model.startFaultScenario(name, scenario) }
             }
-            .disabled(blocked || (try? result.get()) == nil)
+            .disabled(blocked || !model.canStartFaultScenario || (try? result.get()) == nil)
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.yaml, .plainText]) { load($0) }
         if let importError {
@@ -292,8 +306,12 @@ private struct FaultScenarioForm: View {
             ForEach(scenario.steps.indices, id: \.self) { index in
                 LabeledContent(String(localized: "手順 \(index + 1)"), value: scenario.steps[index].label)
             }
-            if case .fault(let last) = scenario.steps.last, last.kind == .powerCut {
+            if scenario.endsInPowerCut {
                 Text("最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if scenario.addsBadSectors {
+                Text("足した壊れたセクタは、シナリオが終わっても残ります。ゲストのファイルは、開始のときと、確かめて開始するときの 2 回調べます。")
                     .font(.caption).foregroundStyle(.secondary)
             }
         case .failure(let problem):
@@ -364,9 +382,38 @@ private struct FaultScenarioStatusSection: View {
     }
 }
 
+private extension FaultScenarioDraft.Step {
+    var label: String {
+        switch self {
+        case .ready(let step): return step.label
+        case .badSectors(let kind, .ranges(let ranges)):
+            return String(localized: "壊れたセクタを足す · \(kind.title) · \(Self.sectors(ranges))")
+        case .badSectors(let kind, .file(let file)):
+            let place = switch (file.offset, file.length) {
+            case (0, nil): file.path
+            case (let offset, nil): String(localized: "\(file.path)（\(String(offset)) バイト目から末尾まで）")
+            case (let offset, let length?): String(localized: "\(file.path)（\(String(offset)) バイト目から \(String(length)) バイト）")
+            }
+            return String(localized: "壊れたセクタを足す · \(kind.title) · \(place) · セクタは開始のときに調べる")
+        }
+    }
+
+    static func sectors(_ unmerged: [SectorRange]) -> String {
+        // As the table will keep them: overlapping ranges count once.
+        let ranges = SectorRange.merged(unmerged)
+        let total = String(ranges.reduce(0) { $0 &+ $1.count })
+        guard ranges.count == 1, let range = ranges.first else {
+            return String(localized: "\(ranges.count) 個の範囲、\(total) セクタ")
+        }
+        return String(localized: "セクタ \(String(range.start))〜\(String(range.start &+ (range.count &- 1)))（\(total) 個）")
+    }
+}
+
 private extension FaultScenario.Step {
     var label: String {
         switch self {
+        case .addBadSectors(let entry):
+            return String(localized: "壊れたセクタを足す · \(entry.kind.title) · \(FaultScenarioDraft.Step.sectors(entry.ranges))")
         case .wait(let seconds): return String(localized: "\(seconds) 秒待つ")
         case .fault(let spec):
             let trigger = switch spec.trigger {
@@ -380,7 +427,7 @@ private extension FaultScenario.Step {
     }
 }
 
-private extension FaultScenario.Problem {
+extension FaultScenario.Problem {
     var message: String {
         switch self {
         case .syntax(let detail): String(localized: "YAML を読めません: \(detail)")

@@ -159,6 +159,16 @@ public enum DriverControl {
         }
     }
 
+    /// A request line, its newline included; the driver reads no more.
+    public static let maxRequestBytes = 64 * 1024
+
+    /// The request's line without the newline; refuses one the driver would not read.
+    public static func encode(_ request: Request) throws -> Data {
+        let data = try JSONEncoder().encode(request)
+        guard data.count + 1 <= maxRequestBytes else { throw Failure("the request is larger than 64 KiB") }
+        return data
+    }
+
     public static func socketPath(instanceDir: URL) -> String { instanceDir.appending(path: socketName).path }
 
     /// Whether the driver's control socket exists (it does only while the driver runs).
@@ -169,7 +179,7 @@ public enum DriverControl {
     /// Sends one request and waits for the answer (blocking; call off the main thread). A
     /// response with `ok == false` is thrown as `Failure`.
     public static func send(_ request: Request, instanceDir: URL, timeout: TimeInterval = 10) throws -> Response {
-        let response = try exchange(try JSONEncoder().encode(request), socketPath: socketPath(instanceDir: instanceDir), timeout: timeout)
+        let response = try exchange(try encode(request), socketPath: socketPath(instanceDir: instanceDir), timeout: timeout)
         let decoded = try JSONDecoder().decode(Response.self, from: response)
         guard decoded.ok else { throw Failure(refusal: decoded.error ?? "the driver refused the request") }
         return decoded

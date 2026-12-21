@@ -336,8 +336,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             complete(first.request, first.element, number: first.number)
         }
         // The next scenario step, once the last one has ended and released what it held.
-        if scenario?.isRunning == true,
-           scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: paused, now: .now, date: Date()) == .cut {
+        if advanceScenario() {
             cut()
             onCut()
         }
@@ -420,11 +419,21 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                     guard scenario?.isRunning != true else { return .failure("a scenario is already running") }
                     guard state.isSettled else { return .failure("a fault is armed, active or releasing requests") }
                     let checked: FaultScenario
-                    do { checked = try start.scenario.validated(flushNegotiated: flushNegotiated) } catch {
+                    do {
+                        checked = try start.scenario.validated(flushNegotiated: flushNegotiated)
+                        if checked.addsBadSectors {
+                            // Compared once: each step adds to the table as it is then.
+                            guard start.diskID == diskID else { return .failure("the scenario is for another disk") }
+                            guard start.expectedRevision == table.revision else {
+                                return .failure("the bad-sector table has changed (revision \(table.revision))")
+                            }
+                            try checked.checkTable(table, capacitySectors: file.sectors)
+                        }
+                    } catch {
                         return .failure("\(error)")
                     }
                     scenario = FaultScenarioRun(id: start.requestID, scenario: checked)
-                    if scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: false, now: .now, date: Date()) == .cut {
+                    if advanceScenario() {
                         cut()
                         afterSend = onCut
                     }
@@ -433,6 +442,37 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             default: return .failure("unknown request")
             }
         }
+    }
+
+    /// Runs the scenario's steps whose turn has come; true if a power cut fired.
+    private func advanceScenario() -> Bool {
+        while scenario?.isRunning == true {
+            switch scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: paused, now: .now, date: Date()) {
+            case .cut?: return true
+            case .addBadSectors(let entry)?:
+                var failure: String?
+                do { try addBadSectors(entry) } catch { failure = "\(error)" }
+                scenario?.completeAddition(failure: failure, &state, date: Date())
+            default: return false
+            }
+        }
+        return false
+    }
+
+    /// A scenario's step: adds to the table as it is now and saves it before the next request.
+    private func addBadSectors(_ entry: BadSectorEntry) throws {
+        guard state.phase != .cut else { throw BadSectorTable.Failure("the VM has lost power") }
+        var next = table
+        try next.add(entry, capacitySectors: file.sectors)
+        try BadSectorStore.save(next, instanceDir: dir)
+        recordSectors(.sectorsAdded, next.entries.first { $0.id == entry.id }, next)
+        table = next
+    }
+
+    private func recordSectors(_ kind: DiskFaultEvent.Kind, _ entry: BadSectorEntry?, _ next: BadSectorTable) {
+        state.recordBadSectors(kind, .init(entryID: entry?.id, kind: entry?.kind,
+                                           sectors: entry?.sectors ?? table.entries.reduce(0) { $0 + $1.sectors },
+                                           revision: next.revision), date: Date())
     }
 
     private func editSectors(_ edit: FaultSectorsEdit) -> DriverControl.Response {
@@ -447,9 +487,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         let added = edit.add.flatMap { add in next.entries.first { $0.id == add.id } }
         let entry = added ?? removed
         let kind: DiskFaultEvent.Kind = edit.add != nil ? .sectorsAdded : removed != nil ? .sectorsRemoved : .sectorsCleared
-        state.recordBadSectors(kind, .init(entryID: entry?.id, kind: entry?.kind,
-                                           sectors: entry?.sectors ?? table.entries.reduce(0) { $0 + $1.sectors },
-                                           revision: next.revision), date: Date())
+        recordSectors(kind, entry, next)
         table = next
         return .init(ok: true, badSectors: table)
     }

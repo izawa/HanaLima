@@ -21,6 +21,13 @@ public struct SectorRange: Codable, Hashable, Sendable {
     public func isValid(capacitySectors: UInt64) -> Bool {
         count > 0 && start < capacitySectors && count <= capacitySectors - start
     }
+
+    /// In start order, adjacent and overlapping runs joined: what the table keeps of one entry.
+    public static func merged(_ ranges: [SectorRange]) -> [SectorRange] {
+        var result: [SectorRange] = []
+        for range in ranges.sorted(by: { $0.start < $1.start }) { result.appendMerged(range) }
+        return result
+    }
 }
 
 private extension Array where Element == SectorRange {
@@ -165,12 +172,9 @@ public struct BadSectorTable: Codable, Equatable, Sendable {
     /// and the limits above. Changes nothing when it throws.
     public mutating func add(_ entry: BadSectorEntry, capacitySectors: UInt64) throws {
         guard entry.ranges.count <= Self.maxRangesPerEntry else { throw Failure("too many ranges in one entry") }
+        guard entry.ranges.allSatisfy({ $0.isValid(capacitySectors: capacitySectors) }) else { throw Failure("invalid sector range") }
         var normalized = entry
-        normalized.ranges = []
-        for range in entry.ranges.sorted(by: { $0.start < $1.start }) {
-            guard range.isValid(capacitySectors: capacitySectors) else { throw Failure("invalid sector range") }
-            normalized.ranges.appendMerged(range)
-        }
+        normalized.ranges = SectorRange.merged(entry.ranges)
         var next = self
         next.entries.append(normalized)
         try next.validate(diskID: diskID, capacitySectors: capacitySectors)
@@ -399,10 +403,7 @@ public enum BadSectorStore {
     /// Writes `<name>.<random>.tmp` with O_EXCL, O_NOFOLLOW and 0600, fsyncs it, and renames it
     /// over the table. The old table stays if any step fails.
     public static func save(_ table: BadSectorTable, instanceDir: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let data = try encoder.encode(table)
-        guard data.count <= maxFileBytes else { throw BadSectorTable.Failure("bad-sector table exceeds 1 MiB") }
+        let data = try encoded(table)
         let path = url(instanceDir: instanceDir, id: table.diskID).path
         let temp = "\(path).\(UUID().uuidString.prefix(8).lowercased()).tmp"
         let fd = open(temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
@@ -417,6 +418,15 @@ public enum BadSectorStore {
             unlink(temp)
             throw error
         }
+    }
+
+    /// The file's bytes; refuses a table over the file limit.
+    public static func encoded(_ table: BadSectorTable) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(table)
+        guard data.count <= maxFileBytes else { throw BadSectorTable.Failure("bad-sector table exceeds 1 MiB") }
+        return data
     }
 
     /// Ignores a missing file.

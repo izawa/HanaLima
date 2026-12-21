@@ -134,7 +134,7 @@ struct FaultScenarioTests {
         default: state.reset(date: date)
         }
         // The power cut after it never arms.
-        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: later, date: date) == .process)
+        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: later, date: date) == .none)
         #expect(run.result == result && state.phase == .idle)
         #expect(state.takeEvents().last?.scenario?.result == result)
     }
@@ -143,7 +143,7 @@ struct FaultScenarioTests {
         var state = DiskFaultState(runID: "run")
         var run = FaultScenarioRun(id: "s", scenario: FaultScenario(steps: [.wait(seconds: 1), .fault(.init(kind: .powerCut))]))
         run.advance(&state, flushNegotiated: true, paused: false, now: now, date: date)
-        #expect(run.advance(&state, flushNegotiated: true, paused: true, now: now + .seconds(5), date: date) == .process)
+        #expect(run.advance(&state, flushNegotiated: true, paused: true, now: now + .seconds(5), date: date) == .none)
         #expect(run.index == 0 && state.phase == .idle)
         #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now + .seconds(5), date: date) == .cut)
         #expect(run.index == 1 && state.phase == .cut)
@@ -175,5 +175,118 @@ struct FaultScenarioTests {
         run.advance(&state, flushNegotiated: true, paused: false, now: now, date: date)
         let status = run.status(now: now + .milliseconds(2500))
         #expect(status.step == 1 && status.total == 1 && status.waitRemainingSeconds == 8 && status.result == nil)
+    }
+
+    // MARK: - Bad-sector steps (stage 7B)
+
+    @Test func readsBadSectorSteps() throws {
+        let draft = try FaultScenarioDraft.parse(yaml: """
+            steps:
+              - addBadSectors:
+                  kind: unreadable
+                  ranges: [{start: 2048, count: 8}, {start: 4096, count: 16}]
+              - waitSeconds: 1
+              - addBadSectors:
+                  kind: repairOnWrite
+                  file: {path: /mnt/f/a.bin, offset: 4096, length: 512}
+              - addBadSectors:
+                  kind: writeLost
+                  file: {path: /mnt/f/a.bin}
+            """, flushNegotiated: true)
+        #expect(draft.steps[0] == .badSectors(.unreadable, .ranges([.init(start: 2048, count: 8), .init(start: 4096, count: 16)])))
+        #expect(draft.steps[2] == .badSectors(.repairOnWrite, .file(.init(path: "/mnt/f/a.bin", offset: 4096, length: 512))))
+        #expect(draft.steps[3] == .badSectors(.writeLost, .file(.init(path: "/mnt/f/a.bin"))))
+        #expect(draft.fileSteps.map(\.step) == [3] && draft.fileSteps.map(\.path) == ["/mnt/f/a.bin"])
+        #expect(draft.addsBadSectors && !draft.endsInPowerCut)
+        // Without a guest, a file can't be resolved; with one, every file step becomes sectors.
+        #expect(throws: FaultScenario.Problem.self) { try FaultScenario.parse(yaml: "steps:\n  - addBadSectors:\n      kind: unreadable\n      file: {path: /a}", flushNegotiated: true) }
+        let scenario = try draft.resolved { kind, file in BadSectorEntry(kind: kind, ranges: [.init(start: file.offset / 512 + 100, count: 1)]) }
+        guard case .addBadSectors(let first) = scenario.steps[0], case .addBadSectors(let third) = scenario.steps[2] else {
+            Issue.record("not resolved"); return
+        }
+        #expect(first.kind == .unreadable && first.ranges.count == 2 && third.ranges == [.init(start: 108, count: 1)])
+        // What the driver gets back is the same.
+        let json = try JSONEncoder().encode(scenario)
+        #expect(try JSONDecoder().decode(FaultScenario.self, from: json) == scenario)
+    }
+
+    @Test func refusesBadSectorStepsBeforeAnythingRuns() {
+        func problem(_ yaml: String) -> FaultScenario.Problem? {
+            do { _ = try FaultScenarioDraft.parse(yaml: yaml, flushNegotiated: true); return nil } catch { return error }
+        }
+        let head = "steps:\n  - waitSeconds: 1\n  - addBadSectors:\n      kind: unreadable\n"
+        for body in ["      ranges: [{start: 1, count: 1}]\n      file: {path: /a}", "", "      ranges: []",
+                     "      ranges: [{start: 1, count: 0}]", "      ranges: [{start: 1, count: 1, kind: unreadable}]",
+                     "      ranges: [{start: 1}]", "      file: {path: a}", "      file: {path: /a, length: 0}",
+                     "      file: {path: /a, seconds: 1}", "      file: {path: \"/a\\nb\"}", "      file: {path: \"/a\\0b\"}", "      ranges: [{start: 010, count: 1}]",
+                     "      ranges: [{start: 1, count: 1}]\n      seconds: 5", "      file: {path: \"/a:b\"}",
+                     "      ranges: [" + Array(repeating: "{start: 1, count: 1}", count: 257).joined(separator: ", ") + "]"] {
+            guard case .invalid(step: 2, _) = problem(head + body) else { Issue.record("\(body): \(String(describing: problem(head + body)))"); continue }
+        }
+        #expect(problem("steps:\n  - addBadSectors:\n      kind: nope\n      ranges: [{start: 1, count: 1}]") != nil)
+        #expect(problem("steps:\n  - addBadSectors: {kind: unreadable, ranges: [{start: 1, count: 1}]}\n    waitSeconds: 1") != nil)
+        // The driver refuses a key the synthesized decoder would skip.
+        let entry = #"{"steps":[{"addBadSectors":{"id":"\#(UUID().uuidString)","kind":"unreadable","ranges":[{"start":1,"count":1,"x":1}]}}]}"#
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(FaultScenario.self, from: Data(entry.utf8)) }
+    }
+
+    @Test func filesAreBytesAndRangesAreMerged() throws {
+        // "é" composed and "e" with a combining accent: one string to Swift, two names to ext4.
+        let draft = try FaultScenarioDraft.parse(yaml: "steps:\n  - addBadSectors: {kind: unreadable, file: {path: /f/\u{E9}}}\n"
+            + "  - addBadSectors: {kind: unreadable, file: {path: /f/e\u{301}}}\n"
+            + "  - addBadSectors: {kind: unreadable, ranges: [{start: 5, count: 8}, {start: 9, count: 8}]}", flushNegotiated: true)
+        #expect(draft.fileSteps.map { Array($0.path.utf8) } == [Array("/f/\u{E9}".utf8), Array("/f/e\u{301}".utf8)])
+        #expect(draft.fileSteps.map(\.step) == [1, 2])
+        let scenario = try draft.resolved { kind, _ in BadSectorEntry(kind: kind, ranges: [.init(start: 30, count: 2), .init(start: 31, count: 4)]) }
+        guard case .addBadSectors(let file) = scenario.steps[0], case .addBadSectors(let ranges) = scenario.steps[2] else {
+            Issue.record("not resolved"); return
+        }
+        // An invalid range is refused before merging (its end would overflow).
+        #expect(throws: FaultScenario.Problem.invalid(step: 1, "ranges: invalid range")) {
+            _ = try draft.resolved { kind, _ in BadSectorEntry(kind: kind, ranges: [.init(start: 0, count: 1), .init(start: 1, count: .max)]) }
+        }
+        // What is shown is what the table keeps.
+        #expect(file.ranges == [.init(start: 30, count: 5)] && ranges.ranges == [.init(start: 5, count: 12)] && ranges.sectors == 12)
+    }
+
+    @Test func checksTheTableCopy() throws {
+        let disk = UUID()
+        var table = BadSectorTable(diskID: disk)
+        try table.add(BadSectorEntry(kind: .unreadable, ranges: [.init(start: 100, count: 10)]), capacitySectors: 1000)
+        func scenario(_ ranges: [[SectorRange]]) -> FaultScenario {
+            FaultScenario(steps: [.wait(seconds: 1)] + ranges.map { .addBadSectors(BadSectorEntry(kind: .writeLost, ranges: $0)) })
+        }
+        try scenario([[.init(start: 0, count: 100)], [.init(start: 110, count: 5)]]).checkTable(table, capacitySectors: 1000)
+        // An overlap with the table, with an earlier step, and a range past the disk name the step.
+        #expect(throws: FaultScenario.Problem.invalid(step: 2, "overlapping bad-sector entries")) {
+            try scenario([[.init(start: 105, count: 1)]]).checkTable(table, capacitySectors: 1000)
+        }
+        #expect(throws: FaultScenario.Problem.invalid(step: 3, "overlapping bad-sector entries")) {
+            try scenario([[.init(start: 0, count: 10)], [.init(start: 9, count: 2)]]).checkTable(table, capacitySectors: 1000)
+        }
+        #expect(throws: FaultScenario.Problem.invalid(step: 2, "invalid sector range")) {
+            try scenario([[.init(start: 999, count: 2)]]).checkTable(table, capacitySectors: 1000)
+        }
+        // The copy is not kept.
+        #expect(table.entries.count == 1 && table.revision == 1)
+    }
+
+    @Test func addsAtItsTurnAndEndsOnAFailure() {
+        var state = DiskFaultState(runID: "run")
+        let a = BadSectorEntry(kind: .unreadable, ranges: [.init(start: 1, count: 1)])
+        let b = BadSectorEntry(kind: .unreadable, ranges: [.init(start: 2, count: 1)])
+        var run = FaultScenarioRun(id: "s", scenario: FaultScenario(steps: [.addBadSectors(a), .wait(seconds: 1), .addBadSectors(b), .wait(seconds: 1)]))
+        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now, date: date) == .addBadSectors(a))
+        // Until the device answers, the step stays.
+        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now, date: date) == .none && run.index == 0)
+        run.completeAddition(failure: nil, &state, date: date)
+        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now, date: date) == .none)
+        #expect(run.index == 1 && run.waitUntil != nil)
+        // A paused VM adds nothing.
+        #expect(run.advance(&state, flushNegotiated: true, paused: true, now: now + .seconds(1), date: date) == .none && run.index == 1)
+        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now + .seconds(1), date: date) == .addBadSectors(b))
+        run.completeAddition(failure: "disk full", &state, date: date)
+        #expect(run.result == .failed && run.failure == "disk full" && run.status(now: now).step == 3)
+        #expect(state.takeEvents().last?.scenario?.result == .failed)
     }
 }

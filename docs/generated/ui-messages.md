@@ -97,63 +97,72 @@
 
 ## AppModel（Sources/HanaLima/AppModel+FaultDisk.swift:8）
 
-- 61　文字列　ほかのプロセスがこのディスクを使っています。 ／ Another process is using this disk.
-- 73　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
-- 75　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
-- 77　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
-- 78　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
-- 79　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
-- 80　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
-- 104　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 115　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 130　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
-- 145　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
-- 149　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
-- 154　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
-- 200　文字列　壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。 ／ Bad sectors require a newer driver. Update HanaLima, then restart the virtual machine.
-- 242　文字列　ディスクの容量を確認できませんでした。 ／ Couldn’t determine the disk capacity.
-- 254　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
-- 261　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 343　文字列　… の壊れたセクタの変更を確認できませんでした ／ Couldn’t confirm changes to bad sectors on “…”
-- 355　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 375　文字列　表が変わったので読み直しました。もう一度操作してください。 ／ The table changed and has been reloaded. Try again.
-- 395　文字列　表を読めません ／ Can’t read the table
-- 405　文字列　ゲストのファイルから選ぶには、仮想マシンを起動してください。 ／ Start the virtual machine to pick from a guest file.
-- 408　文字列　仮想マシンの準備ができてから選べます。 ／ You can pick once the virtual machine is ready.
-- 412　文字列　時間の障害を予約しているか発動しているあいだは、ゲストのファイルから選べません。 ／ You can’t pick from a guest file while a timed fault is armed or active.
-- 420　文字列　limactl が見つかりません。 ／ limactl was not found.
-- 443　文字列　ゲストからの応答が 10 秒以内にありませんでした。 ／ The guest didn’t answer within 10 seconds.
-- 458　文字列　ファイルが変わりました。もう一度調べてください。 ／ The file has changed. Look it up again.
-- 465　文字列　…（… バイト目から … バイト） ／ … (… bytes from byte …)
-- 484　文字列　パスは「/」で始めてください。 ／ Start the path with “/”.
-- 485　文字列　ファイルが見つかりません。 ／ The file was not found.
-- 486　文字列　ふつうのファイルではありません。 ／ This is not a regular file.
-- 487　文字列　ゲストのログインユーザーでは読めないファイルです。 ／ The guest’s login user can’t read this file.
-- 488　文字列　ゲストに障害を入れられるディスクが見つかりません。 ／ The fault disk was not found in the guest.
-- 489　文字列　障害を入れられるディスクの上のファイルではありません。 ／ The file is not on the fault disk.
-- 491　文字列　ファイルシステム … には対応していません。ext4 のファイルだけを選べます。 ／ The … file system is not supported. Only files on ext4 can be picked.
-- 492　文字列　ゲストに filefrag がありません（e2fsprogs に含まれます）。 ／ The guest has no filefrag (it is part of e2fsprogs).
-- 493　文字列　ゲストからの出力を読み取れませんでした。 ／ Couldn’t read the output from the guest.
-- 494　文字列　選んだ部分がファイルの範囲の外です。 ／ The selection is outside the file.
-- 496　文字列　選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。 ／ The selection is not placed on the disk yet. Run sync in the guest, then look it up again.
-- 497　文字列　選んだ部分は確保されただけで、まだ書き込まれていません。 ／ The selection is allocated but not yet written.
-- 498　文字列　選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。 ／ The selection is shared, compressed, encrypted or inline, so its sectors don’t hold the file’s bytes as they are. It can’t be picked.
-- 499　文字列　選んだ部分に、ディスクのセクタが割り当てられていない穴があります。 ／ The selection includes a hole with no disk sectors.
-- 500　文字列　選んだ部分は断片が多すぎます。範囲を狭めてください。 ／ The selection is in too many pieces. Make it smaller.
-- 542　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
-- 575　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
-- 576　文字列　シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。 ／ Scenarios need a newer driver. Restart the virtual machine from this HanaLima.
-- 578　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
-- 592　文字列　… のシナリオの中止を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Was Cancelled
-- 627　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
+- 89　文字列　ほかのプロセスがこのディスクを使っています。 ／ Another process is using this disk.
+- 101　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
+- 103　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
+- 105　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
+- 106　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
+- 107　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
+- 108　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
+- 132　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 143　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 158　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
+- 173　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
+- 177　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
+- 182　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
+- 228　文字列　壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。 ／ Bad sectors require a newer driver. Update HanaLima, then restart the virtual machine.
+- 270　文字列　ディスクの容量を確認できませんでした。 ／ Couldn’t determine the disk capacity.
+- 282　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+- 289　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 371　文字列　… の壊れたセクタの変更を確認できませんでした ／ Couldn’t confirm changes to bad sectors on “…”
+- 383　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 403　文字列　表が変わったので読み直しました。もう一度操作してください。 ／ The table changed and has been reloaded. Try again.
+- 423　文字列　表を読めません ／ Can’t read the table
+- 433　文字列　ゲストのファイルから選ぶには、仮想マシンを起動してください。 ／ Start the virtual machine to pick from a guest file.
+- 436　文字列　仮想マシンの準備ができてから選べます。 ／ You can pick once the virtual machine is ready.
+- 440　文字列　仮想マシンが再起動したか、作り直されました。もう一度やり直してください。 ／ The virtual machine has restarted or been re-created. Try again.
+- 448　文字列　時間の障害を予約しているか発動しているあいだは、ゲストのファイルから選べません。 ／ You can’t pick from a guest file while a timed fault is armed or active.
+- 456　文字列　limactl が見つかりません。 ／ limactl was not found.
+- 479　文字列　ゲストからの応答が 10 秒以内にありませんでした。 ／ The guest didn’t answer within 10 seconds.
+- 494　文字列　ファイルが変わりました。もう一度調べてください。 ／ The file has changed. Look it up again.
+- 507　文字列　…（… バイト目から … バイト） ／ … (… bytes from byte …)
+- 526　文字列　パスは「/」で始めてください。 ／ Start the path with “/”.
+- 527　文字列　ファイルが見つかりません。 ／ The file was not found.
+- 528　文字列　ふつうのファイルではありません。 ／ This is not a regular file.
+- 529　文字列　ゲストのログインユーザーでは読めないファイルです。 ／ The guest’s login user can’t read this file.
+- 530　文字列　ゲストに障害を入れられるディスクが見つかりません。 ／ The fault disk was not found in the guest.
+- 531　文字列　障害を入れられるディスクの上のファイルではありません。 ／ The file is not on the fault disk.
+- 533　文字列　ファイルシステム … には対応していません。ext4 のファイルだけを選べます。 ／ The … file system is not supported. Only files on ext4 can be picked.
+- 534　文字列　ゲストに filefrag がありません（e2fsprogs に含まれます）。 ／ The guest has no filefrag (it is part of e2fsprogs).
+- 535　文字列　ゲストからの出力を読み取れませんでした。 ／ Couldn’t read the output from the guest.
+- 536　文字列　選んだ部分がファイルの範囲の外です。 ／ The selection is outside the file.
+- 538　文字列　選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。 ／ The selection is not placed on the disk yet. Run sync in the guest, then look it up again.
+- 539　文字列　選んだ部分は確保されただけで、まだ書き込まれていません。 ／ The selection is allocated but not yet written.
+- 540　文字列　選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。 ／ The selection is shared, compressed, encrypted or inline, so its sectors don’t hold the file’s bytes as they are. It can’t be picked.
+- 541　文字列　選んだ部分に、ディスクのセクタが割り当てられていない穴があります。 ／ The selection includes a hole with no disk sectors.
+- 542　文字列　選んだ部分は断片が多すぎます。範囲を狭めてください。 ／ The selection is in too many pieces. Make it smaller.
+- 581　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
+- 593　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
+- 656　文字列　ファイルが変わりました。もう一度「開始」を押してください。 ／ A file has changed. Click Start again.
+- 663　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
+- 677　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+- 680　文字列　仮想マシンが再起動したか、作り直されました。もう一度やり直してください。 ／ The virtual machine has restarted or been re-created. Try again.
+- 700　文字列　ファイルを調べられませんでした。 ／ The file couldn’t be checked.
+- 710　文字列　… のシナリオを開始できません ／ Can’t Start the Scenario on …
+- 711　文字列　ほかの処理の最中です。 ／ Busy with another operation.
+- 731　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
+- 732　文字列　シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。 ／ Scenarios need a newer driver. Restart the virtual machine from this HanaLima.
+- 734　文字列　… のシナリオの開始を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Started
+- 748　文字列　… のシナリオの中止を確認できませんでした ／ Couldn’t Confirm That the Scenario on … Was Cancelled
+- 783　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
 
-## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:644）
+## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:800）
 
-- 647　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
-- 649　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
-- 651　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
-- 652　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
-- 653　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
+- 803　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
+- 805　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
+- 807　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
+- 808　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
+- 809　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 
@@ -356,27 +365,27 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:116）
 
-- 468　文字列　一時停止中 ／ Paused
-- 469　文字列　休止中 ／ Hibernated
-- 470　文字列　作成中 ／ Creating
-- 616　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 715　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 716　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 740　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 746　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 756　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 757　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 767　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 778　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 779　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 850　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 854　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 862　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 867　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 872　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 883　文字列　…に失敗しました ／ … failed
-- 925　文字列　処理中です。 ／ Busy.
-- 964　文字列　… の…に失敗しました ／ …: … failed
+- 474　文字列　一時停止中 ／ Paused
+- 475　文字列　休止中 ／ Hibernated
+- 476　文字列　作成中 ／ Creating
+- 622　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 721　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 722　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 746　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 752　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 762　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 763　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 773　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 784　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 785　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 856　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 860　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 868　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 873　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 878　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 889　文字列　…に失敗しました ／ … failed
+- 931　文字列　処理中です。 ／ Busy.
+- 970　文字列　… の…に失敗しました ／ …: … failed
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:136）
 
