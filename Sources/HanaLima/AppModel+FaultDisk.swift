@@ -492,7 +492,7 @@ extension AppModel {
         case .notAllocated(.notPlaced?):
             String(localized: "選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。")
         case .notAllocated(.unwritten?): String(localized: "選んだ部分は確保されただけで、まだ書き込まれていません。")
-        case .notAllocated(.notOwn?): String(localized: "選んだ部分は、ほかのデータとセクタを共有しているため選べません。")
+        case .notAllocated(.notOwn?): String(localized: "選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。")
         case .notAllocated(nil): String(localized: "選んだ部分に、ディスクのセクタが割り当てられていない穴があります。")
         case .tooManyRanges: String(localized: "選んだ部分は断片が多すぎます。範囲を狭めてください。")
         }

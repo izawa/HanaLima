@@ -199,7 +199,7 @@ private struct ExtentList: View {
         case nil: return place + String(localized: " → ディスクのセクタ \(Int(extent.physical))")
         case .notPlaced: return place + String(localized: " → 置き場所が未定")
         case .unwritten: return place + String(localized: " → 未書き込み")
-        case .notOwn: return place + String(localized: " → ほかのデータと共有")
+        case .notOwn: return place + String(localized: " → 共有・圧縮・暗号化など")
         }
     }
 }

@@ -22,7 +22,7 @@ public struct GuestFileExtents: Equatable, Sendable {
             case notPlaced
             /// Allocated but never written: reads return zeros without touching the disk.
             case unwritten
-            /// Inline data, shared or encoded extents: the sectors hold more than this file.
+            /// Shared, inline, compressed or encrypted extents: the sectors don't hold this file's bytes as they are.
             case notOwn
         }
 

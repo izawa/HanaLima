@@ -44,6 +44,7 @@
       }
     },
     " → ほかのデータと共有": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -71,6 +72,22 @@
           "stringUnit": {
             "state": "translated",
             "value": " → ディスクのセクタ %lld"
+          }
+        }
+      }
+    },
+    " → 共有・圧縮・暗号化など": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → shared, compressed, encrypted or similar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → 共有・圧縮・暗号化など"
           }
         }
       }
@@ -25970,6 +25987,7 @@
       }
     },
     "選んだ部分は、ほかのデータとセクタを共有しているため選べません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25981,6 +25999,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "選んだ部分は、ほかのデータとセクタを共有しているため選べません。"
+          }
+        }
+      }
+    },
+    "選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selection is shared, compressed, encrypted or inline, so its sectors don’t hold the file’s bytes as they are. It can’t be picked."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。"
           }
         }
       }

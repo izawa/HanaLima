@@ -1251,7 +1251,7 @@
 - 199　文字列　 → ディスクのセクタ … ／  → disk sector …
 - 200　文字列　 → 置き場所が未定 ／  → not yet placed
 - 201　文字列　 → 未書き込み ／  → not yet written
-- 202　文字列　 → ほかのデータと共有 ／  → shared with other data
+- 202　文字列　 → 共有・圧縮・暗号化など ／  → shared, compressed, encrypted or similar
 
 ## BadSectorRow（Sources/HanaLima/Views/BadSectorSection.swift:207）
 元: BadSectorSection

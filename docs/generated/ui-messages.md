@@ -137,7 +137,7 @@
 - 491　文字列　選んだ部分がファイルの範囲の外です。 ／ The selection is outside the file.
 - 493　文字列　選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。 ／ The selection is not placed on the disk yet. Run sync in the guest, then look it up again.
 - 494　文字列　選んだ部分は確保されただけで、まだ書き込まれていません。 ／ The selection is allocated but not yet written.
-- 495　文字列　選んだ部分は、ほかのデータとセクタを共有しているため選べません。 ／ The selection shares sectors with other data and can’t be picked.
+- 495　文字列　選んだ部分は、共有・圧縮・暗号化・インラインのいずれかで、ファイルの中身がそのままセクタに入っていないため選べません。 ／ The selection is shared, compressed, encrypted or inline, so its sectors don’t hold the file’s bytes as they are. It can’t be picked.
 - 496　文字列　選んだ部分に、ディスクのセクタが割り当てられていない穴があります。 ／ The selection includes a hole with no disk sectors.
 - 497　文字列　選んだ部分は断片が多すぎます。範囲を狭めてください。 ／ The selection is in too many pieces. Make it smaller.
 - 534　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
