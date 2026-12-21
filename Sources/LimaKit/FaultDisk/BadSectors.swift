@@ -286,8 +286,12 @@ public struct BadSectorStats: Codable, Equatable, Sendable {
             lostWrites += 1
             for range in plan.lost { lostBytes += Int(range.count) * FaultDiskRequest.sectorSize }
         }
-        for range in plan.repaired { repairedSectors += range.count }
         return recordHits(plan.hits)
+    }
+
+    /// Separate from recordWrite: the driver counts a repair only once the table is saved.
+    public mutating func recordRepair(_ plan: BadSectorTable.WritePlan) {
+        for range in plan.repaired { repairedSectors += range.count }
     }
 
     private mutating func recordHits(_ ids: [UUID]) -> [UUID] {

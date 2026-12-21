@@ -641,12 +641,14 @@ actor DriverCore {
             return await hibernate()
         case .faultStatus, .faultArm, .faultClear, .faultSectors, .faultEditSectors:
             guard let disk = run?.faultDisk else { return .failure("the VM has no fault disk") }
-            if request.op == .faultEditSectors, let current = run {
-                // Same rules as the GUI (BadSectorAccess): no edits while starting or stopping, removals only while paused.
-                guard !busy, !current.stopping, let vm = current.machine else { return .failure("the VM is starting or stopping") }
-                if request.faultEditSectors?.add != nil, vm.state != .running { return .failure("the VM is paused") }
+            // Same rules as the GUI (BadSectorAccess): no edits while starting or stopping, removals only while paused.
+            var refusal: String?
+            if busy || run?.stopping != false || run?.machine == nil {
+                refusal = "the VM is starting or stopping"
+            } else if request.faultEditSectors?.add != nil, run?.machine?.state != .running {
+                refusal = "the VM is paused"
             }
-            return disk.control(request, afterSend: &afterSend)
+            return disk.control(request, editRefusal: refusal, afterSend: &afterSend)
         case .usbReattach:
             guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
             guard !busy, !current.stopping, current.hibernating != true else { return .failure("the VM is starting or stopping") }

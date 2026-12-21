@@ -116,7 +116,7 @@ private struct AddBadSectorSheet: View {
     @State private var count = "1"
 
     private var range: SectorRange? {
-        guard let first = UInt64(start), let length = UInt64(count) else { return nil }
+        guard let first = UInt64(start), let length = UInt64(count), length > 0 else { return nil }
         return SectorRange(start: first, count: length)
     }
 

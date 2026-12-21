@@ -7,7 +7,8 @@ import Virtualization
 protocol FaultDiskSession: AnyObject, Sendable {
     @available(macOS 27, *)
     func configuration() -> VZCustomVirtioDeviceConfiguration
-    func control(_ request: DriverControl.Request, afterSend: inout (@Sendable () -> Void)?) -> DriverControl.Response
+    func control(_ request: DriverControl.Request, editRefusal: String?,
+                 afterSend: inout (@Sendable () -> Void)?) -> DriverControl.Response
     func beginStop() -> Bool
     func cancelStop()
     func finish()
@@ -193,10 +194,9 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
 
     /// Save the table before the guest hears success, so a reply never outruns the repair.
     private func repair(_ plan: BadSectorTable.WritePlan) throws {
-        guard !plan.repaired.isEmpty else {
-            recordFirstHits(stats.recordWrite(plan))
-            return
-        }
+        // The lost sectors are gone whether or not the save below succeeds.
+        recordFirstHits(stats.recordWrite(plan))
+        guard !plan.repaired.isEmpty else { return }
         var next = table
         next.apply(plan)
         let sectors = plan.repaired.reduce(0) { $0 + $1.count }
@@ -207,8 +207,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                                                               revision: table.revision), date: Date())
             throw error
         }
-        // Count only after the save: a failed one leaves the sectors bad and the write unacknowledged.
-        recordFirstHits(stats.recordWrite(plan))
+        // A failed save leaves the sectors bad and the write unacknowledged.
+        stats.recordRepair(plan)
         table = next
         state.recordBadSectors(.sectorsRepaired, .init(entryID: nil, kind: .repairOnWrite, sectors: sectors,
                                                         revision: table.revision), date: Date())
@@ -279,7 +279,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         record.sync()
     }
 
-    func control(_ request: DriverControl.Request, afterSend: inout (@Sendable () -> Void)?) -> DriverControl.Response {
+    func control(_ request: DriverControl.Request, editRefusal: String?,
+                 afterSend: inout (@Sendable () -> Void)?) -> DriverControl.Response {
         queue.sync {
             state.expire(now: .now, date: Date())
             drain()
@@ -291,7 +292,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                 return .init(ok: true, faultStatus: status, badSectors: request.op == .faultSectors ? table : nil)
             case .faultEditSectors:
                 guard let edit = request.faultEditSectors else { return .failure("missing faultEditSectors payload") }
-                return requests.edit(edit) { editSectors(edit) }
+                // A state refusal is recorded like any other answer, so a retry gets the same one.
+                return requests.edit(edit) { editRefusal.map { .failure($0) } ?? editSectors(edit) }
             case .faultArm:
                 guard let arm = request.faultArm else { return .failure("missing faultArm payload") }
                 return requests.arm(arm) {
