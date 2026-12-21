@@ -35,7 +35,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 
 ## 3. 取り違えやすい言葉
 
-- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます。QEMU の VM は切り替えられません。
+- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、障害を入れられるディスク（macOS 27 以降）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます。QEMU の VM は切り替えられません。
 - VM の「設定」タブ（VM ごとの CPU・メモリ・ネットワークなど）と、アプリの設定（メニューの「設定…」、⌘,）は別物です。
 - 一時停止はメモリを保ったまま止めること、休止はメモリの中身を Mac のファイルに書いて止めることです。
 - 複製は VM が増えること、スナップショットは同じ VM の過去の状態に戻すことです。
@@ -65,6 +65,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | VM の画面を開く | 画面はドライバーのプロセス | OverviewTab |
 | ファイルを送る・取り出す | ファイルの送受信 | TransferSheet、FileTransferSection |
 | 使い捨てにする | 使い捨てモード | DisposableSection |
+| ディスクの故障（I/O エラー、応答の停止、電源断）を試す | 障害を入れられるディスク | FaultDiskSection、FaultTab |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
 | 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |

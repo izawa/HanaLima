@@ -4,14 +4,18 @@ import Testing
 @testable import LimaKit
 
 /// Fault injection on a custom virtio-blk disk alongside Lima's additional disk (docs/27).
-/// Run scripts/build-app.sh first. Alpine needs network access to install GNU dd.
+/// Run scripts/build-app.sh first. Alpine by default (`HANALIMA_E2E_TEMPLATE` changes it);
+/// Alpine needs network access to install GNU dd.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"),
        .enabled(if: ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27,
                 "Custom virtio devices require macOS 27 or later"))
 struct DriverFaultDiskEndToEndTests {
     let vm = "hanalima-e2e-fault-disk"
     let disk = "hanalima-e2e-fd1"
+    let template = ProcessInfo.processInfo.environment["HANALIMA_E2E_TEMPLATE"] ?? "alpine"
     private var device = ""
+    /// uutils dd (Ubuntu 26.04) fails some O_DIRECT reads with EINVAL; Ubuntu also ships GNU dd as gnudd.
+    private var dd = "dd"
     static let drivers = URL(filePath: FileManager.default.currentDirectoryPath)
         .appending(path: "build/HanaLima.app/Contents/Helpers/HanaLimaDriver.app/Contents/MacOS")
     let client = LimaClient(limactlURL: LimaClient.locate()!,
@@ -29,7 +33,7 @@ struct DriverFaultDiskEndToEndTests {
         }
         try await drain(client.createDisk(disk, size: "1G", format: "raw"))
         try await drain(client.create(CreateOptions(
-            name: vm, template: "alpine", cpus: 2, memoryGiB: 2, diskGiB: 10, vmType: .hanalima, mountNone: true,
+            name: vm, template: template, cpus: 2, memoryGiB: 2, diskGiB: 10, vmType: .hanalima, mountNone: true,
             setExpressions: [#".additionalDisks = [{"name": "\#(disk)"}]"#])))
         let instance = try #require(try await client.list().first { $0.name == vm })
         let dir = instance.instanceDir
@@ -42,15 +46,16 @@ struct DriverFaultDiskEndToEndTests {
         // Alpine can race the appearance of vdb1 in Lima's boot script (DriverEndToEndTests).
         let mount = "/mnt/lima-\(disk)"
         try await sh("""
-            apk add --no-cache coreutils
+            if command -v apk >/dev/null; then apk add --no-cache coreutils; fi
             if ! grep -q ' \(mount) ' /proc/mounts; then
-                mdev -s || true
+                if command -v mdev >/dev/null; then mdev -s || true; fi
                 mkdir -p \(mount)
                 mount /dev/vdb1 \(mount)
             fi
             test -b \(device)
             """)
         try #require(try await sh("awk '$2 == \"\(mount)\" {print $1}' /proc/mounts") == "/dev/vdb1")
+        dd = try await sh("command -v gnudd || echo dd")
         let initial = try await writeMiB(at: 0, flush: true)
         #expect(try await readMiB(at: 0) == initial)
         let handle = try FileHandle(forReadingFrom: file)
@@ -140,17 +145,17 @@ struct DriverFaultDiskEndToEndTests {
 
     private func writeMiB(at offset: Int, flush: Bool) async throws -> String {
         try await sh("""
-            dd if=/dev/urandom of=/run/source bs=1M count=1 iflag=fullblock status=none
-            dd if=/run/source of=\(device) bs=1M seek=\(offset) oflag=direct conv=notrunc\(flush ? ",fsync" : "") status=none
+            \(dd) if=/dev/urandom of=/run/source bs=1M count=1 iflag=fullblock status=none
+            \(dd) if=/run/source of=\(device) bs=1M seek=\(offset) oflag=direct conv=notrunc\(flush ? ",fsync" : "") status=none
             sha256sum /run/source | cut -d' ' -f1
             """)
     }
 
     private func readMiB(at offset: Int) async throws -> String {
-        try await sh("dd if=\(device) bs=1M skip=\(offset) count=1 iflag=direct status=none | sha256sum | cut -d' ' -f1")
+        try await sh("\(dd) if=\(device) bs=1M skip=\(offset) count=1 iflag=direct status=none | sha256sum | cut -d' ' -f1")
     }
 
-    private var directRead: String { "dd if=\(device) of=/dev/null bs=4K count=1 iflag=direct status=none" }
+    private var directRead: String { "\(dd) if=\(device) of=/dev/null bs=4K count=1 iflag=direct status=none" }
 
     private func startHeldRead() async throws {
         // Keep the parent shell alive to collect this dd's exit status after SSH disconnects.
@@ -174,7 +179,11 @@ struct DriverFaultDiskEndToEndTests {
         try #require(UUID(uuidString: previous) != nil)
         let rebooted = try await withThrowingTaskGroup(of: Bool.self) { group in
             group.addTask {
-                _ = try? await sh("reboot") // The guest can close SSH before the command returns.
+                // Force it: systemd's clean shutdown waits for the held I/O. Start it in the
+                // background, since a forced reboot can leave this SSH session open until a timeout.
+                _ = try? await sh("""
+                    nohup sh -c 'sleep 1; systemctl reboot -ff 2>/dev/null || reboot -f' >/dev/null 2>&1 &
+                    """)
                 while !Task.isCancelled {
                     if let id = try? await sh(bootID), UUID(uuidString: id) != nil, id != previous { return true }
                     try await Task.sleep(for: .seconds(1))
@@ -189,8 +198,9 @@ struct DriverFaultDiskEndToEndTests {
     }
 
     @discardableResult
+    /// Older dash (Debian 12) has no pipefail; a failed dd still shows as a hash mismatch there.
     private func sh(_ script: String) async throws -> String {
-        let result = try await client.runner.run(["shell", vm, "sudo", "sh", "-c", "set -eo pipefail\n" + script])
+        let result = try await client.runner.run(["shell", vm, "sudo", "sh", "-c", "set -e\n(set -o pipefail) 2>/dev/null && set -o pipefail\n" + script])
         return result.stdoutString.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
