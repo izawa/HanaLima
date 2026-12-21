@@ -37,6 +37,12 @@ struct FaultArmFormTests {
         #expect(form.spec(flushNegotiated: true)?.trigger == .immediate)
     }
 
+    @Test func delayText() {
+        #expect(FaultArmForm.milliseconds("500") == 500)
+        #expect(FaultArmForm.milliseconds("10,000") == 10_000)
+        for text in ["", "1,5", "1,,000", "12abc", "１００", " 100", "10,00"] { #expect(FaultArmForm.milliseconds(text) == nil) }
+    }
+
     @Test func negotiatedChoices() {
         #expect(FaultArmForm.kinds(flushNegotiated: true) == [.ioError, .hold, .delay, .powerCut])
         #expect(FaultArmForm.kinds(flushNegotiated: false) == [.ioError, .hold, .delay])

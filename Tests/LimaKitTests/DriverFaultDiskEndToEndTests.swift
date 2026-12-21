@@ -110,7 +110,8 @@ struct DriverFaultDiskEndToEndTests {
         try #require(try await client.list().first { $0.name == vm }?.status == .running)
 
         // Delay (docs/27 chapter 10): each request waits on its own deadline, so parallel reads don't add up.
-        func medianRead() async throws -> Double {
+        /// Five direct reads, shortest first.
+        func timedReads() async throws -> [Double] {
             let lines = try await sh("""
                 for i in 1 2 3 4 5; do
                     read -r before rest < /proc/uptime
@@ -124,8 +125,9 @@ struct DriverFaultDiskEndToEndTests {
                 return parts.count == 2 ? parts[1] - parts[0] : nil
             }.sorted()
             try #require(times.count == 5, "\(lines)")
-            return times[2]
+            return times
         }
+        func medianRead() async throws -> Double { try await timedReads()[2] }
         let base = try await medianRead()
         try arm(.delay, seconds: 60, delayMilliseconds: 500)
         let delayed = try await medianRead()
@@ -139,12 +141,27 @@ struct DriverFaultDiskEndToEndTests {
             echo "$before $after"
             """).split(separator: " ").compactMap { Double($0) }
         try #require(parallel.count == 2)
-        #expect(parallel[1] - parallel[0] < 1.0, "four parallel reads took \(parallel[1] - parallel[0]) s")
+        let together = parallel[1] - parallel[0]
+        #expect(together >= 0.45 && together < 1.0, "four parallel reads took \(together) s")
         #expect(try status(dir).counts.delayed >= 9)
         try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: runID)), instanceDir: dir)
         let recovered = try await medianRead()
         print("delay: base \(base) s, delayed \(delayed) s, parallel \(parallel[1] - parallel[0]) s, after clear \(recovered) s")
         #expect(recovered < 0.3, "base \(base), after clear \(recovered)")
+        #expect(try status(dir).pending == 0)
+        // Clearing releases a request that is still waiting, long before its own deadline.
+        try arm(.delay, seconds: 60, delayMilliseconds: 10_000)
+        async let waiting = timedReads()
+        var queued = false
+        for _ in 0..<50 where !queued {
+            try await Task.sleep(for: .milliseconds(100))
+            queued = try status(dir).pending > 0
+        }
+        try #require(queued, "the read never reached the disk")
+        try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: runID)), instanceDir: dir)
+        let released = try await waiting
+        print("delay: a 10 s delay cleared while waiting, reads \(released) s")
+        #expect(released.last! < 6, "a cleared delay kept its requests waiting: \(released) s")
         #expect(try status(dir).pending == 0)
         #expect(try events(.delay).map(\.kind).suffix(3) == [.armed, .fired, .cleared])
 

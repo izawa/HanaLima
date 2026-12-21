@@ -33,6 +33,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     /// so their deadlines are in order too and only the first one needs a timer.
     private var held: [(request: FaultDiskRequest, element: VZVirtioQueueElement, number: Int, due: ContinuousClock.Instant?)] = []
     private let delayTimer: DispatchSourceTimer
+    private var scheduledDue: ContinuousClock.Instant?
     private let diskID: UUID
     private let dir: URL
     private var table: BadSectorTable
@@ -51,7 +52,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         timer = DispatchSource.makeTimerSource(queue: queue)
         delayTimer = DispatchSource.makeTimerSource(queue: queue)
         super.init()
-        delayTimer.setEventHandler { [weak self] in self?.drain() }
+        delayTimer.setEventHandler { [weak self] in
+            self?.scheduledDue = nil  // Fired, so schedule again even for the same head (an early fire).
+            self?.drain()
+        }
         delayTimer.resume()
         timer.schedule(deadline: .now() + 0.25, repeating: 0.25)
         timer.setEventHandler { [weak self] in
@@ -297,7 +301,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     }
 
     private func scheduleDelay() {
-        guard let due = held.first?.due, state.phase != .cut else {
+        let due = state.phase == .cut ? nil : held.first?.due
+        guard due != scheduledDue else { return }  // Most calls find nothing to change.
+        scheduledDue = due
+        guard let due else {
             delayTimer.schedule(deadline: .distantFuture)
             return
         }

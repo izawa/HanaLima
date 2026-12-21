@@ -106,15 +106,16 @@ struct FaultDiskStateTests {
         #expect(state.phase == .active)
     }
 
-    @Test(arguments: ["clear", "expire", "stop", "reset"])
-    func heldRequestsLeaveOnce(_ reason: String) throws {
+    @Test(arguments: ["clear", "expire", "stop", "reset"], [DiskFaultSpec.Kind.hold, .delay])
+    func heldRequestsLeaveOnce(_ reason: String, _ kind: DiskFaultSpec.Kind) throws {
         var state = DiskFaultState(runID: "run")
-        let spec = DiskFaultSpec(kind: .hold)
+        let spec = DiskFaultSpec(kind: kind)
+        let waits: DiskFaultState.Decision = kind == .hold ? .hold : .delay(until: now + .milliseconds(100))
         try state.arm(spec, flushNegotiated: true, now: now, date: date)
-        #expect(state.decide(.flush, now: now, date: date) == .hold)
+        #expect(state.decide(.flush, now: now, date: date) == waits)
         #expect(state.decide(.getID, now: now, date: date) == .process)
         state.complete(.getID, success: true, now: now, date: date)
-        #expect(state.decide(.write, now: now, date: date) == .hold)
+        #expect(state.decide(.write, now: now, date: date) == waits)
         switch reason {
         case "clear": state.clear(now: now, date: date)
         case "expire": state.expire(now: now + .seconds(30), date: date)
@@ -122,7 +123,7 @@ struct FaultDiskStateTests {
         default: state.reset(date: date)
         }
         #expect(state.phase == .idle)
-        #expect(state.lastEvent?.counts.held == 2)
+        #expect((kind == .hold ? state.lastEvent?.counts.held : state.lastEvent?.counts.delayed) == 2)
         #expect(state.takeHeldAction() == (reason == "reset" ? .drop : .release))
         if reason != "reset" {
             state.complete(.flush, success: true, number: 1, now: now, date: date)
@@ -131,6 +132,7 @@ struct FaultDiskStateTests {
             state.complete(.write, success: false, number: 3, now: now, date: date)
             #expect(state.pending == 0)
         } else {
+            #expect(state.pending == 0)
             #expect(state.lastEvent?.kind == .endedByReset)
         }
         state.clear(now: now, date: date)
@@ -148,21 +150,22 @@ struct FaultDiskStateTests {
         #expect(state.decide(.write, now: now + .milliseconds(10), date: date) == .delay(until: now + .milliseconds(210)))
         #expect(state.decide(.getID, now: now + .milliseconds(20), date: date) == .process)
         state.complete(.getID, success: true, now: now + .milliseconds(20), date: date)
-        // Never past the end of the fault.
-        #expect(state.decide(.flush, now: now + .milliseconds(900), date: date) == .delay(until: now + .seconds(1)))
-        #expect(state.pending == 3)
-        // Completed while the fault is still active; the flush keeps its own request number.
+        #expect(state.pending == 2)
+        // Due while the fault is still active.
         state.complete(.read, success: true, number: 1, now: now + .milliseconds(200), date: date)
         state.complete(.write, success: true, number: 2, now: now + .milliseconds(210), date: date)
-        #expect(state.pending == 1)
+        #expect(state.pending == 0)
+        #expect(state.takeHeldAction() == nil)
+        // Never past the end of the fault.
+        #expect(state.decide(.flush, now: now + .milliseconds(900), date: date) == .delay(until: now + .seconds(1)))
         #expect(state.decide(.read, now: now + .milliseconds(950), date: date) == .delay(until: now + .seconds(1)))
-        state.complete(.flush, success: true, number: 4, now: now + .milliseconds(990), date: date)
-        #expect(state.counts.lastSuccessfulFlush == 4)
         #expect(state.counts.delayed == 4)
-        // The fault ends: the rest is released, and new requests are not delayed.
+        // The fault ends and releases both; the flush keeps its own request number.
         state.expire(now: now + .seconds(1), date: date)
         #expect(state.takeHeldAction() == .release)
+        state.complete(.flush, success: true, number: 4, now: now + .seconds(1), date: date)
         state.complete(.read, success: true, number: 5, now: now + .seconds(1), date: date)
+        #expect(state.counts.lastSuccessfulFlush == 4)
         #expect(state.pending == 0)
         #expect(state.decide(.read, now: now + .seconds(2), date: date) == .process)
         #expect(state.lastEvent?.fault?.delayMilliseconds == 200)

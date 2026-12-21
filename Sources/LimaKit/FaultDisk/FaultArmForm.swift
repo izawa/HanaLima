@@ -10,6 +10,12 @@ public struct FaultArmForm: Equatable, Sendable {
     public var seconds = 30
     public var delayMilliseconds = DiskFaultSpec.defaultDelayMilliseconds
 
+    /// Digits only, or digits with a comma every three ("10,000"); anything else is nil.
+    public static func milliseconds(_ text: String) -> Int? {
+        guard text.wholeMatch(of: /[0-9]+|[0-9]{1,3}(,[0-9]{3})+/) != nil else { return nil }
+        return Int(text.replacing(",", with: ""))
+    }
+
     public init() {}
 
     public static func kinds(flushNegotiated: Bool) -> [DiskFaultSpec.Kind] {

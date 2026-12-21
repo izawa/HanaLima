@@ -163,7 +163,10 @@ private struct FaultArmSection: View {
             if form.kind == .delay {
                 // The whole text must be a number; a lenient parse would read "12abc" as 12.
                 TextField("遅延（ミリ秒）", text: $delayText)
-                    .onChange(of: delayText) { form.delayMilliseconds = Int(delayText.replacing(",", with: "")) ?? 0 }
+                    .onChange(of: delayText) { form.delayMilliseconds = FaultArmForm.milliseconds(delayText) ?? 0 }
+                if !DiskFaultSpec.delayRange.contains(form.delayMilliseconds) {
+                    Text("遅延には 1〜10,000 の整数（半角）を入力してください。").font(.caption).foregroundStyle(.red)
+                }
                 Text("読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。")
                     .font(.caption).foregroundStyle(.secondary)
             }
