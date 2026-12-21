@@ -19,7 +19,18 @@ public struct SectorRange: Codable, Hashable, Sendable {
 
     /// Count at least one, and the whole run inside the disk, checked without overflow.
     public func isValid(capacitySectors: UInt64) -> Bool {
-        fatalError("TODO")
+        count > 0 && start < capacitySectors && count <= capacitySectors - start
+    }
+}
+
+private extension Array where Element == SectorRange {
+    /// Append in start order, coalescing adjacent and overlapping runs.
+    mutating func appendMerged(_ range: SectorRange) {
+        if let last, last.end >= range.start {
+            self[count - 1] = SectorRange(start: last.start, count: Swift.max(last.end, range.end) - last.start)
+        } else {
+            append(range)
+        }
     }
 }
 
@@ -85,7 +96,32 @@ public struct BadSectorTable: Codable, Equatable, Sendable {
     public let diskID: UUID
     /// One more after every add, remove, removeAll and repair.
     public private(set) var revision: UInt64
-    public private(set) var entries: [BadSectorEntry]
+    public private(set) var entries: [BadSectorEntry] {
+        didSet { rebuildIndex() }
+    }
+
+    private struct IndexedRange: Equatable, Sendable {
+        let range: SectorRange
+        let entry: Int
+    }
+
+    private var index: [IndexedRange] = []
+    private enum CodingKeys: CodingKey { case version, diskID, revision, entries }
+
+    private mutating func rebuildIndex() {
+        index = entries.enumerated().flatMap { i, entry in
+            entry.ranges.map { IndexedRange(range: $0, entry: i) }
+        }.sorted { $0.range.start < $1.range.start }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        diskID = try container.decode(UUID.self, forKey: .diskID)
+        revision = try container.decode(UInt64.self, forKey: .revision)
+        entries = try container.decode([BadSectorEntry].self, forKey: .entries)
+        rebuildIndex()
+    }
 
     public init(diskID: UUID) {
         version = Self.formatVersion
@@ -96,37 +132,134 @@ public struct BadSectorTable: Codable, Equatable, Sendable {
 
     /// For a file read from disk: version, disk, limits, ranges inside the disk, no overlaps.
     public func validate(diskID: UUID, capacitySectors: UInt64) throws {
-        fatalError("TODO")
+        guard version == Self.formatVersion else { throw Failure("unsupported bad-sector table version \(version)") }
+        guard self.diskID == diskID else { throw Failure("the bad-sector table belongs to another disk") }
+        guard entries.count <= Self.maxEntries else { throw Failure("too many bad-sector entries") }
+        var ids: Set<UUID> = []
+        var remaining = UInt64(Self.maxRanges)
+        for entry in entries {
+            guard ids.insert(entry.id).inserted else { throw Failure("duplicate bad-sector entry ID") }
+            guard (entry.label?.utf8.count ?? 0) <= BadSectorEntry.maxLabelBytes else { throw Failure("label too long") }
+            guard !entry.ranges.isEmpty else { throw Failure("missing sector ranges") }
+            // Repairs may have split a single entry beyond the input limit.
+            guard entry.kind == .repairOnWrite || entry.ranges.count <= Self.maxRangesPerEntry else {
+                throw Failure("too many ranges in one entry")
+            }
+            var previousEnd: UInt64?
+            for range in entry.ranges {
+                guard range.isValid(capacitySectors: capacitySectors) else { throw Failure("invalid sector range") }
+                if let previousEnd, range.start <= previousEnd { throw Failure("sector ranges are not normalized") }
+                previousEnd = range.end
+                let cost = entry.kind == .repairOnWrite ? range.count / 2 + range.count % 2 : 1
+                guard cost <= remaining else { throw Failure("too many ranges after possible repairs") }
+                remaining -= cost
+            }
+        }
+        for (left, right) in zip(index, index.dropFirst()) where left.range.end > right.range.start {
+            throw Failure("overlapping bad-sector entries")
+        }
     }
 
     /// Normalizes the entry's ranges (sort, merge adjacent), then refuses an empty entry, a
     /// duplicate ID, a label over the limit, a range outside the disk, an overlap with any entry,
     /// and the limits above. Changes nothing when it throws.
     public mutating func add(_ entry: BadSectorEntry, capacitySectors: UInt64) throws {
-        fatalError("TODO")
+        guard entry.ranges.count <= Self.maxRangesPerEntry else { throw Failure("too many ranges in one entry") }
+        var normalized = entry
+        normalized.ranges = []
+        for range in entry.ranges.sorted(by: { $0.start < $1.start }) {
+            guard range.isValid(capacitySectors: capacitySectors) else { throw Failure("invalid sector range") }
+            normalized.ranges.appendMerged(range)
+        }
+        var next = self
+        next.entries.append(normalized)
+        try next.validate(diskID: diskID, capacitySectors: capacitySectors)
+        next.revision &+= 1
+        self = next
     }
 
     public mutating func remove(id: UUID) throws {
-        fatalError("TODO")
+        guard let i = entries.firstIndex(where: { $0.id == id }) else { throw Failure("unknown bad-sector entry ID") }
+        entries.remove(at: i)
+        revision &+= 1
     }
 
     public mutating func removeAll() {
-        fatalError("TODO")
+        entries.removeAll()
+        revision &+= 1
+    }
+
+    /// Non-overlapping runs are also sorted by end. Visit only those overlapping the request.
+    private func hits(_ request: SectorRange, excluding kind: BadSectorEntry.Kind,
+                      visit: (BadSectorEntry.Kind, SectorRange) -> Void) -> [UUID] {
+        guard !index.isEmpty, request.isValid(capacitySectors: .max) else { return [] }
+        var low = 0, high = index.count
+        while low < high {
+            let mid = (low + high) / 2
+            if index[mid].range.end <= request.start { low = mid + 1 } else { high = mid }
+        }
+        var matched: Set<Int> = []
+        for item in index[low...] {
+            guard item.range.start < request.end else { break }
+            let entry = entries[item.entry]
+            guard entry.kind != kind else { continue }
+            matched.insert(item.entry)
+            let start = max(item.range.start, request.start)
+            visit(entry.kind, SectorRange(start: start, count: min(item.range.end, request.end) - start))
+        }
+        guard !matched.isEmpty else { return [] }
+        return matched.sorted().map { entries[$0].id }
     }
 
     /// Entries that fail a read of this run (unreadable and repairOnWrite), each once.
     public func readHits(_ range: SectorRange) -> [UUID] {
-        fatalError("TODO")
+        hits(range, excluding: .writeLost) { _, _ in }
     }
 
     public func planWrite(_ range: SectorRange) -> WritePlan {
-        fatalError("TODO")
+        var lost: [SectorRange] = [], repaired: [SectorRange] = []
+        let ids = hits(range, excluding: .unreadable) { kind, intersection in
+            if kind == .writeLost { lost.appendMerged(intersection) }
+            else { repaired.appendMerged(intersection) }
+        }
+        return WritePlan(lost: lost, repaired: repaired, hits: ids)
     }
 
     /// Removes `plan.repaired` from repairOnWrite entries, splitting runs and dropping entries
     /// left empty. Bumps the revision only when something was removed.
     public mutating func apply(_ plan: WritePlan) {
-        fatalError("TODO")
+        guard !plan.repaired.isEmpty, !index.isEmpty else { return }
+        var repairs = plan.repaired[...]
+        var kept = Array(repeating: [SectorRange](), count: entries.count)
+        var changed = false
+        for item in index where entries[item.entry].kind == .repairOnWrite {
+            var start = item.range.start
+            let end = item.range.end
+            while let repair = repairs.first, repair.start < end {
+                if !repair.isValid(capacitySectors: .max) || repair.end <= start {
+                    repairs.removeFirst()
+                    continue
+                }
+                changed = true
+                if start < repair.start {
+                    kept[item.entry].append(SectorRange(start: start, count: repair.start - start))
+                }
+                start = repair.end
+                // A merged repair may continue into the next entry.
+                if start >= end { break }
+                repairs.removeFirst()
+            }
+            if start < end { kept[item.entry].append(SectorRange(start: start, count: end - start)) }
+        }
+        guard changed else { return }
+        entries = entries.enumerated().compactMap { i, entry in
+            guard entry.kind == .repairOnWrite else { return entry }
+            guard !kept[i].isEmpty else { return nil }
+            var updated = entry
+            updated.ranges = kept[i]
+            return updated
+        }
+        revision &+= 1
     }
 }
 
@@ -143,11 +276,29 @@ public struct BadSectorStats: Codable, Equatable, Sendable {
 
     /// Returns the entries hit for the first time this run, for the event log.
     public mutating func recordRead(hits: [UUID]) -> [UUID] {
-        fatalError("TODO")
+        guard !hits.isEmpty else { return [] }
+        failedReads += 1
+        return recordHits(hits)
     }
 
     public mutating func recordWrite(_ plan: BadSectorTable.WritePlan) -> [UUID] {
-        fatalError("TODO")
+        if !plan.lost.isEmpty {
+            lostWrites += 1
+            for range in plan.lost { lostBytes += Int(range.count) * FaultDiskRequest.sectorSize }
+        }
+        for range in plan.repaired { repairedSectors += range.count }
+        return recordHits(plan.hits)
+    }
+
+    private mutating func recordHits(_ ids: [UUID]) -> [UUID] {
+        var seen: Set<UUID> = []
+        var first: [UUID] = []
+        for id in ids where seen.insert(id).inserted {
+            let key = id.uuidString
+            hits[key, default: 0] += 1
+            if hits[key] == 1 { first.append(id) }
+        }
+        return first
     }
 }
 
@@ -187,13 +338,25 @@ public struct FaultSectorsEdit: Codable, Equatable, Sendable {
 
     /// Checks run, disk, revision and that exactly one action is set, then applies it.
     public func apply(to table: inout BadSectorTable, runID: String, capacitySectors: UInt64) throws {
-        fatalError("TODO")
+        guard self.runID == runID else { throw BadSectorTable.Failure("the VM run has changed") }
+        guard diskID == table.diskID else { throw BadSectorTable.Failure("the fault disk has changed") }
+        guard expectedRevision == table.revision else { throw BadSectorTable.Failure("the bad-sector table has changed") }
+        switch (add, remove, removeAll) {
+        case (let entry?, nil, nil): try table.add(entry, capacitySectors: capacitySectors)
+        case (nil, let id?, nil): try table.remove(id: id)
+        case (nil, nil, true): table.removeAll()
+        default: throw BadSectorTable.Failure("expected exactly one bad-sector edit")
+        }
     }
 }
 
 /// `hanalima-fault-<uuid>.bad-sectors.json` next to the raw file.
 public enum BadSectorStore {
     public static let maxFileBytes = 1 << 20
+
+    private static func systemError() -> POSIXError {
+        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
 
     public static func url(instanceDir: URL, id: UUID) -> URL {
         instanceDir.appending(path: "hanalima-fault-\(id.uuidString.lowercased()).bad-sectors.json")
@@ -202,31 +365,86 @@ public enum BadSectorStore {
     /// A missing file is an empty table. Anything else that isn't a regular file with one link,
     /// at most 1 MiB, that validates for this disk and capacity, throws.
     public static func load(instanceDir: URL, id: UUID, capacitySectors: UInt64) throws -> BadSectorTable {
-        fatalError("TODO")
+        let file = url(instanceDir: instanceDir, id: id)
+        do {
+            // A FIFO must not block the type check.
+            let fd = open(file.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+            if fd < 0 && errno == ENOENT { return BadSectorTable(diskID: id) }
+            guard fd >= 0 else { throw systemError() }
+            defer { close(fd) }
+            var info = stat()
+            guard fstat(fd, &info) == 0 else { throw systemError() }
+            guard info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1 else {
+                throw BadSectorTable.Failure("expected a regular file with one link")
+            }
+            guard info.st_size <= maxFileBytes else { throw BadSectorTable.Failure("file exceeds 1 MiB") }
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+            let data = try handle.read(upToCount: maxFileBytes + 1) ?? Data()
+            guard data.count == info.st_size else { throw BadSectorTable.Failure("file size changed while reading") }
+            let table = try JSONDecoder().decode(BadSectorTable.self, from: data)
+            try table.validate(diskID: id, capacitySectors: capacitySectors)
+            return table
+        } catch {
+            throw BadSectorTable.Failure("\(file.lastPathComponent): \(error)")
+        }
     }
 
     /// Writes `<name>.<random>.tmp` with O_EXCL, O_NOFOLLOW and 0600, fsyncs it, and renames it
     /// over the table. The old table stays if any step fails.
     public static func save(_ table: BadSectorTable, instanceDir: URL) throws {
-        fatalError("TODO")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(table)
+        guard data.count <= maxFileBytes else { throw BadSectorTable.Failure("bad-sector table exceeds 1 MiB") }
+        let path = url(instanceDir: instanceDir, id: table.diskID).path
+        let temp = "\(path).\(UUID().uuidString.prefix(8).lowercased()).tmp"
+        let fd = open(temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw systemError() }
+        do {
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            try handle.write(contentsOf: data)
+            guard fsync(fd) == 0 else { throw systemError() }
+            try handle.close()
+            guard rename(temp, path) == 0 else { throw systemError() }
+        } catch {
+            unlink(temp)
+            throw error
+        }
     }
 
     /// Ignores a missing file.
     public static func delete(instanceDir: URL, id: UUID) throws {
-        fatalError("TODO")
+        if unlink(url(instanceDir: instanceDir, id: id).path) != 0 && errno != ENOENT { throw systemError() }
     }
 
     /// Opens the raw file and takes `flock(LOCK_EX | LOCK_NB)`. The driver holds it for the whole
     /// run; the app takes it to edit a stopped VM's table or delete the disk. Throws EWOULDBLOCK
     /// when someone else holds it. Closing the descriptor releases the lock.
     public static func lockRawFile(instanceDir: URL, id: UUID) throws -> Int32 {
-        fatalError("TODO")
+        let path = FaultDiskImage.url(instanceDir: instanceDir, id: id).path
+        let fd = open(path, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw systemError() }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            let error = systemError()
+            close(fd)
+            throw error
+        }
+        return fd
     }
 
     /// Lock, load, change, save, unlock: for the app while the VM is stopped.
     public static func edit(instanceDir: URL, id: UUID, capacitySectors: UInt64,
                             _ change: (inout BadSectorTable) throws -> Void) throws -> BadSectorTable {
-        fatalError("TODO")
+        let fd = try lockRawFile(instanceDir: instanceDir, id: id)
+        defer { close(fd) }
+        let original = try load(instanceDir: instanceDir, id: id, capacitySectors: capacitySectors)
+        var updated = original
+        try change(&updated)
+        if updated != original {
+            try updated.validate(diskID: id, capacitySectors: capacitySectors)
+            try save(updated, instanceDir: instanceDir)
+        }
+        return updated
     }
 }
 

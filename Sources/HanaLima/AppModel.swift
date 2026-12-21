@@ -266,6 +266,8 @@ final class AppModel {
     /// The fault disk of each running VM that has one (docs/27, `AppModel+FaultDisk`).
     var faultDiskStates: [String: FaultDiskRuntime] = [:]
     var pendingFaultArm: FaultArmPrompt?
+    var badSectorDisk: BadSectorDisk?
+    var badSectorLoadError: String?
     @ObservationIgnored var faultWatchTask: Task<Void, Never>?
     @ObservationIgnored var faultPollIDs: [String: UUID] = [:]
     /// Running instances whose HanaLima network was changed or deleted since they started:

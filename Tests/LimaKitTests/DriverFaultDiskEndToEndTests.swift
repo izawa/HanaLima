@@ -108,6 +108,58 @@ struct DriverFaultDiskEndToEndTests {
         }
         try #require(try await client.list().first { $0.name == vm }?.status == .running)
 
+        // Bad sectors (docs/27 chapter 9) on MiB 4 to 6, which nothing above touched.
+        func sectors(_ edit: (BadSectorTable, String) -> FaultSectorsEdit) throws -> BadSectorTable {
+            let current = try DriverControl.send(.init(op: .faultSectors), instanceDir: dir)
+            let table = try #require(current.badSectors)
+            let request = edit(table, try #require(current.faultStatus).runID)
+            return try #require(try DriverControl.send(.init(op: .faultEditSectors, faultEditSectors: request), instanceDir: dir).badSectors)
+        }
+        func add(_ kind: BadSectorEntry.Kind, _ start: UInt64, _ count: UInt64) throws -> BadSectorTable {
+            try sectors { table, run in
+                FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision,
+                                 add: BadSectorEntry(kind: kind, ranges: [SectorRange(start: start, count: count)]))
+            }
+        }
+        func fails(_ block: Int) async throws -> Bool {
+            try await sh("if \(dd) if=\(device) of=/dev/null bs=4K skip=\(block) count=1 iflag=direct status=none 2>/dev/null; then echo ok; else echo failed; fi") == "failed"
+        }
+        _ = try add(.unreadable, 8200, 8)  // 4 MiB + 4 KiB
+        #expect(try await fails(1025))
+        #expect(try await !fails(1024))
+        #expect(try await !fails(1026))
+        #expect((try status(dir).badSectors?.stats.failedReads ?? 0) > 0)
+
+        // Write A, lose the second 4 KiB, write B: B everywhere but that block, which keeps A.
+        _ = try await writeMiB(at: 5, flush: true)
+        try await sh("cp /run/source /run/a")
+        _ = try add(.writeLost, 10248, 8)  // 5 MiB + 4 KiB
+        _ = try await writeMiB(at: 5, flush: true)
+        for (skip, file, fileSkip) in [(1281, "/run/a", 1), (1280, "/run/source", 0), (1282, "/run/source", 2)] {
+            let expected = try await sh("\(dd) if=\(file) bs=4K skip=\(fileSkip) count=1 status=none | sha256sum | cut -d' ' -f1")
+            let actual = try await sh("\(dd) if=\(device) bs=4K skip=\(skip) count=1 iflag=direct status=none | sha256sum | cut -d' ' -f1")
+            #expect(actual == expected, "block \(skip)")
+        }
+
+        // Rewriting the middle block heals only that block; the entry keeps both ends.
+        let healing = try add(.repairOnWrite, 12288, 24)  // 6 MiB, three blocks
+        for block in 1536...1538 { #expect(try await fails(block), "block \(block)") }
+        try await sh("\(dd) if=/dev/urandom of=\(device) bs=4K seek=1537 count=1 oflag=direct conv=notrunc,fsync status=none")
+        #expect(try await !fails(1537))
+        for block in [1536, 1538] { #expect(try await fails(block), "block \(block)") }
+        let healed = try #require(try DriverControl.send(.init(op: .faultSectors), instanceDir: dir).badSectors)
+        let entry = try #require(healed.entries.first { $0.kind == .repairOnWrite })
+        #expect(entry.ranges == [SectorRange(start: 12288, count: 8), SectorRange(start: 12304, count: 8)])
+        #expect(healed.revision == healing.revision + 1)
+        do {
+            _ = try sectors { table, run in
+                FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision - 1, removeAll: true)
+            }
+            Issue.record("The driver accepted a stale bad-sector edit")
+        } catch let failure as DriverControl.Failure {
+            #expect(failure.description.contains("the bad-sector table has changed"), "\(failure)")
+        }
+
         // Use untouched ranges. Both must be readable before the cut, including the cached B.
         let a = try await writeMiB(at: 1, flush: true)
         let b = try await writeMiB(at: 2, flush: false)
@@ -132,7 +184,20 @@ struct DriverFaultDiskEndToEndTests {
         try await drain(client.start(vm))
         #expect(try await readMiB(at: 1) == a)
         #expect(try await readMiB(at: 2) == Self.sha256(Data(count: 1 << 20)))
+        // The table outlives the power cut and the new run.
+        for block in [1025, 1536] { #expect(try await fails(block), "block \(block)") }
         try await drain(client.stop(vm))
+
+        // A damaged table refuses the start rather than silently dropping the bad sectors.
+        let tableFile = BadSectorStore.url(instanceDir: dir, id: id)
+        let saved = try Data(contentsOf: tableFile)
+        try Data("{".utf8).write(to: tableFile)
+        var refused = false
+        do { try await drain(client.start(vm)) } catch { refused = true }
+        #expect(refused)
+        #expect(try Data(contentsOf: tableFile) == Data("{".utf8))
+        try? await drain(client.stop(vm, force: true))
+        try saved.write(to: tableFile)
     }
 
     private func status(_ dir: URL) throws -> FaultDiskStatus {

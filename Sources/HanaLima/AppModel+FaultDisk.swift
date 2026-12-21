@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import LimaKit
 
@@ -27,11 +28,42 @@ extension AppModel {
     /// The fault disk's UUID in the VM's effective configuration, or nil. HanaLima's driver only.
     func faultDiskID(_ name: String) -> UUID? { instance(named: name)?.faultDiskID }
 
+    struct DetachedFaultDisk: Identifiable {
+        let id: UUID
+        let bytes: Int64
+        let badSectorEntries: Int?
+    }
+
     /// Only offer files that neither configuration references.
-    func detachedFaultDisks(_ vm: LimaInstance, raw: JSONValue) -> [FaultDiskImage.Entry] {
+    func detachedFaultDisks(_ vm: LimaInstance, raw: JSONValue) -> [DetachedFaultDisk] {
         guard vm.usesHanaLimaDriver, let effective = vm.config else { return [] }
         let referenced = FaultDiskImage.referencedIDs(raw: raw, effective: effective)
-        return FaultDiskImage.list(instanceDir: vm.instanceDir).filter { !referenced.contains($0.id) }
+        return FaultDiskImage.list(instanceDir: vm.instanceDir).compactMap { disk in
+            guard !referenced.contains(disk.id) else { return nil }
+            let count = try? BadSectorStore.load(instanceDir: vm.instanceDir, id: disk.id,
+                                                 capacitySectors: disk.capacitySectors).entries.count
+            return DetachedFaultDisk(id: disk.id, bytes: disk.bytes, badSectorEntries: count)
+        }
+    }
+
+    private func deleteFaultDiskFiles(instanceDir: URL, id: UUID) throws {
+        let fd = try BadSectorStore.lockRawFile(instanceDir: instanceDir, id: id)
+        defer { close(fd) }
+        try FaultDiskImage.delete(instanceDir: instanceDir, id: id)
+        try BadSectorStore.delete(instanceDir: instanceDir, id: id)
+    }
+
+    private func diskErrorMessage(_ error: Error) -> String {
+        let nsError = error as NSError
+        if nsError.domain == NSPOSIXErrorDomain, nsError.code == EWOULDBLOCK {
+            return String(localized: "ほかのプロセスがこのディスクを使っています。")
+        }
+        if let failure = error as? BadSectorTable.Failure { return failure.description }
+        if let failure = error as? DriverControl.Failure {
+            if failure.isRefusal, failure.description == "unknown request" { return Self.badSectorDriverRequired }
+            return failure.description
+        }
+        return error.localizedDescription
     }
 
     /// Why the settings section can't change the fault disk now, or nil.
@@ -80,7 +112,7 @@ extension AppModel {
                     guard !FaultDiskImage.referencedIDs(raw: raw, effective: effective).contains(id) else {
                         throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
                     }
-                    try FaultDiskImage.delete(instanceDir: dir, id: id)
+                    try deleteFaultDiskFiles(instanceDir: dir, id: id)
                     return
                 case .create(let bytes):
                     guard current.faultDiskID == nil else { return }
@@ -102,7 +134,7 @@ extension AppModel {
                         appendLog(entry, to: name)
                     }
                 } catch {
-                    if let created { try FaultDiskImage.delete(instanceDir: dir, id: created) }
+                    if let created { try deleteFaultDiskFiles(instanceDir: dir, id: created) }
                     throw error
                 }
                 // After a successful edit, lima.yaml can reference the new disk even under an override.
@@ -115,8 +147,9 @@ extension AppModel {
                     throw DiskChangeError(String(localized: "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。"))
                 }
             } catch {
-                operations[name]?.error = error.localizedDescription
-                alert = AlertMessage(title: String(localized: "\(name) のディスクの変更を確認できませんでした"), message: error.localizedDescription)
+                let message = diskErrorMessage(error)
+                operations[name]?.error = message
+                alert = AlertMessage(title: String(localized: "\(name) のディスクの変更を確認できませんでした"), message: message)
                 await refresh()
             }
         }
@@ -131,10 +164,13 @@ extension AppModel {
     func watchFaultDisk(_ name: String?) {
         faultWatchTask?.cancel()
         faultWatchTask = nil
+        badSectorDisk = nil
+        badSectorLoadError = nil
         guard let name else { return }
         faultWatchTask = Task { [weak self] in
             while !Task.isCancelled, self != nil {
                 await self?.pollFaultDisk(name)
+                if !Task.isCancelled { await self?.refreshBadSectors(name) }
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -155,6 +191,210 @@ extension AppModel {
         state.unreachable = status == nil
         if state != faultDiskStates[name] { faultDiskStates[name] = state }
     }
+
+    // MARK: - Bad sectors
+
+    static var badSectorDriverRequired: String {
+        String(localized: "壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。")
+    }
+
+    /// A sheet or confirmation keeps the exact disk and revision the user saw.
+    struct BadSectorDisk: Identifiable {
+        let id = UUID()
+        let name: String
+        let dir: URL
+        let runID: String?
+        let capacitySectors: UInt64
+        let table: BadSectorTable
+
+        func sameDisk(as other: BadSectorDisk) -> Bool {
+            name == other.name && dir == other.dir && runID == other.runID && table.diskID == other.table.diskID
+        }
+
+        func matches(_ vm: LimaInstance, status: FaultDiskStatus?) -> Bool {
+            guard vm.name == name, vm.instanceDir == dir else { return false }
+            if let runID { return vm.isRunning && status?.runID == runID }
+            return !vm.isRunning && vm.faultDiskID == table.diskID
+        }
+    }
+
+    enum BadSectorChange {
+        case add(BadSectorEntry), remove(UUID), removeAll
+    }
+
+    func badSectorState(_ name: String) -> BadSectorAccess.VMState {
+        guard let vm = instance(named: name) else { return .unreachable }
+        if isBusy(name) { return .busy }
+        if vm.status == .stopped { return .stopped }
+        guard vm.isRunning else { return .busy }
+        guard let runtime = faultDiskStates[name], runtime.attached == true, !runtime.unreachable,
+              let status = runtime.status, status.badSectors != nil else { return .unreachable }
+        if status.phase == .cut { return .busy }
+        return isPaused(name) ? .paused : .running
+    }
+
+    private func sectorCapacity(_ dir: URL, id: UUID) throws -> UInt64 {
+        guard let disk = FaultDiskImage.list(instanceDir: dir).first(where: { $0.id == id }),
+              disk.bytes > 0, disk.bytes.isMultiple(of: Int64(FaultDiskRequest.sectorSize)) else {
+            throw DiskChangeError(String(localized: "ディスクの容量を確認できませんでした。"))
+        }
+        return disk.capacitySectors
+    }
+
+    private func loadBadSectors(_ vm: LimaInstance, runID: String?) async throws -> BadSectorDisk {
+        let dir = vm.instanceDir
+        let table: BadSectorTable
+        let capacity: UInt64
+        if let runID {
+            let reply = try await Self.sendFaultRequest(.init(op: .faultSectors), to: dir)
+            guard reply.faultStatus?.runID == runID, let current = reply.badSectors else {
+                throw DiskChangeError(String(localized: "今はディスクの状態を読み取れません。"))
+            }
+            // The effective config may have been overridden since this boot.
+            table = current
+            capacity = try sectorCapacity(dir, id: table.diskID)
+        } else {
+            guard vm.status == .stopped, let id = vm.faultDiskID else {
+                throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
+            }
+            capacity = try sectorCapacity(dir, id: id)
+            table = try BadSectorStore.load(instanceDir: dir, id: id, capacitySectors: capacity)
+        }
+        return BadSectorDisk(name: vm.name, dir: dir, runID: runID, capacitySectors: capacity, table: table)
+    }
+
+    /// Only the visible tab needs the full table. The sidebar polls the summary alone.
+    private func refreshBadSectors(_ name: String) async {
+        guard let vm = instance(named: name) else { return }
+        let runtime = faultDiskStates[name]
+        let status = runtime?.status
+        if badSectorDisk?.matches(vm, status: status) == false {
+            badSectorDisk = nil
+            badSectorLoadError = nil
+        }
+        if vm.isRunning {
+            guard runtime?.attached == true, runtime?.unreachable == false,
+                  let summary = status?.badSectors,
+                  badSectorLoadError != nil || summary.revision != badSectorDisk?.table.revision else { return }
+        } else {
+            guard vm.status == .stopped, vm.faultDiskID != nil,
+                  badSectorDisk == nil || badSectorLoadError != nil else { return }
+        }
+
+        let previous = badSectorDisk?.id
+        do {
+            let disk = try await loadBadSectors(vm, runID: vm.isRunning ? status?.runID : nil)
+            guard !Task.isCancelled, previous == badSectorDisk?.id, let current = instance(named: name),
+                  disk.matches(current, status: faultDiskStates[name]?.status) else { return }
+            badSectorDisk = disk
+            badSectorLoadError = nil
+        } catch {
+            guard !Task.isCancelled, previous == badSectorDisk?.id else { return }
+            badSectorLoadError = diskErrorMessage(error)
+        }
+    }
+
+    func editBadSectors(_ disk: BadSectorDisk, _ change: BadSectorChange) {
+        let name = disk.name
+        let state = badSectorState(name)
+        guard let vm = instance(named: name), disk.matches(vm, status: faultDiskStates[name]?.status),
+              badSectorDisk?.sameDisk(as: disk) == true, badSectorLoadError == nil else { return }
+        var add: BadSectorEntry?
+        var remove: UUID?
+        var removeAll: Bool?
+        switch change {
+        case .add(let entry):
+            guard BadSectorAccess.canAdd(state) else { return }
+            add = entry
+        case .remove(let id):
+            guard BadSectorAccess.canRemove(state) else { return }
+            remove = id
+        case .removeAll:
+            guard BadSectorAccess.canRemove(state) else { return }
+            removeAll = true
+        }
+        operations[name] = Operation(kind: .edit)
+        Task {
+            defer { operations[name]?.isRunning = false }
+            do {
+                let updated: BadSectorTable
+                if let runID = disk.runID {
+                    let edit = FaultSectorsEdit(runID: runID, requestID: UUID().uuidString, diskID: disk.table.diskID,
+                                                expectedRevision: disk.table.revision, add: add, remove: remove, removeAll: removeAll)
+                    updated = try await sendSectorEdit(edit, to: disk.dir)
+                } else {
+                    updated = try await editStoppedSectors(disk, change)
+                }
+                // Reopening the tab during client.list() can load the pre-edit table again.
+                if let shown = badSectorDisk, shown.sameDisk(as: disk), shown.table.revision == disk.table.revision {
+                    badSectorDisk = BadSectorDisk(name: name, dir: disk.dir, runID: disk.runID,
+                                                  capacitySectors: disk.capacitySectors, table: updated)
+                    badSectorLoadError = nil
+                }
+            } catch {
+                var message = diskErrorMessage(error)
+                let refusal = error as? DriverControl.Failure
+                if error is SectorTableChanged || (refusal?.isRefusal == true && message.contains("the bad-sector table has changed")) {
+                    message = await reloadChangedSectors(vm, disk: disk)
+                }
+                alert = AlertMessage(title: String(localized: "\(name) の壊れたセクタの変更を確認できませんでした"), message: message)
+            }
+            if disk.runID != nil { await pollFaultDisk(name) }
+        }
+    }
+
+    private struct SectorTableChanged: Error {}
+
+    private func editStoppedSectors(_ disk: BadSectorDisk, _ change: BadSectorChange) async throws -> BadSectorTable {
+        let id = disk.table.diskID
+        guard let client, let current = try await client.list().first(where: { $0.name == disk.name }),
+              current.status == .stopped, current.instanceDir == disk.dir, current.faultDiskID == id else {
+            throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
+        }
+        let capacity = try sectorCapacity(disk.dir, id: id)
+        return try BadSectorStore.edit(instanceDir: disk.dir, id: id, capacitySectors: capacity) { table in
+            guard table.revision == disk.table.revision else { throw SectorTableChanged() }
+            switch change {
+            case .add(let entry): try table.add(entry, capacitySectors: capacity)
+            case .remove(let id): try table.remove(id: id)
+            case .removeAll: table.removeAll()
+            }
+        }
+    }
+
+    private func reloadChangedSectors(_ vm: LimaInstance, disk: BadSectorDisk) async -> String {
+        do {
+            let latest = try await loadBadSectors(vm, runID: disk.runID)
+            if badSectorDisk?.id == disk.id {
+                badSectorDisk = latest
+                badSectorLoadError = nil
+            }
+            return String(localized: "表が変わったので読み直しました。もう一度操作してください。")
+        } catch {
+            if badSectorDisk?.id == disk.id { badSectorLoadError = diskErrorMessage(error) }
+            return diskErrorMessage(error)
+        }
+    }
+
+    private func sendSectorEdit(_ edit: FaultSectorsEdit, to dir: URL) async throws -> BadSectorTable {
+        let request = DriverControl.Request(op: .faultEditSectors, faultEditSectors: edit)
+        let response: DriverControl.Response
+        do {
+            response = try await Self.sendFaultRequest(request, to: dir)
+        } catch let failure as DriverControl.Failure where failure.isRefusal {
+            throw failure
+        } catch {
+            guard let status = try? await Self.sendFaultRequest(.init(op: .faultStatus), to: dir).faultStatus,
+                  status.runID == edit.runID else { throw error }
+            response = try await Self.sendFaultRequest(request, to: dir)
+        }
+        guard let table = response.badSectors, table.diskID == edit.diskID else {
+            throw DiskChangeError(String(localized: "表を読めません"))
+        }
+        return table
+    }
+
+    // MARK: - Timed faults
 
     /// Arms `fault`. A power cut is not sent: it is stored in `pendingFaultArm` for confirmation.
     func armFault(_ name: String, _ fault: DiskFaultSpec) {
@@ -229,6 +469,10 @@ extension AppModel {
         guard let dir = instance(named: name)?.instanceDir else { return [] }
         return DiskFaultEvent.read(instanceDir: dir, limit: limit)
     }
+}
+
+private extension FaultDiskImage.Entry {
+    var capacitySectors: UInt64 { UInt64(bytes) / UInt64(FaultDiskRequest.sectorSize) }
 }
 
 extension FaultDiskPolicy {

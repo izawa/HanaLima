@@ -29,11 +29,18 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private var cache = FaultDiskCache()
     private var flushNegotiated = false
     private var held: [(FaultDiskRequest, VZVirtioQueueElement)] = []
+    private let diskID: UUID
+    private let dir: URL
+    private var table: BadSectorTable
+    private var stats = BadSectorStats()
 
     init(disk: InstanceSpec.FaultDisk, runID: String, onCut: @escaping @Sendable () -> Void) throws {
         file = try FaultDiskFile(disk)
         serial = Data(FaultDiskRequest.serial(for: disk.id).utf8)
-        record = try FaultDiskRecord(dir: disk.image.deletingLastPathComponent())
+        diskID = disk.id
+        dir = disk.image.deletingLastPathComponent()
+        table = try BadSectorStore.load(instanceDir: dir, id: disk.id, capacitySectors: file.sectors)
+        record = try FaultDiskRecord(dir: dir)
         state = DiskFaultState(runID: runID)
         requests = FaultDiskControl(runID: runID)
         self.onCut = onCut
@@ -127,6 +134,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             do {
                 try process(request, element)
                 status = .ok
+            } catch is BadSectorRead {
+                // Counted in stats; a log line per guest read would flood the driver log.
             } catch {
                 recordError(error)
             }
@@ -141,22 +150,80 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private func process(_ request: FaultDiskRequest, _ element: VZVirtioQueueElement) throws {
         switch request.type {
         case .read:
-            var data = try file.read(length: request.length, offset: request.offset)
-            try cache.overlay(&data, offset: request.offset)
-            try element.write(data)
-        case .write:
-            let data = try element.readBytes(withExactLength: request.length)
-            if flushNegotiated {
-                try cache.write(data, offset: request.offset, writer: file)
-            } else {
-                // A previous driver may have left dirty sectors across a reset.
-                if cache.dirtyBytes > 0 { try cache.flush(to: file) }
-                try file.write(data, offset: request.offset)
+            if let range = sectors(request) {
+                let hits = table.readHits(range)
+                if !hits.isEmpty {
+                    recordFirstHits(stats.recordRead(hits: hits))
+                    throw BadSectorRead()
+                }
             }
+            try element.write(current(length: request.length, offset: request.offset))
+        case .write:
+            var data = try element.readBytes(withExactLength: request.length)
+            let plan = sectors(request).map(table.planWrite)
+            for lost in plan?.lost ?? [] {
+                // Keep what the guest would read there now, so one cache write covers the request.
+                let offset = Int64(lost.start) * Int64(FaultDiskRequest.sectorSize)
+                let length = Int(lost.count) * FaultDiskRequest.sectorSize
+                let start = data.startIndex + Int(offset - request.offset)
+                data.replaceSubrange(start..<(start + length), with: try current(length: length, offset: offset))
+            }
+            // A write that is lost entirely touches nothing.
+            if plan?.lost != sectors(request).map({ [$0] }) { try store(data, request) }
+            if let plan { try repair(plan) }
         case .flush:
             try cache.flush(to: file)
         case .getID:
             try element.write(serial.prefix(request.length))
+        }
+    }
+
+    private func sectors(_ request: FaultDiskRequest) -> SectorRange? {
+        guard request.length > 0 else { return nil }
+        return SectorRange(start: request.sector, count: UInt64(request.length / FaultDiskRequest.sectorSize))
+    }
+
+    /// The file with unflushed writes on top: what the guest reads.
+    private func current(length: Int, offset: Int64) throws -> Data {
+        var data = try file.read(length: length, offset: offset)
+        try cache.overlay(&data, offset: offset)
+        return data
+    }
+
+    /// Save the table before the guest hears success, so a reply never outruns the repair.
+    private func repair(_ plan: BadSectorTable.WritePlan) throws {
+        recordFirstHits(stats.recordWrite(plan))
+        guard !plan.repaired.isEmpty else { return }
+        var next = table
+        next.apply(plan)
+        let sectors = plan.repaired.reduce(0) { $0 + $1.count }
+        do {
+            try BadSectorStore.save(next, instanceDir: dir)
+        } catch {
+            state.recordBadSectors(.sectorsSaveFailed, .init(entryID: nil, kind: .repairOnWrite, sectors: sectors,
+                                                              revision: table.revision), date: Date())
+            throw error
+        }
+        table = next
+        state.recordBadSectors(.sectorsRepaired, .init(entryID: nil, kind: .repairOnWrite, sectors: sectors,
+                                                        revision: table.revision), date: Date())
+    }
+
+    private func recordFirstHits(_ ids: [UUID]) {
+        for id in ids {
+            let entry = table.entries.first { $0.id == id }
+            state.recordBadSectors(.sectorsFirstHit, .init(entryID: id, kind: entry?.kind, sectors: entry?.sectors ?? 0,
+                                                            revision: table.revision), date: Date())
+        }
+    }
+
+    private func store(_ data: Data, _ request: FaultDiskRequest) throws {
+        if flushNegotiated {
+            try cache.write(data, offset: request.offset, writer: file)
+        } else {
+            // A previous driver may have left dirty sectors across a reset.
+            if cache.dirtyBytes > 0 { try cache.flush(to: file) }
+            try file.write(data, offset: request.offset)
         }
     }
 
@@ -213,9 +280,13 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             drain()
             defer { drain() }
             switch request.op {
-            case .faultStatus:
-                let status = state.status(cache: cache, flushNegotiated: flushNegotiated, now: .now, date: Date())
-                return .init(ok: true, faultStatus: status)
+            case .faultStatus, .faultSectors:
+                var status = state.status(cache: cache, flushNegotiated: flushNegotiated, now: .now, date: Date())
+                status.badSectors = BadSectorSummary(revision: table.revision, entries: table.entries.count, stats: stats)
+                return .init(ok: true, faultStatus: status, badSectors: request.op == .faultSectors ? table : nil)
+            case .faultEditSectors:
+                guard let edit = request.faultEditSectors else { return .failure("missing faultEditSectors payload") }
+                return requests.edit(edit) { editSectors(edit) }
             case .faultArm:
                 guard let arm = request.faultArm else { return .failure("missing faultArm payload") }
                 return requests.arm(arm) {
@@ -235,6 +306,23 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             default: return .failure("unknown request")
             }
         }
+    }
+
+    private func editSectors(_ edit: FaultSectorsEdit) -> DriverControl.Response {
+        guard state.phase != .cut else { return .failure("the VM has lost power") }
+        var next = table
+        do {
+            try edit.apply(to: &next, runID: state.runID, capacitySectors: file.sectors)
+            try BadSectorStore.save(next, instanceDir: dir)
+        } catch { return .failure("\(error)") }
+        let removed = edit.remove.flatMap { id in table.entries.first { $0.id == id } }
+        let entry = edit.add ?? removed
+        let kind: DiskFaultEvent.Kind = edit.add != nil ? .sectorsAdded : removed != nil ? .sectorsRemoved : .sectorsCleared
+        state.recordBadSectors(kind, .init(entryID: entry?.id, kind: entry?.kind,
+                                           sectors: entry?.sectors ?? table.entries.reduce(0) { $0 + $1.sectors },
+                                           revision: next.revision), date: Date())
+        table = next
+        return .init(ok: true, badSectors: table)
     }
 
     /// A cut that got here first owns the stop. Otherwise release holds before ACPI shutdown.
@@ -268,6 +356,9 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     }
 }
 
+/// A read refused by the bad-sector table. Not a host error.
+private struct BadSectorRead: Error {}
+
 private struct FaultDiskFile: FaultDiskWriter {
     struct Failure: Error {
         let operation: DiskFaultEvent.HostError.Operation
@@ -281,6 +372,10 @@ private struct FaultDiskFile: FaultDiskWriter {
         let fd = open(disk.image.path, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { throw DriverError("open \(disk.image.path): \(String(cString: strerror(errno)))") }
         handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        // The app edits a stopped VM's bad-sector table under the same lock (docs/27 chapter 9).
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            throw DriverError("\(disk.image.lastPathComponent) is in use by another process")
+        }
         sectors = try disk.capacitySectors(fd: fd)
     }
 

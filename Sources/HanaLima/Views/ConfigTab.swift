@@ -25,7 +25,7 @@ struct ConfigTab: View {
     @State private var mode: Mode = .form
     @State private var original: InstanceConfig?
     @State private var draft: InstanceConfig?
-    @State private var detachedFaultDisks: [FaultDiskImage.Entry] = []
+    @State private var detachedFaultDisks: [AppModel.DetachedFaultDisk] = []
     @State private var yamlOriginal = ""
     @State private var yamlDraft = ""
     @State private var loadError: String?
@@ -208,7 +208,7 @@ private struct ConfigForm: View {
     @Environment(AppModel.self) private var model
     @Binding var config: InstanceConfig
     let original: InstanceConfig
-    let detachedFaultDisks: [FaultDiskImage.Entry]
+    let detachedFaultDisks: [AppModel.DetachedFaultDisk]
     let vmType: String?
     /// Read-only while the VM runs: the controls are disabled, but the form still scrolls.
     var isLocked = false
@@ -343,10 +343,10 @@ private struct DisposableSection: View {
 private struct FaultDiskSection: View {
     @Environment(AppModel.self) private var model
     let instance: LimaInstance
-    let detached: [FaultDiskImage.Entry]
+    let detached: [AppModel.DetachedFaultDisk]
     let isDirty: Bool
     @State private var sizeGiB = 2
-    @State private var pendingDelete: FaultDiskImage.Entry?
+    @State private var pendingDelete: AppModel.DetachedFaultDisk?
 
     var body: some View {
         let name = instance.name
@@ -373,6 +373,11 @@ private struct FaultDiskSection: View {
                         Text("外したディスク（\(Formatting.bytes(disk.bytes))）")
                         Text(verbatim: FaultDiskRequest.serial(for: disk.id))
                             .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        if let count = disk.badSectorEntries {
+                            Text("壊れたセクタの登録数：\(count)").font(.caption)
+                        } else {
+                            Text("表を読めません").font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     Spacer()
                     Button("付ける") { model.attachFaultDisk(name, id: disk.id) }
@@ -395,7 +400,7 @@ private struct FaultDiskSection: View {
             Button("削除", role: .destructive) { model.deleteFaultDisk(name, id: disk.id) }
                 .disabled(blocker != nil)
         } message: { disk in
-            Text("「\(FaultDiskRequest.serial(for: disk.id))」のデータがすべて失われます。この操作は取り消せません。")
+            Text("「\(FaultDiskRequest.serial(for: disk.id))」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。")
         }
     }
 }

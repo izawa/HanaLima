@@ -33,6 +33,9 @@ struct FaultTab: View {
                     FaultDiskDetails(instance: instance, id: id)
                 }
             }
+            if id != nil || (instance.isRunning && runtime?.attached == true) {
+                BadSectorSection(instance: instance)
+            }
             Section("記録") {
                 if events.isEmpty {
                     Text("まだ記録はありません。").foregroundStyle(.secondary)
@@ -97,7 +100,7 @@ private struct FaultStatusSection: View {
     }
 
     var body: some View {
-        Section("状態") {
+        Section("時間の障害") {
             HStack {
                 Text(phase).fontWeight(.medium)
                 if let fault = status.fault, status.phase != .cut { Text(fault.kind.title) }

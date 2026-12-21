@@ -154,19 +154,21 @@ public struct DiskFaultState: Sendable {
     }
 
     private mutating func record(_ kind: DiskFaultEvent.Kind, date: Date, droppedBytes: Int? = nil,
-                                 pressureFlushes: Int? = nil, hostError: DiskFaultEvent.HostError? = nil) {
+                                 pressureFlushes: Int? = nil, hostError: DiskFaultEvent.HostError? = nil,
+                                 badSectors: DiskFaultEvent.BadSectorInfo? = nil) {
         let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault, counts: counts,
-                                   droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError)
+                                   droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError,
+                                   badSectors: badSectors)
         lastEvent = event
         events.append(event)
     }
 
-    /// Drain after each operation, including an arm that threw after expiring a previous fault.
     /// Queue a bad-sector event behind the time-fault events, so the log keeps their order.
     public mutating func recordBadSectors(_ kind: DiskFaultEvent.Kind, _ info: DiskFaultEvent.BadSectorInfo, date: Date) {
-        fatalError("TODO")
+        record(kind, date: date, badSectors: info)
     }
 
+    /// Drain after each operation, including an arm that threw after expiring a previous fault.
     public mutating func takeEvents() -> [DiskFaultEvent] {
         defer { events = [] }
         return events

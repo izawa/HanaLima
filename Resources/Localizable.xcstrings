@@ -333,6 +333,22 @@
         }
       }
     },
+    "%@ の壊れたセクタの変更を確認できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t confirm changes to bad sectors on “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の壊れたセクタの変更を確認できませんでした"
+          }
+        }
+      }
+    },
     "%@ の書き出しに失敗しました": {
       "localizations": {
         "en": {
@@ -5991,18 +6007,18 @@
         }
       }
     },
-    "「%@」のデータがすべて失われます。この操作は取り消せません。": {
+    "「%@」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All data on “%@” will be lost. You can’t undo this."
+            "value": "All data and bad sector settings on “%@” will be deleted. You can’t undo this action."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「%@」のデータがすべて失われます。この操作は取り消せません。"
+            "value": "「%@」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。"
           }
         }
       }
@@ -8124,6 +8140,22 @@
         }
       }
     },
+    "すべて削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete All"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて削除"
+          }
+        }
+      }
+    },
     "すべて削除…": {
       "localizations": {
         "en": {
@@ -8524,6 +8556,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ほかのグループの一括操作の対象です。"
+          }
+        }
+      }
+    },
+    "ほかのプロセスがこのディスクを使っています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another process is using this disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのプロセスがこのディスクを使っています。"
           }
         }
       }
@@ -11026,6 +11074,38 @@
         }
       }
     },
+    "セクタ数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number of Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セクタ数"
+          }
+        }
+      }
+    },
+    "セクタ番号は、障害を入れられるディスクの先頭を 0 として 512 バイト単位で数えます。時間の障害を「解除」しても、壊れたセクタの設定は残ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sectors are numbered from 0 at the start of the fault disk. Each sector is 512 bytes. Clicking “Clear” under “Timed Faults” keeps your bad sector settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セクタ番号は、障害を入れられるディスクの先頭を 0 として 512 バイト単位で数えます。時間の障害を「解除」しても、壊れたセクタの設定は残ります。"
+          }
+        }
+      }
+    },
     "セグメントの DHCP か手で設定（HanaLima からは見えない）": {
       "localizations": {
         "en": {
@@ -11682,6 +11762,22 @@
         }
       }
     },
+    "ディスクの容量を確認できませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t determine the disk capacity."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの容量を確認できませんでした。"
+          }
+        }
+      }
+    },
     "ディスクの状態を確認しています…": {
       "localizations": {
         "en": {
@@ -12207,6 +12303,22 @@
           "stringUnit": {
             "state": "new",
             "value": "ドライバーが終了しました（終了コード %1$d）。%2$@"
+          }
+        }
+      }
+    },
+    "ドライバーと通信できないため、壊れたセクタの設定を変更できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t change bad sector settings while the driver is unreachable."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライバーと通信できないため、壊れたセクタの設定を変更できません。"
           }
         }
       }
@@ -14454,6 +14566,22 @@
         }
       }
     },
+    "一時停止中は削除だけできます。追加するには仮想マシンを再開してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can only delete entries while the virtual machine is paused. Resume it to add entries."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中は削除だけできます。追加するには仮想マシンを再開してください。"
+          }
+        }
+      }
+    },
     "一時停止中は実行できません。": {
       "localizations": {
         "en": {
@@ -14818,6 +14946,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今回の起動ではディスクが付いていません。"
+          }
+        }
+      }
+    },
+    "今回の起動で当たった回数：%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hits this run: %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の起動で当たった回数：%lld"
           }
         }
       }
@@ -17658,6 +17802,22 @@
         }
       }
     },
+    "処理中は壊れたセクタの設定を変更できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t change bad sector settings while an operation is in progress."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中は壊れたセクタの設定を変更できません。"
+          }
+        }
+      }
+    },
     "処理中は実行できません。": {
       "localizations": {
         "en": {
@@ -19217,6 +19377,166 @@
         }
       }
     },
+    "壊れたセクタ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bad Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタ"
+          }
+        }
+      }
+    },
+    "壊れたセクタに初めて当たった": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Bad Sector Hit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタに初めて当たった"
+          }
+        }
+      }
+    },
+    "壊れたセクタの登録数：%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bad sector entries: %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタの登録数：%lld"
+          }
+        }
+      }
+    },
+    "壊れたセクタの表を保存できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save the bad sector table"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタの表を保存できませんでした"
+          }
+        }
+      }
+    },
+    "壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bad sectors require a newer driver. Update HanaLima, then restart the virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。"
+          }
+        }
+      }
+    },
+    "壊れたセクタの設定をすべて削除しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all bad sector settings?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタの設定をすべて削除しますか？"
+          }
+        }
+      }
+    },
+    "壊れたセクタは登録されていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bad sectors are configured."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタは登録されていません。"
+          }
+        }
+      }
+    },
+    "壊れたセクタをすべて削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete All Bad Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタをすべて削除"
+          }
+        }
+      }
+    },
+    "壊れたセクタを削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Bad Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタを削除"
+          }
+        }
+      }
+    },
+    "壊れたセクタを追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Bad Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタを追加"
+          }
+        }
+      }
+    },
     "壊れたフレーム %lld": {
       "localizations": {
         "en": {
@@ -19246,6 +19566,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "壊れたフレーム %llu"
+          }
+        }
+      }
+    },
+    "壊れ方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failure Mode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れ方"
           }
         }
       }
@@ -20988,6 +21324,38 @@
         }
       }
     },
+    "時間の障害": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed Faults"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間の障害"
+          }
+        }
+      }
+    },
+    "書いても残らない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes Are Lost"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書いても残らない"
+          }
+        }
+      }
+    },
     "書き出した Mac の公開鍵とゲストの SSH のホスト鍵が、ゲストに残っています。書き出した Mac からこの仮想マシンに届けば、その利用者は SSH で入れます。要らなければ、起動したあとでゲストの authorized_keys から消してください。": {
       "localizations": {
         "en": {
@@ -21180,6 +21548,38 @@
         }
       }
     },
+    "書き直しで修復": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repaired on Write"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き直しで修復"
+          }
+        }
+      }
+    },
+    "書き直すと直る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repair on Write"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き直すと直る"
+          }
+        }
+      }
+    },
     "書き込み": {
       "localizations": {
         "en": {
@@ -21208,6 +21608,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "書き込みがあと %lld 回成功すると発動します。"
+          }
+        }
+      }
+    },
+    "書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。"
           }
         }
       }
@@ -22798,6 +23214,22 @@
         }
       }
     },
+    "終了セクタ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Sector"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了セクタ"
+          }
+        }
+      }
+    },
     "組み込みのネットワーク（参考）": {
       "localizations": {
         "en": {
@@ -23149,6 +23581,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "行いませんでした。"
+          }
+        }
+      }
+    },
+    "表が変わったので読み直しました。もう一度操作してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The table changed and has been reloaded. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表が変わったので読み直しました。もう一度操作してください。"
+          }
+        }
+      }
+    },
+    "表を読めません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read the table"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表を読めません"
           }
         }
       }
@@ -24002,6 +24466,22 @@
         }
       }
     },
+    "読めない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読めない"
+          }
+        }
+      }
+    },
     "起動": {
       "localizations": {
         "en": {
@@ -24413,6 +24893,22 @@
         }
       }
     },
+    "追加…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加…"
+          }
+        }
+      }
+    },
     "追加の引数": {
       "localizations": {
         "en": {
@@ -24809,6 +25305,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "開始は終了より前のアドレスにしてください。"
+          }
+        }
+      }
+    },
+    "開始セクタ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Sector"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始セクタ"
+          }
+        }
+      }
+    },
+    "開始セクタ %@ · 残り %@ セクタ · 範囲数 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First sector: %@ · Sectors remaining: %@ · Ranges: %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始セクタ %@ · 残り %@ セクタ · 範囲数 %lld"
+          }
+        }
+      }
+    },
+    "開始セクタには 0 以上の整数を、セクタ数には 1 以上の整数を入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a whole number of 0 or more for the first sector and 1 or more for the number of sectors."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始セクタには 0 以上の整数を、セクタ数には 1 以上の整数を入力してください。"
           }
         }
       }

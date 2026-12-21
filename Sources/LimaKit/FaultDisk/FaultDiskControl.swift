@@ -64,13 +64,21 @@ public struct FaultDiskControl: Sendable {
 
     /// Cache refusals as well, so a retry after a clear cannot arm a previously refused fault.
     public mutating func arm(_ request: FaultDiskArm, perform: () -> DriverControl.Response) -> DriverControl.Response {
-        guard request.runID == runID else { return .failure("the VM run has changed") }
-        guard !request.requestID.isEmpty else { return .failure("missing request ID") }
-        if let previous = replies.first(where: { $0.id == request.requestID }) { return previous.response }
-        guard seen.insert(request.requestID).inserted else { return .failure("this request was already handled") }
+        handle(runID: request.runID, requestID: request.requestID, perform: perform)
+    }
+
+    public mutating func edit(_ request: FaultSectorsEdit, perform: () -> DriverControl.Response) -> DriverControl.Response {
+        handle(runID: request.runID, requestID: request.requestID, perform: perform)
+    }
+
+    private mutating func handle(runID: String, requestID: String, perform: () -> DriverControl.Response) -> DriverControl.Response {
+        guard runID == self.runID else { return .failure("the VM run has changed") }
+        guard !requestID.isEmpty else { return .failure("missing request ID") }
+        if let previous = replies.first(where: { $0.id == requestID }) { return previous.response }
+        guard seen.insert(requestID).inserted else { return .failure("this request was already handled") }
         let response = perform()
         if replies.count == 16 { replies.removeFirst() }
-        replies.append((request.requestID, response))
+        replies.append((requestID, response))
         return response
     }
 }
