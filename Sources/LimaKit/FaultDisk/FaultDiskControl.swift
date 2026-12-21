@@ -30,6 +30,8 @@ public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public let pressureFlushes: Int
     public let flushNegotiated: Bool
     public let lastEvent: DiskFaultEvent?
+    /// Nil from drivers before bad sectors (docs/27 chapter 9).
+    public var badSectors: BadSectorSummary?
 }
 
 extension DiskFaultState {

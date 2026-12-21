@@ -4,6 +4,22 @@ import Foundation
 public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case armed, fired, cleared, expired, endedByReset, powerCut, hostIOError
+        /// Bad sectors: table edits, repairs, a failed save, and an entry's first hit in a run.
+        case sectorsAdded, sectorsRemoved, sectorsCleared, sectorsRepaired, sectorsSaveFailed, sectorsFirstHit
+    }
+
+    /// For the sectors* kinds. Never guest data or paths.
+    public struct BadSectorInfo: Codable, Equatable, Sendable {
+        public let entryID: UUID?
+        public let kind: BadSectorEntry.Kind?
+        public let sectors: UInt64
+        public let revision: UInt64
+        public init(entryID: UUID?, kind: BadSectorEntry.Kind?, sectors: UInt64, revision: UInt64) {
+            self.entryID = entryID
+            self.kind = kind
+            self.sectors = sectors
+            self.revision = revision
+        }
     }
 
     public struct Counts: Codable, Equatable, Sendable {
@@ -32,6 +48,7 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let droppedBytes: Int?
     public let pressureFlushes: Int?
     public let hostError: HostError?
+    public var badSectors: BadSectorInfo? = nil
 }
 
 extension DiskFaultEvent {

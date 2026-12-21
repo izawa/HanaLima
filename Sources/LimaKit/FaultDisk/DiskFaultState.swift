@@ -162,6 +162,11 @@ public struct DiskFaultState: Sendable {
     }
 
     /// Drain after each operation, including an arm that threw after expiring a previous fault.
+    /// Queue a bad-sector event behind the time-fault events, so the log keeps their order.
+    public mutating func recordBadSectors(_ kind: DiskFaultEvent.Kind, _ info: DiskFaultEvent.BadSectorInfo, date: Date) {
+        fatalError("TODO")
+    }
+
     public mutating func takeEvents() -> [DiskFaultEvent] {
         defer { events = [] }
         return events

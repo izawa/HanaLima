@@ -39,6 +39,8 @@ public enum DriverControl {
         case usbReattach
         /// Inspect the fault disk, arm one fault, or clear it (docs/27).
         case faultStatus, faultArm, faultClear
+        /// Read the bad-sector table, or add, remove or clear entries (docs/27 chapter 9).
+        case faultSectors, faultEditSectors
     }
 
     /// The pid file of a hosted boot (`lima-driver-hanalima --hosted`: the rescue boot and the
@@ -89,11 +91,14 @@ public enum DriverControl {
         public var usbRevision: String?
         public var faultArm: FaultDiskArm?
         public var faultClear: FaultDiskClear?
+        public var faultEditSectors: FaultSectorsEdit?
         public init(op: Op, usbDevice: String? = nil, usbRevision: String? = nil,
-                    faultArm: FaultDiskArm? = nil, faultClear: FaultDiskClear? = nil) {
+                    faultArm: FaultDiskArm? = nil, faultClear: FaultDiskClear? = nil,
+                    faultEditSectors: FaultSectorsEdit? = nil) {
             self.op = op; self.usbDevice = usbDevice; self.usbRevision = usbRevision
             self.faultArm = faultArm
             self.faultClear = faultClear
+            self.faultEditSectors = faultEditSectors
         }
     }
 
@@ -115,10 +120,13 @@ public enum DriverControl {
         /// Whether this run has a fault disk. Older drivers omit this field.
         public var faultDisk: Bool?
         public var faultStatus: FaultDiskStatus?
+        /// faultSectors and faultEditSectors: the table after the request, with the run it belongs to.
+        public var badSectors: BadSectorTable?
 
         public init(ok: Bool, error: String? = nil, state: String? = nil, display: Bool? = nil,
                     screenShown: Bool? = nil, png: Data? = nil, usbRouting: USBRoutingStatus? = nil,
-                    faultDisk: Bool? = nil, faultStatus: FaultDiskStatus? = nil) {
+                    faultDisk: Bool? = nil, faultStatus: FaultDiskStatus? = nil, badSectors: BadSectorTable? = nil) {
+            self.badSectors = badSectors
             self.ok = ok
             self.error = error
             self.state = state

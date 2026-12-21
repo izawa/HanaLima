@@ -639,7 +639,7 @@ actor DriverCore {
             return await resume()
         case .hibernate:
             return await hibernate()
-        case .faultStatus, .faultArm, .faultClear:
+        case .faultStatus, .faultArm, .faultClear, .faultSectors, .faultEditSectors:
             guard let disk = run?.faultDisk else { return .failure("the VM has no fault disk") }
             return disk.control(request, afterSend: &afterSend)
         case .usbReattach:

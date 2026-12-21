@@ -204,6 +204,12 @@ private struct FaultEventRow: View {
         case .endedByReset: String(localized: "リセットで終了")
         case .powerCut: String(localized: "電源断")
         case .hostIOError: String(localized: "Mac の I/O エラー")
+        case .sectorsAdded: String(localized: "壊れたセクタを追加")
+        case .sectorsRemoved: String(localized: "壊れたセクタを削除")
+        case .sectorsCleared: String(localized: "壊れたセクタをすべて削除")
+        case .sectorsRepaired: String(localized: "書き直しで修復")
+        case .sectorsSaveFailed: String(localized: "壊れたセクタの表を保存できませんでした")
+        case .sectorsFirstHit: String(localized: "壊れたセクタに初めて当たった")
         }
     }
 
