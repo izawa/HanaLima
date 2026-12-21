@@ -77,6 +77,8 @@ struct GuestFileExtentsTests {
         #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(unknown) }
         let huge = output(size: 4096, rows: ["   0:        0..18446744073709551615:       1000..      1007:      8:             last,eof"])
         #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(huge) }
+        let unplaced = output(size: 4096, rows: ["   0:        0..       7: 18446744073709551615..         0:      0:             last,delalloc,eof"])
+        #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(unplaced) }
         let short = output(size: 4096, rows: ["   0:        0..       7:       1000..      1003:      8:             last,eof"])
         #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(short) }
         let fourK = output(size: 4096, rows: ["   0:        0..       0:       1000..      1000:      1:             last,eof"], blocks: "1 block of 4096 bytes)")

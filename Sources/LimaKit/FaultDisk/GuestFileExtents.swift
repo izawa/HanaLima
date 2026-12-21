@@ -138,7 +138,7 @@ public struct GuestFileExtents: Equatable, Sendable {
             let logical = columns[1].components(separatedBy: "..").compactMap { UInt64($0.trimmingCharacters(in: .whitespaces)) }
             let physical = columns[2].components(separatedBy: "..").compactMap { UInt64($0.trimmingCharacters(in: .whitespaces)) }
             guard logical.count == 2, physical.count == 2, logical[1] >= logical[0], logical[1] < limit,
-                  physical[1] < limit, let length = UInt64(columns[3]) else {
+                  physical[0] < limit, physical[1] < limit, let length = UInt64(columns[3]) else {
                 throw .malformed
             }
             let flags = Set(columns.last!.split(separator: ",").map(String.init))

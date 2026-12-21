@@ -461,7 +461,8 @@ extension AppModel {
         let label = whole ? path
             : String(localized: "\(path)（\(Int(offset)) バイト目から \(Int(min(length, seen.size - offset))) バイト）")
         var kept = ""
-        for character in label where kept.utf8.count + character.utf8.count <= BadSectorEntry.maxLabelBytes {
+        for character in label {
+            guard kept.utf8.count + character.utf8.count <= BadSectorEntry.maxLabelBytes else { break }
             kept.append(character)
         }
         editBadSectors(disk, .add(BadSectorEntry(kind: kind, ranges: ranges, label: kept)))

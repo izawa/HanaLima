@@ -1237,6 +1237,16 @@
         }
       }
     },
+    "%lld セクタ · 範囲数 %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld セクタ · 範囲数 %2$lld"
+          }
+        }
+      }
+    },
     "%lld バイト": {
       "localizations": {
         "en": {

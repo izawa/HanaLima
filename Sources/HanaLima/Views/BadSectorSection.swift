@@ -125,16 +125,19 @@ private extension AddBadSectorSheet {
                 }
             }
             if let picked {
+                let total = picked.ranges.reduce(0) { $0 + $1.count }
                 LabeledContent("ディスクのセクタ") {
+                    Text("\(Int(total)) セクタ · 範囲数 \(picked.ranges.count)")
+                }
+                ScrollView {
                     VStack(alignment: .trailing, spacing: 2) {
-                        ForEach(Array(picked.ranges.prefix(16).enumerated()), id: \.offset) { _, range in
+                        ForEach(Array(picked.ranges.enumerated()), id: \.offset) { _, range in
                             Text("\(Int(range.start)) 〜 \(Int(range.end - 1))（\(Int(range.count)) セクタ）").monospacedDigit()
                         }
-                        if picked.ranges.count > 16 {
-                            Text("ほかに \(picked.ranges.count - 16) 個")
-                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .frame(maxHeight: 120)
             }
             ExtentList(extents: file.extents)
         }
