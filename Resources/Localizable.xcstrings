@@ -8514,6 +8514,22 @@
         }
       }
     },
+    "この起動で実際に同期したフラッシュはありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No flush has actually been synced since this start."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この起動で実際に同期したフラッシュはありません。"
+          }
+        }
+      }
+    },
     "この項目は YAML モードで編集してください": {
       "localizations": {
         "en": {
@@ -23633,6 +23649,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最初の起動だけ NIC 0 を付け、停止したら HanaLima が自動で外します。Alpine や systemd 256 より古いゲスト（Ubuntu 24.04 など）は、この 1 回で vsock の SSH 中継（socat）とプロビジョニングを入れられます。"
+          }
+        }
+      }
+    },
+    "最後に実際に同期したフラッシュの要求番号は %lld です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last flush actually synced was request %lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後に実際に同期したフラッシュの要求番号は %lld です。"
           }
         }
       }

@@ -610,7 +610,14 @@ private struct FaultEventRow: View {
                     // A failed write-back may have put part of the cache in the file.
                     Text("破棄した書き込みの量は不明 · キャッシュの上限による書き戻し \(pressure) 回")
                 }
-                if let number = counts.lastSuccessfulFlush {
+                if event.lieOnFlush != nil {
+                    // Lied flushes were answered as successful but not synced.
+                    if let number = counts.lastSyncedFlush {
+                        Text("最後に実際に同期したフラッシュの要求番号は \(number) です。")
+                    } else {
+                        Text("この起動で実際に同期したフラッシュはありません。")
+                    }
+                } else if let number = counts.lastSuccessfulFlush {
                     Text("最後に成功したフラッシュの要求番号は \(number) です。")
                 }
             }

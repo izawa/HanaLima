@@ -1423,14 +1423,16 @@
   - 600　文　予約からの上限による書き戻し … 回 ／ … write-backs at the cache limit since arming
   - 608　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
   - 611　文　破棄した書き込みの量は不明 · キャッシュの上限による書き戻し … 回 ／ Discarded writes: unknown · … write-backs at the cache limit
-  - 614　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 619　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
-  - 621　文　シナリオの手順 … / … ／ Scenario step … of …
-  - 623　文　シナリオ（… 手順） ／ Scenario (… steps)
-  - 626　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
-  - 632　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
-  - 638　文　遅延させた要求 … 件 ／ Delayed requests: …
-  - 640　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+  - 616　文　最後に実際に同期したフラッシュの要求番号は … です。 ／ The last flush actually synced was request ….
+  - 618　文　この起動で実際に同期したフラッシュはありません。 ／ No flush has actually been synced since this start.
+  - 621　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 626　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
+  - 628　文　シナリオの手順 … / … ／ Scenario step … of …
+  - 630　文　シナリオ（… 手順） ／ Scenario (… steps)
+  - 633　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
+  - 639　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
+  - 645　文　遅延させた要求 … 件 ／ Delayed requests: …
+  - 647　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## FaultCutRows（Sources/HanaLima/Views/FaultTab.swift:543）
 中: CopyableText ／ 元: FaultEventRow
