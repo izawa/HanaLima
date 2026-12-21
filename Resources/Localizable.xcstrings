@@ -8519,7 +8519,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No flush has actually been synced since this start."
+            "value": "No flush has actually been synced since the VM started."
           }
         },
         "ja": {
@@ -9851,7 +9851,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Writes in the cache"
+            "value": "Writes in the Cache"
           }
         },
         "ja": {
@@ -9867,7 +9867,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write-backs at the cache limit"
+            "value": "Write-Backs at the Cache Limit"
           }
         },
         "ja": {
@@ -16178,7 +16178,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Random seed"
+            "value": "Random Seed"
           }
         },
         "ja": {
@@ -16210,7 +16210,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write-backs at the cache limit since arming"
+            "value": "Write-Backs at the Cache Limit Since Arming"
           }
         },
         "ja": {
@@ -18598,7 +18598,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digest of the candidates"
+            "value": "Digest of the Candidates"
           }
         },
         "ja": {
@@ -20797,7 +20797,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flushes lied about"
+            "value": "Flushes Lied About"
           }
         },
         "ja": {
@@ -23464,7 +23464,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digest of the blocks picked for write-back"
+            "value": "Digest of the Blocks Picked for Write-Back"
           }
         },
         "ja": {
@@ -24188,7 +24188,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Share to keep"
+            "value": "Share to Keep"
           }
         },
         "ja": {

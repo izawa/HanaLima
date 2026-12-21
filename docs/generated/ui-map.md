@@ -1327,14 +1327,14 @@
   - 146　文　… 秒 ／ … s
   - 150　項目　待たせている要求 ／ Waiting Requests
   - 150　文　… 件 ／ …
-  - 153　項目　嘘をついたフラッシュ ／ Flushes lied about
+  - 153　項目　嘘をついたフラッシュ ／ Flushes Lied About
   - 153　文　… 回 ／ … times
-  - 155　項目　予約からの上限による書き戻し ／ Write-backs at the cache limit since arming
+  - 155　項目　予約からの上限による書き戻し ／ Write-Backs at the Cache Limit Since Arming
   - 155　文　… 回 ／ … times
   - 160　文　フラッシュに嘘をついたあと、キャッシュ全体の書き戻しがまだ成功していません。嘘のないフラッシュか、キャッシュの上限による書き戻しが成功すると、その時点のキャッシュの内容がファイルに保存されます。 ／ Since a flush was lied about, no write-back of the whole cache has succeeded yet. When a flush that isn’t lied about, or a write-back at the cache limit, succeeds, the cache’s contents at that moment are saved to the file.
-  - 163　項目　キャッシュに残っている書き込み ／ Writes in the cache
+  - 163　項目　キャッシュに残っている書き込み ／ Writes in the Cache
   - 163　文　… バイト ／ … bytes
-  - 164　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
+  - 164　項目　キャッシュの上限による書き戻し ／ Write-Backs at the Cache Limit
   - 164　文　… 回 ／ … times
 
 ## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:169）
@@ -1365,9 +1365,9 @@
   - 272　選択　電源断で残す書き込み ／ Writes Kept at the Power Cut
   - 273　選択　すべて捨てる ／ Discard All
   - 274　文　一部を残す ／ Keep Some
-  - 278　項目　残す割合 ／ Share to keep
+  - 278　項目　残す割合 ／ Share to Keep
   - 278　文　… %
-  - 280　入力欄　乱数の種 ／ Random seed
+  - 280　入力欄　乱数の種 ／ Random Seed
   - 283　文　種には 0〜4294967295 の整数（半角）を入力してください。 ／ Enter a whole number from 0 to 4294967295 for the seed.
   - 286　文　電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、種とブロックの番号で残すかを決めます。割合と種が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。 ／ From arming the power cut until it happens, the disk reports the guest’s flushes as successful but doesn’t write the writes back to the file. To keep some, each 4 KiB block is kept or dropped by the seed and the block number. With the same share and seed, a block in the cache at the power cut gets the same decision. Even while armed, when the next write would take the cache over its limit (64 MiB), the whole cache is written back to the file before that write.
 
@@ -1424,7 +1424,7 @@
   - 608　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
   - 611　文　破棄した書き込みの量は不明 · キャッシュの上限による書き戻し … 回 ／ Discarded writes: unknown · … write-backs at the cache limit
   - 616　文　最後に実際に同期したフラッシュの要求番号は … です。 ／ The last flush actually synced was request ….
-  - 618　文　この起動で実際に同期したフラッシュはありません。 ／ No flush has actually been synced since this start.
+  - 618　文　この起動で実際に同期したフラッシュはありません。 ／ No flush has actually been synced since the VM started.
   - 621　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
   - 626　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
   - 628　文　シナリオの手順 … / … ／ Scenario step … of …
@@ -1444,8 +1444,8 @@
   - 551　文　書き戻しに失敗しました。ファイルに残った量は分かりません。 ／ The write-back failed. How much reached the file is unknown.
   - 554　文　電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。 ／ A write-back failed before the power cut, so how much reached the file is unknown.
   - 557　文　選んで書き戻すまで … ms ／ … ms to pick and write back
-  - 559　項目　候補の比較用の値 ／ Digest of the candidates
-  - 560　項目　書き戻しに選んだものの比較用の値 ／ Digest of the blocks picked for write-back
+  - 559　項目　候補の比較用の値 ／ Digest of the Candidates
+  - 560　項目　書き戻しに選んだものの比較用の値 ／ Digest of the Blocks Picked for Write-Back
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView
