@@ -1160,7 +1160,24 @@
         }
       }
     },
+    "%lld 〜 %lld（%lld セクタ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld–%2$lld (%3$lld sectors)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 〜 %2$lld（%3$lld セクタ）"
+          }
+        }
+      }
+    },
     "%lld から %lld セクタ · 範囲数 %lld": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {

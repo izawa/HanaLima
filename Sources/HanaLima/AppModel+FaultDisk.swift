@@ -454,10 +454,17 @@ extension AppModel {
         guard fresh.sameFile(as: seen), (try? Self.ranges(fresh, offset: offset, length: length)) == ranges else {
             throw DiskChangeError(String(localized: "ファイルが変わりました。もう一度調べてください。"))
         }
+        // The sheet may have been cancelled, or a timed fault armed, while the guest answered.
+        try Task.checkCancellation()
+        if let blocker = guestFileBlocker(disk) { throw DiskChangeError(blocker) }
         let whole = offset == 0 && length >= seen.size
         let label = whole ? path
             : String(localized: "\(path)（\(Int(offset)) バイト目から \(Int(min(length, seen.size - offset))) バイト）")
-        editBadSectors(disk, .add(BadSectorEntry(kind: kind, ranges: ranges, label: String(label.utf8.prefix(BadSectorEntry.maxLabelBytes)) ?? path)))
+        var kept = ""
+        for character in label where kept.utf8.count + character.utf8.count <= BadSectorEntry.maxLabelBytes {
+            kept.append(character)
+        }
+        editBadSectors(disk, .add(BadSectorEntry(kind: kind, ranges: ranges, label: kept)))
     }
 
     static func ranges(_ file: GuestFileExtents, offset: UInt64, length: UInt64) throws -> [SectorRange] {

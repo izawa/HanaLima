@@ -125,9 +125,15 @@ private extension AddBadSectorSheet {
                 }
             }
             if let picked {
-                let sectors = picked.ranges.reduce(0) { $0 + $1.count }
                 LabeledContent("ディスクのセクタ") {
-                    Text("\(Int(picked.ranges[0].start)) から \(Int(sectors)) セクタ · 範囲数 \(picked.ranges.count)")
+                    VStack(alignment: .trailing, spacing: 2) {
+                        ForEach(Array(picked.ranges.prefix(16).enumerated()), id: \.offset) { _, range in
+                            Text("\(Int(range.start)) 〜 \(Int(range.end - 1))（\(Int(range.count)) セクタ）").monospacedDigit()
+                        }
+                        if picked.ranges.count > 16 {
+                            Text("ほかに \(picked.ranges.count - 16) 個")
+                        }
+                    }
                 }
             }
             ExtentList(extents: file.extents)
@@ -139,7 +145,7 @@ private extension AddBadSectorSheet {
         fileError = nil
         file = nil
         let target = path
-        Task {
+        task = Task {
             defer { working = false }
             do {
                 let found = try await model.probeGuestFile(disk, path: target)
@@ -153,11 +159,12 @@ private extension AddBadSectorSheet {
     func addFromFile(_ seen: GuestFileExtents, offset: UInt64, length: UInt64) {
         working = true
         let target = path
-        Task {
+        task = Task {
             defer { working = false }
             do {
                 try await model.addGuestFileSectors(disk, kind: kind, path: target, seen: seen, offset: offset, length: length)
                 dismiss()
+            } catch is CancellationError {
             } catch {
                 file = nil
                 fileError = error.localizedDescription
@@ -228,6 +235,7 @@ private struct AddBadSectorSheet: View {
     @State private var file: GuestFileExtents?
     @State private var fileError: String?
     @State private var working = false
+    @State private var task: Task<Void, Never>?
 
     private enum Source: Hashable { case sectors, file }
 
@@ -277,7 +285,8 @@ private struct AddBadSectorSheet: View {
         let picked = try? pick?.get()
         let entry = source == .sectors ? range.map { BadSectorEntry(kind: kind, ranges: [$0]) }
             : picked.map { BadSectorEntry(kind: kind, ranges: $0.ranges) }
-        let reason = source == .file && file == nil ? nil : problem(entry)
+        // In file mode a failed pick shows its own reason, not the sector-number one.
+        let reason = source == .file && entry == nil ? nil : problem(entry)
         let blocker = model.guestFileBlocker(disk)
         VStack(alignment: .leading, spacing: 16) {
             Text("壊れたセクタを追加").font(.headline)
@@ -315,7 +324,11 @@ private struct AddBadSectorSheet: View {
             if source == .file, case .failure(let error)? = pick { Text(error.localizedDescription).foregroundStyle(.secondary) }
             HStack {
                 Spacer()
-                Button("キャンセル") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("キャンセル") {
+                    task?.cancel()
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
                 Button("追加") {
                     guard entry != nil else { return }
                     if source == .sectors, let entry {
@@ -332,6 +345,7 @@ private struct AddBadSectorSheet: View {
         .padding(20)
         .frame(width: 520)
         .onChange(of: path) { file = nil; fileError = nil }
+        .onDisappear { task?.cancel() }
         .fixedSize(horizontal: false, vertical: true)
     }
 }

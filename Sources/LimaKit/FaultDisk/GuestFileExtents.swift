@@ -40,8 +40,12 @@ public struct GuestFileExtents: Equatable, Sendable {
     public let partitionStart: UInt64
     public let inode: UInt64
     public let size: UInt64
-    public let mtime: Int64
+    /// `stat`'s `%y`, with nanoseconds: a rewrite within the same second still shows.
+    public let mtime: String
     public let extents: [Extent]
+
+    /// Larger positions are refused as malformed, so no sum below can overflow.
+    static let limit: UInt64 = 1 << 48
 
     /// filefrag prints at most this many lines for the files we accept; more is refused.
     public static let maxLines = 4096
@@ -82,7 +86,7 @@ public struct GuestFileExtents: Equatable, Sendable {
         echo "start=$start"
         stat -L -c 'inode=%i
         size=%s
-        mtime=%Y' /proc/self/fd/3
+        mtime=%y' /proc/self/fd/3
         echo --filefrag
         filefrag -v -b512 /proc/self/fd/3 2>&1
         echo "status=$?"
@@ -114,7 +118,8 @@ public struct GuestFileExtents: Equatable, Sendable {
             fields[String(line[..<eq])] = String(line[line.index(after: eq)...])
         }
         guard let start = fields["start"].flatMap(UInt64.init), let inode = fields["inode"].flatMap(UInt64.init),
-              let size = fields["size"].flatMap(UInt64.init), let mtime = fields["mtime"].flatMap(Int64.init),
+              let size = fields["size"].flatMap(UInt64.init), let mtime = fields["mtime"], !mtime.isEmpty,
+              start < limit, size < limit * UInt64(FaultDiskRequest.sectorSize),
               let partition = fields["partition"], let device = fields["device"], !device.isEmpty else { throw .malformed }
         let extents = try parseFilefrag(lines[(split + 1)..<(lines.count - 1)], partitionStart: start)
         return GuestFileExtents(device: device, partition: partition.isEmpty ? nil : partition, partitionStart: start,
@@ -132,17 +137,18 @@ public struct GuestFileExtents: Equatable, Sendable {
             // ext: logical a..b: physical c..d: length: [expected:] flags
             let logical = columns[1].components(separatedBy: "..").compactMap { UInt64($0.trimmingCharacters(in: .whitespaces)) }
             let physical = columns[2].components(separatedBy: "..").compactMap { UInt64($0.trimmingCharacters(in: .whitespaces)) }
-            guard logical.count == 2, physical.count == 2, logical[1] >= logical[0], let length = UInt64(columns[3]) else {
+            guard logical.count == 2, physical.count == 2, logical[1] >= logical[0], logical[1] < limit,
+                  physical[1] < limit, let length = UInt64(columns[3]) else {
                 throw .malformed
             }
             let flags = Set(columns.last!.split(separator: ",").map(String.init))
             let problem = try problem(flags)
             // A placed extent's length matches its logical span; unplaced ones report 0.
             let count = logical[1] - logical[0] + 1
-            guard problem == .notPlaced || length == count else { throw .malformed }
-            let (disk, overflow) = partitionStart.addingReportingOverflow(physical[0])
-            guard !overflow else { throw .malformed }
-            extents.append(Extent(logical: logical[0], physical: disk, count: count, problem: problem))
+            guard problem == .notPlaced || (length == count && physical[1] >= physical[0] && physical[1] - physical[0] + 1 == count) else {
+                throw .malformed
+            }
+            extents.append(Extent(logical: logical[0], physical: partitionStart + physical[0], count: count, problem: problem))
         }
         return extents
     }

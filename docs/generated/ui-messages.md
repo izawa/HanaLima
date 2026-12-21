@@ -124,32 +124,32 @@
 - 417　文字列　limactl が見つかりません。 ／ limactl was not found.
 - 440　文字列　ゲストからの応答が 10 秒以内にありませんでした。 ／ The guest didn’t answer within 10 seconds.
 - 455　文字列　ファイルが変わりました。もう一度調べてください。 ／ The file has changed. Look it up again.
-- 459　文字列　…（… バイト目から … バイト） ／ … (… bytes from byte …)
-- 473　文字列　パスは「/」で始めてください。 ／ Start the path with “/”.
-- 474　文字列　ファイルが見つかりません。 ／ The file was not found.
-- 475　文字列　ふつうのファイルではありません。 ／ This is not a regular file.
-- 476　文字列　ゲストのログインユーザーでは読めないファイルです。 ／ The guest’s login user can’t read this file.
-- 477　文字列　ゲストに障害を入れられるディスクが見つかりません。 ／ The fault disk was not found in the guest.
-- 478　文字列　障害を入れられるディスクの上のファイルではありません。 ／ The file is not on the fault disk.
-- 480　文字列　ファイルシステム … には対応していません。ext4 のファイルだけを選べます。 ／ The … file system is not supported. Only files on ext4 can be picked.
-- 481　文字列　ゲストに filefrag がありません（e2fsprogs に含まれます）。 ／ The guest has no filefrag (it is part of e2fsprogs).
-- 482　文字列　ゲストからの出力を読み取れませんでした。 ／ Couldn’t read the output from the guest.
-- 483　文字列　選んだ部分がファイルの範囲の外です。 ／ The selection is outside the file.
-- 485　文字列　選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。 ／ The selection is not placed on the disk yet. Run sync in the guest, then look it up again.
-- 486　文字列　選んだ部分は確保されただけで、まだ書き込まれていません。 ／ The selection is allocated but not yet written.
-- 487　文字列　選んだ部分は、ほかのデータとセクタを共有しているため選べません。 ／ The selection shares sectors with other data and can’t be picked.
-- 488　文字列　選んだ部分に、ディスクのセクタが割り当てられていない穴があります。 ／ The selection includes a hole with no disk sectors.
-- 489　文字列　選んだ部分は断片が多すぎます。範囲を狭めてください。 ／ The selection is in too many pieces. Make it smaller.
-- 526　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
-- 561　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
+- 462　文字列　…（… バイト目から … バイト） ／ … (… bytes from byte …)
+- 480　文字列　パスは「/」で始めてください。 ／ Start the path with “/”.
+- 481　文字列　ファイルが見つかりません。 ／ The file was not found.
+- 482　文字列　ふつうのファイルではありません。 ／ This is not a regular file.
+- 483　文字列　ゲストのログインユーザーでは読めないファイルです。 ／ The guest’s login user can’t read this file.
+- 484　文字列　ゲストに障害を入れられるディスクが見つかりません。 ／ The fault disk was not found in the guest.
+- 485　文字列　障害を入れられるディスクの上のファイルではありません。 ／ The file is not on the fault disk.
+- 487　文字列　ファイルシステム … には対応していません。ext4 のファイルだけを選べます。 ／ The … file system is not supported. Only files on ext4 can be picked.
+- 488　文字列　ゲストに filefrag がありません（e2fsprogs に含まれます）。 ／ The guest has no filefrag (it is part of e2fsprogs).
+- 489　文字列　ゲストからの出力を読み取れませんでした。 ／ Couldn’t read the output from the guest.
+- 490　文字列　選んだ部分がファイルの範囲の外です。 ／ The selection is outside the file.
+- 492　文字列　選んだ部分の置き場所がまだ決まっていません。ゲストで sync を実行してから、もう一度調べてください。 ／ The selection is not placed on the disk yet. Run sync in the guest, then look it up again.
+- 493　文字列　選んだ部分は確保されただけで、まだ書き込まれていません。 ／ The selection is allocated but not yet written.
+- 494　文字列　選んだ部分は、ほかのデータとセクタを共有しているため選べません。 ／ The selection shares sectors with other data and can’t be picked.
+- 495　文字列　選んだ部分に、ディスクのセクタが割り当てられていない穴があります。 ／ The selection includes a hole with no disk sectors.
+- 496　文字列　選んだ部分は断片が多すぎます。範囲を狭めてください。 ／ The selection is in too many pieces. Make it smaller.
+- 533　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
+- 568　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
 
-## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:578）
+## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:585）
 
-- 581　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
-- 583　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
-- 585　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
-- 586　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
-- 587　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
+- 588　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
+- 590　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
+- 592　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
+- 593　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
+- 594　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 

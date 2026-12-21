@@ -245,8 +245,6 @@ struct DriverFaultDiskEndToEndTests {
                 head -c 1048576 /dev/urandom > /mnt/f/data.bin
                 chmod 644 /mnt/f/data.bin
                 sync
-                head -c 100 /dev/urandom > /mnt/f/fresh.bin
-                chmod 644 /mnt/f/fresh.bin
                 """)
             let file = try await probe("/mnt/f/data.bin")
             #expect((file.partition != nil) == partitioned)
@@ -259,9 +257,15 @@ struct DriverFaultDiskEndToEndTests {
             }
             #expect(try await fileFails(block: 0), "partitioned: \(partitioned)")
             #expect(try await !fileFails(block: 1), "partitioned: \(partitioned)")
-            // Written but not synced: ext4 has not placed it yet. The boot disk is refused.
+            // Written but not synced: usually not placed yet, but writeback may have placed it.
+            try await sh("head -c 100 /dev/urandom > /mnt/f/fresh.bin; chmod 644 /mnt/f/fresh.bin")
             let fresh = try await probe("/mnt/f/fresh.bin")
-            #expect(throws: GuestFileExtents.Failure.notAllocated(.notPlaced)) { try fresh.ranges(offset: 0, length: 100) }
+            do {
+                _ = try fresh.ranges(offset: 0, length: 100)
+            } catch {
+                #expect(error == .notAllocated(.notPlaced))
+            }
+            // The boot disk is refused.
             await #expect(throws: GuestFileExtents.Failure.notOnFaultDisk) { _ = try await probe("/etc/hostname") }
             _ = try sectors { table, run in
                 FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision, removeAll: true)

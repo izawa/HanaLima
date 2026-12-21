@@ -6,7 +6,7 @@ import Testing
 struct GuestFileExtentsTests {
     private func output(partition: String = "", start: UInt64 = 0, size: UInt64, rows: [String],
                         blocks: String = "2048 blocks") -> [String] {
-        ["ok", "device=253:33", "partition=\(partition)", "start=\(start)", "inode=13", "size=\(size)", "mtime=1797820453", "--filefrag",
+        ["ok", "device=253:33", "partition=\(partition)", "start=\(start)", "inode=13", "size=\(size)", "mtime=2026-12-21 11:45:23.120985914 +0900", "--filefrag",
          "Filesystem type is: ef53",
          "File size of /proc/self/fd/3 is \(size) (\(blocks) of 512 bytes)",
          " ext:     logical_offset:        physical_offset: length:   expected: flags:"]
@@ -75,8 +75,21 @@ struct GuestFileExtentsTests {
         #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(cut) }
         let unknown = output(size: 4096, rows: ["   0:        0..       7:       1000..      1007:      8:             last,sparkly"])
         #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(unknown) }
+        let huge = output(size: 4096, rows: ["   0:        0..18446744073709551615:       1000..      1007:      8:             last,eof"])
+        #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(huge) }
+        let short = output(size: 4096, rows: ["   0:        0..       7:       1000..      1003:      8:             last,eof"])
+        #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(short) }
         let fourK = output(size: 4096, rows: ["   0:        0..       0:       1000..      1000:      1:             last,eof"], blocks: "1 block of 4096 bytes)")
         #expect(throws: GuestFileExtents.Failure.malformed) { try GuestFileExtents.parse(fourK) }
+    }
+
+    @Test func sameFileComparesNanoseconds() throws {
+        let row = ["   0:        0..       7:       1000..      1007:      8:             last,eof"]
+        let a = try GuestFileExtents.parse(output(size: 4096, rows: row))
+        var lines = output(size: 4096, rows: row)
+        lines[6] = "mtime=2026-12-21 11:45:23.520985914 +0900"
+        #expect(!a.sameFile(as: try GuestFileExtents.parse(lines)))
+        #expect(a.sameFile(as: try GuestFileExtents.parse(output(size: 4096, rows: row))))
     }
 
     @Test func scriptQuotesThePath() throws {
