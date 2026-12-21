@@ -238,6 +238,22 @@
         }
       }
     },
+    "%@ · 嘘をついたフラッシュ %lld 回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld flushes lied about"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · 嘘をついたフラッシュ %2$lld 回"
+          }
+        }
+      }
+    },
     "%@ から取り外し中": {
       "localizations": {
         "en": {
@@ -1285,6 +1301,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld %%": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %%"
           }
         }
       }
@@ -8728,6 +8754,22 @@
         }
       }
     },
+    "すべて捨てる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard All"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて捨てる"
+          }
+        }
+      }
+    },
     "すべて起動": {
       "localizations": {
         "en": {
@@ -9768,6 +9810,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "オンのあいだ、実行中の仮想マシンの概要を開くと測ります。Linux のゲストでは、メモリを読む小さなスクリプトをゲストの中で動かします。"
+          }
+        }
+      }
+    },
+    "キャッシュに残っていた書き込み %lld バイト（%lld ブロック）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bytes of writes were in the cache (%2$lld blocks)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "キャッシュに残っていた書き込み %1$lld バイト（%2$lld ブロック）"
+          }
+        }
+      }
+    },
+    "キャッシュに残っている書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes in the cache"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュに残っている書き込み"
           }
         }
       }
@@ -14305,18 +14379,66 @@
         }
       }
     },
-    "フラッシュしていない書き込み": {
+    "フラッシュに嘘をついたあと、キャッシュ全体の書き戻しがまだ成功していません。嘘のないフラッシュか、キャッシュの上限による書き戻しが成功すると、その時点のキャッシュの内容がファイルに保存されます。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unflushed Writes"
+            "value": "Since a flush was lied about, no write-back of the whole cache has succeeded yet. When a flush that isn’t lied about, or a write-back at the cache limit, succeeds, the cache’s contents at that moment are saved to the file."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "フラッシュしていない書き込み"
+            "value": "フラッシュに嘘をついたあと、キャッシュ全体の書き戻しがまだ成功していません。嘘のないフラッシュか、キャッシュの上限による書き戻しが成功すると、その時点のキャッシュの内容がファイルに保存されます。"
+          }
+        }
+      }
+    },
+    "フラッシュに嘘をつく": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lie About Flushes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュに嘘をつく"
+          }
+        }
+      }
+    },
+    "フラッシュに嘘をつく · %lld %% を残す（種 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies about flushes · keeps %1$lld%% (seed %2$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "フラッシュに嘘をつく · %1$lld %% を残す（種 %2$@）"
+          }
+        }
+      }
+    },
+    "フラッシュに嘘をつく · すべて捨てる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies about flushes · discards all"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュに嘘をつく · すべて捨てる"
           }
         }
       }
@@ -15907,6 +16029,22 @@
         }
       }
     },
+    "一部を残す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Some"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部を残す"
+          }
+        }
+      }
+    },
     "上書きして送る": {
       "localizations": {
         "en": {
@@ -16019,6 +16157,22 @@
         }
       }
     },
+    "乱数の種": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random seed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乱数の種"
+          }
+        }
+      }
+    },
     "予約": {
       "localizations": {
         "en": {
@@ -16031,6 +16185,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "予約"
+          }
+        }
+      }
+    },
+    "予約からの上限による書き戻し": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write-backs at the cache limit since arming"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約からの上限による書き戻し"
+          }
+        }
+      }
+    },
+    "予約からの上限による書き戻し %lld 回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld write-backs at the cache limit since arming"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約からの上限による書き戻し %lld 回"
           }
         }
       }
@@ -18391,6 +18577,22 @@
         }
       }
     },
+    "候補の比較用の値": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digest of the candidates"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補の比較用の値"
+          }
+        }
+      }
+    },
     "停止": {
       "localizations": {
         "en": {
@@ -20570,6 +20772,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "周辺機器"
+          }
+        }
+      }
+    },
+    "嘘をついたフラッシュ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flushes lied about"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嘘をついたフラッシュ"
           }
         }
       }
@@ -23177,6 +23395,70 @@
         }
       }
     },
+    "書き戻した書き込み %lld バイト（%lld ブロック）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bytes of writes written back (%2$lld blocks)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "書き戻した書き込み %1$lld バイト（%2$lld ブロック）"
+          }
+        }
+      }
+    },
+    "書き戻した書き込みはありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No writes were written back."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻した書き込みはありません。"
+          }
+        }
+      }
+    },
+    "書き戻しに失敗しました。ファイルに残った量は分かりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The write-back failed. How much reached the file is unknown."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻しに失敗しました。ファイルに残った量は分かりません。"
+          }
+        }
+      }
+    },
+    "書き戻しに選んだものの比較用の値": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digest of the blocks picked for write-back"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻しに選んだものの比較用の値"
+          }
+        }
+      }
+    },
     "書き直しですべて修復": {
       "localizations": {
         "en": {
@@ -23865,6 +24147,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "止めた"
+          }
+        }
+      }
+    },
+    "残す割合": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share to keep"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残す割合"
           }
         }
       }
@@ -24696,6 +24994,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移動先に「%@」が既にあります。"
+          }
+        }
+      }
+    },
+    "種には 0〜4294967295 の整数（半角）を入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a whole number from 0 to 4294967295 for the seed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "種には 0〜4294967295 の整数（半角）を入力してください。"
           }
         }
       }
@@ -27165,6 +27479,22 @@
         }
       }
     },
+    "選んで書き戻すまで %lld ms": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ms to pick and write back"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んで書き戻すまで %lld ms"
+          }
+        }
+      }
+    },
     "選択": {
       "localizations": {
         "en": {
@@ -27821,6 +28151,22 @@
         }
       }
     },
+    "電源断で残す書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes Kept at the Power Cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断で残す書き込み"
+          }
+        }
+      }
+    },
     "電源断で終わりました": {
       "localizations": {
         "en": {
@@ -27833,6 +28179,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "電源断で終わりました"
+          }
+        }
+      }
+    },
+    "電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A write-back failed before the power cut, so how much reached the file is unknown."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。"
           }
         }
       }
@@ -27865,6 +28227,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "電源断を予約した時点から、障害を入れたディスクはゲストのフラッシュに成功と答えますが、書き込みをファイルに書き戻しません。電源断が発動すると、そのときキャッシュに残っている書き込みは、ゲストが保存済みと判断したものも含めて失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。"
+          }
+        }
+      }
+    },
+    "電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、種とブロックの番号で残すかを決めます。割合と種が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From arming the power cut until it happens, the disk reports the guest’s flushes as successful but doesn’t write the writes back to the file. To keep some, each 4 KiB block is kept or dropped by the seed and the block number. With the same share and seed, a block in the cache at the power cut gets the same decision. Even while armed, when the next write would take the cache over its limit (64 MiB), the whole cache is written back to the file before that write."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、種とブロックの番号で残すかを決めます。割合と種が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。"
           }
         }
       }

@@ -126,7 +126,7 @@ private struct FaultStatusSection: View {
         Section("時間の障害") {
             HStack {
                 Text(phase).fontWeight(.medium)
-                if let fault = status.fault, status.phase != .cut { Text(fault.label) }
+                if let fault = status.armedFault, status.phase != .cut { Text(fault.label) }
                 Spacer()
                 // A scenario is cancelled as a whole, in its own section.
                 if status.phase == .armed || status.phase == .active, status.scenario?.result != nil || status.scenario == nil {
@@ -149,7 +149,18 @@ private struct FaultStatusSection: View {
             if status.pending > 0 {
                 LabeledContent("待たせている要求") { Text("\(status.pending) 件").monospacedDigit() }
             }
-            LabeledContent("フラッシュしていない書き込み") { Text("\(status.dirtyBytes) バイト") }
+            if status.phase == .armed, status.lieOnFlush != nil {
+                LabeledContent("嘘をついたフラッシュ") { Text("\(status.counts.liedFlushes) 回").monospacedDigit() }
+                if let armed = status.armedCache {
+                    LabeledContent("予約からの上限による書き戻し") { Text("\(status.pressureFlushes - armed.pressureFlushes) 回").monospacedDigit() }
+                }
+            }
+            // Kept across a clear and a new lying arm, until a write-back succeeds.
+            if status.liedSinceSync == true {
+                Text("フラッシュに嘘をついたあと、キャッシュ全体の書き戻しがまだ成功していません。嘘のないフラッシュか、キャッシュの上限による書き戻しが成功すると、その時点のキャッシュの内容がファイルに保存されます。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            LabeledContent("キャッシュに残っている書き込み") { Text("\(status.dirtyBytes) バイト") }
             LabeledContent("キャッシュの上限による書き戻し") { Text("\(status.pressureFlushes) 回") }
         }
     }
@@ -160,6 +171,7 @@ private struct FaultArmSection: View {
     let name: String
     let flushNegotiated: Bool
     @State private var delayText = String(DiskFaultSpec.defaultDelayMilliseconds)
+    @State private var seedText = "0"
 
     private var form: Binding<FaultArmForm> {
         let key = model.faultArmKey(name)
@@ -184,8 +196,13 @@ private struct FaultArmSection: View {
             }
         }
         // The kept form changes with the key too (a record written or replaced while the tab is open).
-        .onAppear { delayText = String(self.form.wrappedValue.delayMilliseconds) }
-        .onChange(of: model.faultArmKey(name)) { delayText = String(self.form.wrappedValue.delayMilliseconds) }
+        .onAppear(perform: loadTexts)
+        .onChange(of: model.faultArmKey(name), loadTexts)
+    }
+
+    private func loadTexts() {
+        delayText = String(form.wrappedValue.delayMilliseconds)
+        seedText = String(form.wrappedValue.seed)
     }
 
     private var scenarioMode: Binding<Bool> {
@@ -201,8 +218,11 @@ private struct FaultArmSection: View {
                     Text(kind.title).tag(kind)
                 }
             }
+            if form.kind == .powerCut {
+                lieFields(form)
+            }
             Picker("発動の条件", selection: self.form.trigger) {
-                ForEach(FaultArmForm.triggers(flushNegotiated: flushNegotiated), id: \.self) { trigger in
+                ForEach(form.triggers(flushNegotiated: flushNegotiated), id: \.self) { trigger in
                     Text(trigger.title).tag(trigger)
                 }
             }
@@ -232,13 +252,40 @@ private struct FaultArmSection: View {
                 Text("ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            // A seed that isn't a number keeps the last valid one in the form, so check the text too.
+            let badSeed = form.kind == .powerCut && form.liesOnFlush && form.keepsSome && FaultArmForm.seed(seedText) == nil
             Button(form.trigger == .immediate ? "発動" : "予約") {
                 if let spec { model.armFault(name, spec) }
             }
-            .disabled(spec == nil || blocked)
+            .disabled(spec == nil || blocked || badSeed)
             if blocked {
                 Text("処理中は障害を予約したり発動したりできません。").font(.caption).foregroundStyle(.secondary)
             }
+    }
+}
+
+extension FaultArmSection {
+    @ViewBuilder
+    fileprivate func lieFields(_ form: FaultArmForm) -> some View {
+        Toggle("フラッシュに嘘をつく", isOn: self.form.liesOnFlush)
+        if form.liesOnFlush {
+            Picker("電源断で残す書き込み", selection: self.form.keepsSome) {
+                Text("すべて捨てる").tag(false)
+                Text("一部を残す").tag(true)
+            }
+            if form.keepsSome {
+                Stepper(value: self.form.keepPercent, in: DiskFaultSpec.LieOnFlush.keepRange.lowerBound + 1...DiskFaultSpec.LieOnFlush.keepRange.upperBound) {
+                    LabeledContent("残す割合") { Text("\(form.keepPercent) %").monospacedDigit() }
+                }
+                TextField("乱数の種", text: $seedText)
+                    .onChange(of: seedText) { if let seed = FaultArmForm.seed(seedText) { self.form.wrappedValue.seed = seed } }
+                if FaultArmForm.seed(seedText) == nil {
+                    Text("種には 0〜4294967295 の整数（半角）を入力してください。").font(.caption).foregroundStyle(.red)
+                }
+            }
+            Text("電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、種とブロックの番号で残すかを決めます。割合と種が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -469,8 +516,16 @@ private extension DiskFaultSpec.Kind {
 private extension DiskFaultSpec {
     /// The kind, with the amount for a delay.
     var label: String {
-        guard kind == .delay, let delayMilliseconds else { return kind.title }
-        return String(localized: "遅延 \(delayMilliseconds) ms")
+        if kind == .delay, let delayMilliseconds { return String(localized: "遅延 \(delayMilliseconds) ms") }
+        guard let lie = lieOnFlush else { return kind.title }
+        return "\(kind.title) · \(lie.label)"
+    }
+}
+
+extension DiskFaultSpec.LieOnFlush {
+    var label: String {
+        guard keepPercent > 0, let seed else { return String(localized: "フラッシュに嘘をつく · すべて捨てる") }
+        return String(localized: "フラッシュに嘘をつく · \(keepPercent) % を残す（種 \(String(seed))）")
     }
 }
 
@@ -481,6 +536,28 @@ private extension FaultArmForm.Trigger {
         case .afterWrites: String(localized: "書き込みの成功回数")
         case .afterFlushes: String(localized: "フラッシュの成功回数")
         }
+    }
+}
+
+/// What a lying power cut kept, and the values to compare two runs by.
+private struct FaultCutRows: View {
+    let cut: FaultDiskCutResult
+
+    var body: some View {
+        Text("キャッシュに残っていた書き込み \(cut.candidateBytes) バイト（\(cut.candidateBlocks) ブロック）")
+        switch cut.writeBack {
+        case .none: Text("書き戻した書き込みはありません。")
+        case .succeeded: Text("書き戻した書き込み \(cut.selectedBytes) バイト（\(cut.selectedBlocks) ブロック）")
+        case .failed: Text("書き戻しに失敗しました。ファイルに残った量は分かりません。")
+        }
+        if cut.persistedBytes == nil, cut.writeBack != .failed {
+            Text("電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。")
+        }
+        if let ms = cut.writeBackMilliseconds {
+            Text("選んで書き戻すまで \(ms) ms").font(.caption).foregroundStyle(.secondary)
+        }
+        LabeledContent("候補の比較用の値") { CopyableText(text: cut.candidateDigest) }.font(.caption)
+        LabeledContent("書き戻しに選んだものの比較用の値") { CopyableText(text: cut.selectedDigest) }.font(.caption)
     }
 }
 
@@ -515,7 +592,16 @@ private struct FaultEventRow: View {
                 Text(event.date, format: .dateTime.year().month().day().hour().minute().second())
                     .monospacedDigit().foregroundStyle(.secondary)
                 Text(title).fontWeight(.medium)
-                if let fault = event.fault, event.kind != .powerCut { Text(fault.label) }
+                if let fault = event.armedFault, event.kind != .powerCut { Text(fault.label) }
+            }
+            if event.kind == .powerCut, let lie = event.lieOnFlush {
+                Text("\(lie.label) · 嘘をついたフラッシュ \(counts.liedFlushes) 回")
+                if let armed = event.armedCache, let pressure = event.pressureFlushes {
+                    Text("予約からの上限による書き戻し \(pressure - armed.pressureFlushes) 回").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let cut = event.cut {
+                FaultCutRows(cut: cut)
             }
             if let pressure = event.pressureFlushes {
                 if let dropped = event.droppedBytes {

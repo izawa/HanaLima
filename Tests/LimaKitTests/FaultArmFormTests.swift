@@ -53,6 +53,36 @@ struct FaultArmFormTests {
         for text in ["", "1,5", "1,,000", "12abc", "１００", " 100", "10,00"] { #expect(FaultArmForm.milliseconds(text) == nil) }
     }
 
+    @Test func lyingPowerCut() {
+        var form = FaultArmForm()
+        form.kind = .powerCut
+        form.liesOnFlush = true
+        // A lie can't fire at once: the kept form moves to the flush count.
+        #expect(form.triggers(flushNegotiated: true) == [.afterWrites, .afterFlushes])
+        #expect(form.spec(flushNegotiated: true) == nil)
+        form = form.fitted(flushNegotiated: true)
+        #expect(form.trigger == .afterFlushes)
+        #expect(form.spec(flushNegotiated: true) == DiskFaultSpec(kind: .powerCut, trigger: .afterFlushes(1), lieOnFlush: .init()))
+        form.keepsSome = true
+        #expect(form.spec(flushNegotiated: true)?.lieOnFlush == .init(keepPercent: 50, seed: 0))
+        form.keepPercent = 99
+        form.seed = .max
+        #expect(form.spec(flushNegotiated: true)?.lieOnFlush == .init(keepPercent: 99, seed: .max))
+        form.keepPercent = 100
+        #expect(form.spec(flushNegotiated: true) == nil)
+        // Other kinds ignore the lie and may fire at once.
+        form.kind = .hold
+        form.trigger = .immediate
+        #expect(form.spec(flushNegotiated: true) == DiskFaultSpec(kind: .hold, seconds: 30))
+        #expect(form.fitted(flushNegotiated: true).trigger == .immediate)
+    }
+
+    @Test func seedText() {
+        #expect(FaultArmForm.seed("0") == 0)
+        #expect(FaultArmForm.seed("4294967295") == .max)
+        for text in ["", "4294967296", "-1", "1,000", " 1", "４２"] { #expect(FaultArmForm.seed(text) == nil) }
+    }
+
     @Test func negotiatedChoices() {
         #expect(FaultArmForm.kinds(flushNegotiated: true) == [.ioError, .hold, .delay, .powerCut])
         #expect(FaultArmForm.kinds(flushNegotiated: false) == [.ioError, .hold, .delay])
