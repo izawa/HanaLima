@@ -11826,6 +11826,22 @@
         }
       }
     },
+    "ディスクの範囲の外です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The range is outside the disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの範囲の外です。"
+          }
+        }
+      }
+    },
     "ディスクの障害が発動中です。": {
       "localizations": {
         "en": {
@@ -22670,6 +22686,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "発動中"
+          }
+        }
+      }
+    },
+    "登録済みの範囲と重なっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The range overlaps a registered range."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録済みの範囲と重なっています。"
           }
         }
       }

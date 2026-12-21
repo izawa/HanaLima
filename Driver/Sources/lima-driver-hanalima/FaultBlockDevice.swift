@@ -161,15 +161,16 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         case .write:
             var data = try element.readBytes(withExactLength: request.length)
             let plan = sectors(request).map(table.planWrite)
-            for lost in plan?.lost ?? [] {
+            // A write that is lost entirely touches nothing, not even a read of the old data.
+            let lostEntirely = plan != nil && plan?.lost == sectors(request).map { [$0] }
+            for lost in lostEntirely ? [] : plan?.lost ?? [] {
                 // Keep what the guest would read there now, so one cache write covers the request.
                 let offset = Int64(lost.start) * Int64(FaultDiskRequest.sectorSize)
                 let length = Int(lost.count) * FaultDiskRequest.sectorSize
                 let start = data.startIndex + Int(offset - request.offset)
                 data.replaceSubrange(start..<(start + length), with: try current(length: length, offset: offset))
             }
-            // A write that is lost entirely touches nothing.
-            if plan?.lost != sectors(request).map({ [$0] }) { try store(data, request) }
+            if !lostEntirely { try store(data, request) }
             if let plan { try repair(plan) }
         case .flush:
             try cache.flush(to: file)
@@ -192,8 +193,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
 
     /// Save the table before the guest hears success, so a reply never outruns the repair.
     private func repair(_ plan: BadSectorTable.WritePlan) throws {
-        recordFirstHits(stats.recordWrite(plan))
-        guard !plan.repaired.isEmpty else { return }
+        guard !plan.repaired.isEmpty else {
+            recordFirstHits(stats.recordWrite(plan))
+            return
+        }
         var next = table
         next.apply(plan)
         let sectors = plan.repaired.reduce(0) { $0 + $1.count }
@@ -204,6 +207,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                                                               revision: table.revision), date: Date())
             throw error
         }
+        // Count only after the save: a failed one leaves the sectors bad and the write unacknowledged.
+        recordFirstHits(stats.recordWrite(plan))
         table = next
         state.recordBadSectors(.sectorsRepaired, .init(entryID: nil, kind: .repairOnWrite, sectors: sectors,
                                                         revision: table.revision), date: Date())
@@ -282,7 +287,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             switch request.op {
             case .faultStatus, .faultSectors:
                 var status = state.status(cache: cache, flushNegotiated: flushNegotiated, now: .now, date: Date())
-                status.badSectors = BadSectorSummary(revision: table.revision, entries: table.entries.count, stats: stats)
+                status.badSectors = BadSectorSummary(diskID: diskID, revision: table.revision, entries: table.entries.count, stats: stats)
                 return .init(ok: true, faultStatus: status, badSectors: request.op == .faultSectors ? table : nil)
             case .faultEditSectors:
                 guard let edit = request.faultEditSectors else { return .failure("missing faultEditSectors payload") }
@@ -316,7 +321,9 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             try BadSectorStore.save(next, instanceDir: dir)
         } catch { return .failure("\(error)") }
         let removed = edit.remove.flatMap { id in table.entries.first { $0.id == id } }
-        let entry = edit.add ?? removed
+        // The table merges overlapping input ranges; log what it actually stored.
+        let added = edit.add.flatMap { add in next.entries.first { $0.id == add.id } }
+        let entry = added ?? removed
         let kind: DiskFaultEvent.Kind = edit.add != nil ? .sectorsAdded : removed != nil ? .sectorsRemoved : .sectorsCleared
         state.recordBadSectors(kind, .init(entryID: entry?.id, kind: entry?.kind,
                                            sectors: entry?.sectors ?? table.entries.reduce(0) { $0 + $1.sectors },

@@ -27,7 +27,8 @@ struct FaultTab: View {
         let events = model.faultEvents(name)
         Form {
             if instance.isRunning, runtime?.attached == true || id != nil {
-                liveDisk(id: id, runtime: runtime)
+                // While running, show the disk the driver attached; the config may have changed since.
+                liveDisk(id: runtime?.status?.badSectors?.diskID ?? id, runtime: runtime)
             } else if let id {
                 Section("障害を入れられるディスク") {
                     FaultDiskDetails(instance: instance, id: id)

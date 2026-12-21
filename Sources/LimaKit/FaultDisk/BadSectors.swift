@@ -304,11 +304,14 @@ public struct BadSectorStats: Codable, Equatable, Sendable {
 
 /// What `faultStatus` adds when the driver has a table. Older drivers omit it.
 public struct BadSectorSummary: Codable, Equatable, Sendable {
+    /// The disk attached this run, which the effective config may no longer name.
+    public let diskID: UUID
     public let revision: UInt64
     public let entries: Int
     public let stats: BadSectorStats
 
-    public init(revision: UInt64, entries: Int, stats: BadSectorStats) {
+    public init(diskID: UUID, revision: UInt64, entries: Int, stats: BadSectorStats) {
+        self.diskID = diskID
         self.revision = revision
         self.entries = entries
         self.stats = stats

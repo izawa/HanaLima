@@ -95,30 +95,39 @@
 - 24　文字列　… の…に失敗しました ／ …: … failed
 - 115　文字列　画面を開けませんでした ／ Couldn't Open the Screen
 
-## AppModel（Sources/HanaLima/AppModel+FaultDisk.swift:7）
+## AppModel（Sources/HanaLima/AppModel+FaultDisk.swift:8）
 
-- 39　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
-- 41　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
-- 43　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
-- 44　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
-- 45　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
-- 46　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
-- 70　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 81　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 96　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
-- 111　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
-- 115　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
-- 119　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
-- 186　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
-- 221　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
+- 59　文字列　ほかのプロセスがこのディスクを使っています。 ／ Another process is using this disk.
+- 71　文字列　障害を入れられるディスクには macOS 27 以降が必要です。 ／ A fault disk requires macOS 27 or later.
+- 73　文字列　障害を入れられるディスクを使うには、HanaLima のドライバーを選んでください。 ／ Choose HanaLima’s driver to use a fault disk.
+- 75　文字列　処理中はディスクを変更できません。 ／ Can’t change the disk while another operation is running.
+- 76　文字列　休止中はディスクを変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ Can’t change the disk while hibernated. Resume and stop it, or discard the saved state.
+- 77　文字列　仮想マシンを停止するとディスクを変更できます。 ／ Stop the virtual machine to change the disk.
+- 78　文字列　使い捨てモードをオフにすると、障害を入れられるディスクを使えます。 ／ Turn off disposable mode to use a fault disk.
+- 102　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 113　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 128　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
+- 143　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
+- 147　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
+- 152　文字列　… のディスクの変更を確認できませんでした ／ Couldn’t Confirm the Disk Change on …
+- 198　文字列　壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。 ／ Bad sectors require a newer driver. Update HanaLima, then restart the virtual machine.
+- 239　文字列　ディスクの容量を確認できませんでした。 ／ Couldn’t determine the disk capacity.
+- 251　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+- 258　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 340　文字列　… の壊れたセクタの変更を確認できませんでした ／ Couldn’t confirm changes to bad sectors on “…”
+- 352　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 372　文字列　表が変わったので読み直しました。もう一度操作してください。 ／ The table changed and has been reloaded. Try again.
+- 392　文字列　表を読めません ／ Can’t read the table
+- 426　文字列　… の障害の予約を確認できませんでした ／ Couldn’t Confirm the Fault on …
+- 461　文字列　… の障害の解除を確認できませんでした ／ Couldn’t Confirm Clearing the Fault on …
 
-## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:234）
+## FaultDiskPolicy（Sources/HanaLima/AppModel+FaultDisk.swift:478）
 
-- 237　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
-- 239　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
-- 241　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
-- 242　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
-- 243　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
+- 481　文字列　障害を入れられるディスクを付けた仮想マシンは休止できません。 ／ A virtual machine with a fault disk can’t be hibernated.
+- 483　文字列　障害を入れられるディスクはスナップショットに含まれません。作成、復元、スナップショットからの複製をするには、このディスクを外してください。 ／ Snapshots don’t include the fault disk. Detach it to take, restore or copy from a snapshot.
+- 485　文字列　障害を入れられるディスクを外すと、仮想マシンを書き出せます。 ／ Detach the fault disk to export the virtual machine.
+- 486　文字列　障害を入れられるディスクには変更が残るため、使い捨てモードと併用できません。 ／ A fault disk keeps its changes, so it can’t be used with disposable mode.
+- 487　文字列　仮想化方式を変更するには、障害を入れられるディスクを外してください。 ／ Detach the fault disk to change the virtualization type.
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 
@@ -321,27 +330,27 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:116）
 
-- 454　文字列　一時停止中 ／ Paused
-- 455　文字列　休止中 ／ Hibernated
-- 456　文字列　作成中 ／ Creating
-- 602　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 701　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 702　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 726　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 732　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 742　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 743　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 753　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 764　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 765　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 832　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 836　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 844　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 849　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 854　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 865　文字列　…に失敗しました ／ … failed
-- 907　文字列　処理中です。 ／ Busy.
-- 946　文字列　… の…に失敗しました ／ …: … failed
+- 456　文字列　一時停止中 ／ Paused
+- 457　文字列　休止中 ／ Hibernated
+- 458　文字列　作成中 ／ Creating
+- 604　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 703　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 704　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 728　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 734　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 744　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 745　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 755　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 766　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 767　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 834　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 838　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 846　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 851　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 856　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 867　文字列　…に失敗しました ／ … failed
+- 909　文字列　処理中です。 ／ Busy.
+- 948　文字列　… の…に失敗しました ／ …: … failed
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:136）
 

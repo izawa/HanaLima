@@ -135,6 +135,12 @@ private struct AddBadSectorSheet: View {
         do {
             try copy.add(entry, capacitySectors: disk.capacitySectors)
             return nil
+        } catch let failure as BadSectorTable.Failure {
+            switch failure.description {
+            case "invalid sector range": return String(localized: "ディスクの範囲の外です。")
+            case "overlapping bad-sector entries": return String(localized: "登録済みの範囲と重なっています。")
+            default: return failure.description
+            }
         } catch {
             return String(describing: error)
         }

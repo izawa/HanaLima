@@ -788,10 +788,10 @@
 - 195　文字列　選択 ／ Choose
 - 196　文字列　ansible-playbook の実行ファイルを選んでください。 ／ Choose the ansible-playbook executable.
 
-## RemoveButton（Sources/HanaLima/Views/ConfigTab.swift:728）
+## RemoveButton（Sources/HanaLima/Views/ConfigTab.swift:733）
 元: AnsibleSection、DiskSection、MountSection、NetworkEditorSheet、NetworkSection、PortForwardSection、ProvisionSection
 
-- 729　文字列　削除 ／ Delete
+- 734　文字列　削除 ／ Delete
 
 ## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:250）
 元: ConfigForm
@@ -833,13 +833,15 @@
   - 364　項目　サイズ ／ Size
   - 367　ボタン　作成して付ける ／ Create and Attach
   - 373　文　外したディスク（…） ／ Detached disk (…)
-  - 378　ボタン　付ける ／ Attach
-  - 380　ボタン　削除… ／ Delete…
-  - 387　文　別のディスクを付けるには、先に今のディスクを外してください。 ／ To attach another disk, detach the current one first.
-  - 391　アラート　外したディスクを削除しますか？ ／ Delete the Detached Disk?
-  - 394　ボタン　キャンセル ／ Cancel
-  - 395　ボタン　削除 ／ Delete
-  - 398　文　「…」のデータがすべて失われます。この操作は取り消せません。 ／ All data on “…” will be lost. You can’t undo this.
+  - 377　文　壊れたセクタの登録数：… ／ Bad sector entries: …
+  - 379　文　表を読めません ／ Can’t read the table
+  - 383　ボタン　付ける ／ Attach
+  - 385　ボタン　削除… ／ Delete…
+  - 392　文　別のディスクを付けるには、先に今のディスクを外してください。 ／ To attach another disk, detach the current one first.
+  - 396　アラート　外したディスクを削除しますか？ ／ Delete the Detached Disk?
+  - 399　ボタン　キャンセル ／ Cancel
+  - 400　ボタン　削除 ／ Delete
+  - 403　文　「…」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。 ／ All data and bad sector settings on “…” will be deleted. You can’t undo this action.
 
 ## FaultDiskDetails（Sources/HanaLima/Views/FaultTab.swift:5）
 中: CopyableText ／ 元: FaultDiskSection、FaultTab
@@ -848,17 +850,17 @@
   - 12　項目　サイズ ／ Size
   - 13　項目　ゲストでの名前 ／ Name in the Guest
 
-## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:175）
+## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:179）
 
-- 178　文字列　I/O エラー ／ I/O Error
-- 179　文字列　応答の停止 ／ Hang
-- 180　文字列　電源断 ／ Power Cut
+- 182　文字列　I/O エラー ／ I/O Error
+- 183　文字列　応答の停止 ／ Hang
+- 184　文字列　電源断 ／ Power Cut
 
-## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:185）
+## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:189）
 
-- 188　文字列　今すぐ発動 ／ Now
-- 189　文字列　書き込みの成功回数 ／ Successful Writes
-- 190　文字列　フラッシュの成功回数 ／ Successful Flushes
+- 192　文字列　今すぐ発動 ／ Now
+- 193　文字列　書き込みの成功回数 ／ Successful Writes
+- 194　文字列　フラッシュの成功回数 ／ Successful Flushes
 
 ## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
 元: FaultDiskDetails、OverviewTab
@@ -866,92 +868,92 @@
 - `body`
   - 187　ヘルプ　コピー ／ Copy
 
-## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:405）
+## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:410）
 元: ConfigForm
 
 - `body`
-  - 416　スイッチ　Mac のクリップボードを共有 ／ Share the Mac’s Clipboard
-  - 417　文　画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。 ／ Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start.
-  - 420　ラベル　動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。 ／ While it runs, the guest can read and replace the Mac’s clipboard.
-  - 423　ラベル　隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。 ／ This virtual machine is isolated. If you try suspicious software in it, leave this off.
-  - 427　文　画面がオフなので働きません。 ／ This has no effect while the display is off.
-  - 431　文　休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。 ／ Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start).
+  - 421　スイッチ　Mac のクリップボードを共有 ／ Share the Mac’s Clipboard
+  - 422　文　画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。 ／ Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start.
+  - 425　ラベル　動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。 ／ While it runs, the guest can read and replace the Mac’s clipboard.
+  - 428　ラベル　隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。 ／ This virtual machine is isolated. If you try suspicious software in it, leave this off.
+  - 432　文　画面がオフなので働きません。 ／ This has no effect while the display is off.
+  - 436　文　休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。 ／ Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start).
 
-## NetworkSection（Sources/HanaLima/Views/ConfigTab.swift:443）
+## NetworkSection（Sources/HanaLima/Views/ConfigTab.swift:448）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 453　スイッチ　NIC 0: Lima のユーザーモード NAT ／ NIC 0: Lima's User-Mode NAT
-  - 455　文字列　外しています（隔離）。仮想マシンから届くのは、下に追加した NIC の先だけです。SSH は vsock を通ります（systemd 256 以降のゲストはそのまま。Alpine や古い systemd のゲストは、usernet を付けて一度起動すると HanaLima が socat を入れて同じ経路を作ります）。 ／ Off (isolated). The VM reaches only what the NICs added below lead to. SSH goes over vsock (built into guests with systemd 256 or later; for Alpine and older systemd, boot once with usernet on and HanaLima installs socat to provide the same route).
-  - 456　文字列　Lima と同じ、インターネットと Mac の 127.0.0.1 に届く NIC です。外すと、仮想マシンをホストから切り離せます（HanaLima のドライバーだけの機能）。 ／ The same NIC Lima gives every VM, reaching the internet and the Mac's 127.0.0.1. Turn it off to cut the VM off from the host (HanaLima's driver only).
-  - 459　ラベル　隔離中は、起動のたびに HanaLima のドライバーが Lima のホスト側の名前解決（hostResolver）と containerd（nerdctl）を無効にし、eth0 を待たずに起動させます。この lima.yaml の設定は変えません（NIC 0 を戻すとそのまま効きます）。 ／ While isolated, at every start HanaLima's driver turns off Lima's host-side name resolution (hostResolver) and containerd (nerdctl), and lets the boot go on without waiting for eth0. Those settings in lima.yaml are left as they are (they apply again once NIC 0 is back).
-  - 463　項目　NIC 0
-  - 463　文　ユーザーモード NAT（常に有効） ／ User-mode NAT (always on)
-  - 469　選択　NIC …
-  - 476　文　自動 ／ Automatic
-  - 476　入力欄　MAC アドレス ／ MAC Address
-  - 486　ラベル　socket_vmnet のネットワーク（…）と HanaLima の仮想ネットワーク（…）を同時に使います。HanaLima では動作を確認済みですが、macOS の不具合（FB25122122）のため、起動時に確認を表示します。 ／ Uses socket_vmnet networks (…) and HanaLima virtual networks (…) together. This works in HanaLima, but because of a macOS bug (FB25122122) you'll be asked to confirm when starting.
-  - 490　メニュー　NIC を追加 ／ Add NIC
-  - 498　区画　ネットワーク ／ Networks
-  - 501　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights. lima:shared, host and bridged are Lima's classic networks (socket_vmnet).
-  - 502　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights.
-- 528　文字列　vzNAT（NAT・高速） ／ vzNAT (NAT, fast)
-- 533　文字列　ホストオンリー … ／ Host-only …
-- 534　文字列　ブリッジ … ／ Bridge …
-- 535　文字列　VM 間ネットワーク … ／ VM-to-VM network …
-- 538　文字列　lima:…（…） ／ lima:… (…)
-- 544　文字列　削除したネットワーク「…」 ／ Deleted network “…”
-- 553　文字列　vzNAT は VZ でのみ使えます。 ／ vzNAT is available only for VZ.
-- 556　文字列　networks.yaml に「…」が定義されていません。 ／ “…” is not defined in networks.yaml.
-- 559　文字列　socket_vmnet が未インストールのため、このままでは起動に失敗します。HanaLima の仮想ネットワークに切り替えるか、Lima の手順で socket_vmnet を導入してください。 ／ socket_vmnet isn't installed, so this virtual machine won't start. Switch to a HanaLima virtual network, or install socket_vmnet by following Lima's instructions.
-- 564　文字列　このネットワークは削除されています。この NIC を外してください。 ／ This network was deleted. Remove this NIC.
-- 567　文字列　ソケット … が見つかりません。 ／ Socket … not found.
+  - 458　スイッチ　NIC 0: Lima のユーザーモード NAT ／ NIC 0: Lima's User-Mode NAT
+  - 460　文字列　外しています（隔離）。仮想マシンから届くのは、下に追加した NIC の先だけです。SSH は vsock を通ります（systemd 256 以降のゲストはそのまま。Alpine や古い systemd のゲストは、usernet を付けて一度起動すると HanaLima が socat を入れて同じ経路を作ります）。 ／ Off (isolated). The VM reaches only what the NICs added below lead to. SSH goes over vsock (built into guests with systemd 256 or later; for Alpine and older systemd, boot once with usernet on and HanaLima installs socat to provide the same route).
+  - 461　文字列　Lima と同じ、インターネットと Mac の 127.0.0.1 に届く NIC です。外すと、仮想マシンをホストから切り離せます（HanaLima のドライバーだけの機能）。 ／ The same NIC Lima gives every VM, reaching the internet and the Mac's 127.0.0.1. Turn it off to cut the VM off from the host (HanaLima's driver only).
+  - 464　ラベル　隔離中は、起動のたびに HanaLima のドライバーが Lima のホスト側の名前解決（hostResolver）と containerd（nerdctl）を無効にし、eth0 を待たずに起動させます。この lima.yaml の設定は変えません（NIC 0 を戻すとそのまま効きます）。 ／ While isolated, at every start HanaLima's driver turns off Lima's host-side name resolution (hostResolver) and containerd (nerdctl), and lets the boot go on without waiting for eth0. Those settings in lima.yaml are left as they are (they apply again once NIC 0 is back).
+  - 468　項目　NIC 0
+  - 468　文　ユーザーモード NAT（常に有効） ／ User-mode NAT (always on)
+  - 474　選択　NIC …
+  - 481　文　自動 ／ Automatic
+  - 481　入力欄　MAC アドレス ／ MAC Address
+  - 491　ラベル　socket_vmnet のネットワーク（…）と HanaLima の仮想ネットワーク（…）を同時に使います。HanaLima では動作を確認済みですが、macOS の不具合（FB25122122）のため、起動時に確認を表示します。 ／ Uses socket_vmnet networks (…) and HanaLima virtual networks (…) together. This works in HanaLima, but because of a macOS bug (FB25122122) you'll be asked to confirm when starting.
+  - 495　メニュー　NIC を追加 ／ Add NIC
+  - 503　区画　ネットワーク ／ Networks
+  - 506　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights. lima:shared, host and bridged are Lima's classic networks (socket_vmnet).
+  - 507　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights.
+- 533　文字列　vzNAT（NAT・高速） ／ vzNAT (NAT, fast)
+- 538　文字列　ホストオンリー … ／ Host-only …
+- 539　文字列　ブリッジ … ／ Bridge …
+- 540　文字列　VM 間ネットワーク … ／ VM-to-VM network …
+- 543　文字列　lima:…（…） ／ lima:… (…)
+- 549　文字列　削除したネットワーク「…」 ／ Deleted network “…”
+- 558　文字列　vzNAT は VZ でのみ使えます。 ／ vzNAT is available only for VZ.
+- 561　文字列　networks.yaml に「…」が定義されていません。 ／ “…” is not defined in networks.yaml.
+- 564　文字列　socket_vmnet が未インストールのため、このままでは起動に失敗します。HanaLima の仮想ネットワークに切り替えるか、Lima の手順で socket_vmnet を導入してください。 ／ socket_vmnet isn't installed, so this virtual machine won't start. Switch to a HanaLima virtual network, or install socket_vmnet by following Lima's instructions.
+- 569　文字列　このネットワークは削除されています。この NIC を外してください。 ／ This network was deleted. Remove this NIC.
+- 572　文字列　ソケット … が見つかりません。 ／ Socket … not found.
 
-## MountSection（Sources/HanaLima/Views/ConfigTab.swift:576）
+## MountSection（Sources/HanaLima/Views/ConfigTab.swift:581）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 582　文　共有フォルダはありません ／ No shared folders
-  - 587　入力欄　ホストのフォルダ ／ Host Folder
-  - 589　ボタン　選択… ／ Choose…
-  - 594　文　ホストと同じパス ／ Same as host
-  - 594　入力欄　ゲスト側のパス ／ Path in Guest
-  - 596　スイッチ　ゲストからの書き込みを許可 ／ Allow Writes from Guest
-  - 599　ボタン　共有フォルダを追加 ／ Add Shared Folder
-  - 604　区画　共有フォルダ ／ Shared Folders
-- 613　文字列　選択 ／ Choose
+  - 587　文　共有フォルダはありません ／ No shared folders
+  - 592　入力欄　ホストのフォルダ ／ Host Folder
+  - 594　ボタン　選択… ／ Choose…
+  - 599　文　ホストと同じパス ／ Same as host
+  - 599　入力欄　ゲスト側のパス ／ Path in Guest
+  - 601　スイッチ　ゲストからの書き込みを許可 ／ Allow Writes from Guest
+  - 604　ボタン　共有フォルダを追加 ／ Add Shared Folder
+  - 609　区画　共有フォルダ ／ Shared Folders
+- 618　文字列　選択 ／ Choose
 
-## PortForwardSection（Sources/HanaLima/Views/ConfigTab.swift:623）
+## PortForwardSection（Sources/HanaLima/Views/ConfigTab.swift:628）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 629　文　明示的なポートフォワードはありません（ゲストで待ち受けたポートは自動で転送されます） ／ No explicit port forwards (ports the guest listens on are forwarded automatically)
-  - 640　ヘルプ　この規則は YAML モードで編集してください ／ Edit this rule in YAML mode
-  - 642　文　127.0.0.1
-  - 642　入力欄　ホスト IP ／ Host IP
-  - 644　文　:
-  - 645　入力欄　ホスト ／ Host
-  - 646　文　同じ ／ Same
-  - 649　入力欄　ゲスト ／ Guest
-  - 652　選択　既定 ／ Default
-  - 653　文　TCP
-  - 654　文　UDP
-  - 655　文　TCP+UDP
-  - 665　ボタン　ポートフォワードを追加 ／ Add Port Forward
-  - 670　区画　ポートフォワード（ホスト → ゲスト） ／ Port Forwards (Host → Guest)
+  - 634　文　明示的なポートフォワードはありません（ゲストで待ち受けたポートは自動で転送されます） ／ No explicit port forwards (ports the guest listens on are forwarded automatically)
+  - 645　ヘルプ　この規則は YAML モードで編集してください ／ Edit this rule in YAML mode
+  - 647　文　127.0.0.1
+  - 647　入力欄　ホスト IP ／ Host IP
+  - 649　文　:
+  - 650　入力欄　ホスト ／ Host
+  - 651　文　同じ ／ Same
+  - 654　入力欄　ゲスト ／ Guest
+  - 657　選択　既定 ／ Default
+  - 658　文　TCP
+  - 659　文　UDP
+  - 660　文　TCP+UDP
+  - 670　ボタン　ポートフォワードを追加 ／ Add Port Forward
+  - 675　区画　ポートフォワード（ホスト → ゲスト） ／ Port Forwards (Host → Guest)
 
-## DiskSection（Sources/HanaLima/Views/ConfigTab.swift:675）
+## DiskSection（Sources/HanaLima/Views/ConfigTab.swift:680）
 中: CreateDiskSheet、RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 683　文　追加ディスクはありません ／ No additional disks
-  - 695　ラベル　見つかりません ／ Not found
-  - 699　文字列　取り外す ／ Detach
-  - 702　メニュー　ディスクを接続 ／ Attach Disk
-  - 707　ボタン　…（…） ／ … (…)
-  - 712　ボタン　新しいディスクを作成… ／ Create New Disk…
-  - 717　区画　追加ディスク ／ Additional Disks
-  - 719　文　ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。 ／ Mounted automatically at /mnt/lima-<disk name> in the guest. Detaching keeps the disk's data.
+  - 688　文　追加ディスクはありません ／ No additional disks
+  - 700　ラベル　見つかりません ／ Not found
+  - 704　文字列　取り外す ／ Detach
+  - 707　メニュー　ディスクを接続 ／ Attach Disk
+  - 712　ボタン　…（…） ／ … (…)
+  - 717　ボタン　新しいディスクを作成… ／ Create New Disk…
+  - 722　区画　追加ディスク ／ Additional Disks
+  - 724　文　ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。 ／ Mounted automatically at /mnt/lima-<disk name> in the guest. Detaching keeps the disk's data.
 
 ## DiskLocationSection（Sources/HanaLima/Views/DiskLocationViews.swift:32）
 中: MoveDiskSheet ／ 元: ConfigForm
@@ -1153,75 +1155,136 @@
 - 407　文字列　切断しています ／ Disconnected
 
 ## FaultTab（Sources/HanaLima/Views/FaultTab.swift:19）
-中: FaultArmSection、FaultDiskDetails、FaultEventRow、FaultStatusSection ／ 元: InstanceDetailView
+中: BadSectorSection、FaultArmSection、FaultDiskDetails、FaultEventRow、FaultStatusSection ／ 元: InstanceDetailView
 
 - `body`
-  - 32　区画　障害を入れられるディスク ／ Fault Disk
-  - 36　区画　記録 ／ Events
-  - 38　文　まだ記録はありません。 ／ No events yet.
+  - 33　区画　障害を入れられるディスク ／ Fault Disk
+  - 40　区画　記録 ／ Events
+  - 42　文　まだ記録はありません。 ／ No events yet.
 - `liveDisk`
-  - 53　区画　障害を入れられるディスク ／ Fault Disk
-  - 56　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
-  - 58　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
-  - 60　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
-  - 62　項目　ゲストのフラッシュ ／ Guest Flushes
-  - 63　文字列　有効 ／ On
-  - 63　文字列　無効 ／ Off
-  - 65　文字列　ディスクの状態を確認しています… ／ Checking the disk…
-  - 72　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
-  - 79　区画　直近の結果 ／ Last Result
+  - 57　区画　障害を入れられるディスク ／ Fault Disk
+  - 60　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+  - 62　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
+  - 64　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
+  - 66　項目　ゲストのフラッシュ ／ Guest Flushes
+  - 67　文字列　有効 ／ On
+  - 67　文字列　無効 ／ Off
+  - 69　文字列　ディスクの状態を確認しています… ／ Checking the disk…
+  - 76　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
+  - 83　区画　直近の結果 ／ Last Result
 
-## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:85）
-元: FaultTab
-
-- 92　文字列　障害なし ／ No Fault
-- 93　文字列　予約中 ／ Armed
-- 94　文字列　発動中 ／ Active
-- 95　文字列　電源断 ／ Power Cut
-- `body`
-  - 100　区画　状態 ／ Status
-  - 107　ボタン　解除 ／ Clear
-  - 112　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
-  - 113　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
-  - 118　文字列　予約の残り時間 ／ Time Left to Fire
-  - 118　文字列　障害の残り時間 ／ Time Left
-  - 119　文　… 秒 ／ … s
-  - 122　項目　フラッシュしていない書き込み ／ Unflushed Writes
-  - 122　文　… バイト ／ … bytes
-  - 123　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
-  - 123　文　… 回 ／ … times
-
-## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:128）
-元: FaultTab
+## BadSectorSection（Sources/HanaLima/Views/BadSectorSection.swift:4）
+中: AddBadSectorSheet、BadSectorRow ／ 元: FaultTab
 
 - `body`
-  - 137　区画　障害の指定 ／ Fault
-  - 138　選択　種類 ／ Type
-  - 143　選択　発動の条件 ／ Trigger
-  - 150　項目　成功回数 ／ Successes
-  - 150　文　… 回 ／ … times
-  - 152　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
-  - 157　項目　継続時間 ／ Duration
-  - 157　文　… 秒 ／ … s
-  - 161　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
-  - 164　文字列　発動 ／ Fire
-  - 164　文字列　予約 ／ Arm
-  - 169　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
+  - 17　区画　壊れたセクタ ／ Bad Sectors
+  - 21　文　壊れたセクタは登録されていません。 ／ No bad sectors are configured.
+  - 27　ボタン　削除 ／ Delete
+  - 33　ボタン　追加… ／ Add…
+  - 35　ボタン　すべて削除… ／ Delete All…
+  - 41　文字列　ディスクの状態を確認しています… ／ Checking the disk…
+  - 43　文　セクタ番号は、障害を入れられるディスクの先頭を 0 として 512 バイト単位で数えます。時間の障害を「解除」しても、壊れたセクタの設定は残ります。 ／ Sectors are numbered from 0 at the start of the fault disk. Each sector is 512 bytes. Clicking “Clear” under “Timed Faults” keeps your bad sector settings.
+  - 49　アラート　壊れたセクタの設定をすべて削除しますか？ ／ Delete all bad sector settings?
+  - 52　ボタン　キャンセル ／ Cancel
+  - 53　ボタン　すべて削除 ／ Delete All
+- 60　文字列　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
 
-## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:195）
+## BadSectorAccess（Sources/HanaLima/Views/BadSectorSection.swift:69）
+
+- 73　文字列　一時停止中は削除だけできます。追加するには仮想マシンを再開してください。 ／ You can only delete entries while the virtual machine is paused. Resume it to add entries.
+- 74　文字列　処理中は壊れたセクタの設定を変更できません。 ／ You can’t change bad sector settings while an operation is in progress.
+- 75　文字列　ドライバーと通信できないため、壊れたセクタの設定を変更できません。 ／ You can’t change bad sector settings while the driver is unreachable.
+
+## BadSectorEntry（Sources/HanaLima/Views/BadSectorSection.swift:80）
+
+- 83　文字列　読めない ／ Unreadable
+- 84　文字列　書いても残らない ／ Writes Are Lost
+- 85　文字列　書き直すと直る ／ Repair on Write
+
+## BadSectorRow（Sources/HanaLima/Views/BadSectorSection.swift:90）
+元: BadSectorSection
+
+- `body`
+  - 99　文　開始セクタ … · 残り … セクタ · 範囲数 … ／ First sector: … · Sectors remaining: … · Ranges: …
+  - 103　文　今回の起動で当たった回数：… ／ Hits this run: …
+
+## AddBadSectorSheet（Sources/HanaLima/Views/BadSectorSection.swift:110）
+元: BadSectorSection
+
+- 128　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 132　文字列　開始セクタには 0 以上の整数を、セクタ数には 1 以上の整数を入力してください。 ／ Enter a whole number of 0 or more for the first sector and 1 or more for the number of sectors.
+- 140　文字列　ディスクの範囲の外です。 ／ The range is outside the disk.
+- 141　文字列　登録済みの範囲と重なっています。 ／ The range overlaps a registered range.
+- `body`
+  - 153　文　壊れたセクタを追加 ／ Add Bad Sectors
+  - 155　選択　壊れ方 ／ Failure Mode
+  - 160　入力欄　開始セクタ ／ First Sector
+  - 161　入力欄　セクタ数 ／ Number of Sectors
+  - 163　項目　終了セクタ ／ Last Sector
+  - 163　文　…
+  - 164　項目　サイズ ／ Size
+  - 164　文　… バイト ／ … bytes
+  - 168　文　書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。 ／ A successful write removes the bad sector setting for that sector. If power is cut before a flush, the new data is lost and the setting stays removed.
+  - 174　ボタン　キャンセル ／ Cancel
+  - 175　ボタン　追加 ／ Add
+
+## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:89）
 元: FaultTab
 
-- 200　文字列　予約 ／ Arm
-- 201　文字列　発動 ／ Fire
-- 202　文字列　解除 ／ Clear
-- 203　文字列　期限切れ ／ Expired
-- 204　文字列　リセットで終了 ／ Ended by Reset
-- 205　文字列　電源断 ／ Power Cut
-- 206　文字列　Mac の I/O エラー ／ I/O error on the Mac
+- 96　文字列　障害なし ／ No Fault
+- 97　文字列　予約中 ／ Armed
+- 98　文字列　発動中 ／ Active
+- 99　文字列　電源断 ／ Power Cut
 - `body`
-  - 220　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
-  - 222　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 228　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+  - 104　区画　時間の障害 ／ Timed Faults
+  - 111　ボタン　解除 ／ Clear
+  - 116　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
+  - 117　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
+  - 122　文字列　予約の残り時間 ／ Time Left to Fire
+  - 122　文字列　障害の残り時間 ／ Time Left
+  - 123　文　… 秒 ／ … s
+  - 126　項目　フラッシュしていない書き込み ／ Unflushed Writes
+  - 126　文　… バイト ／ … bytes
+  - 127　項目　キャッシュの上限による書き戻し ／ Write-backs at the cache limit
+  - 127　文　… 回 ／ … times
+
+## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:132）
+元: FaultTab
+
+- `body`
+  - 141　区画　障害の指定 ／ Fault
+  - 142　選択　種類 ／ Type
+  - 147　選択　発動の条件 ／ Trigger
+  - 154　項目　成功回数 ／ Successes
+  - 154　文　… 回 ／ … times
+  - 156　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
+  - 161　項目　継続時間 ／ Duration
+  - 161　文　… 秒 ／ … s
+  - 165　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
+  - 168　文字列　発動 ／ Fire
+  - 168　文字列　予約 ／ Arm
+  - 173　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
+
+## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:199）
+元: FaultTab
+
+- 204　文字列　予約 ／ Arm
+- 205　文字列　発動 ／ Fire
+- 206　文字列　解除 ／ Clear
+- 207　文字列　期限切れ ／ Expired
+- 208　文字列　リセットで終了 ／ Ended by Reset
+- 209　文字列　電源断 ／ Power Cut
+- 210　文字列　Mac の I/O エラー ／ I/O error on the Mac
+- 211　文字列　壊れたセクタを追加 ／ Add Bad Sectors
+- 212　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
+- 213　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
+- 214　文字列　書き直しで修復 ／ Repaired on Write
+- 215　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
+- 216　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
+- `body`
+  - 230　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
+  - 232　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 238　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView
