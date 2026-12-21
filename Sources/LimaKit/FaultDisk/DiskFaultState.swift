@@ -146,6 +146,11 @@ public struct DiskFaultState: Sendable {
     /// Reset invalidates even a pending release. It leaves the write cache untouched.
     public mutating func reset(date: Date) {
         end(.endedByReset, date: date)
+        dropHeld()
+    }
+
+    /// The held requests are gone (a reset, or a VM going down); the caller drops their elements.
+    public mutating func dropHeld() {
         if !heldNumbers.isEmpty {
             heldNumbers = []
             heldAction = .drop

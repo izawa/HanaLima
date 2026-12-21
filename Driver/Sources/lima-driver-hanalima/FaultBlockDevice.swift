@@ -12,18 +12,6 @@ protocol FaultDiskSession: AnyObject, Sendable {
     func beginStop() -> Bool
     func cancelStop()
     func finish()
-    /// A scenario starts no new step while the VM is paused (docs/27 chapter 11).
-    func setPause(_ pause: FaultDiskPause)
-}
-
-/// What the driver is doing with the VM's run state, for a scenario's next step.
-enum FaultDiskPause {
-    case running
-    /// From just before the pause until a resume begins. Requests queued before the pause
-    /// may still be handled; they start no step.
-    case paused
-    /// From just before a resume until it is done: a guest request proves the VM runs again.
-    case resuming
 }
 
 /// VZ calls the device delegate on this serial queue. Control requests, the timer and
@@ -52,7 +40,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private var stats = BadSectorStats()
     /// The scenario running, or the last one this run.
     private var scenario: FaultScenarioRun?
-    private var pause = FaultDiskPause.running
+    /// Set by VZ on this queue (WillPause, WillResume), so it is in order with the guest's requests.
+    private var paused = false
 
     init(disk: InstanceSpec.FaultDisk, runID: String, onCut: @escaping @Sendable () -> Void) throws {
         file = try FaultDiskFile(disk)
@@ -107,6 +96,28 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         flushNegotiated = (device.negotiatedFeatures?.subset0 ?? 0) & (1 << 9) != 0
     }
 
+    /// A scenario starts no new step while the VM is paused (docs/27 chapter 11).
+    func customVirtioDeviceWillPause(_ device: VZCustomVirtioDevice) {
+        paused = true
+    }
+
+    func customVirtioDeviceWillResume(_ device: VZCustomVirtioDevice) {
+        paused = false
+        drain()  // A step that ended while paused lets the next one start, before any new request.
+    }
+
+    /// Also when the guest shuts down by itself, before the driver hears of it (finish): no fault
+    /// or step may start once the VM is going (a power cut would drop the cache it writes back).
+    func customVirtioDeviceWillStop(_ device: VZCustomVirtioDevice) {
+        guard state.phase != .cut else { return }
+        state.stop(now: .now, date: Date())
+        scenario?.end(.vmStopped, &state, date: Date())
+        // As in finish: the stopping guest's elements may be invalid.
+        held = []
+        state.dropHeld()
+        drain()
+    }
+
     func customVirtioDeviceWillReset(_ device: VZCustomVirtioDevice) {
         flushNegotiated = false
         state.reset(date: Date())
@@ -144,9 +155,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
 
         let arrived = ContinuousClock.now  // A delay counts from here, not from after the requests below.
-        // While resuming, a guest request means the VM runs again: the scenario's next step
-        // starts before this request is decided.
-        drain(guestRunning: true)  // Requests already due go before this one.
+        drain()  // Requests already due go before this one, and a scenario's next step.
         let decision = state.decide(request.type, now: arrived, date: Date())
         let number = state.counts.requests
         // Queued before the next drain: a fault that ends there releases this request with the rest.
@@ -155,7 +164,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         case .delay(let due): held.append((request, element, number, due))
         default: break
         }
-        drain(guestRunning: true)  // A hold may have expired. Its requests go first.
+        drain()  // A hold may have expired. Its requests go first.
         // A scenario's power cut may have fired in that drain: nothing after it reaches the disk.
         guard state.phase != .cut else { return }
         switch decision {
@@ -163,7 +172,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         case .process: complete(request, element)
         default: break
         }
-        drain(guestRunning: true)
+        drain()
     }
 
     /// On release the header has already been consumed and the request already counted.
@@ -304,8 +313,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         log("fault disk: \(error)")
     }
 
-    /// `guestRunning`: called for a guest request, which proves a resuming VM runs.
-    private func drain(guestRunning: Bool = false) {
+    private func drain() {
         // A fault past its time ends here, before a new request is decided, so a scenario's next
         // step is armed first and that request meets it.
         state.expire(now: .now, date: Date())
@@ -326,8 +334,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
         // The next scenario step, once the last one has ended and released what it held.
         if scenario?.isRunning == true,
-           scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: pause == .paused || (pause == .resuming && !guestRunning),
-                                  now: .now, date: Date()) == .cut {
+           scenario?.advance(&state, flushNegotiated: flushNegotiated, paused: paused, now: .now, date: Date()) == .cut {
             cut()
             onCut()
         }
@@ -373,6 +380,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                 return requests.edit(edit) {
                     // The scenario's steps were checked against the table as it was.
                     if scenario?.isRunning == true { return .failure("a scenario is running") }
+                    // DriverCore refuses while stopping too, but a guest shutdown reaches it later.
+                    if state.isStopping || state.phase == .cut { return .failure("the VM is stopping") }
                     return editRefusal.map { .failure($0) } ?? editSectors(edit)
                 }
             case .faultArm:
@@ -403,7 +412,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                 guard let start = request.faultScenario else { return .failure("missing faultScenario payload") }
                 return requests.scenario(start) {
                     if let editRefusal { return .failure(editRefusal) }
-                    guard pause == .running else { return .failure("the VM is paused") }
+                    guard !paused else { return .failure("the VM is paused") }
                     guard !state.isStopping, state.phase != .cut else { return .failure("the VM is stopping") }
                     guard scenario?.isRunning != true else { return .failure("a scenario is already running") }
                     guard state.isSettled else { return .failure("a fault is armed, active or releasing requests") }
@@ -454,13 +463,6 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
 
     func cancelStop() {
         queue.sync { state.cancelStop() }
-    }
-
-    func setPause(_ pause: FaultDiskPause) {
-        queue.sync {
-            self.pause = pause
-            drain()  // A step that ended while paused lets the next one start.
-        }
     }
 
     /// The VM is off. No more guest writes can race the final write-back.
