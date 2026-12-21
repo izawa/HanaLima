@@ -98,10 +98,12 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
 
     /// A scenario starts no new step while the VM is paused (docs/27 chapter 11).
     func customVirtioDeviceWillPause(_ device: VZCustomVirtioDevice) {
+        dispatchPrecondition(condition: .onQueue(queue))
         paused = true
     }
 
     func customVirtioDeviceWillResume(_ device: VZCustomVirtioDevice) {
+        dispatchPrecondition(condition: .onQueue(queue))
         paused = false
         drain()  // A step that ended while paused lets the next one start, before any new request.
     }
@@ -109,6 +111,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     /// Also when the guest shuts down by itself, before the driver hears of it (finish): no fault
     /// or step may start once the VM is going (a power cut would drop the cache it writes back).
     func customVirtioDeviceWillStop(_ device: VZCustomVirtioDevice) {
+        dispatchPrecondition(condition: .onQueue(queue))
         guard state.phase != .cut else { return }
         state.stop(now: .now, date: Date())
         scenario?.end(.vmStopped, &state, date: Date())

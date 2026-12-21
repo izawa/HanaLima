@@ -451,7 +451,15 @@ struct DriverFaultDiskEndToEndTests {
             try await Task.sleep(for: .seconds(1))
         }
         if try await client.list().first(where: { $0.name == vm })?.status != .stopped {
-            print("scenario: not stopped; status \(String(describing: try? status(dir)))")
+            let lima = try await client.list().first(where: { $0.name == vm })
+            let pgrep = Process()
+            pgrep.executableURL = URL(filePath: "/usr/bin/pgrep")
+            pgrep.arguments = ["-fl", "lima-driver-hanalima"]
+            let pipe = Pipe()
+            pgrep.standardOutput = pipe
+            try? pgrep.run()
+            let drivers = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            print("scenario: not stopped; Lima \(String(describing: lima?.status)), drivers \(drivers); status \(String(describing: try? status(dir)))")
             let log = (try? String(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl"), encoding: .utf8)) ?? ""
             print(log.split(separator: "\n").suffix(6).joined(separator: "\n"))
             let driverLog = (try? String(contentsOf: dir.appending(path: "driver.stderr.log"), encoding: .utf8)) ?? ""
