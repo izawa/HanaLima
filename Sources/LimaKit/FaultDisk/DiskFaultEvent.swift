@@ -103,6 +103,8 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public var scenario: ScenarioInfo? = nil
     public var lieOnFlush: DiskFaultSpec.LieOnFlush? = nil
     public var armedCache: ArmedCache? = nil
+    /// On the `powerCut` of a lying cut.
+    public var cut: FaultDiskCutResult? = nil
 
     /// The fault as it was armed.
     public var armedFault: DiskFaultSpec? { fault?.with(lieOnFlush) }

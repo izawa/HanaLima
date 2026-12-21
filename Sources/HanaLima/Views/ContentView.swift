@@ -23,12 +23,17 @@ struct ContentView: View {
 
     /// `step`: the scenario step that cuts the power. A flush lied about earlier and not yet
     /// written back is lost by any power cut, lying or not.
-    private func powerCutWarning(_ name: String, lies: Bool, step: Int? = nil) -> String {
+    private func powerCutWarning(_ name: String, lie: DiskFaultSpec.LieOnFlush?, step: Int? = nil) -> String {
         var parts: [String] = []
-        if lies, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
-        parts.append(lies ? Self.lyingPowerCutWarning : Self.powerCutWarning)
+        if lie != nil, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
+        parts.append(lie == nil ? Self.powerCutWarning : Self.lyingPowerCutWarning)
+        if let lie, lie.keepPercent > 0, let seed = lie.seed {
+            parts.append(String(localized: "ただし、4 KiB のブロックごとに \(lie.keepPercent) % の確率で、そのブロックの書き込みが残ります。乱数の種は \(String(seed)) です。実際に残る割合は \(lie.keepPercent) % とは限りません。"))
+        }
         if model.faultDiskStates[name]?.status?.liedSinceSync == true {
-            parts.append(String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。"))
+            parts.append((lie?.keepPercent ?? 0) > 0
+                ? String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と種が当てはまります。")
+                : String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。"))
         }
         return parts.joined(separator: "\n\n")
     }
@@ -52,7 +57,7 @@ struct ContentView: View {
             parts.append(String(localized: "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"))
         }
         if prompt.endsInPowerCut {
-            parts.append(powerCutWarning(prompt.name, lies: prompt.draft.liesOnFlush, step: prompt.draft.steps.count))
+            parts.append(powerCutWarning(prompt.name, lie: prompt.draft.lieOnFlush, step: prompt.draft.steps.count))
         }
         return parts.joined(separator: "\n\n")
     }
@@ -159,7 +164,7 @@ struct ContentView: View {
                             model.confirmFaultArm(prompt)
                         }
                     } message: { prompt in
-                        Text(powerCutWarning(prompt.name, lies: prompt.fault.lieOnFlush != nil))
+                        Text(powerCutWarning(prompt.name, lie: prompt.fault.lieOnFlush))
                     }
                     Color.clear.alert(faultScenarioTitle,
                                       isPresented: Binding(get: { model.pendingFaultScenario != nil },

@@ -101,9 +101,12 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
         if case .ready(.fault(let spec)) = steps.last { spec.kind == .powerCut } else { false }
     }
 
-    public var liesOnFlush: Bool {
-        if case .ready(.fault(let spec)) = steps.last { spec.lieOnFlush != nil } else { false }
+    /// The last step's, when it is a power cut that lies about flushes.
+    public var lieOnFlush: DiskFaultSpec.LieOnFlush? {
+        if case .ready(.fault(let spec)) = steps.last { spec.lieOnFlush } else { nil }
     }
+
+    public var liesOnFlush: Bool { lieOnFlush != nil }
 
     /// Read and check. Errors name the step, counting from 1.
     public static func parse(yaml: String, flushNegotiated: Bool) throws(Problem) -> FaultScenarioDraft {

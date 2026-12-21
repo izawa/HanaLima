@@ -30,6 +30,8 @@ public struct FaultDiskCache: Sendable {
     private var blocks: [Int64: Block] = [:]
     public private(set) var dirtyBytes = 0
     public private(set) var pressureFlushes = 0
+    /// A write-back failed and none has succeeded since: some cached sectors may be in the file already.
+    public private(set) var writeBackFailed = false
 
     public init(capacity: Int = Self.capacity) {
         blockLimit = capacity / Self.blockSize
@@ -80,27 +82,76 @@ public struct FaultDiskCache: Sendable {
 
     /// Write contiguous dirty sectors together. Keep every block for retry until sync succeeds.
     public mutating func flush(to writer: any FaultDiskWriter) throws {
-        for (number, block) in blocks {
-            var mask = block.dirty
-            while mask != 0 {
-                let first = mask.trailingZeroBitCount
-                let count = (~(mask >> first)).trailingZeroBitCount
-                let start = first * Self.sectorSize
-                let end = (first + count) * Self.sectorSize
-                try writer.write(block.bytes[start..<end], offset: number * Int64(Self.blockSize) + Int64(start))
-                mask &= UInt8.max << (first + count)
-            }
+        do {
+            for (number, block) in blocks { try Self.writeBack(number, block, to: writer) }
+            try writer.sync()
+        } catch {
+            // A failed sync of an empty cache leaves no cached sector in doubt.
+            if !blocks.isEmpty { writeBackFailed = true }
+            throw error
         }
-        try writer.sync()
+        writeBackFailed = false
         drop()
     }
 
-    /// A power cut discards pending writes without touching the file.
+    /// Only the sectors the guest wrote: the rest of the block is not in the cache.
+    private static func writeBack(_ number: Int64, _ block: Block, to writer: any FaultDiskWriter) throws {
+        var mask = block.dirty
+        while mask != 0 {
+            let first = mask.trailingZeroBitCount
+            let count = (~(mask >> first)).trailingZeroBitCount
+            let start = first * sectorSize
+            let end = (first + count) * sectorSize
+            try writer.write(block.bytes[start..<end], offset: number * Int64(blockSize) + Int64(start))
+            mask &= UInt8.max << (first + count)
+        }
+    }
+
+    /// A lying power cut: write back the blocks the seed picks, in block order, sync once, and drop
+    /// the whole cache. A failed write or sync stops the write-back and is not retried; the error is returned.
+    public mutating func cut(_ lie: DiskFaultSpec.LieOnFlush, to writer: any FaultDiskWriter) -> (FaultDiskCutResult, (any Error)?) {
+        var candidate = Data(), selected = Data()
+        var candidateBytes = 0, selectedBytes = 0
+        var picked: [Int64] = []
+        for number in blocks.keys.sorted() {
+            let block = blocks[number]!
+            let entry = withUnsafeBytes(of: number.bigEndian) { Data($0) } + [block.dirty]
+            let bytes = block.dirty.nonzeroBitCount * Self.sectorSize
+            candidate += entry
+            candidateBytes += bytes
+            if lie.keeps(block: number) {
+                selected += entry
+                selectedBytes += bytes
+                picked.append(number)
+            }
+        }
+        var failure: (any Error)?
+        if !picked.isEmpty {
+            do {
+                for number in picked { try Self.writeBack(number, blocks[number]!, to: writer) }
+                try writer.sync()
+            } catch {
+                failure = error
+            }
+        }
+        let writeBack: FaultDiskCutResult.WriteBack = picked.isEmpty ? .none : failure == nil ? .succeeded : .failed
+        let persisted = writeBackFailed || failure != nil ? nil : writeBack == .none ? 0 : selectedBytes
+        drop()
+        let result = FaultDiskCutResult(candidateBlocks: candidate.count / 9, candidateBytes: candidateBytes,
+                                        selectedBlocks: picked.count, selectedBytes: selectedBytes, writeBack: writeBack,
+                                        candidateDigest: FaultDiskCutResult.digest(candidate),
+                                        selectedDigest: FaultDiskCutResult.digest(selected), persistedBytes: persisted)
+        return (result, failure)
+    }
+
+    /// A power cut discards pending writes without touching the file. Nil after a failed write-back,
+    /// when some of them may be in the file already.
     @discardableResult
-    public mutating func drop() -> Int {
-        let dropped = dirtyBytes
+    public mutating func drop() -> Int? {
+        let dropped = writeBackFailed ? nil : dirtyBytes
         blocks.removeAll()
         dirtyBytes = 0
+        writeBackFailed = false
         return dropped
     }
 }

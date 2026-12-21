@@ -376,7 +376,17 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     }
 
     private func cut() {
-        state.recordPowerCut(droppedBytes: cache.drop(), pressureFlushes: cache.pressureFlushes, date: Date())
+        if let lie = state.fault?.lieOnFlush {
+            let started = ContinuousClock.now
+            var (result, failure) = cache.cut(lie, to: file)
+            let took = started.duration(to: .now).components
+            result.writeBackMilliseconds = Int(took.seconds) * 1000 + Int(took.attoseconds / 1_000_000_000_000_000)
+            // The VM stops either way; a failed write-back is not retried by the stop.
+            if let failure { recordError(failure) }
+            state.recordPowerCut(droppedBytes: result.droppedBytes, pressureFlushes: cache.pressureFlushes, cut: result, date: Date())
+        } else {
+            state.recordPowerCut(droppedBytes: cache.drop(), pressureFlushes: cache.pressureFlushes, date: Date())
+        }
         scenario?.end(.powerCut, &state, date: Date())
         drain()
         record.sync()

@@ -51,8 +51,6 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
             guard (keepPercent == 0) == (seed == nil) else {
                 throw DriverControl.Failure(keepPercent == 0 ? "seed is for keepPercent 1–99 only" : "keepPercent needs a seed")
             }
-            // Picking blocks to keep comes in stage 8B.
-            guard keepPercent == 0 else { throw DriverControl.Failure("keepPercent is not supported yet") }
         }
     }
 

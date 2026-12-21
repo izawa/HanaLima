@@ -37,7 +37,8 @@ struct DriverFaultDiskEndToEndTests {
             setExpressions: [#".additionalDisks = [{"name": "\#(disk)"}]"#])))
         let instance = try #require(try await client.list().first { $0.name == vm })
         let dir = instance.instanceDir
-        let id = try FaultDiskImage.create(instanceDir: dir, bytes: 64 << 20)
+        // Twice the cache, so a lying cut can meet a write-back for room (docs/27 chapter 13).
+        let id = try FaultDiskImage.create(instanceDir: dir, bytes: 128 << 20)
         device = "/dev/disk/by-id/virtio-\(FaultDiskRequest.serial(for: id))"
         let file = FaultDiskImage.url(instanceDir: dir, id: id)
         try await drain(client.edit(vm, set: [#".vmOpts.hanalima.faultDisk = "\#(id.uuidString)""#]))
@@ -544,6 +545,117 @@ struct DriverFaultDiskEndToEndTests {
         try await drain(client.start(vm))
         #expect(try await readMiB(at: 12) == lied1)
         #expect(try onMac(12) == lied1)
+
+        // Stage 8B: the seed picks which 4 KiB blocks a lying cut keeps. A covers blocks 3071–3076,
+        // B 3072–3075; the expected picks are the fixed table in docs/27 chapter 13, not computed here.
+        func blockHashes(_ file: String, count: Int, from first: Int = 0, flags: String = "") async throws -> [String] {
+            try await sh("""
+                for i in $(seq \(first) \(first + count - 1)); do
+                    \(dd) if=\(file) bs=4K skip=$i count=1 \(flags) status=none | sha256sum | cut -d' ' -f1
+                done
+                """)
+                .split(separator: "\n").map(String.init)
+        }
+        func macBlocks() throws -> [String] {
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: 3071 * 4096)
+            let data = try #require(try handle.read(upToCount: 6 * 4096))
+            return (0..<6).map { Self.sha256(data[data.startIndex + $0 * 4096 ..< data.startIndex + ($0 + 1) * 4096]) }
+        }
+        func lastCut(_ run: String) throws -> DiskFaultEvent {
+            try #require(try Data(contentsOf: dir.appending(path: "hanalima-fault-events.jsonl")).split(separator: 10)
+                .map { try lineDecoder.decode(DiskFaultEvent.self, from: $0) }.last { $0.runID == run && $0.kind == .powerCut })
+        }
+        /// Write A and sync, arm, then run `writes` in the background (the cut closes SSH), and restart.
+        func cutRun(_ kept: [Bool], writes: String, arm: (String) throws -> Void) async throws -> DiskFaultEvent {
+            try await sh("""
+                \(dd) if=/dev/urandom of=/run/a bs=4K count=6 status=none
+                \(dd) if=/dev/urandom of=/run/b bs=4K count=4 status=none
+                \(dd) if=/run/a of=\(device) bs=4K seek=3071 oflag=direct conv=notrunc,fsync status=none
+                """)
+            let a = try await blockHashes("/run/a", count: 6), b = try await blockHashes("/run/b", count: 4)
+            #expect(try macBlocks() == a)
+            let run = try status(dir).runID
+            try arm(run)
+            _ = try? await sh("nohup sh -c 'sleep 1; \(writes)' >/dev/null 2>&1 &")
+            try await waitStopped()
+            let event = try lastCut(run)
+            let expected = [a[0]] + (0..<4).map { kept[$0] ? b[$0] : a[$0 + 1] } + [a[5]]
+            #expect(try macBlocks() == expected)
+            try await drain(client.start(vm))
+            #expect(try await blockHashes(device, count: 6, from: 3071, flags: "iflag=direct") == expected)
+            return event
+        }
+        func armLie(_ seed: UInt32) -> (String) throws -> Void {
+            { run in
+                _ = try DriverControl.send(.init(op: .faultArm, faultArm: .init(
+                    runID: run, requestID: UUID().uuidString,
+                    fault: .init(kind: .powerCut, trigger: .afterFlushes(perWrite), lieOnFlush: .init(keepPercent: 50, seed: seed)))),
+                    instanceDir: dir)
+            }
+        }
+        let writeB = "\(dd) if=/run/b of=\(device) bs=4K seek=3072 oflag=direct conv=notrunc,fsync status=none"
+        let seed42 = try await cutRun([true, true, false, true], writes: writeB, arm: armLie(42))
+        #expect(seed42.cut?.writeBack == .succeeded)
+        #expect(seed42.cut.map { ($0.candidateBytes, $0.selectedBytes, $0.persistedBytes) } ?? (0, 0, nil) == (16384, 12288, 12288))
+        #expect(seed42.droppedBytes == 4096)
+        let seed43 = try await cutRun([true, false, true, false], writes: writeB, arm: armLie(43))
+        #expect(seed43.cut?.candidateDigest == seed42.cut?.candidateDigest)
+        #expect(seed43.cut?.selectedDigest != seed42.cut?.selectedDigest)
+        // The same blocks written one by one, last first, then a flush: the same pick and digests.
+        let reversed = (0..<4).reversed().map {
+            "\(dd) if=/run/b of=\(device) bs=4K skip=\($0) seek=\(3072 + $0) count=1 oflag=direct conv=notrunc status=none"
+        }.joined(separator: "; ") + "; \(dd) if=/run/b of=\(device) bs=4K seek=3072 count=1 oflag=direct conv=notrunc,fsync status=none"
+        let again = try await cutRun([true, true, false, true], writes: reversed, arm: armLie(42))
+        #expect(again.cut?.candidateDigest == seed42.cut?.candidateDigest)
+        #expect(again.cut?.selectedDigest == seed42.cut?.selectedDigest)
+
+        // In a scenario after a hold and a lost-write entry on block 3073: the entry wins over the pick.
+        let combined = try await cutRun([true, false, false, true], writes: writeB) { _ in
+            _ = try startSectorScenario(try FaultScenario.parse(yaml: """
+                steps:
+                  - {kind: hold, seconds: 2}
+                  - addBadSectors: {kind: writeLost, ranges: [{start: 24584, count: 8}]}
+                  - {kind: powerCut, afterFlushes: \(perWrite), lieOnFlush: {keepPercent: 50, seed: 42}}
+                """, flushNegotiated: true))
+            // The background write must meet the last step, not the hold.
+            for _ in 0..<40 where try status(dir).scenario?.step != 3 { Thread.sleep(forTimeInterval: 0.25) }
+            try #require(try status(dir).scenario?.step == 3)
+        }
+        #expect(combined.scenario?.step == 3)
+        _ = try sectors { table, run in
+            FaultSectorsEdit(runID: run, requestID: UUID().uuidString, diskID: id, expectedRevision: table.revision, removeAll: true)
+        }
+
+        // A full cache is written back even while flushes lie: 64 MiB on MiB 64–127 fills it, the next
+        // 4 KiB write sends it all to the file first, and only that 4 KiB is lost at the cut.
+        let big = try await sh("""
+            \(dd) if=/dev/urandom of=/tmp/big bs=1M count=64 iflag=fullblock status=none
+            sha256sum /tmp/big | cut -d' ' -f1
+            """)
+        let keptBlock = try macBlocks()[1]
+        let pressureRun = try status(dir).runID
+        try #require(try status(dir).dirtyBytes == 0)
+        _ = try DriverControl.send(.init(op: .faultArm, faultArm: .init(
+            runID: pressureRun, requestID: UUID().uuidString,
+            fault: .init(kind: .powerCut, trigger: .afterFlushes(perWrite), lieOnFlush: .init()))), instanceDir: dir)
+        try await sh("\(dd) if=/tmp/big of=\(device) bs=1M seek=64 oflag=direct conv=notrunc status=none")
+        #expect(try status(dir).dirtyBytes == 64 << 20)
+        _ = try? await sh("nohup sh -c 'sleep 1; \(dd) if=/dev/urandom of=\(device) bs=4K seek=3072 count=1 oflag=direct conv=notrunc,fsync status=none' >/dev/null 2>&1 &")
+        try await waitStopped()
+        let pressureCut = try lastCut(pressureRun)
+        #expect(pressureCut.pressureFlushes.map { $0 - (pressureCut.armedCache?.pressureFlushes ?? 0) } == 1)
+        #expect(pressureCut.droppedBytes == 4096)
+        let bigOnMac: String = try {
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: 64 << 20)
+            return Self.sha256(try #require(try handle.read(upToCount: 64 << 20)))
+        }()
+        #expect(bigOnMac == big)
+        #expect(try macBlocks()[1] == keptBlock)
+        try await drain(client.start(vm))
 
         // A scenario's last step cuts the power; the run's end is logged before the VM stops.
         _ = try startScenario("steps:\n  - waitSeconds: 1\n  - kind: powerCut")

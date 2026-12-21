@@ -204,10 +204,11 @@ public struct DiskFaultState: Sendable {
     }
 
     /// Called once after dropping the cache, before stopping the VM.
-    public mutating func recordPowerCut(droppedBytes: Int, pressureFlushes: Int, date: Date) {
+    /// `droppedBytes` is nil when a failed write-back left the amount unknown; `cut` only for a lying cut.
+    public mutating func recordPowerCut(droppedBytes: Int?, pressureFlushes: Int, cut: FaultDiskCutResult? = nil, date: Date) {
         guard phase == .cut, !cutRecorded else { return }
         cutRecorded = true
-        record(.powerCut, date: date, droppedBytes: droppedBytes, pressureFlushes: pressureFlushes)
+        record(.powerCut, date: date, droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, cut: cut)
     }
 
     public mutating func recordHostError(_ operation: DiskFaultEvent.HostError.Operation, errno: Int32, date: Date) {
@@ -216,11 +217,11 @@ public struct DiskFaultState: Sendable {
 
     private mutating func record(_ kind: DiskFaultEvent.Kind, date: Date, droppedBytes: Int? = nil,
                                  pressureFlushes: Int? = nil, hostError: DiskFaultEvent.HostError? = nil,
-                                 badSectors: DiskFaultEvent.BadSectorInfo? = nil) {
+                                 badSectors: DiskFaultEvent.BadSectorInfo? = nil, cut: FaultDiskCutResult? = nil) {
         let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault?.withoutLie, counts: counts,
                                    droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError,
                                    badSectors: badSectors, scenario: scenarioStep, lieOnFlush: fault?.lieOnFlush,
-                                   armedCache: fault?.lieOnFlush == nil ? nil : armedCache)
+                                   armedCache: fault?.lieOnFlush == nil ? nil : armedCache, cut: cut)
         lastEvent = event
         events.append(event)
     }

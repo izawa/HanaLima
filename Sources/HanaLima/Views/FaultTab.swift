@@ -517,8 +517,13 @@ private struct FaultEventRow: View {
                 Text(title).fontWeight(.medium)
                 if let fault = event.fault, event.kind != .powerCut { Text(fault.label) }
             }
-            if let dropped = event.droppedBytes, let pressure = event.pressureFlushes {
-                Text("破棄した書き込み \(dropped) バイト · キャッシュの上限による書き戻し \(pressure) 回")
+            if let pressure = event.pressureFlushes {
+                if let dropped = event.droppedBytes {
+                    Text("破棄した書き込み \(dropped) バイト · キャッシュの上限による書き戻し \(pressure) 回")
+                } else {
+                    // A failed write-back may have put part of the cache in the file.
+                    Text("破棄した書き込みの量は不明 · キャッシュの上限による書き戻し \(pressure) 回")
+                }
                 if let number = counts.lastSuccessfulFlush {
                     Text("最後に成功したフラッシュの要求番号は \(number) です。")
                 }

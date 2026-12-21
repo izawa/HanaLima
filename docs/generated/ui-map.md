@@ -151,40 +151,42 @@
 - 21　文字列　電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too.
 - 22　文字列　電源断を予約した時点から、障害を入れたディスクはゲストのフラッシュに成功と答えますが、書き込みをファイルに書き戻しません。電源断が発動すると、そのときキャッシュに残っている書き込みは、ゲストが保存済みと判断したものも含めて失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ From the moment the power cut is scheduled, the faulty disk reports guest flushes as successful without writing them back to its file. When the power cut happens, the writes still in the cache at that moment are lost, including those the guest considers saved, and the whole virtual machine is forcibly stopped. Changes not yet written to the boot disk may also be lost.
 - 28　文字列　フラッシュへの嘘は、手順 … が始まった時点から始まります。 ／ Flushes are lied about from the start of step ….
-- 31　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
-- 39　文字列　「…」で、最後に電源を切るシナリオを開始しますか？ ／ Start a scenario that ends by cutting the power to “…”?
-- 40　文字列　「…」で、壊れたセクタを足すシナリオを開始しますか？ ／ Start the scenario that adds bad sectors on “…”?
-- 47　文字列　手順 …: … セクタ ／ Step …: … sectors
-- 49　文字列　足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。 ／ Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors.
-- 52　文字列　ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected. The files are checked again just before the start, and the scenario doesn’t start if they changed.
+- 31　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の種は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
+- 35　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と種が当てはまります。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. Those still in the cache when the power cut happens are kept or lost by the same percentage and seed.
+- 36　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
+- 44　文字列　「…」で、最後に電源を切るシナリオを開始しますか？ ／ Start a scenario that ends by cutting the power to “…”?
+- 45　文字列　「…」で、壊れたセクタを足すシナリオを開始しますか？ ／ Start the scenario that adds bad sectors on “…”?
+- 52　文字列　手順 …: … セクタ ／ Step …: … sectors
+- 54　文字列　足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。 ／ Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors.
+- 57　文字列　ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected. The files are checked again just before the start, and the scenario doesn’t start if they changed.
 - `body`
-  - 65　文字列　limactl を確認しています… ／ Checking limactl…
-  - 76　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
-  - 80　文字列　NIC を外して再起動 ／ Remove NIC and Restart
-  - 80　文字列　NIC を外して起動 ／ Remove NIC and Start
-  - 83　ボタン　キャンセル ／ Cancel
-  - 106　ラベル　仮想マシンがありません ／ No Virtual Machines
-  - 108　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
-  - 110　ボタン　新規仮想マシン… ／ New VM…
-  - 115　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
-  - 115　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
-  - 119　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
-  - 119　文字列　捨てる ／ Discard
-  - 122　ボタン　キャンセル ／ Cancel
-  - 129　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
-  - 133　文字列　このまま再起動 ／ Restart Anyway
-  - 133　文字列　このまま起動 ／ Start Anyway
-  - 136　ボタン　キャンセル ／ Cancel
-  - 143　文字列　「…」を再起動しますか？ ／ Restart “…”?
-  - 143　文字列　「…」を停止しますか？ ／ Stop “…”?
-  - 148　文字列　再起動 ／ Restart
-  - 148　文字列　停止 ／ Stop
-  - 149　ボタン　キャンセル ／ Cancel
-  - 157　ボタン　キャンセル ／ Cancel
-  - 158　文字列　電源を切る ／ Cut Power
-  - 158　文字列　電源断を予約 ／ Arm Power Cut
-  - 168　ボタン　キャンセル ／ Cancel
-  - 169　ボタン　シナリオを開始 ／ Start Scenario
+  - 70　文字列　limactl を確認しています… ／ Checking limactl…
+  - 81　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
+  - 85　文字列　NIC を外して再起動 ／ Remove NIC and Restart
+  - 85　文字列　NIC を外して起動 ／ Remove NIC and Start
+  - 88　ボタン　キャンセル ／ Cancel
+  - 111　ラベル　仮想マシンがありません ／ No Virtual Machines
+  - 113　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
+  - 115　ボタン　新規仮想マシン… ／ New VM…
+  - 120　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
+  - 120　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
+  - 124　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
+  - 124　文字列　捨てる ／ Discard
+  - 127　ボタン　キャンセル ／ Cancel
+  - 134　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
+  - 138　文字列　このまま再起動 ／ Restart Anyway
+  - 138　文字列　このまま起動 ／ Start Anyway
+  - 141　ボタン　キャンセル ／ Cancel
+  - 148　文字列　「…」を再起動しますか？ ／ Restart “…”?
+  - 148　文字列　「…」を停止しますか？ ／ Stop “…”?
+  - 153　文字列　再起動 ／ Restart
+  - 153　文字列　停止 ／ Stop
+  - 154　ボタン　キャンセル ／ Cancel
+  - 162　ボタン　キャンセル ／ Cancel
+  - 163　文字列　電源を切る ／ Cut Power
+  - 163　文字列　電源断を予約 ／ Arm Power Cut
+  - 173　ボタン　キャンセル ／ Cancel
+  - 174　ボタン　シナリオを開始 ／ Start Scenario
 
 ## ScriptRunSheet（Sources/HanaLima/Support/ScriptRun.swift:124）
 元: ContentView、ProvisionSection、TransferSheet
@@ -304,14 +306,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:270）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:275）
 元: ContentView
 
 - `body`
-  - 276　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 282　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 284　文　brew install lima lima-additional-guestagents
-  - 289　ボタン　再確認 ／ Check Again
+  - 281　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 287　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 289　文　brew install lima lima-additional-guestagents
+  - 294　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -1400,15 +1402,16 @@
 - 506　文字列　シナリオを開始 ／ Start Scenario
 - 507　文字列　シナリオの終了 ／ Scenario ended
 - `body`
-  - 521　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
-  - 523　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 528　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
-  - 530　文　シナリオの手順 … / … ／ Scenario step … of …
-  - 532　文　シナリオ（… 手順） ／ Scenario (… steps)
-  - 535　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
-  - 541　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
-  - 547　文　遅延させた要求 … 件 ／ Delayed requests: …
-  - 549　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
+  - 522　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
+  - 525　文　破棄した書き込みの量は不明 · キャッシュの上限による書き戻し … 回 ／ Discarded writes: unknown · … write-backs at the cache limit
+  - 528　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 533　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
+  - 535　文　シナリオの手順 … / … ／ Scenario step … of …
+  - 537　文　シナリオ（… 手順） ／ Scenario (… steps)
+  - 540　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
+  - 546　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
+  - 552　文　遅延させた要求 … 件 ／ Delayed requests: …
+  - 554　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView

@@ -14,6 +14,8 @@ struct FaultLieOnFlushTests {
 
     @Test func checksTheSpec() throws {
         #expect(try decode(#"{"kind":"powerCut","afterWrites":3,"lieOnFlush":{}}"#).lieOnFlush == .init())
+        #expect(try decode(#"{"kind":"powerCut","afterWrites":3,"lieOnFlush":{"keepPercent":99,"seed":4294967295}}"#)
+            .lieOnFlush == .init(keepPercent: 99, seed: .max))
         let refused = [
             #"{"kind":"powerCut","lieOnFlush":{}}"#,  // fires at once: no time to lie
             #"{"kind":"hold","afterWrites":1,"lieOnFlush":{}}"#,
@@ -25,8 +27,6 @@ struct FaultLieOnFlushTests {
             #"{"kind":"powerCut","afterWrites":1,"lieOnFlush":{"keepPercent":50}}"#,
             #"{"kind":"powerCut","afterWrites":1,"lieOnFlush":{"keepPercent":50,"seed":-1}}"#,
             #"{"kind":"powerCut","afterWrites":1,"lieOnFlush":{"keepPercent":50,"seed":4294967296}}"#,
-            // Keeping blocks by seed comes in stage 8B.
-            #"{"kind":"powerCut","afterWrites":1,"lieOnFlush":{"keepPercent":50,"seed":42}}"#,
         ]
         for json in refused {
             #expect(throws: (any Error).self, "\(json)") { try decode(json) }
@@ -130,6 +130,134 @@ struct FaultLieOnFlushTests {
             #expect(throws: FaultScenario.Problem.self, "\(yaml)") { try FaultScenarioDraft.parse(yaml: yaml, flushNegotiated: true) }
         }
     }
+}
+
+/// Stage 8B: the blocks a lying cut keeps.
+struct FaultDiskCutTests {
+    /// Fixed, not computed with the same function: a wrong rule must fail here (docs/27 chapter 13).
+    @Test func picksTheBlocksInTheTable() {
+        let table: [(seed: UInt32, kept: [Bool])] = [(42, [true, true, false, true]), (43, [true, false, true, false])]
+        for (seed, kept) in table {
+            let lie = DiskFaultSpec.LieOnFlush(keepPercent: 50, seed: seed)
+            #expect((3072...3075).map { lie.keeps(block: Int64($0)) } == kept, "seed \(seed)")
+        }
+        #expect(!DiskFaultSpec.LieOnFlush().keeps(block: 3072))
+        // 100 × h < p × 2^32: h for block 3074 with seed 42 is 0x84aac182, kept from 52 %.
+        #expect(!DiskFaultSpec.LieOnFlush(keepPercent: 51, seed: 42).keeps(block: 3074))
+        #expect(DiskFaultSpec.LieOnFlush(keepPercent: 52, seed: 42).keeps(block: 3074))
+    }
+
+    private func block(_ n: Int64, _ byte: UInt8) -> (Data, Int64) { (Data(repeating: byte, count: 4096), n * 4096) }
+
+    @Test func theOrderOfWritesAndOtherBlocksDontChangeThePick() throws {
+        let lie = DiskFaultSpec.LieOnFlush(keepPercent: 50, seed: 42)
+        func cut(_ writes: [(Data, Int64)]) throws -> (FaultDiskCutResult, MemoryWriter) {
+            var cache = FaultDiskCache()
+            let writer = MemoryWriter()
+            for (data, offset) in writes { try cache.write(data, offset: offset, writer: writer) }
+            let (result, error) = cache.cut(lie, to: writer)
+            #expect(error == nil)
+            #expect(cache.dirtyBytes == 0)
+            return (result, writer)
+        }
+        let forward = (3072...3075).map { block(Int64($0), UInt8($0 - 3071)) }
+        let (a, written) = try cut(forward)
+        let (b, _) = try cut(forward.reversed())
+        #expect(a == b)
+        #expect(written.writes.map(\.offset) == [3072, 3073, 3075].map { Int64($0) * 4096 })
+        #expect(written.syncs == 1)
+        #expect((a.candidateBlocks, a.candidateBytes, a.selectedBlocks, a.selectedBytes) == (4, 16384, 3, 12288))
+        #expect((a.writeBack, a.persistedBytes, a.droppedBytes) == (.succeeded, 12288, 4096))
+        #expect(String(decoding: try JSONEncoder().encode(a), as: UTF8.self).contains(#""persistedBytes":12288"#))
+        // A write elsewhere changes the candidates, not the pick among these four.
+        let (c, more) = try cut(forward + [block(9000, 9)])
+        #expect(c.candidateDigest != a.candidateDigest)
+        #expect(more.writes.map(\.offset).filter { $0 < 9000 * 4096 } == written.writes.map(\.offset))
+    }
+
+    @Test func writesBackOnlyTheSectorsTheGuestWrote() throws {
+        var cache = FaultDiskCache()
+        let writer = MemoryWriter()
+        // Sectors 2 and 5 of block 3072, which seed 42 keeps.
+        for sector in [2, 5] { try cache.write(Data(repeating: 7, count: 512), offset: 3072 * 4096 + Int64(sector) * 512, writer: writer) }
+        let (result, _) = cache.cut(.init(keepPercent: 50, seed: 42), to: writer)
+        #expect(writer.writes.map(\.offset) == [2, 5].map { 3072 * 4096 + Int64($0) * 512 })
+        #expect(writer.writes.allSatisfy { $0.count == 512 })
+        #expect(result.selectedBytes == 1024)
+    }
+
+    /// A write-back that failed before the cut may have put any cached sector in the file.
+    @Test func anEarlierFailedWriteBackLeavesTheAmountUnknown() throws {
+        var cache = FaultDiskCache()
+        for n in 3072...3073 { try cache.write(Data(count: 4096), offset: Int64(n) * 4096, writer: MemoryWriter()) }
+        #expect(throws: (any Error).self) { try cache.flush(to: FailingWriter(point: .sync)) }
+        #expect(cache.writeBackFailed)
+        let (result, error) = cache.cut(.init(keepPercent: 50, seed: 42), to: MemoryWriter())
+        #expect(error == nil && result.writeBack == .succeeded)
+        #expect(result.persistedBytes == nil && result.droppedBytes == nil)
+        #expect(!cache.writeBackFailed)
+        // The same for a cut that drops everything.
+        try cache.write(Data(count: 4096), offset: 0, writer: MemoryWriter())
+        #expect(throws: (any Error).self) { try cache.flush(to: FailingWriter(point: .write)) }
+        #expect(cache.drop() == nil)
+        // A later successful write-back settles it.
+        try cache.write(Data(count: 4096), offset: 0, writer: MemoryWriter())
+        #expect(throws: (any Error).self) { try cache.flush(to: FailingWriter(point: .write)) }
+        try cache.flush(to: MemoryWriter())
+        #expect(!cache.writeBackFailed)
+        // A failed sync of an empty cache puts nothing in doubt.
+        #expect(throws: (any Error).self) { try cache.flush(to: FailingWriter(point: .sync)) }
+        #expect(!cache.writeBackFailed)
+        try cache.write(Data(count: 4096), offset: 0, writer: MemoryWriter())
+        #expect(cache.drop() == 4096)
+    }
+
+    @Test func nothingPickedLeavesTheFileAlone() throws {
+        var cache = FaultDiskCache()
+        let writer = MemoryWriter()
+        try cache.write(Data(count: 4096), offset: 3074 * 4096, writer: writer)  // seed 42 drops 3074
+        for lie in [DiskFaultSpec.LieOnFlush(), .init(keepPercent: 50, seed: 42)] {
+            try cache.write(Data(count: 4096), offset: 3074 * 4096, writer: writer)
+            let (result, _) = cache.cut(lie, to: writer)
+            #expect((result.writeBack, result.persistedBytes, result.droppedBytes) == (.none, 0, 4096))
+        }
+        #expect(writer.writes.isEmpty && writer.syncs == 0)
+    }
+
+    @Test func aFailedWriteBackStopsAndLeavesTheAmountUnknown() throws {
+        for failAt in [FailingWriter.Point.write, .sync] {
+            var cache = FaultDiskCache()
+            let writer = FailingWriter(point: failAt)
+            for n in 3072...3075 { try cache.write(Data(count: 4096), offset: Int64(n) * 4096, writer: writer) }
+            let (result, error) = cache.cut(.init(keepPercent: 50, seed: 42), to: writer)
+            #expect(error != nil)
+            #expect(result.writeBack == .failed)
+            #expect(result.persistedBytes == nil && result.droppedBytes == nil)
+            #expect(!String(decoding: try JSONEncoder().encode(result), as: UTF8.self).contains("persistedBytes"))
+            #expect(writer.writes == (failAt == .write ? 0 : 3))
+            #expect(cache.dirtyBytes == 0)
+        }
+    }
+}
+
+private final class MemoryWriter: FaultDiskWriter {
+    var writes: [(offset: Int64, count: Int)] = []
+    var syncs = 0
+    func write(_ data: Data, offset: Int64) throws { writes.append((offset, data.count)) }
+    func sync() throws { syncs += 1 }
+}
+
+private final class FailingWriter: FaultDiskWriter {
+    enum Point { case write, sync }
+    struct Failure: Error {}
+    let point: Point
+    var writes = 0
+    init(point: Point) { self.point = point }
+    func write(_ data: Data, offset: Int64) throws {
+        if point == .write { throw Failure() }
+        writes += 1
+    }
+    func sync() throws { throw Failure() }
 }
 
 private struct NullWriter: FaultDiskWriter {
