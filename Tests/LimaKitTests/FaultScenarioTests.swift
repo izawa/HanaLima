@@ -271,6 +271,30 @@ struct FaultScenarioTests {
         #expect(table.entries.count == 1 && table.revision == 1)
     }
 
+    @Test func tableSizeFailsAtTheFirstStepOverTheLimit() throws {
+        // A table just under 1 MiB: control characters in a label take 6 bytes each in JSON.
+        var table = BadSectorTable(diskID: UUID())
+        let label = String(repeating: "\u{01}", count: BadSectorEntry.maxLabelBytes)
+        for i in 0..<BadSectorTable.maxEntries {
+            var next = table
+            try next.add(BadSectorEntry(kind: .unreadable, ranges: [.init(start: UInt64(i) * 2, count: 1)], label: label),
+                         capacitySectors: 1 << 30)
+            guard let data = try? BadSectorStore.encoded(next), data.count < BadSectorStore.maxFileBytes - 3000 else { break }
+            table = next
+        }
+        let many = (0..<256).map { SectorRange(start: 1_000_000 + UInt64($0) * 2, count: 1) }
+        let scenario = FaultScenario(steps: [.addBadSectors(BadSectorEntry(kind: .unreadable, ranges: many, label: label)),
+                                             .addBadSectors(BadSectorEntry(kind: .unreadable, ranges: [.init(start: 0, count: 1)], label: label))])
+        // Step 1 makes the file too large; step 2 also overlaps. The first failure is reported.
+        #expect(throws: FaultScenario.Problem.invalid(step: 1, "bad-sector table exceeds 1 MiB")) {
+            try scenario.checkTable(table, capacitySectors: 1 << 30)
+        }
+        // A request the driver would not read is refused before sending.
+        let start = FaultScenarioStart(runID: "run", requestID: "r", scenario: FaultScenario(steps: Array(repeating: scenario.steps[0], count: 16)))
+        #expect(throws: DriverControl.Failure.self) { try DriverControl.encode(.init(op: .faultScenarioStart, faultScenario: start)) }
+        _ = try DriverControl.encode(.init(op: .faultScenarioStart, faultScenario: .init(runID: "run", requestID: "r", scenario: scenario)))
+    }
+
     @Test func addsAtItsTurnAndEndsOnAFailure() {
         var state = DiskFaultState(runID: "run")
         let a = BadSectorEntry(kind: .unreadable, ranges: [.init(start: 1, count: 1)])
