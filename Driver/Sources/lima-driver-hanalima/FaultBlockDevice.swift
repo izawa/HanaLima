@@ -420,13 +420,20 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         record.sync()
     }
 
+    /// "0.28.0 (480)": the build number tells builds between two releases apart.
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String, let build = info?["CFBundleVersion"] as? String else { return "unknown" }
+        return "\(version) (\(build))"
+    }()
+
     /// A record that can't be saved doesn't undo the cut; the event says so.
     private func saveRecord(_ fault: DiskFaultSpec, _ entries: [FaultCutEntry], result: FaultDiskCutResult? = nil,
                             mismatch: FaultCutMismatch? = nil) -> FaultCutInfo {
         let started = ContinuousClock.now
         var info = fault.cutInfo ?? FaultCutInfo()
         let saved = FaultCutRecord(
-            driverVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
+            driverVersion: Self.version,
             runID: state.runID, diskID: diskID, capacitySectors: file.sectors, date: Date(), scenario: state.scenarioStep,
             condition: .init(fault),
             situation: .init(armedDirtyBytes: state.armedCache?.dirtyBytes ?? 0,

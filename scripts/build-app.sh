@@ -26,6 +26,10 @@ APP="$ROOT/build/HanaLima.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+# Build number = number of commits, so each install is distinguishable in the About panel and in
+# the driver's records of power cuts (docs/28).
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(git rev-list --count HEAD 2>/dev/null || echo 1)" "$APP/Contents/Info.plist"
+printf "APPL????" > "$APP/Contents/PkgInfo"
 cp "$BIN_DIR/HanaLima" "$APP/Contents/MacOS/HanaLima"
 # Localizations: ja.lproj/en.lproj with Credits.html (shown by the About panel), plus the
 # Localizable.strings compiled from the String Catalog (source language Japanese, see
@@ -65,7 +69,7 @@ cp "$DRIVER_BIN" "$DRIVER_APP/Contents/MacOS/lima-driver-hanalima"
 cp "$ROOT/Resources/HanaLimaDriver-Info.plist" "$DRIVER_APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon/AppIcon.icns" "$DRIVER_APP/Contents/Resources/AppIcon.icns"
 for key in CFBundleShortVersionString CFBundleVersion; do
-    /usr/libexec/PlistBuddy -c "Set :$key $(/usr/libexec/PlistBuddy -c "Print :$key" "$ROOT/Resources/Info.plist")" "$DRIVER_APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :$key $(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Contents/Info.plist")" "$DRIVER_APP/Contents/Info.plist"
 done
 if [[ -n "${SIGN_IDENTITY:-}" && -f "$DRIVER_PROFILE" ]]; then
     cp "$DRIVER_PROFILE" "$DRIVER_APP/Contents/embedded.provisionprofile"

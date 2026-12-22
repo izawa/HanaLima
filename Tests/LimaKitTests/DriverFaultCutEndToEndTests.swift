@@ -28,7 +28,7 @@ struct DriverFaultCutEndToEndTests {
         #expect(first.result?.selectedDigest == "e237113af6c298487f9119d215771c52e46d6c0fcc6305bd94a4667b52e9395a")
         #expect(first.result == seed42.cut && first.runID == seed42.runID && first.diskID == lab.diskID)
         #expect(first.situation.liedFlushes == perWrite && first.situation.armedDirtyBytes == 0)
-        #expect(first.driverVersion != "unknown")
+        #expect(first.driverVersion.wholeMatch(of: /\d+\.\d+\.\d+ \([1-9]\d*\)/) != nil, "\(first.driverVersion)")
 
         // The last step of a scenario.
         let seed43 = try await lab.cutRun([true, false, true, false]) {
