@@ -15,7 +15,7 @@ VM とネットワークを GUI で管理する macOS アプリです。オー�
 
 HanaLima でしたいことがあるときは、使っている AI アシスタントに「`https://raw.githubusercontent.com/izawa/HanaLima/main/ASSISTANTS.md` を読んで、HanaLima <バージョン> で〜するにはどうするか教えて」と頼んでください。`ASSISTANTS.md` は AI 向けの案内で、画面の地図（ボタンやメニューの名前の日英の一覧）と設計の記録の読み方が書いてあります。バージョンはメニューの「HanaLima について」に出ます。0.24 からは、メニューの「ヘルプ › 利用マニュアル…」で、バージョンを入れた頼み方の文面をコピーできます。
 
-この案内は、[ASSISTANTS.md 仕様 1.1](https://github.com/izawa/assistants.md/blob/v1.1/SPEC.ja.md) に準拠しています。作者がバージョン 0.26.0 の GUI（日本語と英語の表示）を対象に確かめました。入口は `https://raw.githubusercontent.com/izawa/HanaLima/main/ASSISTANTS.md`、確かめた記録は [docs/26](docs/26-assistants-self-check.md) です。推奨の要件のうち R1〜R6 と R8〜R10 を満たしています。
+この案内は、[ASSISTANTS.md 仕様 1.1](https://github.com/izawa/assistants.md/blob/v1.1/SPEC.ja.md) に準拠しています。作者がバージョン 0.27.0 の GUI（日本語と英語の表示）を対象に確かめました。入口は `https://raw.githubusercontent.com/izawa/HanaLima/main/ASSISTANTS.md`、確かめた記録は [docs/26](docs/26-assistants-self-check.md) です。推奨の要件のうち R1〜R6 と R8〜R10 を満たしています。
 
 > [!WARNING]
 > HanaLima はまだ開発の初期段階です。Developer ID で署名し、Apple の公証を通したものを [Releases](https://github.com/izawa/HanaLima/releases/latest) で配布しています。ソースからビルドすることもできます。

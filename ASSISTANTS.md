@@ -65,7 +65,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | VM の画面を開く | 画面はドライバーのプロセス | OverviewTab |
 | ファイルを送る・取り出す | ファイルの送受信 | TransferSheet、FileTransferSection |
 | 使い捨てにする | 使い捨てモード | DisposableSection |
-| ディスクの故障（I/O エラー、応答の停止、遅延、電源断、壊れたセクタ。ゲストのファイルから選ぶ。障害を順に流すシナリオ）を試す | 障害を入れられるディスク | FaultDiskSection、FaultTab |
+| ディスクの故障（I/O エラー、応答の停止、遅延、電源断、フラッシュに成功と答えて保存しないディスク、壊れたセクタ。ゲストのファイルから選ぶ。障害を順に流すシナリオ）を試す | 障害を入れられるディスク（詳しくは `docs/27-fault-disk-design.md`） | FaultDiskSection、FaultTab |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
 | 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |
@@ -86,7 +86,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | ゲストの OS のバージョンを見る | VM に入っている OS | GuestOSRow |
 | アップデートする | アップデートの確認 | UpdateView |
 | AI アシスタントに尋ねる文面を得る | 利用者の AI アシスタント向けの案内 | AssistantGuideView |
-| AI から操作する（MCP） | MCP で AI から操作 | SettingsView、AgentApprovalSheet、BuildApprovalSheet、DeviceApprovalSheet |
+| AI から操作する（MCP。VM の構築、USB 機器、パケットの記録、ディスクの障害を含む） | MCP で AI から操作 | SettingsView、AgentApprovalSheet、BuildApprovalSheet、DeviceApprovalSheet |
 | Lima が見つからないと表示された | （`README.ja.md` の「クイックスタート」） | SetupView |
 | VM の作成元、複製元、メモを見る | VM ごとの記録 | OriginSection |
 
