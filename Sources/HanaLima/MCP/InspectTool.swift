@@ -560,7 +560,8 @@ struct InspectTool {
             start answers once the note says accepted; without wait, run the exec next, then `job` wait for the end. No accepted note yet: ask `job` before the exec. \
             Give exec a timeout longer than the hold; an exec that a power cut hits fails, which is expected. \
             After a powerCut the job ends when the VM is stopped: start it with vm, mount the disk and check the data. \
-            Approval: each action on a VM MCP didn't make, and a powerCut on any VM with a USB device attached, waits for the user in the app. \
+            Approval: each action on a VM MCP didn't make, and a powerCut on any VM with a USB device attached, waits for the user in the app; \
+            a power cut started without that is cancelled when a USB device is attached before it. \
             After create, planning the VM's declaration again gives CONFLICT (its settings changed). \
             job cancel ends the job's scenario; clear ends any fault, whoever started it. If HanaLima quits, the job is interrupted but the scenario goes on. \
             The user takes a disk off, puts it back or deletes its file in the app (the VM's Settings tab); deleting the VM deletes it too. \
