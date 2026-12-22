@@ -69,6 +69,9 @@ import Testing
         #expect(refusal { try start(#"[{"kind":"powerCut"},{"waitSeconds":1}]"#) } == "step 1: powerCut can only be the last step")
         #expect(refusal { try start(#"[{"kind":"ioError","seconds":"5"}]"#) }?.hasPrefix("step 1: ") == true)
         #expect(refusal { try start(#"[{"kind":"ioError","addBadSectors":{"kind":"unreadable","ranges":[{"start":0,"count":1}]}}]"#) } != nil)
+        for file in [#"{"path":"/a","length":null}"#, #"{"path":"/a","offset":null,"length":1}"#] {
+            #expect(refusal { try start(#"[{"addBadSectors":{"kind":"unreadable","file":\#(file)}}]"#) } == "null in steps: leave the key out instead")
+        }
         #expect(refusal { try start("[]") } == "steps must be 1-64 (got 0)")
         #expect(refusal { try start(#"{"kind":"ioError"}"#) } != nil)
     }

@@ -305,7 +305,8 @@ private struct FaultScenarioForm: View {
                            // A look at the guest files belongs to the text it was started for. Cancel
                            // here, not in onChange, which can run after the look has finished. As
                            // bytes: "é" and "e" with a combining accent are equal strings but different paths.
-                           if Data((model.faultScenarioDrafts[key] ?? Self.example).utf8) != Data(text.utf8) {
+                           if Data((model.faultScenarioDrafts[key] ?? Self.example).utf8) != Data(text.utf8),
+                              model.faultScenarioProbe?.forJob != true {
                                model.cancelFaultScenarioProbe(name)
                            }
                            model.faultScenarioDrafts[key] = text

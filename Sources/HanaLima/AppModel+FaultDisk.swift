@@ -50,6 +50,8 @@ extension AppModel {
     struct FaultScenarioProbe {
         let id = UUID()
         let name: String
+        /// Started by a job (MCP), not from the draft in the 障害 tab.
+        let forJob: Bool
         var cancel: (@MainActor () -> Void)? = nil
     }
 
@@ -713,8 +715,8 @@ extension AppModel {
     }
 
     /// The task clears its own mark only: after a cancel, a new look may already have started.
-    private func runFaultScenarioProbe(_ name: String, _ body: @escaping @MainActor () async -> Void) {
-        var probe = FaultScenarioProbe(name: name)
+    private func runFaultScenarioProbe(_ name: String, forJob: Bool = false, _ body: @escaping @MainActor () async -> Void) {
+        var probe = FaultScenarioProbe(name: name, forJob: forJob)
         let id = probe.id
         let task = Task {
             await body()
@@ -729,7 +731,7 @@ extension AppModel {
     func withFaultScenarioProbe<T: Sendable>(_ name: String, _ body: @escaping @MainActor () async throws -> T) async throws -> T? {
         guard canStartFaultScenario else { return nil }
         return try await withCheckedThrowingContinuation { done in
-            runFaultScenarioProbe(name) {
+            runFaultScenarioProbe(name, forJob: true) {
                 do {
                     let value = try await body()
                     try Task.checkCancellation()

@@ -46,6 +46,8 @@ public struct FaultCommand: Equatable, Sendable {
             } catch {
                 throw Failure.invalid(error.english)
             }
+            // The decoder takes some for a key left out: a file's null length would mean the whole file.
+            guard !Self.hasNull(steps) else { throw Failure.invalid("null in steps: leave the key out instead") }
         case "clear": try only(); action = .clear
         case "clear_sectors": try only(); action = .clearSectors
         default: throw Failure.invalid("action must be create, start, clear or clear_sectors")
@@ -59,6 +61,15 @@ public struct FaultCommand: Equatable, Sendable {
         case .array(let items): items.allSatisfy(numbersAreExact)
         case .object(let fields): fields.values.allSatisfy(numbersAreExact)
         case .null, .bool, .string: true
+        }
+    }
+
+    private static func hasNull(_ value: MCPKit.JSONValue) -> Bool {
+        switch value {
+        case .null: true
+        case .array(let items): items.contains(where: hasNull)
+        case .object(let fields): fields.values.contains(where: hasNull)
+        case .number, .bool, .string: false
         }
     }
 

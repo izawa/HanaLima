@@ -144,8 +144,10 @@ extension DeviceJobs {
         guard !draft.fileSteps.isEmpty else { return try await body() }
         guard model.isReady(name) else { throw Failure.invalid("the VM isn't ready yet, so its files can't be looked at") }
         let watch = Task {
+            // Runs once the look below holds the slot. Only that look is stopped, never a later one.
+            let own = model.faultScenarioProbe?.id
             while !Task.isCancelled, stillWanted(jobID) { try? await Task.sleep(for: .milliseconds(300)) }
-            if !Task.isCancelled { model.cancelFaultScenarioProbe(name) }
+            if !Task.isCancelled, let own, model.faultScenarioProbe?.id == own { model.cancelFaultScenarioProbe(name) }
         }
         defer { watch.cancel() }
         guard let result = try await model.withFaultScenarioProbe(name, body) else {
@@ -228,6 +230,9 @@ extension DeviceJobs {
             do {
                 let table = try await model.editBadSectorsNow(disk, .removeAll)
                 done("removed \(disk.table.entries.count) entries, revision \(table.revision)")
+            } catch let failure as DriverControl.Failure where !failure.isRefusal {
+                state.jobs.record(jobID, JobTargetResult(target: name, outcome: "unverified",
+                                                         message: "no answer; see whether the table is empty (inspect faults) before trying again"))
             } catch {
                 fail(jobID, name, Self.english(error))
             }
@@ -286,6 +291,7 @@ extension DeviceJobs {
             jobs.record(jobID, JobTargetResult(target: name, outcome: "unverified", message: message))
         }
         func ended(_ result: FaultScenarioRun.Result, step: Int, total: Int, failure: String? = nil) async {
+            if jobs.job(jobID)?.note == nil { jobs.setNote(jobID, Self.accepted(id)) }
             // The next `vm start` must not come too early.
             let stopped = result == .powerCut ? await stops(vm) : true
             jobs.record(jobID, FaultScenarioReport.result(vm: name, result, step: step, total: total, failure: failure))
