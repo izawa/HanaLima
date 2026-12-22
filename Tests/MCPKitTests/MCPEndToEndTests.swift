@@ -152,7 +152,9 @@ struct MCPEndToEndTests {
                 let disk = try client.call("exec", arguments: ["key": UUID().uuidString, "targets": [names[1]], "wait": 60,
                     "script": "grep -q ' /mnt/fault ext4 ' /proc/mounts && echo mounted; echo diskboots=$(sudo sort -u /mnt/fault/boots | wc -l)"]).text
                 let boots = disk.split(whereSeparator: { " \n".contains($0) }).first { $0.hasPrefix("diskboots=") }.flatMap { Int($0.dropFirst(10)) } ?? 0
-                try require(disk.contains("mounted") && boots >= 2, disk)
+                print("fault disk: boots=\(boots)")
+                // Every boot, the first included: it was there before the VM's first start.
+                try require(disk.contains("mounted") && boots == count("boots"), disk)
             }
 
             // A capture: started, seen in observation, stopped by its id; never a path or a file
