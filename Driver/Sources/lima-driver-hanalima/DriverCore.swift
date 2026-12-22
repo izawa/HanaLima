@@ -1107,18 +1107,8 @@ enum Usernet {
     static func start(spec: InstanceSpec) throws -> Process {
         guard let limactl = LimaClient.locate() else { throw DriverError("limactl not found") }
         let fm = FileManager.default
-        // A usernet left by a killed driver would hold the sockets; its pid file would make
-        // the new one refuse to start.
-        if let text = try? String(contentsOf: spec.usernetPIDURL, encoding: .utf8),
-           let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 0 {
-            // Only if that pid is still a usernet: after a crash the number may belong to anything.
-            if commandLine(of: pid).contains("limactl usernet"), kill(pid, SIGTERM) == 0 {
-                let started = Date()
-                while kill(pid, 0) == 0, Date().timeIntervalSince(started) < 5 { Thread.sleep(forTimeInterval: 0.1) }
-                if kill(pid, 0) == 0 { kill(pid, SIGKILL) }
-            }
-            try? fm.removeItem(at: spec.usernetPIDURL)
-        }
+        endLeftover(endpoint: spec.usernetEndpointSocket)
+        try? fm.removeItem(at: spec.usernetPIDURL)
         for sock in [spec.usernetEndpointSocket, spec.usernetFDSocket] { try? fm.removeItem(atPath: sock) }
         fm.createFile(atPath: spec.usernetLogURL.path, contents: nil)
         // Through a shell that ends usernet when the driver is gone: Lima's `delete --force`
@@ -1152,17 +1142,40 @@ enum Usernet {
         wait $child
         """
 
-    private static func commandLine(of pid: Int32) -> String {
+    /// Ends a usernet that outlived its driver (`limactl stop -f` kills the driver; the watchdog
+    /// follows within a second) and waits: when it exits it deletes its sockets by path, which
+    /// would be the new one's. Found by its command line, since `stop -f` deletes its pid file too.
+    private static func endLeftover(endpoint: String) {
+        var pids = limactls(running: " usernet --endpoint \(endpoint) ")
+        guard !pids.isEmpty else { return }
+        log("ending the usernet of an earlier run")
+        for pid in pids { kill(pid, SIGTERM) }
+        let started = Date()
+        while !pids.isEmpty, Date().timeIntervalSince(started) < 5 {
+            Thread.sleep(forTimeInterval: 0.1)
+            pids.removeAll { kill($0, 0) != 0 }
+        }
+        for pid in pids { kill(pid, SIGKILL) }
+    }
+
+    /// What comes before the arguments must be a `limactl` file, whichever path it was started by:
+    /// a `grep` or a script that only mentions them is not one.
+    private static func limactls(running arguments: String) -> [Int32] {
         let ps = Process()
-        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
-        ps.arguments = ["-o", "command=", "-p", "\(pid)"]
+        ps.executableURL = URL(filePath: "/bin/ps")
+        ps.arguments = ["-axwwo", "pid=,command="]
         let pipe = Pipe()
         ps.standardOutput = pipe
         ps.standardError = FileHandle.nullDevice
-        guard (try? ps.run()) != nil else { return "" }
+        guard (try? ps.run()) != nil else { return [] }
         let out = pipe.fileHandleForReading.readDataToEndOfFile()
         ps.waitUntilExit()
-        return String(decoding: out, as: UTF8.self)
+        return String(decoding: out, as: UTF8.self).split(separator: "\n").compactMap { line in
+            let parts = line.split(separator: " ", maxSplits: 1)
+            guard parts.count == 2, let found = parts[1].range(of: arguments) else { return nil }
+            let program = String(parts[1][..<found.lowerBound])
+            return program.hasSuffix("/limactl") && FileManager.default.isExecutableFile(atPath: program) ? Int32(parts[0]) : nil
+        }
     }
 
     static func terminate(_ process: Process) {

@@ -10,7 +10,7 @@ import Testing
 /// way and refused to hibernate again. Here the left-behind driver is one started by hand for the
 /// stopped VM (as `limactl snapshot` starts one). `HANALIMA_E2E_DRIVERS` picks the drivers'
 /// folder (default: `build/HanaLima.app/Contents/Helpers`, so `scripts/build-app.sh` first).
-/// Alpine, one boot.
+/// Then the same for a leftover `limactl usernet`. Alpine, two boots.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct DriverLeftBehindEndToEndTests {
     let vm = "hanalima-e2e-leftbehind"
@@ -61,6 +61,22 @@ struct DriverLeftBehindEndToEndTests {
         let status = try DriverControl.send(DriverControl.Request(op: .status), instanceDir: dir, timeout: 5)
         #expect(status.state == "running")
 
+        _ = try await drain(client.stop(vm))
+
+        // A usernet that outlived its driver (`limactl stop -f`), with no pid file: the next start
+        // ends it first, since its exit deletes the sockets by path.
+        let endpoint = dir.appending(path: "default_ep.sock").path
+        let usernet = Process()
+        usernet.executableURL = client.limactlURL
+        usernet.arguments = ["usernet", "--endpoint", endpoint, "--listen", dir.appending(path: "default_fd.sock").path,
+                             "--subnet", "192.168.5.0/24"]
+        usernet.standardError = FileHandle.nullDevice
+        try usernet.run()
+        defer { if usernet.isRunning { usernet.terminate() } }
+        for _ in 0..<100 where !FileManager.default.fileExists(atPath: endpoint) { try await Task.sleep(for: .milliseconds(100)) }
+        try #require(FileManager.default.fileExists(atPath: endpoint), "the leftover usernet serves")
+        _ = try await drain(client.start(vm))
+        #expect(!usernet.isRunning, "the driver ended the leftover usernet")
         _ = try await drain(client.stop(vm))
     }
 }
