@@ -915,7 +915,7 @@
 - 512　文字列　遅延 ／ Delay
 - 520　文字列　遅延 … ms ／ delay … ms
 - 528　文字列　フラッシュに嘘をつく · すべて捨てる ／ Lies about flushes · discards all
-- 529　文字列　フラッシュに嘘をつく · … % を残す（種 …） ／ Lies about flushes · keeps …% (seed …)
+- 529　文字列　フラッシュに嘘をつく · … % を残す（seed値 …） ／ Lies about flushes · keeps …% (seed …)
 
 ## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:533）
 
@@ -1378,9 +1378,9 @@
   - 274　文　一部を残す ／ Keep Some
   - 278　項目　残す割合 ／ Share to Keep
   - 278　文　… %
-  - 280　入力欄　乱数の種 ／ Random Seed
-  - 283　文　種には 0〜4294967295 の整数（半角）を入力してください。 ／ Enter a whole number from 0 to 4294967295 for the seed.
-  - 286　文　電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、種とブロックの番号で残すかを決めます。割合と種が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。 ／ From arming the power cut until it happens, the disk reports the guest’s flushes as successful but doesn’t write the writes back to the file. To keep some, each 4 KiB block is kept or dropped by the seed and the block number. With the same share and seed, a block in the cache at the power cut gets the same decision. Even while armed, when the next write would take the cache over its limit (64 MiB), the whole cache is written back to the file before that write.
+  - 280　入力欄　乱数の seed値 ／ Random Seed
+  - 283　文　seed値には 0〜4294967295 の整数（半角）を入力してください。 ／ Enter a whole number from 0 to 4294967295 for the seed.
+  - 286　文　電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、seed値とブロックの番号で残すかを決めます。割合と seed値が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。 ／ From arming the power cut until it happens, the disk reports the guest’s flushes as successful but doesn’t write the writes back to the file. To keep some, each 4 KiB block is kept or dropped by the seed and the block number. With the same share and seed, a block in the cache at the power cut gets the same decision. Even while armed, when the next write would take the cache over its limit (64 MiB), the whole cache is written back to the file before that write.
 
 ## FaultScenarioForm（Sources/HanaLima/Views/FaultTab.swift:293）
 元: FaultArmSection
@@ -2432,8 +2432,8 @@
 - 9　文字列　足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。 ／ Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors.
 - 11　文字列　ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。 ／ Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected.
 - 17　文字列　フラッシュへの嘘は、手順 … が始まった時点から始まります。 ／ Flushes are lied about from the start of step ….
-- 20　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の種は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
-- 24　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と種が当てはまります。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. Those still in the cache when the power cut happens are kept or lost by the same percentage and seed.
+- 20　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の seed値は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
+- 24　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と seed値が当てはまります。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. Those still in the cache when the power cut happens are kept or lost by the same percentage and seed.
 - 25　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
 - 34　文字列　手順 …: … セクタ ／ Step …: … sectors
 - 40　文字列　開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ The files are checked again just before the start, and the scenario doesn’t start if they changed.

@@ -17,11 +17,11 @@ extension AppModel {
         if lie != nil, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
         parts.append(lie == nil ? Self.powerCutWarning : Self.lyingPowerCutWarning)
         if let lie, lie.keepPercent > 0, let seed = lie.seed {
-            parts.append(String(localized: "ただし、4 KiB のブロックごとに \(lie.keepPercent) % の確率で、そのブロックの書き込みが残ります。乱数の種は \(String(seed)) です。実際に残る割合は \(lie.keepPercent) % とは限りません。"))
+            parts.append(String(localized: "ただし、4 KiB のブロックごとに \(lie.keepPercent) % の確率で、そのブロックの書き込みが残ります。乱数の seed値は \(String(seed)) です。実際に残る割合は \(lie.keepPercent) % とは限りません。"))
         }
         if faultDiskStates[name]?.status?.liedSinceSync == true {
             parts.append((lie?.keepPercent ?? 0) > 0
-                ? String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と種が当てはまります。")
+                ? String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と seed値が当てはまります。")
                 : String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。"))
         }
         return parts.joined(separator: "\n\n")

@@ -277,13 +277,13 @@ extension FaultArmSection {
                 Stepper(value: self.form.keepPercent, in: DiskFaultSpec.LieOnFlush.keepRange.lowerBound + 1...DiskFaultSpec.LieOnFlush.keepRange.upperBound) {
                     LabeledContent("残す割合") { Text("\(form.keepPercent) %").monospacedDigit() }
                 }
-                TextField("乱数の種", text: $seedText)
+                TextField("乱数の seed値", text: $seedText)
                     .onChange(of: seedText) { if let seed = FaultArmForm.seed(seedText) { self.form.wrappedValue.seed = seed } }
                 if FaultArmForm.seed(seedText) == nil {
-                    Text("種には 0〜4294967295 の整数（半角）を入力してください。").font(.caption).foregroundStyle(.red)
+                    Text("seed値には 0〜4294967295 の整数（半角）を入力してください。").font(.caption).foregroundStyle(.red)
                 }
             }
-            Text("電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、種とブロックの番号で残すかを決めます。割合と種が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。")
+            Text("電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、seed値とブロックの番号で残すかを決めます。割合と seed値が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -526,7 +526,7 @@ private extension DiskFaultSpec {
 extension DiskFaultSpec.LieOnFlush {
     var label: String {
         guard keepPercent > 0, let seed else { return String(localized: "フラッシュに嘘をつく · すべて捨てる") }
-        return String(localized: "フラッシュに嘘をつく · \(keepPercent) % を残す（種 \(String(seed))）")
+        return String(localized: "フラッシュに嘘をつく · \(keepPercent) % を残す（seed値 \(String(seed))）")
     }
 }
 
