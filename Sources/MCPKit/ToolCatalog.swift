@@ -151,6 +151,7 @@ public enum ToolCatalog {
             + "A VM's \"bootScript\":\"<sh>\" runs as root at every boot (keep it idempotent and free of secrets). "
             + "A VM's \"provision\":[\"basicTools\",...] adds bundled examples (inspect topic examples); "
             + "\"portForwards\":[{\"guestPort\":80,\"hostPort\":18080}] makes a guest TCP port reachable at the Mac's 127.0.0.1:18080. "
+            + "\"faultDiskGiB\":2 adds an empty disk that tool fault can make fail. "
             + "A network {\"ref\":\"lab\",\"existing\":\"<name>\"} attaches new VMs to a guest-only network that exists (DHCP only; the user's asks for approval). "
             + "A guestOnly network can narrow DHCP (dhcpStart, dhcpEnd) and name declared VMs in DNS "
             + "(\"dnsAliases\":[{\"name\":\"api.example.com\",\"vm\":\"c1\"}]); mode guestOnlyL2 makes a switch that hands out no addresses. "

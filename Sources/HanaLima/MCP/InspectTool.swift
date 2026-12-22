@@ -475,7 +475,7 @@ struct InspectTool {
             ref and existing alone. vm: ref (the VM's name, up to 76 characters), template, cpus, memoryGiB, diskGiB, \
             usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts, CIDRs or \
             *]}, provision [example ids], bootScript (shell script), portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
-            proto: tcp}] (at most 32). A template alias (alpine) is pinned to a versioned template when the catalog \
+            proto: tcp}] (at most 32), faultDiskGiB (1-4096; an empty disk that takes faults, there from the first boot: help faults). A template alias (alpine) is pinned to a versioned template when the catalog \
             has one: the plan's filled template[<vm>] shows what will be used.
             bootScript runs as root after the gateway and bundled examples on every boot; start it with #!/bin/sh. Skip work already done. \
             Use a nonempty string (UTF-8, up to 64 KiB per VM and 256 KiB per spec). Omit NUL and "{{" (Lima \
@@ -549,7 +549,11 @@ struct InspectTool {
             "faults": """
             A fault disk is an extra disk of a VM on HanaLima's driver (macOS 27) that fails on request: I/O errors, hangs, delays, \
             power cuts and bad sectors, for testing how software in the guest survives. Faults hit only this disk, but a power cut stops the whole VM, so the VM's own disk loses what wasn't written yet too. \
-            Tool fault. create adds an empty disk to a stopped VM; make a file system on it in the guest after the next start. \
+            Tool fault. create adds an empty disk to a stopped VM, seen from its next start; a new VM gets one with faultDiskGiB in its declaration. \
+            While it is attached, hibernation, snapshots, export and disposable mode are off. HanaLima doesn't format or mount it. In the guest it is \
+            /dev/disk/by-id/virtio-hlfault-* (one per VM). A bootScript runs on every boot, so make the file system once and mount each time: \
+            [ -e /var/lib/hlfault ] || { mkfs.ext4 -q $D && touch /var/lib/hlfault && sync; }; mkdir -p /mnt/fault; mount $D /mnt/fault \
+            (D=$(ls /dev/disk/by-id/virtio-hlfault-*); Alpine needs apk add e2fsprogs first). \
             start runs steps in order, one kind per step: {"kind":"ioError"|"hold"|"delay","seconds":1-300 (default 30),"delayMilliseconds":1-10000 (delay only, default 100)}, \
             {"kind":"powerCut"} (last step only), {"waitSeconds":1-3600}, or \
             {"addBadSectors":{"kind":"unreadable"|"writeLost"|"repairOnWrite","ranges":[{"start":0,"count":8}]}} \
@@ -562,7 +566,7 @@ struct InspectTool {
             After a powerCut the job ends when the VM is stopped: start it with vm, mount the disk and check the data. \
             Approval: each action on a VM MCP didn't make, and a powerCut on any VM with a USB device attached, waits for the user in the app; \
             a power cut started without that is cancelled if a USB device is seen attached first (asked each second, so not a guarantee). \
-            After create, planning the VM's declaration again gives CONFLICT (its settings changed). \
+            After fault create, planning the VM's declaration again gives CONFLICT (its settings changed). \
             job cancel ends the job's scenario; clear ends any fault, whoever started it. If HanaLima quits, the job is interrupted but the scenario goes on. \
             The user takes a disk off, puts it back or deletes its file in the app (the VM's Settings tab); deleting the VM deletes it too. \
             topic faults. Without ids: one line per VM that has one; with ids: the device's path in the guest, the counts, the bad sectors \

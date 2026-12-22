@@ -83,7 +83,7 @@ public struct FaultInspection: Sendable {
         if let id {
             // Unless the driver says so, this run may have another disk than the settings name.
             let known = status != nil || state == .stopped
-            lines.append("\(known ? "device" : "device_in_settings")\t/dev/disk/by-id/virtio-\(FaultDiskRequest.serial(for: id))")
+            lines.append("\(known ? "device" : "device_in_settings")\t\(FaultDiskRequest.guestPath(for: id))")
         }
         if let status { lines += Self.rows(status) }
         switch state {

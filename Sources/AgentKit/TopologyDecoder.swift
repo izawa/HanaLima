@@ -36,7 +36,7 @@ extension TopologySpec {
         let vms: [VM] = reader.array(root, "vms", at: "").enumerated().map { i, value in
             let path = "/vms/\(i)"
             let o = reader.object(value, at: path, keys: ["ref", "template", "cpus", "memoryGiB", "diskGiB",
-                                                         "usernet", "bootstrapUsernet", "nics", "gateway", "provision", "bootScript", "portForwards"])
+                                                         "usernet", "bootstrapUsernet", "nics", "gateway", "provision", "bootScript", "portForwards", "faultDiskGiB"])
             let nics: [NIC] = reader.array(o, "nics", at: path).enumerated().map { j, value in
                 let p = path + "/nics/\(j)"
                 let nic = reader.object(value, at: p, keys: ["network", "ip"])
@@ -79,7 +79,8 @@ extension TopologySpec {
                       usernet: reader.boolean(o, "usernet", at: path),
                       bootstrapUsernet: reader.boolean(o, "bootstrapUsernet", at: path) ?? false,
                       nics: nics, gatewayAllow: allow, provision: provision,
-                      bootScript: reader.string(o, "bootScript", at: path), portForwards: forwards)
+                      bootScript: reader.string(o, "bootScript", at: path), portForwards: forwards,
+                      faultDiskGiB: reader.integer(o, "faultDiskGiB", at: path))
         }
         let assumptions: [Assumption] = reader.array(root, "assumptions", at: "").enumerated().map { i, value in
             let path = "/assumptions/\(i)"
@@ -173,6 +174,9 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
             if bytes.contains(0) { invalid(p, "bootScript must not contain NUL") }
             if bytes.count > 64 * 1024 { invalid(p, "bootScript exceeds 64 KiB in UTF-8") }
             if bytes.contains("{{".utf8) { invalid(p, "bootScript must not contain '{{' because Lima expands templates") }
+        }
+        if let size = vm.faultDiskGiB, !FaultCommand.sizeRange.contains(size) {
+            invalid(path + "/faultDiskGiB", "Fault disk must be 1–4096 GiB")
         }
         if vm.portForwards.count > 32 { invalid(path + "/portForwards", "At most 32 port forwards per VM") }
         var guestPorts = Set<Int>()

@@ -39,6 +39,7 @@ extension TopologyPlan {
             }
             if !vm.provision.isEmpty { detail += " provision=" + vm.provision.map(\.rawValue).joined(separator: ",") }
             if let bytes = vm.bootScriptBytes { detail += " bootScript=\(bytes)B" }
+            if let size = vm.faultDiskGiB { detail += " faultDisk=\(size)GiB" }
             lines.append(row(vm.action.rawValue, vm.name, detail))
         }
         lines.append(row("order", vms.map(\.name).joined(separator: " → ")))
@@ -76,7 +77,7 @@ extension TopologyPlan {
         }
         let vmValues: [LimaKit.JSONValue] = vms.map { vm in
             let o = vm.options
-            return .object([
+            var value: [String: LimaKit.JSONValue] = [
                 "action": .string(vm.action.rawValue), "name": .string(vm.name), "template": .string(vm.template),
                 "bootstrapUsernet": .bool(vm.bootstrapUsernet), "memoryBytes": .string(String(vm.memoryBytes)),
                 "nics": .array(vm.nics.map { .object(["network": .string($0.network), "mac": .string($0.mac), "ip": $0.ip.map(LimaKit.JSONValue.string) ?? .null]) }),
@@ -90,7 +91,9 @@ extension TopologyPlan {
                     "mountOnly": .array(o.mountOnly.map(LimaKit.JSONValue.string)),
                     "setExpressions": .array(o.setExpressions.map(LimaKit.JSONValue.string))
                 ])
-            ])
+            ]
+            if let size = vm.faultDiskGiB { value["faultDiskGiB"] = .int(size) }
+            return .object(value)
         }
         let value = LimaKit.JSONValue.object(["group": group.map(LimaKit.JSONValue.string) ?? .null,
                                               "verifyOutside": verifyOutside.map(LimaKit.JSONValue.string) ?? .null,

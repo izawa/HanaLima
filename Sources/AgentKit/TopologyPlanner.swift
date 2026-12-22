@@ -51,6 +51,10 @@ public enum TopologyPlanner {
             }
             result.filled.append("template[\(vm.ref)]=\(pinned)")
             let usernet = vm.usernet ?? spec.defaults.usernet ?? true
+            // An existing VM's too: the driver would refuse to start it.
+            if vm.faultDiskGiB != nil && !facts.canUseFaultDisks {
+                problem("UNSUPPORTED", path + "/faultDiskGiB", "Fault disks need macOS 27 and the HanaLima driver", "leave faultDiskGiB out")
+            }
             if action == .create {
                 if !usernet && !facts.hasDriver {
                     problem("UNSUPPORTED", path + "/usernet", "Removing NIC 0 requires the HanaLima driver", "install the HanaLima driver or set usernet: true")
@@ -125,7 +129,7 @@ public enum TopologyPlanner {
             let options = CreateOptions(name: vm.ref, template: pinned, cpus: vm.cpus ?? spec.defaults.cpus,
                                         memoryGiB: memory, diskGiB: vm.diskGiB ?? spec.defaults.diskGiB,
                                         vmType: .hanalima, mountNone: true, setExpressions: expressions)
-            let fingerprint = Self.fingerprint(options, bootstrapUsernet: vm.bootstrapUsernet)
+            let fingerprint = Self.fingerprint(options, bootstrapUsernet: vm.bootstrapUsernet, faultDiskGiB: vm.faultDiskGiB)
             // An existing VM MCP made is reused only if this declaration still describes it.
             if let existing, existing.ownedByMCP,
                let difference = difference(existing.made, fingerprint: fingerprint, usernet: usernet,
@@ -140,7 +144,7 @@ public enum TopologyPlanner {
             result.vms.append(.init(action: action, name: vm.ref, options: options, template: pinned,
                                     bootstrapUsernet: vm.bootstrapUsernet, nics: nics, memoryBytes: memoryBytes,
                                     hasGateway: vm.gatewayAllow != nil, provision: vm.provision, bootScriptBytes: vm.bootScript?.utf8.count,
-                                    portForwards: vm.portForwards, fingerprint: fingerprint))
+                                    portForwards: vm.portForwards, faultDiskGiB: vm.faultDiskGiB, fingerprint: fingerprint))
         }
         let declaredSubnets = spec.networks.compactMap { IPv4Subnet(cidr: $0.cidr) }
         for (i, declaration) in spec.networks.enumerated() {
@@ -371,7 +375,7 @@ public enum TopologyPlanner {
                                    bootstrapUsernet: Bool, group: String?) -> String? {
         guard let made else { return "its settings can't be read" }
         guard let recorded = made.fingerprint else { return "has no record of a declaration it was made from (a copy, or made before that was recorded)" }
-        guard recorded == fingerprint else { return "was made from a different declaration (template, sizes, NICs, NIC 0 or provisioning)" }
+        guard recorded == fingerprint else { return "was made from a different declaration (template, sizes, NICs, NIC 0, provisioning or fault disk)" }
         // The same declaration: has anyone changed the VM since?
         guard let before = made.madeSettings, let now = made.settings else { return "its settings can't be compared with how it was made" }
         if before != now { return "was changed since it was made (CPUs, memory, disks, driver, NICs, shares or provisioning)" }
@@ -384,10 +388,12 @@ public enum TopologyPlanner {
     }
 
     /// What a planned VM is made from, as a hash: the same declaration plans the same VM.
-    static func fingerprint(_ options: CreateOptions, bootstrapUsernet: Bool) -> String {
+    static func fingerprint(_ options: CreateOptions, bootstrapUsernet: Bool, faultDiskGiB: Int?) -> String {
         let parts = [options.template ?? "", options.cpus.map(String.init) ?? "", options.memoryGiB.map { String($0) } ?? "",
                      options.diskGiB.map { String($0) } ?? "", options.vmType?.rawValue ?? "", "\(options.mountNone)",
                      "\(bootstrapUsernet)"] + options.setExpressions
+            // Only when declared, so the hashes in ledgers from before stay valid.
+            + (faultDiskGiB.map { ["faultDiskGiB=\($0)"] } ?? [])
         return SHA256.hash(data: Data(parts.joined(separator: "\u{1}").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 

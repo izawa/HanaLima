@@ -158,7 +158,7 @@ extension DeviceJobs {
 
     /// Errors of the shared code in English. The app words most of them for the person; those left
     /// are rare, and one naming a file of the Mac is held back.
-    private static func english(_ error: Error) -> String {
+    static func english(_ error: Error) -> String {
         switch error {
         case Failure.invalid(let message): message
         case let problem as FaultScenario.Problem: problem.english
@@ -199,7 +199,7 @@ extension DeviceJobs {
             do {
                 try await model.changeFaultDiskNow(name, .create(bytes))
                 guard let id = model.faultDiskID(name) else { return fail(jobID, name, "the disk isn't in the VM's settings") }
-                done("added; from the next start the guest has it, empty, as /dev/disk/by-id/virtio-\(FaultDiskRequest.serial(for: id))")
+                done("added; from the next start the guest has it, empty, as \(FaultDiskRequest.guestPath(for: id))")
             } catch {
                 fail(jobID, name, Self.english(error))
             }

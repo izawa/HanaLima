@@ -83,7 +83,8 @@ final class BuildJobs {
     }
 
     private func facts() -> PlannerFacts {
-        PlannerFacts(
+        let macOS27 = if #available(macOS 27, *) { true } else { false }
+        return PlannerFacts(
             vms: model.instances.map { inst in
                 let id = model.metadata[inst.name]?.id
                 // Its forwards, and its SSH port (fixed in its config, or the one it has while running).
@@ -107,7 +108,7 @@ final class BuildJobs {
             templates: model.templates,
             physicalMemory: Int64(ProcessInfo.processInfo.physicalMemory),
             runningMemory: model.instances.filter(\.isRunning).reduce(0) { $0 + ($1.memory ?? 0) },
-            hasDriver: AppModel.hasDriver)
+            hasDriver: AppModel.hasDriver, canUseFaultDisks: macOS27 && AppModel.hasDriver)
     }
 
     // MARK: - apply
@@ -172,12 +173,27 @@ final class BuildJobs {
                 record(vm.name, vm.bootScriptBytes == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript)")
                 failed.insert(vm.name)
             } else if let recordID = model.metadata[vm.name]?.id {
-                state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint,
-                               settings: model.instance(named: vm.name).flatMap(PlannerFacts.Made.settings))
+                func recordMade(settings: String?) {
+                    state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint, settings: settings)
+                }
+                // Without its settings until the fault disk is on: a build that ends in between
+                // leaves a VM the next plan refuses to call unchanged.
+                if let size = vm.faultDiskGiB {
+                    recordMade(settings: nil)
+                    do { try await model.changeFaultDiskNow(vm.name, .create(Int64(size) << 30)) } catch {
+                        record(vm.name, "add the fault disk: \(DeviceJobs.english(error))")
+                        failed.insert(vm.name)
+                    }
+                }
+                if !failed.contains(vm.name) { recordMade(settings: model.instance(named: vm.name).flatMap(PlannerFacts.Made.settings)) }
                 // Only once a VM made it exist.
                 if groupIsNew, let group = plan.group, !state.ownsGroup(group), model.groupLayout.index(ofGroup: group) != nil {
                     state.recordGroup(group, job: id)
                 }
+            } else if vm.faultDiskGiB != nil {
+                // Never started without the disk it was declared with.
+                record(vm.name, "add the fault disk: the new VM's record can't be read")
+                failed.insert(vm.name)
             }
         }
         // 3. Start in order; a failed router leaves the rest waiting (they'd have no way out).
@@ -210,7 +226,8 @@ final class BuildJobs {
         jobs.setCurrent(id, nil)
         for vm in plan.vms where !failed.contains(vm.name) && jobs.job(id)?.results.contains(where: { $0.target == vm.name }) != true {
             let error = await verify(vm, in: plan)
-            record(vm.name, error)
+            let disk = model.faultDiskID(vm.name).map { "fault disk \(FaultDiskRequest.guestPath(for: $0))" }
+            jobs.record(id, JobTargetResult(target: vm.name, outcome: error == nil ? "done" : "failed", message: error ?? disk))
             if error != nil { failed.insert(vm.name) }
         }
         // guestOnlyL2 NICs, all within one wait. A guest may send nothing on one until it is

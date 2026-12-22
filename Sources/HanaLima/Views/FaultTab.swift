@@ -12,7 +12,7 @@ struct FaultDiskDetails: View {
         let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
         LabeledContent("サイズ", value: Formatting.bytes(size.map(Int64.init)))
         LabeledContent("ゲストでの名前") {
-            CopyableText(text: "/dev/disk/by-id/virtio-\(FaultDiskRequest.serial(for: id))")
+            CopyableText(text: FaultDiskRequest.guestPath(for: id))
         }
     }
 }

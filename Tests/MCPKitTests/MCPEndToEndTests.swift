@@ -91,7 +91,7 @@ struct MCPEndToEndTests {
             let context = try client.call("inspect", arguments: [:])
             try require(!context.isError && context.text.contains("# context"), context.text)
 
-            let specText = #"""
+            var specText = #"""
             {
               "group":"hanalima-e2e-mcp",
               "defaults":{"template":"alpine","cpus":1,"memoryGiB":1,"diskGiB":10},
@@ -108,6 +108,13 @@ struct MCPEndToEndTests {
               ]
             }
             """#
+            if #available(macOS 27, *) {
+                // A fault disk from the first boot on, set up the way help faults says.
+                specText = specText.replacingOccurrences(of: #"hanalima-e2e-boot\n"},"#, with: #"""
+                hanalima-e2e-boot\nD=$(ls /dev/disk/by-id/virtio-hlfault-*)\n[ -e /var/lib/hlfault ] || { apk add e2fsprogs && mkfs.ext4 -q $D && touch /var/lib/hlfault && sync; }\nmkdir -p /mnt/fault; mount $D /mnt/fault\ncat /proc/sys/kernel/random/boot_id >> /mnt/fault/boots\n",
+                 "faultDiskGiB":1},
+                """#)
+            }
             func plan(_ text: String) throws -> String {
                 let spec = try JSONSerialization.jsonObject(with: Data(text.utf8))
                 return try client.call("plan", arguments: ["spec": spec]).text
@@ -118,7 +125,7 @@ struct MCPEndToEndTests {
             let ready = try plan(specText)
             let header = ready.split(separator: "\n").first?.split(separator: "\t") ?? []
             try require(header.count >= 2 && header[0].hasPrefix("plan ") && header[1] == "ready", ready)
-            try require(ready.contains(" bootScript=76B") && !ready.contains("hanalima-e2e-boot"), ready)  // its size, never its text
+            try require(ready.contains(" bootScript=") && !ready.contains("hanalima-e2e-boot"), ready)  // its size, never its text
             let planID = String(header[0].dropFirst("plan ".count))
             let applied = try client.call("apply", arguments: ["plan": planID, "key": UUID().uuidString])
             let built = try client.wait(applied.text, seconds: 20 * 60)
@@ -136,6 +143,17 @@ struct MCPEndToEndTests {
             }
             try require(try jobHeader(booted).state == .succeeded && count("boots") >= 2 && count("runs") == count("boots")
                         && booted.contains("owner=root"), booted)
+
+            if #available(macOS 27, *) {
+                try require(ready.contains(" faultDisk=1GiB"), ready)
+                let detail = try client.call("job", arguments: ["id": try jobHeader(built).id, "detail": true]).text
+                try require(detail.contains("fault disk /dev/disk/by-id/virtio-hlfault-"), detail)
+                // What the bootstrap boot wrote is still there after NIC 0 was removed.
+                let disk = try client.call("exec", arguments: ["key": UUID().uuidString, "targets": [names[1]], "wait": 60,
+                    "script": "grep -q ' /mnt/fault ext4 ' /proc/mounts && echo mounted; echo diskboots=$(sudo sort -u /mnt/fault/boots | wc -l)"]).text
+                let boots = disk.split(whereSeparator: { " \n".contains($0) }).first { $0.hasPrefix("diskboots=") }.flatMap { Int($0.dropFirst(10)) } ?? 0
+                try require(disk.contains("mounted") && boots >= 2, disk)
+            }
 
             // A capture: started, seen in observation, stopped by its id; never a path or a file
             // name. Approvals are automatic in this test, so who must approve isn't shown here.

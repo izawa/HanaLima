@@ -39,6 +39,9 @@ public struct FaultDiskRequest: Sendable {
         "hlfault-" + id.uuidString.lowercased().filter { $0 != "-" }.prefix(12)
     }
 
+    /// Where a Linux guest finds the disk.
+    public static func guestPath(for id: UUID) -> String { "/dev/disk/by-id/virtio-" + serial(for: id) }
+
     /// Both counts are from the device's perspective. Writable bytes include the final status.
     public init(header: Data, readableBytes: Int, writableBytes: Int, capacitySectors: UInt64) throws(Failure) {
         guard header.count == Self.headerSize else { throw Failure("expected a 16-byte header") }

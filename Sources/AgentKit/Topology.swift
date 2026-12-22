@@ -73,12 +73,16 @@ public struct TopologySpec: Equatable, Sendable {
         /// Runs as root on every boot, after the bundled examples.
         public var bootScript: String?
         public var portForwards: [PortForward]
+        /// A fault disk of this size from the first boot on (docs/27 chapter 15).
+        public var faultDiskGiB: Int?
         public init(ref: String, template: String? = nil, cpus: Int? = nil, memoryGiB: Double? = nil, diskGiB: Double? = nil,
                     usernet: Bool? = nil, bootstrapUsernet: Bool = false, nics: [NIC] = [], gatewayAllow: [String]? = nil,
-                    provision: [ProvisionExample.ID] = [], bootScript: String? = nil, portForwards: [PortForward] = []) {
+                    provision: [ProvisionExample.ID] = [], bootScript: String? = nil, portForwards: [PortForward] = [],
+                    faultDiskGiB: Int? = nil) {
             self.ref = ref; self.template = template; self.cpus = cpus; self.memoryGiB = memoryGiB; self.diskGiB = diskGiB
             self.usernet = usernet; self.bootstrapUsernet = bootstrapUsernet; self.nics = nics; self.gatewayAllow = gatewayAllow
             self.provision = provision; self.bootScript = bootScript; self.portForwards = portForwards
+            self.faultDiskGiB = faultDiskGiB
         }
     }
     /// A guest TCP port reachable at the Mac's 127.0.0.1:hostPort.
@@ -186,10 +190,13 @@ public struct PlannerFacts: Sendable {
     /// Memory of the VMs running now.
     public var runningMemory: Int64
     public var hasDriver: Bool
+    /// macOS 27 and HanaLima's driver.
+    public var canUseFaultDisks: Bool
     public init(vms: [ExistingVM], networks: [VirtualNetwork], ownedNetworks: Set<String>, templates: [LimaTemplate],
-                physicalMemory: Int64, runningMemory: Int64, hasDriver: Bool) {
+                physicalMemory: Int64, runningMemory: Int64, hasDriver: Bool, canUseFaultDisks: Bool = false) {
         self.vms = vms; self.networks = networks; self.ownedNetworks = ownedNetworks; self.templates = templates
         self.physicalMemory = physicalMemory; self.runningMemory = runningMemory; self.hasDriver = hasDriver
+        self.canUseFaultDisks = canUseFaultDisks
     }
 }
 
@@ -225,7 +232,9 @@ public struct TopologyPlan: Equatable, Sendable {
         public var provision: [ProvisionExample.ID] = []
         public var bootScriptBytes: Int?
         public var portForwards: [TopologySpec.PortForward] = []
-        /// What the VM is made from (template, sizes, every set expression, the bootstrap): the
+        /// Added between create and the first start.
+        public var faultDiskGiB: Int?
+        /// What the VM is made from (template, sizes, every set expression, the bootstrap, the fault disk): the
         /// ledger keeps it, and an existing VM is reused only for the same fingerprint.
         public var fingerprint: String
     }
