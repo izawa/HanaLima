@@ -84,6 +84,18 @@ struct InspectTool {
             }
         }
 
+        /// Topic faults: the two power-cut records `query` names, to be compared.
+        var records: [UUID] {
+            get throws {
+                guard topics.contains("faults"), !topics.contains("help"), !query.isEmpty else { return [] }
+                let found = query.split { $0 == "," || $0 == " " }.map { UUID(uuidString: String($0)) }
+                guard found.count == 2, let a = found[0], let b = found[1], ids.count == 1 else {
+                    throw Failure.invalid("for faults, query is two record IDs of the one VM in ids")
+                }
+                return [a, b]
+            }
+        }
+
         private static func strings(_ raw: MCPKit.JSONValue, _ name: String) throws -> [String] {
             guard let array = raw.arrayValue else { throw Failure.invalid("\(name) must be an array of strings") }
             let list = array.compactMap(\.stringValue)
@@ -559,7 +571,12 @@ struct InspectTool {
             {"addBadSectors":{"kind":"unreadable"|"writeLost"|"repairOnWrite","ranges":[{"start":0,"count":8}]}} \
             (or "file":{"path":"/mnt/a","offset":0,"length":4096} instead of ranges: a file on an ext4 of this disk, looked up at the start; sync it first). \
             A fault begins at once, or with "afterWrites":n or "afterFlushes":n after that many succeed, counted from its step's start (not reached within 30 min: triggerNotMet). \
-            hold: requests get no answer until it ends. powerCut with a trigger can take "lieOnFlush":{"keepPercent":0-99,"seed":n} (seed only with keepPercent 1-99). \
+            hold: requests get no answer until it ends. powerCut with a trigger can take "lieOnFlush":{"keepPercent":0-99,"seed":n} (seed only with keepPercent 1-99), \
+            or "lieOnFlush":{"discardBlocks":[3074],"keepOthers":true}: only the sectors written in those 4 KiB blocks (numbered from the start of the disk, 1-1024 of them) are lost, \
+            everything else cached is written. "recordCut":true saves what became of each cached block (no data; always on with the next ones and discardBlocks); without lieOnFlush an afterFlushes cut finds the cache empty. \
+            "replayCut":{"source":"<record id>","flush":"lie"|"normal"} with the record's trigger and flush cuts only if exactly the same sectors are cached, and drops the same ones; not together with lieOnFlush. \
+            If a named block wasn't written, or the replayed sectors differ, the cut is called off: the VM keeps running, nothing is lost, the job fails and says how many differed. \
+            "keepImage":true keeps a clone of the disk (guest data, on the Mac only) as the cut left it; the user makes new disks from it in the app's Faults tab. \
             Order: start faults before the workload; while an exec runs in the VM, start is refused, so put a waitSeconds or a trigger first to hit it midway. \
             start answers once the note says accepted; without wait, run the exec next, then `job` wait for the end. No accepted note yet: ask `job` before the exec. \
             Give exec a timeout longer than the hold; an exec that a power cut hits fails, which is expected. \
@@ -577,6 +594,8 @@ struct InspectTool {
             write cache; lieOnFlush: flushes succeeded without writing back, and at the cut keepPercent of the cached 4 KiB blocks, \
             picked by seed, were picked to be written (persistedBytes: what reached the disk; equal digests: the same blocks); cacheFullWriteBacks: times a full cache was written whole before that; run: the start of the VM it belongs to, as request numbers start over. \
             A flush at or before lastSyncedFlush was durable; one up to lastSuccessfulFlush was only answered. kinds: unreadable, writeLost (writes succeed but aren't kept), repairOnWrite. \
+            records: saved cuts, the newest first; the user reads their blocks, exports and deletes them in the app. With one VM in ids and query \
+            set to two record ids, comparison gives the shared sectors out of all in either, and how many of the shared ones had the same decision. \
             Bad sectors stay across restarts until removed; repairOnWrite sectors also go away once written. Events are the VM's, from earlier runs and earlier disks too; times have whole seconds.
             """,
             "exec": """

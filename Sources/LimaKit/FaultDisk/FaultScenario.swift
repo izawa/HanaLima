@@ -128,6 +128,11 @@ public struct FaultScenario: Codable, Equatable, Sendable {
         steps.contains { if case .addBadSectors = $0 { true } else { false } }
     }
 
+    /// The last step, when it cuts the power.
+    public var powerCut: DiskFaultSpec? {
+        if case .fault(let spec) = steps.last, spec.kind == .powerCut { spec } else { nil }
+    }
+
     /// Adds every step's bad sectors to a copy of `table` in order, as the driver will: overlaps,
     /// limits and the file size are found before anything runs, at the step that first fails.
     /// The copy is not kept.

@@ -115,7 +115,7 @@ import Testing
 
     @Test func onlyACompletedScenarioIsDone() {
         func outcome(_ result: FaultScenarioRun.Result) -> String { FaultScenarioReport.result(vm: "a", result, step: 1, total: 2).outcome }
-        #expect(outcome(.finished) == "done" && outcome(.powerCut) == "done")
+        #expect(outcome(.finished) == "done" && outcome(.powerCut) == "unverified")  // Its event isn't given here.
         for result in [FaultScenarioRun.Result.cancelled, .triggerNotMet, .vmStopped, .reset, .failed] { #expect(outcome(result) == "failed") }
         let failed = FaultScenarioReport.result(vm: "a", .failed, step: 2, total: 3, failure: "can't write /Users/me/x").message ?? ""
         #expect(!failed.contains("/Users") && failed.contains("step 2/3"))

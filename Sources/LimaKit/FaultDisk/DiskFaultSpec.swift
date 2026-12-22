@@ -20,37 +20,99 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
     }
 
     /// For `powerCut` only (docs/27 chapter 13): from arming until the cut, flushes succeed without
-    /// writing back. At the cut, keep the 4 KiB blocks the seed picks and drop the rest.
+    /// writing back. At the cut, keep the 4 KiB blocks the seed picks and drop the rest, or with
+    /// `discardBlocks` (docs/28) drop the blocks named and keep the rest.
     public struct LieOnFlush: Codable, Equatable, Sendable {
         public let keepPercent: Int
         public let seed: UInt32?
+        /// On the wire always with `keepOthers: true`, so the text says what happens to the rest.
+        public let discardBlocks: [Int64]?
 
         public static let keepRange = 0...99
+        public static let maxDiscardBlocks = 1024
 
         public init(keepPercent: Int = 0, seed: UInt32? = nil) {
             self.keepPercent = keepPercent
             self.seed = seed
+            discardBlocks = nil
         }
 
-        private enum CodingKeys: CodingKey { case keepPercent, seed }
+        public init(discardBlocks: [Int64]) {
+            keepPercent = 0
+            seed = nil
+            self.discardBlocks = discardBlocks
+        }
+
+        private enum CodingKeys: CodingKey { case keepPercent, seed, discardBlocks, keepOthers }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            try requireKeys(try decoder.container(keyedBy: AnyKey.self), ["keepPercent", "seed"])
-            for key in [CodingKeys.keepPercent, .seed] where c.contains(key) {
+            try requireKeys(try decoder.container(keyedBy: AnyKey.self), ["keepPercent", "seed", "discardBlocks", "keepOthers"])
+            for key in [CodingKeys.keepPercent, .seed, .discardBlocks, .keepOthers] where c.contains(key) {
                 guard try !c.decodeNil(forKey: key) else {
                     throw DecodingError.dataCorruptedError(forKey: key, in: c, debugDescription: "null is not allowed")
                 }
+            }
+            discardBlocks = try c.decodeIfPresent([Int64].self, forKey: .discardBlocks)
+            guard try c.decodeIfPresent(Bool.self, forKey: .keepOthers) == (discardBlocks == nil ? nil : true) else {
+                throw DecodingError.dataCorruptedError(forKey: .keepOthers, in: c,
+                                                       debugDescription: discardBlocks == nil ? "keepOthers is for discardBlocks only" : "discardBlocks needs keepOthers: true")
+            }
+            guard discardBlocks == nil || !(c.contains(.keepPercent) || c.contains(.seed)) else {
+                throw DecodingError.dataCorruptedError(forKey: .discardBlocks, in: c, debugDescription: "discardBlocks takes no keepPercent or seed")
             }
             keepPercent = try c.decodeIfPresent(Int.self, forKey: .keepPercent) ?? 0
             seed = try c.decodeIfPresent(UInt32.self, forKey: .seed)
         }
 
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            if let discardBlocks {
+                try c.encode(discardBlocks, forKey: .discardBlocks)
+                try c.encode(true, forKey: .keepOthers)
+            } else {
+                try c.encode(keepPercent, forKey: .keepPercent)
+                try c.encodeIfPresent(seed, forKey: .seed)
+            }
+        }
+
         func validated() throws {
+            if let discardBlocks {
+                guard (1...Self.maxDiscardBlocks).contains(discardBlocks.count) else {
+                    throw DriverControl.Failure("discardBlocks takes 1–\(Self.maxDiscardBlocks) block numbers")
+                }
+                // The bound of any disk, so that sector numbers can be made of them; `checkBlocks` knows the disk's own.
+                guard discardBlocks.allSatisfy({ (0..<Int64.max / Int64(FaultCutEntry.blockSize)).contains($0) }) else {
+                    throw DriverControl.Failure("a block number is negative or outside any disk")
+                }
+                guard Set(discardBlocks).count == discardBlocks.count else { throw DriverControl.Failure("discardBlocks names a block twice") }
+            }
             guard Self.keepRange.contains(keepPercent) else { throw DriverControl.Failure("keepPercent must be 0–99") }
             guard (keepPercent == 0) == (seed == nil) else {
                 throw DriverControl.Failure(keepPercent == 0 ? "seed is for keepPercent 1–99 only" : "keepPercent needs a seed")
             }
+        }
+    }
+
+    /// For `powerCut` only (docs/28): decide as a recorded cut did, if the same sectors are cached.
+    public struct ReplayCut: Codable, Equatable, Sendable {
+        /// The ID of a record in the VM's folder, its own or imported.
+        public let source: UUID
+        /// Must be the source's.
+        public let flush: FaultCutRecord.Flush
+
+        public init(source: UUID, flush: FaultCutRecord.Flush) {
+            self.source = source
+            self.flush = flush
+        }
+
+        private enum CodingKeys: CodingKey { case source, flush }
+
+        public init(from decoder: Decoder) throws {
+            try requireKeys(try decoder.container(keyedBy: AnyKey.self), ["source", "flush"])
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            source = try c.decode(UUID.self, forKey: .source)
+            flush = try c.decode(FaultCutRecord.Flush.self, forKey: .flush)
         }
     }
 
@@ -60,28 +122,36 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
     /// How long each request waits, for `delay` only (docs/27 chapter 10).
     public let delayMilliseconds: Int?
     public let lieOnFlush: LieOnFlush?
+    /// For `powerCut` only: save what became of every block (`FaultCutRecord`). Never false once validated.
+    public let recordCut: Bool?
+    public let replayCut: ReplayCut?
+    /// For `powerCut` only: keep the disk as the cut left it (`FaultCutImage`), guest data and all.
+    /// Never false once validated.
+    public let keepImage: Bool?
 
     public static let delayRange = 1...10_000
     public static let defaultDelayMilliseconds = 100
 
     public init(kind: Kind, trigger: Trigger = .immediate, seconds: Int? = nil, delayMilliseconds: Int? = nil,
-                lieOnFlush: LieOnFlush? = nil) {
+                lieOnFlush: LieOnFlush? = nil, recordCut: Bool? = nil, replayCut: ReplayCut? = nil, keepImage: Bool? = nil) {
         self.kind = kind
         self.trigger = trigger
         self.seconds = seconds
         self.delayMilliseconds = delayMilliseconds
         self.lieOnFlush = lieOnFlush
+        self.recordCut = recordCut
+        self.replayCut = replayCut
+        self.keepImage = keepImage
     }
 
-    /// Status and event lines carry `lieOnFlush` beside `fault`, so an app that predates it can
-    /// still read them (this type refuses unknown keys).
-    public var withoutLie: Self {
+    /// Status and event lines carry the keys added later beside `fault`, so an app that predates
+    /// them can still read the lines (this type refuses unknown keys).
+    public var base: Self {
         Self(kind: kind, trigger: trigger, seconds: seconds, delayMilliseconds: delayMilliseconds)
     }
 
-    public func with(_ lie: LieOnFlush?) -> Self {
-        Self(kind: kind, trigger: trigger, seconds: seconds, delayMilliseconds: delayMilliseconds, lieOnFlush: lie)
-    }
+    /// From arming to the cut, flushes succeed without writing back.
+    public var liesOnFlush: Bool { lieOnFlush != nil || replayCut?.flush == .lie }
 
     /// Apply the default duration only to faults that can expire.
     public func validated() throws -> Self {
@@ -92,14 +162,21 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
             throw DriverControl.Failure("delayMilliseconds is for delay only")
         }
         guard kind == .powerCut || lieOnFlush == nil else { throw DriverControl.Failure("lieOnFlush is for powerCut only") }
+        guard kind == .powerCut || recordCut == nil else { throw DriverControl.Failure("recordCut is for powerCut only") }
+        guard kind == .powerCut || replayCut == nil else { throw DriverControl.Failure("replayCut is for powerCut only") }
+        guard kind == .powerCut || keepImage == nil else { throw DriverControl.Failure("keepImage is for powerCut only") }
         if kind == .powerCut {
             guard seconds == nil else { throw DriverControl.Failure("powerCut takes no duration") }
-            if let lieOnFlush {
-                // Firing at once would leave no time to lie.
-                guard trigger != .immediate else { throw DriverControl.Failure("lieOnFlush needs afterWrites or afterFlushes") }
-                try lieOnFlush.validated()
+            guard lieOnFlush == nil || replayCut == nil else { throw DriverControl.Failure("replayCut takes no lieOnFlush") }
+            // Firing at once would leave no time to lie.
+            guard trigger != .immediate || !liesOnFlush else {
+                throw DriverControl.Failure("\(replayCut == nil ? "lieOnFlush" : "flush: lie") needs afterWrites or afterFlushes")
             }
-            return self
+            try lieOnFlush?.validated()
+            let recorded = replayCut != nil ? "replayCut" : lieOnFlush?.discardBlocks != nil ? "discardBlocks" : keepImage == true ? "keepImage" : nil
+            if let recorded, recordCut == false { throw DriverControl.Failure("\(recorded) always records the cut") }
+            return Self(kind: kind, trigger: trigger, lieOnFlush: lieOnFlush, recordCut: recorded != nil || recordCut == true ? true : nil,
+                        replayCut: replayCut, keepImage: keepImage == true ? true : nil)
         }
         let duration = seconds ?? 30
         guard (1...300).contains(duration) else { throw DriverControl.Failure("seconds must be 1–300") }
@@ -111,17 +188,17 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
         return Self(kind: kind, trigger: trigger, seconds: duration, delayMilliseconds: delay)
     }
 
-    private enum CodingKeys: CodingKey { case kind, afterWrites, afterFlushes, seconds, delayMilliseconds, lieOnFlush }
+    private enum CodingKeys: CodingKey { case kind, afterWrites, afterFlushes, seconds, delayMilliseconds, lieOnFlush, recordCut, replayCut, keepImage }
 
     /// Unknown keys and nulls are refused: a misspelt trigger must not arm an immediate power cut.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let names = Set(try decoder.container(keyedBy: AnyKey.self).allKeys.map(\.stringValue))
-        let unknown = names.subtracting(["kind", "afterWrites", "afterFlushes", "seconds", "delayMilliseconds", "lieOnFlush"])
+        let unknown = names.subtracting(["kind", "afterWrites", "afterFlushes", "seconds", "delayMilliseconds", "lieOnFlush", "recordCut", "replayCut", "keepImage"])
         guard unknown.isEmpty else {
             throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "unknown key \(unknown.sorted().joined(separator: ", "))"))
         }
-        for key in [CodingKeys.afterWrites, .afterFlushes, .seconds, .delayMilliseconds, .lieOnFlush] where c.contains(key) {
+        for key in [CodingKeys.afterWrites, .afterFlushes, .seconds, .delayMilliseconds, .lieOnFlush, .recordCut, .replayCut, .keepImage] where c.contains(key) {
             guard try !c.decodeNil(forKey: key) else {
                 throw DecodingError.dataCorruptedError(forKey: key, in: c, debugDescription: "null is not allowed")
             }
@@ -130,6 +207,9 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
         seconds = try c.decodeIfPresent(Int.self, forKey: .seconds)
         delayMilliseconds = try c.decodeIfPresent(Int.self, forKey: .delayMilliseconds)
         lieOnFlush = try c.decodeIfPresent(LieOnFlush.self, forKey: .lieOnFlush)
+        recordCut = try c.decodeIfPresent(Bool.self, forKey: .recordCut)
+        replayCut = try c.decodeIfPresent(ReplayCut.self, forKey: .replayCut)
+        keepImage = try c.decodeIfPresent(Bool.self, forKey: .keepImage)
         let writes = try c.decodeIfPresent(Int.self, forKey: .afterWrites)
         let flushes = try c.decodeIfPresent(Int.self, forKey: .afterFlushes)
         switch (writes, flushes) {
@@ -147,6 +227,9 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
         try c.encodeIfPresent(seconds, forKey: .seconds)
         try c.encodeIfPresent(delayMilliseconds, forKey: .delayMilliseconds)
         try c.encodeIfPresent(lieOnFlush, forKey: .lieOnFlush)
+        try c.encodeIfPresent(recordCut, forKey: .recordCut)
+        try c.encodeIfPresent(replayCut, forKey: .replayCut)
+        try c.encodeIfPresent(keepImage, forKey: .keepImage)
         switch trigger {
         case .immediate: break
         case .afterWrites(let n): try c.encode(n, forKey: .afterWrites)

@@ -107,40 +107,30 @@ public struct FaultDiskCache: Sendable {
         }
     }
 
-    /// A lying power cut: write back the blocks the seed picks, in block order, sync once, and drop
-    /// the whole cache. A failed write or sync stops the write-back and is not retried; the error is returned.
-    public mutating func cut(_ lie: DiskFaultSpec.LieOnFlush, to writer: any FaultDiskWriter) -> (FaultDiskCutResult, (any Error)?) {
-        var candidate = Data(), selected = Data()
-        var candidateBytes = 0, selectedBytes = 0
-        var picked: [Int64] = []
-        for number in blocks.keys.sorted() {
-            let block = blocks[number]!
-            let entry = withUnsafeBytes(of: number.bigEndian) { Data($0) } + [block.dirty]
-            let bytes = block.dirty.nonzeroBitCount * Self.sectorSize
-            candidate += entry
-            candidateBytes += bytes
-            if lie.keeps(block: number) {
-                selected += entry
-                selectedBytes += bytes
-                picked.append(number)
-            }
-        }
+    /// The cached writes in block order, undecided.
+    public var entries: [FaultCutEntry] {
+        blocks.keys.sorted().map { .init(block: $0, dirtyMask: blocks[$0]!.dirty) }
+    }
+
+    /// A power cut: write back the kept `entries` (these with a decision, on the same queue), sync once,
+    /// and drop the whole cache. Nothing kept leaves the file untouched. A failed write or sync stops
+    /// the write-back and is not retried; the error is returned.
+    public mutating func cut(_ entries: [FaultCutEntry], algorithm: String = DiskFaultSpec.LieOnFlush.algorithm,
+                             to writer: any FaultDiskWriter) -> (FaultDiskCutResult, (any Error)?) {
+        let kept = entries.filter { $0.keep == true }
         var failure: (any Error)?
-        if !picked.isEmpty {
+        if !kept.isEmpty {
             do {
-                for number in picked { try Self.writeBack(number, blocks[number]!, to: writer) }
+                for entry in kept { try Self.writeBack(entry.block, blocks[entry.block]!, to: writer) }
                 try writer.sync()
             } catch {
                 failure = error
             }
         }
-        let writeBack: FaultDiskCutResult.WriteBack = picked.isEmpty ? .none : failure == nil ? .succeeded : .failed
-        let persisted = writeBackFailed || failure != nil ? nil : writeBack == .none ? 0 : selectedBytes
+        let result = FaultDiskCutResult(entries, algorithm: algorithm,
+                                        writeBack: kept.isEmpty ? .none : failure == nil ? .succeeded : .failed,
+                                        amountKnown: !writeBackFailed)
         drop()
-        let result = FaultDiskCutResult(candidateBlocks: candidate.count / 9, candidateBytes: candidateBytes,
-                                        selectedBlocks: picked.count, selectedBytes: selectedBytes, writeBack: writeBack,
-                                        candidateDigest: FaultDiskCutResult.digest(candidate),
-                                        selectedDigest: FaultDiskCutResult.digest(selected), persistedBytes: persisted)
         return (result, failure)
     }
 

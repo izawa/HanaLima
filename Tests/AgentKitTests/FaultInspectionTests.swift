@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import AgentKit
 @testable import LimaKit
+import MCPKit
 
 @Suite struct FaultInspectionTests {
     private let disk = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
@@ -69,9 +70,77 @@ import Testing
         #expect(text.contains("\tarmed\t\(words); requests=0"))
     }
 
+    @Test func namedBlocksRecordsAndAComparisonAreShown() throws {
+        var state = DiskFaultState(runID: "r")
+        let source = UUID()
+        let spec = try DiskFaultSpec(kind: .powerCut, trigger: .afterFlushes(1), lieOnFlush: .init(discardBlocks: Array(1...10))).validated()
+        _ = try state.arm(spec, flushNegotiated: true, now: .now, date: date)
+        _ = state.decide(.flush, now: .now, date: date)
+        #expect(state.complete(.flush, success: true, lied: true, now: .now, date: date) == .checkCut)
+        var info = try #require(spec.cutInfo)
+        info.recordID = source
+        info.mismatch = FaultCutMismatch()
+        info.mismatch?.missingBlocks = 2
+        state.callOffCut(info, date: date)
+        var vm = FaultInspection(name: "a", diskID: disk, bytes: 1 << 31, state: .stopped, events: state.takeEvents().reversed())
+        vm.records = [.init(id: source, origin: .imported, bytes: 100, modified: date)]
+        let a = [1, 2].map { FaultCutEntry(block: $0, dirtyMask: 255, keep: true) }
+        vm.comparison = .success(.init(FaultCutComparison(a, Array(a.prefix(1))), sameDisk: false))
+        let text = vm.details(limit: 20)
+        #expect(text.contains("lieOnFlush.discardBlocks=1,2,3,4,5,6,7,8,… 2 more recordCut=true"))
+        #expect(text.contains("called off: 2 blocks not written") && text.contains("record=\(source.uuidString.lowercased())"))
+        #expect(text.contains("records\t1\tbytes=100") && text.contains("\timported"))
+        #expect(text.contains("comparison\tsharedSectors=8/16 (50.0%)\tsameDecision=8/8 (100.0%)\tonlyInFirst=1 onlyInSecond=0"))
+        #expect(text.contains("different disks"))
+    }
+
+    /// A cut that can't be used as a result isn't reported as done.
+    @Test func aCutWithoutAKnownResultIsNotDone() {
+        func row(_ change: (inout DiskFaultState, FaultDiskCutResult) -> Void, amountKnown: Bool = true) -> JobTargetResult {
+            var state = DiskFaultState(runID: "r")
+            _ = try? state.arm(.init(kind: .powerCut, recordCut: true), flushNegotiated: true, now: .now, date: date)
+            state.commitCut(now: .now, date: date)
+            change(&state, FaultDiskCutResult([], algorithm: "all", writeBack: .none, amountKnown: amountKnown))
+            return FaultScenarioReport.result(vm: "a", .powerCut, step: 1, total: 1, cut: state.lastEvent)
+        }
+        var saved = FaultCutInfo(), failed = FaultCutInfo()
+        saved.recordID = disk
+        failed.saveError = "no room"
+        let good = row { $0.recordPowerCut(droppedBytes: 0, pressureFlushes: 0, cut: $1, cutInfo: saved, date: date) }
+        #expect(good.outcome == "done" && good.message?.contains("record \(disk.uuidString.lowercased())") == true)
+        #expect(row { $0.recordPowerCut(droppedBytes: 0, pressureFlushes: 0, cut: $1, cutInfo: failed, date: date) }.outcome == "failed")
+        #expect(row({ $0.recordPowerCut(droppedBytes: nil, pressureFlushes: 0, cut: $1, cutInfo: saved, date: date) }, amountKnown: false).outcome == "failed")
+        #expect(FaultScenarioReport.result(vm: "a", .powerCut, step: 1, total: 1).outcome == "unverified")
+    }
+
+    /// Done only if the log has everything the cut was asked for.
+    @Test func aCutThatLeftOutWhatWasAskedIsNotDone() {
+        var saved = FaultCutInfo(), image = DiskFaultState(runID: "r")
+        saved.recordID = disk
+        func outcome(_ asked: DiskFaultSpec, dropped: Int? = 0, _ info: FaultCutInfo?, image: DiskFaultEvent? = nil) -> String {
+            var state = DiskFaultState(runID: "r")
+            _ = try? state.arm(.init(kind: .powerCut), flushNegotiated: true, now: .now, date: date)
+            state.commitCut(now: .now, date: date)
+            let cut = info == nil ? nil : FaultDiskCutResult([], algorithm: "all", writeBack: .none, amountKnown: dropped != nil)
+            state.recordPowerCut(droppedBytes: dropped, pressureFlushes: 0, cut: cut, cutInfo: info, date: date)
+            return FaultScenarioReport.result(vm: "a", .powerCut, step: 1, total: 1, asked: asked, cut: state.lastEvent, image: image).outcome
+        }
+        let plain = DiskFaultSpec(kind: .powerCut), recorded = DiskFaultSpec(kind: .powerCut, recordCut: true), kept = DiskFaultSpec(kind: .powerCut, keepImage: true)
+        #expect(outcome(plain, nil) == "done" && outcome(plain, dropped: nil, nil) == "failed")
+        #expect(outcome(recorded, saved) == "done" && outcome(recorded, nil) == "unverified")
+        #expect(outcome(kept, saved) == "unverified")
+        image.recordCutImage(disk, error: "no room", date: date)
+        #expect(outcome(kept, saved, image: image.lastEvent) == "failed")
+        image.recordCutImage(disk, error: nil, date: date)
+        #expect(outcome(kept, saved, image: image.lastEvent) == "done")
+        image.recordCutImage(UUID(), error: nil, date: date)
+        #expect(outcome(kept, saved, image: image.lastEvent) == "unverified")
+    }
+
     @Test func aDiskTakenOffLeavesItsEvents() throws {
         var state = DiskFaultState(runID: "r")
         _ = try state.arm(.init(kind: .powerCut), flushNegotiated: true, now: .now, date: date)
+        state.commitCut(now: .now, date: date)
         let vm = FaultInspection(name: "a", diskID: nil, bytes: nil, state: .stopped, events: state.takeEvents().reversed())
         #expect(vm.details(limit: 20).contains("none\tthe VM") && vm.details(limit: 20).contains("\tr\tfired\tkind=powerCut"))
         #expect(FaultInspection(name: "a", diskID: nil, bytes: nil, state: .stopped, events: nil).details(limit: 20).contains("events\tunknown"))

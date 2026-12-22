@@ -14,9 +14,10 @@ struct FaultTarget {
 enum FaultWork {
     case create(bytes: Int64)
     /// For this run of the VM. `usb`: what the approval sheet said about it, if there was one.
-    case start(FaultScenarioDraft, runID: String, usb: FaultCommand.USBUse)
+    /// `replay`: the record its power cut replays, as the sheet showed it.
+    case start(FaultScenarioDraft, runID: String, usb: FaultCommand.USBUse, replay: FaultCutStore.Loaded?)
     /// The scenario, or the single `fault`, that was armed when asked.
-    case clear(FaultDiskClear, fault: DiskFaultSpec?)
+    case clear(FaultDiskClear, fault: FaultSummary?)
     case clearSectors(AppModel.BadSectorDisk)
 }
 
@@ -58,17 +59,22 @@ extension DeviceJobs {
         case .start(let draft):
             if let reason = startBlock(vm.name) { throw Failure.invalid(reason) }
             guard let status = model.armableStatus(vm.name) else { throw Failure.invalid(Self.notNow) }
-            if (draft.liesOnFlush && status.lieOnFlushVersion == nil) || (draft.addsBadSectors && status.badSectors == nil) {
+            let cut = draft.powerCut
+            if (cut?.liesOnFlush == true && status.lieOnFlushVersion == nil) || (cut?.recordCut == true && !status.recordsCuts)
+                || (draft.addsBadSectors && status.badSectors == nil) {
                 throw Failure.invalid(Self.oldDriver)
             }
             do { _ = try draft.validated(flushNegotiated: status.flushNegotiated) } catch { throw Failure.invalid(error.english) }
-            return (.start(draft, runID: status.runID, usb: usb), "start \(draft.steps.count) step\(draft.steps.count == 1 ? "" : "s")")
+            let replay: FaultCutStore.Loaded?
+            do { replay = try await model.checkPowerCut(cut, vm, status) } catch { throw Failure.invalid(Self.english(error)) }
+            return (.start(draft, runID: status.runID, usb: usb, replay: replay), "start \(draft.steps.count) step\(draft.steps.count == 1 ? "" : "s")")
         case .clear:
             let status = try await faultStatus(vm)
             guard status.phase != .cut else { throw Failure.invalid("the power is being cut") }
             let scenario = status.scenario.flatMap { $0.result == nil ? $0.id : nil }
             guard scenario != nil || status.phase != .idle else { throw Failure.invalid("no fault or scenario to clear") }
-            return (.clear(FaultDiskClear(runID: status.runID, scenarioID: scenario), fault: Self.fault(status)), "clear")
+            return (.clear(FaultDiskClear(runID: status.runID, scenarioID: scenario, armRequestID: status.armRequestID),
+                           fault: Self.fault(status)), "clear")
         case .clearSectors:
             let runID = vm.isRunning ? try await faultStatus(vm).runID : nil
             if let reason = sectorsBlock(vm.name) { throw Failure.invalid(reason) }
@@ -123,7 +129,7 @@ extension DeviceJobs {
         }
     }
 
-    private static func fault(_ status: FaultDiskStatus) -> DiskFaultSpec? { status.phase == .idle ? nil : status.armedFault }
+    private static func fault(_ status: FaultDiskStatus) -> FaultSummary? { status.phase == .idle ? nil : status.armedFault }
 
     private func faultStatus(_ vm: LimaInstance) async throws -> FaultDiskStatus {
         guard vm.isRunning else { throw Failure.invalid("not running, so nothing is armed") }
@@ -169,6 +175,8 @@ extension DeviceJobs {
         case is CancellationError: "cancelled while looking at the guest's files; nothing was changed"
         case let failure as DriverControl.Failure where failure.isRefusal:
             failure.description == "unknown request" ? oldDriver : "the driver refused: \(FaultInspection.reason(failure.description))"
+        case let failure as FaultCutRecord.Failure: FaultInspection.reason(failure.description)
+        case let problem as FaultReplayProblem: problem.description
         case is DriverControl.Failure: noAnswer
         default: FaultInspection.reason((error as? BadSectorTable.Failure)?.description ?? error.localizedDescription)
         }
@@ -203,14 +211,14 @@ extension DeviceJobs {
             } catch {
                 fail(jobID, name, Self.english(error))
             }
-        case .start(let draft, let runID, let usb):
-            await runFaultStart(draft, vm, runID: runID, usb: usb, jobID: jobID)
+        case .start(let draft, let runID, let usb, let replay):
+            await runFaultStart(draft, vm, runID: runID, usb: usb, replay: replay, jobID: jobID)
         case .clear(let clear, let fault):
             // Only what was asked about, sent once: a repeat could end a later fault.
             guard let now = try? await faultStatus(vm), now.runID == clear.runID, now.phase != .cut,
                   now.scenario.flatMap({ $0.result == nil ? $0.id : nil }) == clear.scenarioID,
                   // A scenario moves from fault to fault; a single one is told apart by what it is.
-                  clear.scenarioID != nil || Self.fault(now) == fault else {
+                  clear.scenarioID != nil || (Self.fault(now) == fault && now.armRequestID == clear.armRequestID) else {
                 return fail(jobID, name, "STALE: it ended or changed; inspect faults again")
             }
             guard wanted() else { return }
@@ -240,7 +248,8 @@ extension DeviceJobs {
         }
     }
 
-    private func runFaultStart(_ draft: FaultScenarioDraft, _ vm: LimaInstance, runID: String, usb: FaultCommand.USBUse, jobID: String) async {
+    private func runFaultStart(_ draft: FaultScenarioDraft, _ vm: LimaInstance, runID: String, usb: FaultCommand.USBUse,
+                               replay: FaultCutStore.Loaded?, jobID: String) async {
         let name = vm.name, dir = vm.instanceDir
         // The VM as it is now: the person may have taken minutes to approve.
         func blocked() async -> String? {
@@ -256,11 +265,11 @@ extension DeviceJobs {
         let start: FaultScenarioStart
         do {
             start = try await lookingAtFiles(of: draft, name, jobID: jobID) { [model] in
-                try await model.prepareFaultScenario(vm, draft, status: status).start
+                try await model.prepareFaultScenario(vm, draft, status: status, approved: replay).start
             }
         } catch { return fail(jobID, name, Self.english(error)) }
-        // Looking at files or at the sector table took time.
-        if draft.addsBadSectors, let reason = await blocked() { return fail(jobID, name, "STALE: " + reason) }
+        // Looking at files, at the sector table or at the record took time.
+        if let reason = await blocked() { return fail(jobID, name, "STALE: " + reason) }
         guard stillWanted(jobID) else { return fail(jobID, name, Self.withdrawn) }
         let id = start.requestID
         do {
@@ -282,6 +291,14 @@ extension DeviceJobs {
         DiskFaultEvent.lastRecord(ofScenario: id, instanceDir: dir)
     }
 
+    @concurrent private nonisolated static func powerCut(of id: String, _ dir: URL) async -> DiskFaultEvent? {
+        DiskFaultEvent.powerCut(ofScenario: id, instanceDir: dir)
+    }
+
+    @concurrent private nonisolated static func cutImage(ofRun id: String, _ dir: URL) async -> DiskFaultEvent? {
+        DiskFaultEvent.cutImage(ofRun: id, instanceDir: dir)
+    }
+
     /// Waits for the scenario's end, from the driver or, once that is gone, from the VM's events,
     /// and records it. A cancelled job ends the scenario and reports how that went; so does a USB
     /// device attached when `watchingUSB`: a power cut that nobody approved.
@@ -297,7 +314,10 @@ extension DeviceJobs {
             if usbCancelled, result == .cancelled {
                 return fail(jobID, name, "cancelled (step \(step)/\(total)): a USB device was attached to the VM; start again with a new key (the user is asked)")
             }
-            var row = FaultScenarioReport.result(vm: name, result, step: step, total: total, failure: failure)
+            let cut = result == .powerCut ? await Self.powerCut(of: id, dir) : nil
+            let asked = start.scenario.powerCut
+            let image = asked?.keepImage == true ? await Self.cutImage(ofRun: start.runID, dir) : nil
+            var row = FaultScenarioReport.result(vm: name, result, step: step, total: total, failure: failure, asked: asked, cut: cut, image: image)
             if usbSeen, result == .powerCut { row.message = (row.message.map { $0 + "; " } ?? "") + "a USB device was attached before the end, too late to cancel: tell the user" }
             // Its start was never answered. Not as the note: that would let the call return "running".
             if jobs.job(jobID)?.note == nil { row.message = (row.message.map { $0 + "; " } ?? "") + "scenario \(id)" }

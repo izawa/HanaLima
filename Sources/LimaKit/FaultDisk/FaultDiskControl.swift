@@ -5,11 +5,14 @@ public struct FaultDiskArm: Codable, Equatable, Sendable {
     public let runID: String
     public let requestID: String
     public let fault: DiskFaultSpec
+    /// The SHA-256 of `replayCut`'s source as the person confirmed it; required for a replay.
+    public let replaySHA256: String?
 
-    public init(runID: String, requestID: String, fault: DiskFaultSpec) {
+    public init(runID: String, requestID: String, fault: DiskFaultSpec, replaySHA256: String? = nil) {
         self.runID = runID
         self.requestID = requestID
         self.fault = fault
+        self.replaySHA256 = replaySHA256
     }
 }
 
@@ -17,9 +20,12 @@ public struct FaultDiskClear: Codable, Equatable, Sendable {
     public let runID: String
     /// Cancels this scenario, and only if it is the one running. Nil clears a single fault.
     public let scenarioID: String?
-    public init(runID: String, scenarioID: String? = nil) {
+    /// Clears the single fault this request armed, and no later one (`FaultDiskStatus.armRequestID`).
+    public let armRequestID: String?
+    public init(runID: String, scenarioID: String? = nil, armRequestID: String? = nil) {
         self.runID = runID
         self.scenarioID = scenarioID
+        self.armRequestID = armRequestID
     }
 }
 
@@ -27,7 +33,7 @@ public struct FaultDiskClear: Codable, Equatable, Sendable {
 public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public let runID: String
     public let phase: DiskFaultState.Phase
-    /// Without `lieOnFlush` (see `DiskFaultEvent.fault`).
+    /// Without the keys added later (see `DiskFaultEvent.fault`).
     public let fault: DiskFaultSpec?
     public let remaining: Int
     public let remainingSeconds: Int?
@@ -48,9 +54,17 @@ public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public var armedCache: DiskFaultEvent.ArmedCache?
     /// A flush was lied about and the cache still holds writes not written back since.
     public var liedSinceSync: Bool?
+    /// 1 from drivers that take `recordCut`, `discardBlocks` and `replayCut`; nil before (docs/28).
+    public var cutRecordVersion: Int?
+    /// Only for a recorded cut.
+    public var cutInfo: FaultCutInfo?
+    /// The request that armed the single fault now armed or active. Nil in a scenario, and from older drivers.
+    public var armRequestID: String?
+
+    public var recordsCuts: Bool { cutRecordVersion == 1 }
 
     /// The fault as it was armed.
-    public var armedFault: DiskFaultSpec? { fault?.with(lieOnFlush) }
+    public var armedFault: FaultSummary? { .init(fault, lieOnFlush: lieOnFlush, cutInfo: cutInfo) }
 }
 
 extension DiskFaultState {
@@ -62,14 +76,17 @@ extension DiskFaultState {
             let parts = now.duration(to: $0).components
             return Int(parts.seconds) + (parts.attoseconds > 0 ? 1 : 0)
         }
-        var status = FaultDiskStatus(runID: runID, phase: phase, fault: fault?.withoutLie, remaining: remaining,
+        var status = FaultDiskStatus(runID: runID, phase: phase, fault: fault?.base, remaining: remaining,
                                      remainingSeconds: seconds, counts: counts, dirtyBytes: cache.dirtyBytes,
                                      pressureFlushes: cache.pressureFlushes, flushNegotiated: flushNegotiated,
                                      lastEvent: lastEvent, pending: pending)
         status.lieOnFlushVersion = 1
-        status.lieOnFlush = fault?.lieOnFlush
-        status.armedCache = fault?.lieOnFlush == nil ? nil : armedCache
+        status.lieOnFlush = fault?.wireLie
+        status.armedCache = fault?.liesOnFlush == true ? armedCache : nil
         status.liedSinceSync = liedSinceSync && cache.dirtyBytes > 0
+        status.cutRecordVersion = 1
+        // After the cut, with what became of the record.
+        status.cutInfo = phase == .cut ? lastEvent?.cutInfo : fault?.cutInfo
         return status
     }
 }

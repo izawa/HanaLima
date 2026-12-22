@@ -63,7 +63,7 @@ struct FaultArmFormTests {
         form = form.fitted(flushNegotiated: true)
         #expect(form.trigger == .afterFlushes)
         #expect(form.spec(flushNegotiated: true) == DiskFaultSpec(kind: .powerCut, trigger: .afterFlushes(1), lieOnFlush: .init()))
-        form.keepsSome = true
+        form.dropped = .some
         #expect(form.spec(flushNegotiated: true)?.lieOnFlush == .init(keepPercent: 50, seed: 0))
         form.keepPercent = 99
         form.seed = .max

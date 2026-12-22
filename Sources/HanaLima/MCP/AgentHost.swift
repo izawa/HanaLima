@@ -147,7 +147,7 @@ final class AgentHost {
                 var tool = InspectTool(model: model)
                 let asked = try InspectTool.Arguments(request.arguments)
                 if asked.topics.contains("usb") { tool.usb = await model.usbInspection() }
-                if asked.topics.contains("faults") { tool.faults = await model.faultInspections(asked.ids) }
+                if asked.topics.contains("faults") { tool.faults = await model.faultInspections(asked.ids, comparing: try asked.records) }
                 text = try tool.run(request.arguments)
             case ToolCatalog.vm.name: text = try await vmJobs.call("vm", request.arguments)
             case ToolCatalog.job.name: text = try await vmJobs.job(request.arguments)

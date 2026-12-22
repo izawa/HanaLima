@@ -153,10 +153,12 @@ public enum FaultScenarioReport {
         return "step \(scenario.step)/\(scenario.total): \(doing)"
     }
 
-    public static func result(vm: String, _ result: FaultScenarioRun.Result, step: Int, total: Int, failure: String? = nil) -> JobTargetResult {
+    /// `asked`: the power cut the scenario ends in; `cut` and `image`: what the log says about it.
+    public static func result(vm: String, _ result: FaultScenarioRun.Result, step: Int, total: Int, failure: String? = nil,
+                              asked: DiskFaultSpec? = nil, cut: DiskFaultEvent? = nil, image: DiskFaultEvent? = nil) -> JobTargetResult {
         let (outcome, message) = switch result {
         case .finished: ("done", "finished")
-        case .powerCut: ("done", "powerCut")
+        case .powerCut: powerCut(asked, cut, image: image)
         case .cancelled: ("failed", "cancelled")
         case .triggerNotMet: ("failed", "triggerNotMet: the step's trigger wasn't reached within 30 minutes")
         case .vmStopped: ("failed", "vmStopped: the VM stopped before the end")
@@ -164,5 +166,18 @@ public enum FaultScenarioReport {
         case .failed: ("failed", "failed" + (failure.map { ": " + FaultInspection.reason($0) } ?? ""))
         }
         return JobTargetResult(target: vm, outcome: outcome, message: "\(message) (step \(step)/\(total)); counts and events: inspect faults")
+    }
+
+    /// The VM stopped, but a cut whose outcome is unknown or unrecorded isn't a usable result.
+    private static func powerCut(_ asked: DiskFaultSpec?, _ event: DiskFaultEvent?, image: DiskFaultEvent?) -> (String, String) {
+        guard let event else { return ("unverified", "powerCut, but its event isn't in the log: what became of the writes is unknown") }
+        if event.droppedBytes == nil { return ("failed", "powerCut, but writing back failed: what the disk kept is unknown") }
+        if let error = event.cutInfo?.saveError { return ("failed", "powerCut, but its record wasn't saved: " + FaultInspection.reason(error)) }
+        if asked?.recordCut == true, event.cut == nil || event.cutInfo?.recordID == nil { return ("unverified", "powerCut, but its record isn't in the log") }
+        let done = "powerCut" + (event.cutInfo?.recordID.map { ", record \($0.uuidString.lowercased())" } ?? "")
+        guard asked?.keepImage == true else { return ("done", done) }
+        if let error = image?.cutInfo?.imageError { return ("failed", done + ", but the disk wasn't kept: " + FaultInspection.reason(error)) }
+        guard let id = image?.cutInfo?.imageID, id == event.cutInfo?.recordID else { return ("unverified", done + ", but whether the disk was kept isn't in the log") }
+        return ("done", done + ", disk kept as \(id.uuidString.lowercased())")
     }
 }

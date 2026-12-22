@@ -17,8 +17,9 @@ public enum InstanceCopy {
     /// The copy starts with empty host agent, serial and fault disk logs.
     static let copiedLogs = ["ha.stdout.log", "ha.stderr.log", "serial.log", "serialp.log", "serialv.log", DiskFaultEvent.logName]
 
-    /// After `limactl clone`: empties the copied logs, gives the copy its own disk if it shares a
-    /// moved one, and writes its record with the source as parent.
+    /// After `limactl clone`: empties the copied logs, removes the original's power cut records and
+    /// images, gives the copy its own disk if it shares a moved one, and writes its record with the
+    /// source as parent.
     public static func finish(copyDir: URL, name: String, source: InstanceMetadata?, sourceName: String,
                               snapshot: String? = nil, note: String, progress: @escaping @Sendable (Double) -> Void) async throws -> InstanceMetadata {
         for log in copiedLogs {
@@ -31,6 +32,8 @@ public enum InstanceCopy {
                 _ = ftruncate(fd, 0)
             }
         }
+        try FaultCutStore.removeAll(instanceDir: copyDir)
+        try FaultCutImage.removeAll(instanceDir: copyDir)
         if ExternalDisk.owner(sharingWith: copyDir) != nil {
             try await ExternalDisk.separate(instanceDir: copyDir, name: name, progress: progress)
         }

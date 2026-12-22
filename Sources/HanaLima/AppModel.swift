@@ -266,6 +266,8 @@ final class AppModel {
     /// The fault disk of each running VM that has one (docs/27, `AppModel+FaultDisk`).
     var faultDiskStates: [String: FaultDiskRuntime] = [:]
     var pendingFaultArm: FaultArmPrompt?
+    /// Counts the app's own changes to the files of power cuts, which nothing else announces.
+    var faultFilesChanged = 0
     /// A scenario with a power cut or bad sectors, waiting for the user to confirm it.
     var pendingFaultScenario: FaultScenarioPrompt?
     /// Looking at the guest files of a scenario before it starts (not an operation: the checks

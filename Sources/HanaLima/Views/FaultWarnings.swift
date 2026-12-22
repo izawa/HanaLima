@@ -11,20 +11,41 @@ extension AppModel {
     static let fileSectorsFixed = String(localized: "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。")
 
     /// `step`: the scenario step that cuts the power. A flush lied about earlier and not yet
-    /// written back is lost by any power cut, lying or not.
-    func powerCutWarning(_ name: String, lie: DiskFaultSpec.LieOnFlush?, step: Int? = nil) -> String {
+    /// written back is lost by any power cut, lying or not. `replay`: the record it replays.
+    func powerCutWarning(_ name: String, _ fault: DiskFaultSpec, step: Int? = nil, replay: FaultCutStore.Loaded? = nil) -> String {
+        let cut = fault.summary, lies = cut.liesOnFlush
         var parts: [String] = []
-        if lie != nil, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
-        parts.append(lie == nil ? Self.powerCutWarning : Self.lyingPowerCutWarning)
-        if let lie, lie.keepPercent > 0, let seed = lie.seed {
-            parts.append(String(localized: "ただし、4 KiB のブロックごとに \(lie.keepPercent) % の確率で、そのブロックの書き込みが残ります。乱数の seed値は \(String(seed)) です。実際に残る割合は \(lie.keepPercent) % とは限りません。"))
+        if lies, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
+        parts.append(lies ? Self.lyingPowerCutWarning : Self.powerCutWarning)
+        switch cut.method {
+        case .percentage(let keepPercent, let seed):
+            parts.append(String(localized: "ただし、4 KiB のブロックごとに \(keepPercent) % の確率で、そのブロックの書き込みが残ります。乱数の seed値は \(String(seed)) です。実際に残る割合は \(keepPercent) % とは限りません。"))
+        case .discardBlocks(let blocks, let count):
+            parts.append(String(localized: "ただし、\(FaultSummary.blocksText(blocks, count: count))で更新された部分だけを破棄します。ほかの更新は書き戻します。指定したブロックに 1 つでも更新のないものがあれば、電源断を見送ります。"))
+        case .replay:
+            if let replay, let id = fault.replayCut?.source { parts.append(replayText(name, id, replay)) }
+        case .discardAll, nil: break
+        }
+        if cut.keepsImage {
+            parts.append(String(localized: "電源断のあと、障害を入れたディスクの複製を、仮想マシンのフォルダに残します。複製には、このディスクにあるゲストのデータがすべて入ります。"))
         }
         if faultDiskStates[name]?.status?.liedSinceSync == true {
-            parts.append((lie?.keepPercent ?? 0) > 0
-                ? String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と seed値が当てはまります。")
-                : String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。"))
+            parts.append(cut.method == .discardAll
+                ? String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。")
+                : String(localized: "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらの扱いも同じ方法で決まります。"))
         }
         return parts.joined(separator: "\n\n")
+    }
+
+    private func replayText(_ name: String, _ id: UUID, _ replay: FaultCutStore.Loaded) -> String {
+        let record = replay.record, cut = record.result
+        let date = record.date.formatted(date: .abbreviated, time: .standard)
+        var text = String(localized: "\(date) の記録（ID \(String(id.uuidString.lowercased().prefix(8)))）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 \(record.entries.count) ブロック、書き戻し \(cut?.selectedBlocks ?? 0) ブロック、破棄 \(record.entries.count - (cut?.selectedBlocks ?? 0)) ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。")
+        // Imported records only: the driver refuses others.
+        if let disk = faultDiskStates[name]?.status?.badSectors?.diskID ?? faultDiskID(name), record.diskID != disk {
+            text += "\n\n" + String(localized: "この記録は別のディスクのものです。番号が同じでも、同じデータとは限りません。電源断を起こすディスクは \(disk.uuidString.lowercased())（\(Formatting.bytes(Int64(record.capacitySectors) * Int64(FaultDiskRequest.sectorSize)))）です。")
+        }
+        return text
     }
 
     func faultScenarioMessage(_ prompt: FaultScenarioPrompt) -> String {
@@ -39,8 +60,8 @@ extension AppModel {
             parts.append(Self.fileSectorsFixed)
             parts.append(String(localized: "開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"))
         }
-        if prompt.endsInPowerCut {
-            parts.append(powerCutWarning(prompt.name, lie: prompt.draft.lieOnFlush, step: prompt.draft.steps.count))
+        if let cut = prompt.draft.powerCut {
+            parts.append(powerCutWarning(prompt.name, cut, step: prompt.draft.steps.count, replay: prompt.replay))
         }
         return parts.joined(separator: "\n\n")
     }

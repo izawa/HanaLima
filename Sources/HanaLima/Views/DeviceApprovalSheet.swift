@@ -72,7 +72,7 @@ struct DeviceApprovalSheet: View {
                 case .fault(_, let work):
                     switch work {
                     case .create: Button("作成して付ける") { model.agentHost.deviceJobs.approve(request) }
-                    case .start(let draft, _, _):
+                    case .start(let draft, _, _, _):
                         Button("障害を開始", role: draft.endsInPowerCut ? .destructive : nil) { model.agentHost.deviceJobs.approve(request) }
                     case .clear: Button("障害を終わらせる") { model.agentHost.deviceJobs.approve(request) }
                     case .clearSectors: Button("すべて削除", role: .destructive) { model.agentHost.deviceJobs.approve(request) }
@@ -87,7 +87,7 @@ struct DeviceApprovalSheet: View {
     private var height: CGFloat {
         switch request.kind {
         case .usbRoutes(let pending, _) where !pending.taken.isEmpty: min(320 + 34 * CGFloat(pending.taken.labels.count), 600)
-        case .fault(_, .start(let draft, _, _)): min(400 + 34 * CGFloat(draft.steps.count), 600)
+        case .fault(_, .start(let draft, _, _, _)): min(400 + 34 * CGFloat(draft.steps.count), 600)
         case .fault: 260
         default: 220
         }
@@ -105,7 +105,7 @@ struct DeviceApprovalSheet: View {
                 Text("空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。")
                     .font(.caption).foregroundStyle(.secondary)
             }
-        case .start(let draft, _, let usb):
+        case .start(let draft, _, let usb, let replay):
             let steps = draft.steps
             Section {
                 Label(name, systemImage: "desktopcomputer")
@@ -129,13 +129,21 @@ struct DeviceApprovalSheet: View {
                     if !draft.fileSteps.isEmpty { Text(AppModel.fileSectorsFixed).font(.callout) }
                 }
             }
-            if draft.endsInPowerCut {
-                Section { Text(model.powerCutWarning(name, lie: draft.lieOnFlush, step: steps.count)).font(.callout) }
+            if let cut = draft.powerCut {
+                Section {
+                    Text(model.powerCutWarning(name, cut, step: steps.count, replay: replay)).font(.callout)
+                    // The text names the first few.
+                    if let blocks = cut.lieOnFlush?.discardBlocks, blocks.count > FaultSummary.blocksShown {
+                        DisclosureGroup("破棄するブロックをすべて表示") {
+                            Text(blocks.map(String.init).joined(separator: ", ")).font(.caption).monospacedDigit().textSelection(.enabled)
+                        }
+                    }
+                }
             }
         case .clear(_, let fault):
             Section {
                 Label(name, systemImage: "desktopcomputer")
-                if let fault { LabeledContent("今の障害", value: FaultScenario.Step.fault(fault).label) }
+                if let fault { LabeledContent("今の障害", value: fault.stepLabel) }
             } header: {
                 Text("AI が障害を終わらせることを求めています")
             } footer: {

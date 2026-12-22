@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import LimaKit
+@testable import LimaKit
 
 /// The flush-lying power cut (docs/27 chapter 13), stage 8A: lie, then drop everything at the cut.
 struct FaultLieOnFlushTests {
@@ -48,13 +48,14 @@ struct FaultLieOnFlushTests {
         #expect(state.counts.lastSyncedFlush == 1)
         #expect(state.counts.lastSuccessfulFlush == 2)
         // The lie counts toward afterFlushes; the second one cuts.
-        #expect(flush(lied: true) == .cut)
+        #expect(flush(lied: true) == .checkCut)
+        state.commitCut(now: now, date: date)
         state.recordPowerCut(droppedBytes: 4096, pressureFlushes: 3, date: date)
         let cut = try #require(state.takeEvents().last)
         #expect(cut.kind == .powerCut)
         #expect(cut.counts.liedFlushes == 2)
         #expect(cut.armedCache == .init(dirtyBytes: 512, pressureFlushes: 3))
-        #expect(cut.armedFault == lie)
+        #expect(cut.armedFault == lie.summary)
     }
 
     @Test func clearingStopsTheLieAndKeepsTheWarningUntilAWriteBack() throws {
@@ -100,18 +101,18 @@ struct FaultLieOnFlushTests {
         try state.arm(lie, flushNegotiated: true, cache: .init(dirtyBytes: 0, pressureFlushes: 0), now: now, date: date)
         let status = state.status(cache: FaultDiskCache(), flushNegotiated: true, now: now, date: date)
         #expect(status.lieOnFlushVersion == 1)
-        #expect(status.armedFault == lie)
+        #expect(status.armedFault == lie.summary)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         for data in [try encoder.encode(status), try encoder.encode(try #require(state.lastEvent))] {
             let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
             let fault = try JSONSerialization.data(withJSONObject: try #require(object["fault"]))
-            #expect(try JSONDecoder().decode(DiskFaultSpec.self, from: fault) == lie.withoutLie)
+            #expect(try JSONDecoder().decode(DiskFaultSpec.self, from: fault) == lie.base)
             #expect(object["lieOnFlush"] != nil)
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        #expect(try decoder.decode(FaultDiskStatus.self, from: try encoder.encode(status)).armedFault == lie)
+        #expect(try decoder.decode(FaultDiskStatus.self, from: try encoder.encode(status)).armedFault == lie.summary)
     }
 
     @Test func scenarioYAML() throws {
@@ -122,7 +123,7 @@ struct FaultLieOnFlushTests {
             afterFlushes: 3
             lieOnFlush: {}
         """, flushNegotiated: true)
-        #expect(draft.liesOnFlush)
+        #expect(draft.powerCut?.liesOnFlush == true)
         for yaml in ["steps:\n  - {kind: powerCut, afterFlushes: 1, lieOnFlush: {keep: 1}}",
                      "steps:\n  - {kind: powerCut, afterFlushes: 1, lieOnFlush: {seed: 1}}",
                      "steps:\n  - {kind: powerCut, lieOnFlush: {}}",
@@ -263,4 +264,11 @@ private final class FailingWriter: FaultDiskWriter {
 private struct NullWriter: FaultDiskWriter {
     func write(_ data: Data, offset: Int64) throws {}
     func sync() throws {}
+}
+
+extension FaultDiskCache {
+    /// The cut as the driver does it, for a lying power cut.
+    mutating func cut(_ lie: DiskFaultSpec.LieOnFlush, to writer: any FaultDiskWriter) -> (FaultDiskCutResult, (any Error)?) {
+        cut(entries.map { $0.deciding(lie.keeps(block: $0.block)) }, to: writer)
+    }
 }

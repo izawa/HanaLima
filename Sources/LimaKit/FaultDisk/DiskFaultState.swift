@@ -5,7 +5,11 @@ import Foundation
 public struct DiskFaultState: Sendable {
     public enum Phase: String, Codable, Sendable { case idle, armed, active, cut }
     /// `delay` holds the request like `hold`, until the instant given or the fault ends.
-    public enum Decision: Equatable, Sendable { case process, hold, delay(until: ContinuousClock.Instant), ioError, cut }
+    public enum Decision: Equatable, Sendable { case process, hold, delay(until: ContinuousClock.Instant), ioError, cut
+        /// The trigger of a power cut was met, which stays armed: the device looks at its cache and
+        /// calls `commitCut` or `callOffCut` at once, before anything else.
+        case checkCut
+    }
     public enum HeldAction: Equatable, Sendable { case release, drop }
     /// How the last fault ended, and whether it had fired (a scenario moves on only after a fired fault expires).
     public struct Ending: Equatable, Sendable {
@@ -24,7 +28,7 @@ public struct DiskFaultState: Sendable {
     /// Stamped on the events of the scenario step now running.
     public var scenarioStep: DiskFaultEvent.ScenarioInfo?
 
-    /// The cache when the current fault was armed, for a lying power cut.
+    /// The cache when the current power cut was armed.
     public private(set) var armedCache: DiskFaultEvent.ArmedCache?
     /// A flush was lied about and no write-back of the whole cache has happened since.
     public private(set) var liedSinceSync = false
@@ -42,7 +46,7 @@ public struct DiskFaultState: Sendable {
     public var isSettled: Bool { phase == .idle && heldNumbers.isEmpty && heldAction == nil }
     public var isStopping: Bool { stopping }
     /// While a lying power cut is armed, a flush succeeds without writing back.
-    public var liesOnFlush: Bool { phase == .armed && fault?.lieOnFlush != nil }
+    public var liesOnFlush: Bool { phase == .armed && fault?.liesOnFlush == true }
 
     public init(runID: String) { self.runID = runID }
 
@@ -69,10 +73,29 @@ public struct DiskFaultState: Sendable {
         counts.held = 0
         counts.delayed = 0
         counts.liedFlushes = 0
-        armedCache = spec.lieOnFlush == nil ? nil : cache
+        armedCache = spec.kind == .powerCut ? cache : nil
         record(.armed, date: date)
-        if remaining == 0 { fire(now: now, date: date) }
-        return phase == .cut ? .cut : .process
+        return remaining == 0 ? reached(now: now, date: date) : .process
+    }
+
+    /// Every power cut goes through the device's look at the cache, though only some can be called off.
+    private mutating func reached(now: ContinuousClock.Instant, date: Date) -> Decision {
+        guard fault?.kind != .powerCut else { return .checkCut }
+        fire(now: now, date: date)
+        return .process
+    }
+
+    /// The cut goes ahead. No request reaches the disk after this.
+    public mutating func commitCut(now: ContinuousClock.Instant, date: Date) {
+        guard phase == .armed, remaining == 0, fault?.kind == .powerCut else { return }
+        fire(now: now, date: date)
+    }
+
+    /// The cache isn't what the cut asked for: back to normal I/O with the cache as it is.
+    /// `liedSinceSync` stays until a write-back.
+    public mutating func callOffCut(_ info: FaultCutInfo, date: Date) {
+        guard phase == .armed, remaining == 0, fault?.kind == .powerCut else { return }
+        end(.cleared, cutInfo: info, date: date)
     }
 
     private mutating func fire(now: ContinuousClock.Instant, date: Date) {
@@ -135,10 +158,9 @@ public struct DiskFaultState: Sendable {
         switch (fault?.trigger, type) {
         case (.afterWrites, .write), (.afterFlushes, .flush):
             remaining -= 1
-            if remaining == 0 { fire(now: now, date: date) }
-        default: break
+            return remaining == 0 ? reached(now: now, date: date) : .process
+        default: return .process
         }
-        return phase == .cut ? .cut : .process
     }
 
     /// Also call on a timer while the guest is idle or paused. Expiry wins a tie with completion.
@@ -176,9 +198,9 @@ public struct DiskFaultState: Sendable {
         }
     }
 
-    private mutating func end(_ reason: DiskFaultEvent.Kind, date: Date) {
+    private mutating func end(_ reason: DiskFaultEvent.Kind, cutInfo: FaultCutInfo? = nil, date: Date) {
         guard phase == .active || phase == .armed else { return }
-        record(reason, date: date)
+        record(reason, date: date, cutInfo: cutInfo)
         lastEnding = Ending(reason: reason, fired: phase == .active)
         if !heldNumbers.isEmpty { heldAction = .release }
         fault = nil
@@ -204,11 +226,21 @@ public struct DiskFaultState: Sendable {
     }
 
     /// Called once after dropping the cache, before stopping the VM.
-    /// `droppedBytes` is nil when a failed write-back left the amount unknown; `cut` only for a lying cut.
-    public mutating func recordPowerCut(droppedBytes: Int?, pressureFlushes: Int, cut: FaultDiskCutResult? = nil, date: Date) {
+    /// `droppedBytes` is nil when a failed write-back left the amount unknown; `cut` only for a lying or recorded cut,
+    /// `cutInfo` only for a recorded one.
+    public mutating func recordPowerCut(droppedBytes: Int?, pressureFlushes: Int, cut: FaultDiskCutResult? = nil,
+                                        cutInfo: FaultCutInfo? = nil, date: Date) {
         guard phase == .cut, !cutRecorded else { return }
         cutRecorded = true
-        record(.powerCut, date: date, droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, cut: cut)
+        record(.powerCut, date: date, droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, cut: cut, cutInfo: cutInfo)
+    }
+
+    /// The VM is off: this is the last event of the run.
+    public mutating func recordCutImage(_ id: UUID, error: String?, date: Date) {
+        var info = fault?.cutInfo ?? FaultCutInfo()
+        info.imageID = id
+        info.imageError = error
+        record(.cutImage, date: date, cutInfo: info)
     }
 
     public mutating func recordHostError(_ operation: DiskFaultEvent.HostError.Operation, errno: Int32, date: Date) {
@@ -217,11 +249,13 @@ public struct DiskFaultState: Sendable {
 
     private mutating func record(_ kind: DiskFaultEvent.Kind, date: Date, droppedBytes: Int? = nil,
                                  pressureFlushes: Int? = nil, hostError: DiskFaultEvent.HostError? = nil,
-                                 badSectors: DiskFaultEvent.BadSectorInfo? = nil, cut: FaultDiskCutResult? = nil) {
-        let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault?.withoutLie, counts: counts,
+                                 badSectors: DiskFaultEvent.BadSectorInfo? = nil, cut: FaultDiskCutResult? = nil,
+                                 cutInfo: FaultCutInfo? = nil) {
+        let event = DiskFaultEvent(runID: runID, date: date, kind: kind, fault: fault?.base, counts: counts,
                                    droppedBytes: droppedBytes, pressureFlushes: pressureFlushes, hostError: hostError,
-                                   badSectors: badSectors, scenario: scenarioStep, lieOnFlush: fault?.lieOnFlush,
-                                   armedCache: fault?.lieOnFlush == nil ? nil : armedCache, cut: cut)
+                                   badSectors: badSectors, scenario: scenarioStep, lieOnFlush: fault?.wireLie,
+                                   armedCache: fault?.liesOnFlush == true ? armedCache : nil, cut: cut,
+                                   cutInfo: cutInfo ?? fault?.cutInfo)
         lastEvent = event
         events.append(event)
     }

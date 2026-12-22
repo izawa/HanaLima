@@ -21,8 +21,8 @@ public struct FaultScenarioRun: Sendable {
     /// What the device must do for the step just started.
     public enum Action: Equatable, Sendable {
         case none
-        /// A power cut fired at once.
-        case cut
+        /// A power cut's trigger was met at once (`DiskFaultState.Decision.checkCut`).
+        case checkCut
         /// Add the entry to the table as it is now (repairs during the run stay), save it, then
         /// call `completeAddition`.
         case addBadSectors(BadSectorEntry)
@@ -31,9 +31,12 @@ public struct FaultScenarioRun: Sendable {
     /// An `addBadSectors` step waits for `completeAddition`.
     private var adding = false
 
+    public let addsBadSectors: Bool
+
     public init(id: String, scenario: FaultScenario) {
         self.id = id
         steps = scenario.steps
+        addsBadSectors = scenario.addsBadSectors
     }
 
     /// Start the steps whose turn has come, until one needs the device (see `Action`).
@@ -61,10 +64,9 @@ public struct FaultScenarioRun: Sendable {
                 waitUntil = now + .seconds(seconds)
             case .fault(let spec):
                 do {
-                    if try state.arm(spec, flushNegotiated: flushNegotiated, cache: cache, now: now, date: date) == .cut { return .cut }
+                    if try state.arm(spec, flushNegotiated: flushNegotiated, cache: cache, now: now, date: date) == .checkCut { return .checkCut }
                 } catch {
-                    failure = "\(error)"
-                    end(.failed, &state, date: date)
+                    fail("\(error)", &state, date: date)
                 }
             case .addBadSectors(let entry):
                 adding = true
@@ -79,10 +81,14 @@ public struct FaultScenarioRun: Sendable {
     public mutating func completeAddition(failure: String?, _ state: inout DiskFaultState, date: Date) {
         guard adding else { return }
         adding = false
-        if let failure {
-            self.failure = failure
-            end(.failed, &state, date: date)
-        }
+        if let failure { fail(failure, &state, date: date) }
+    }
+
+    /// The step running can't go on: it didn't start, or its power cut was called off.
+    public mutating func fail(_ reason: String, _ state: inout DiskFaultState, date: Date) {
+        guard isRunning else { return }
+        failure = reason
+        end(.failed, &state, date: date)
     }
 
     /// Ends the run once; later calls keep the first result.
@@ -152,12 +158,16 @@ public struct FaultScenarioStart: Codable, Equatable, Sendable {
     /// once, at the start; each step adds to the table as it is then (repairs move the revision on).
     public let diskID: UUID?
     public let expectedRevision: UInt64?
+    /// See `FaultDiskArm.replaySHA256`.
+    public let replaySHA256: String?
 
-    public init(runID: String, requestID: String, scenario: FaultScenario, diskID: UUID? = nil, expectedRevision: UInt64? = nil) {
+    public init(runID: String, requestID: String, scenario: FaultScenario, diskID: UUID? = nil, expectedRevision: UInt64? = nil,
+                replaySHA256: String? = nil) {
         self.runID = runID
         self.requestID = requestID
         self.scenario = scenario
         self.diskID = diskID
         self.expectedRevision = expectedRevision
+        self.replaySHA256 = replaySHA256
     }
 }

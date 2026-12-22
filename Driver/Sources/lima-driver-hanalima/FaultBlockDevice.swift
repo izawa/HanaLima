@@ -43,6 +43,12 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     private var stats = BadSectorStats()
     /// The scenario running, or the last one this run.
     private var scenario: FaultScenarioRun?
+    /// The request that armed the last single fault.
+    private var armRequestID: String?
+    /// The record the armed power cut replays, read once on arming.
+    private var replaySource: FaultCutRecord?
+    /// Set by a cut that keeps the disk, until the VM is off.
+    private var imageID: UUID?
     /// Set by VZ on this queue (WillPause, WillResume), so it is in order with the guest's requests.
     private var paused = false
 
@@ -206,8 +212,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         let success = reply(element, status: status)
         if unsaved, success { state.noteUnsavedLie() }
         if state.complete(request.type, success: success, number: number, lied: lie, synced: synced,
-                          now: .now, date: Date()) == .cut {
-            cut()
+                          now: .now, date: Date()) == .checkCut, settleCut() {
             onCut()
         }
     }
@@ -356,10 +361,8 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             complete(first.request, first.element, number: first.number)
         }
         // The next scenario step, once the last one has ended and released what it held.
-        if advanceScenario() {
-            cut()
-            onCut()
-        }
+        if advanceScenario() { onCut() }
+        if state.phase == .idle, scenario?.isRunning != true { replaySource = nil }
         scheduleDelay()
         record.append(state.takeEvents())
     }
@@ -381,21 +384,85 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         .init(dirtyBytes: cache.dirtyBytes, pressureFlushes: cache.pressureFlushes)
     }
 
-    private func cut() {
-        if let lie = state.fault?.lieOnFlush {
-            let started = ContinuousClock.now
-            var (result, failure) = cache.cut(lie, to: file)
-            let took = started.duration(to: .now).components
-            result.writeBackMilliseconds = Int(took.seconds) * 1000 + Int(took.attoseconds / 1_000_000_000_000_000)
-            // The VM stops either way; a failed write-back is not retried by the stop.
-            if let failure { recordError(failure) }
-            state.recordPowerCut(droppedBytes: result.droppedBytes, pressureFlushes: cache.pressureFlushes, cut: result, date: Date())
-        } else {
-            state.recordPowerCut(droppedBytes: cache.drop(), pressureFlushes: cache.pressureFlushes, date: Date())
+    /// A power cut's trigger was met: cuts the power, or calls it off when the cache isn't what the
+    /// cut asked for. True if the power is cut. The one place that decides.
+    private func settleCut() -> Bool {
+        guard let fault = state.fault else { return false }
+        let started = ContinuousClock.now
+        switch fault.decide(cache.entries, replaying: replaySource?.entries ?? []) {
+        case .cut(let entries):
+            state.commitCut(now: .now, date: Date())
+            cut(fault, entries, since: started)
+            return true
+        case .callOff(let entries, let mismatch):
+            var info = saveRecord(fault, entries, mismatch: mismatch)
+            info.mismatch = mismatch
+            state.callOffCut(info, date: Date())
+            let stay = scenario?.addsBadSectors == true ? "; bad sectors added by earlier steps aren't undone" : ""
+            scenario?.fail(mismatch.description + stay, &state, date: Date())
+            return false
         }
+    }
+
+    /// `entries` serve the write-back and the record, so they can't disagree. `started`: when picking them began.
+    private func cut(_ fault: DiskFaultSpec, _ entries: [FaultCutEntry], since started: ContinuousClock.Instant) {
+        var (result, failure) = cache.cut(entries, algorithm: fault.cutAlgorithm, to: file)
+        result.writeBackMilliseconds = Self.milliseconds(since: started)
+        // The VM stops either way; a failed write-back is not retried by the stop.
+        if let failure { recordError(failure) }
+        let records = fault.recordCut == true
+        let info = records ? saveRecord(fault, entries, result: result) : nil
+        if fault.keepImage == true { imageID = info?.recordID ?? UUID() }
+        state.recordPowerCut(droppedBytes: result.droppedBytes, pressureFlushes: cache.pressureFlushes,
+                             cut: fault.liesOnFlush || records ? result : nil, cutInfo: info, date: Date())
         scenario?.end(.powerCut, &state, date: Date())
         drain()
         record.sync()
+    }
+
+    /// A record that can't be saved doesn't undo the cut; the event says so.
+    private func saveRecord(_ fault: DiskFaultSpec, _ entries: [FaultCutEntry], result: FaultDiskCutResult? = nil,
+                            mismatch: FaultCutMismatch? = nil) -> FaultCutInfo {
+        let started = ContinuousClock.now
+        var info = fault.cutInfo ?? FaultCutInfo()
+        let saved = FaultCutRecord(
+            driverVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
+            runID: state.runID, diskID: diskID, capacitySectors: file.sectors, date: Date(), scenario: state.scenarioStep,
+            condition: .init(fault),
+            situation: .init(armedDirtyBytes: state.armedCache?.dirtyBytes ?? 0,
+                             pressureFlushes: cache.pressureFlushes - (state.armedCache?.pressureFlushes ?? 0),
+                             liedFlushes: state.counts.liedFlushes, lastSyncedFlush: state.counts.lastSyncedFlush,
+                             badSectorRevision: table.revision),
+            sourceSituation: replaySource?.situation,
+            entries: entries, result: result, mismatch: mismatch)
+        do {
+            info.sha256 = try FaultCutStore.save(saved, instanceDir: dir)
+            info.recordID = saved.cutID
+            log("fault disk: recorded \(entries.count) blocks of the power cut in \(Self.milliseconds(since: started)) ms")
+        } catch {
+            log("fault disk: can't save the power cut's record: \(error)")
+            info.saveError = "\(error)"
+        }
+        return info
+    }
+
+    /// Everything about a power cut that can be refused before it is armed. Returns the record it
+    /// replays, exactly the file the person confirmed.
+    private func prepareCut(_ fault: DiskFaultSpec?, replaySHA256: String?) throws -> FaultCutRecord? {
+        guard let fault, fault.recordCut == true else { return nil }
+        try FaultCutStore.checkRoom(instanceDir: dir)
+        if fault.keepImage == true { try FaultCutImage.checkCloning(instanceDir: dir) }
+        try fault.checkBlocks(capacitySectors: file.sectors)
+        guard let replay = fault.replayCut else { return nil }
+        let source = try FaultCutStore.load(instanceDir: dir, id: replay.source)
+        guard source.sha256 == replaySHA256 else { throw DriverError("the record to replay changed since it was confirmed") }
+        try fault.checkReplay(source, diskID: diskID, capacitySectors: file.sectors)
+        return source.record
+    }
+
+    private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
+        let took = start.duration(to: .now).components
+        return Int(took.seconds) * 1000 + Int(took.attoseconds / 1_000_000_000_000_000)
     }
 
     func control(_ request: DriverControl.Request, editRefusal: String?,
@@ -409,6 +476,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                 var status = state.status(cache: cache, flushNegotiated: flushNegotiated, now: .now, date: Date())
                 status.badSectors = BadSectorSummary(diskID: diskID, revision: table.revision, entries: table.entries.count, stats: stats)
                 status.scenario = scenario?.status(now: .now)
+                status.armRequestID = currentArmRequestID
                 return .init(ok: true, faultStatus: status, badSectors: request.op == .faultSectors ? table : nil)
             case .faultEditSectors:
                 guard let edit = request.faultEditSectors else { return .failure("missing faultEditSectors payload") }
@@ -425,8 +493,15 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                 return requests.arm(arm) {
                     if scenario?.isRunning == true { return .failure("a scenario is running") }
                     do {
-                        if try state.arm(arm.fault, flushNegotiated: flushNegotiated, cache: armedCache, now: .now, date: Date()) == .cut {
-                            cut()
+                        let fault = try arm.fault.validated()
+                        let source = try prepareCut(fault, replaySHA256: arm.replaySHA256)
+                        let decision = try state.arm(fault, flushNegotiated: flushNegotiated, cache: armedCache, now: .now, date: Date())
+                        armRequestID = arm.requestID
+                        replaySource = source
+                        if decision == .checkCut {
+                            guard settleCut() else {
+                                return .failure(state.lastEvent?.cutInfo?.mismatch?.description ?? "the power cut was called off")
+                            }
                             afterSend = onCut
                         }
                         return .init(ok: true)
@@ -441,6 +516,9 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                         return .failure(clear.scenarioID == nil ? "a scenario is running" : "that scenario is not running")
                     }
                 }
+                guard clear.armRequestID == nil || clear.armRequestID == currentArmRequestID else {
+                    return .failure("that fault is no longer armed or active")
+                }
                 state.clear(now: .now, date: Date())
                 scenario?.end(.cancelled, &state, date: Date())
                 return .init(ok: true)
@@ -452,7 +530,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                     guard !state.isStopping, state.phase != .cut else { return .failure("the VM is stopping") }
                     guard scenario?.isRunning != true else { return .failure("a scenario is already running") }
                     guard state.isSettled else { return .failure("a fault is armed, active or releasing requests") }
-                    let checked: FaultScenario
+                    let checked: FaultScenario, source: FaultCutRecord?
                     do {
                         checked = try start.scenario.validated(flushNegotiated: flushNegotiated)
                         if checked.addsBadSectors {
@@ -463,14 +541,13 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
                             }
                             try checked.checkTable(table, capacitySectors: file.sectors)
                         }
+                        source = try prepareCut(checked.powerCut, replaySHA256: start.replaySHA256)
                     } catch {
                         return .failure("\(error)")
                     }
                     scenario = FaultScenarioRun(id: start.requestID, scenario: checked)
-                    if advanceScenario() {
-                        cut()
-                        afterSend = onCut
-                    }
+                    replaySource = source
+                    if advanceScenario() { afterSend = onCut }
                     return .init(ok: true)
                 }
             default: return .failure("unknown request")
@@ -478,12 +555,17 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
     }
 
-    /// Runs the scenario's steps whose turn has come; true if a power cut fired.
+    /// The request behind the single fault armed or active now, if any.
+    private var currentArmRequestID: String? {
+        scenario?.isRunning != true && (state.phase == .armed || state.phase == .active) ? armRequestID : nil
+    }
+
+    /// Runs the scenario's steps whose turn has come; true if the power was cut.
     private func advanceScenario() -> Bool {
         while scenario?.isRunning == true {
             switch scenario?.advance(&state, flushNegotiated: flushNegotiated, cache: armedCache, paused: paused,
                                    now: .now, date: Date()) {
-            case .cut?: return true
+            case .checkCut?: return settleCut()
             case .addBadSectors(let entry)?:
                 var failure: String?
                 do { try addBadSectors(entry) } catch { failure = "\(error)" }
@@ -546,7 +628,7 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         queue.sync {
             timer.cancel()
             delayTimer.cancel()
-            guard state.phase != .cut else { return }
+            guard state.phase != .cut else { return keepImage() }
             state.stop(now: .now, date: Date())
             scenario?.end(.vmStopped, &state, date: Date())
             held = []  // A guest-initiated shutdown may have invalidated pending elements.
@@ -558,6 +640,21 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
             }
             drain()
         }
+    }
+}
+
+@available(macOS 27, *)
+extension FaultBlockDevice {
+    /// After a cut, with the VM off and the disk still locked: nothing has written to it since.
+    private func keepImage() {
+        guard let id = imageID else { return }
+        imageID = nil
+        var failure: String?
+        do { try file.clone(instanceDir: dir, id: id) } catch { failure = "\(error)" }
+        log("fault disk: \(failure.map { "can't keep the disk after the power cut: \($0)" } ?? "kept the disk after the power cut")")
+        state.recordCutImage(id, error: failure, date: Date())
+        record.append(state.takeEvents())
+        record.sync()
     }
 }
 
@@ -598,6 +695,10 @@ private struct FaultDiskFile: FaultDiskWriter {
 
     func sync() throws {
         guard fsync(handle.fileDescriptor) == 0 else { throw Failure(operation: .sync, code: errno) }
+    }
+
+    func clone(instanceDir: URL, id: UUID) throws {
+        try FaultCutImage.save(disk: handle.fileDescriptor, instanceDir: instanceDir, id: id)
     }
 }
 

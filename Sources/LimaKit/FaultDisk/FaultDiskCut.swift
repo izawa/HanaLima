@@ -15,7 +15,7 @@ extension DiskFaultSpec.LieOnFlush {
     }
 }
 
-/// What a lying power cut did with the cache. Never guest data.
+/// What a lying or recorded power cut did with the cache. Never guest data.
 public struct FaultDiskCutResult: Codable, Equatable, Sendable {
     public enum WriteBack: String, Codable, Sendable {
         /// Nothing picked: the file was not touched.
@@ -25,8 +25,9 @@ public struct FaultDiskCutResult: Codable, Equatable, Sendable {
         case failed
     }
 
-    public var algorithm = DiskFaultSpec.LieOnFlush.algorithm
-    public var blockSize = 4096
+    /// How the blocks were picked.
+    public let algorithm: String
+    public var blockSize = FaultCutEntry.blockSize
     public let candidateBlocks: Int
     public let candidateBytes: Int
     public let selectedBlocks: Int
@@ -44,7 +45,24 @@ public struct FaultDiskCutResult: Codable, Equatable, Sendable {
 
     public var droppedBytes: Int? { persistedBytes.map { candidateBytes - $0 } }
 
-    static func digest(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    /// `amountKnown` is false when an earlier write-back failed.
+    init(_ entries: [FaultCutEntry], algorithm: String, writeBack: WriteBack, amountKnown: Bool) {
+        let kept = entries.filter { $0.keep == true }
+        self.algorithm = algorithm
+        candidateBlocks = entries.count
+        candidateBytes = entries.reduce(0) { $0 + $1.bytes }
+        selectedBlocks = kept.count
+        selectedBytes = kept.reduce(0) { $0 + $1.bytes }
+        self.writeBack = writeBack
+        candidateDigest = Self.digest(entries)
+        selectedDigest = Self.digest(kept)
+        persistedBytes = amountKnown && writeBack != .failed ? selectedBytes : nil
+    }
+
+    static func digest(_ entries: [FaultCutEntry]) -> String {
+        CheckedFile.sha256(entries.reduce(into: Data(capacity: entries.count * 9)) { data, entry in
+            withUnsafeBytes(of: entry.block.bigEndian) { data.append(contentsOf: $0) }
+            data.append(entry.dirtyMask)
+        })
     }
 }

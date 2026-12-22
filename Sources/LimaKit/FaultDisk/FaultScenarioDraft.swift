@@ -97,16 +97,12 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
         steps.contains { if case .badSectors = $0 { true } else { false } }
     }
 
-    public var endsInPowerCut: Bool {
-        if case .ready(.fault(let spec)) = steps.last { spec.kind == .powerCut } else { false }
+    /// The last step, when it cuts the power.
+    public var powerCut: DiskFaultSpec? {
+        if case .ready(.fault(let spec)) = steps.last, spec.kind == .powerCut { spec } else { nil }
     }
 
-    /// The last step's, when it is a power cut that lies about flushes.
-    public var lieOnFlush: DiskFaultSpec.LieOnFlush? {
-        if case .ready(.fault(let spec)) = steps.last { spec.lieOnFlush } else { nil }
-    }
-
-    public var liesOnFlush: Bool { lieOnFlush != nil }
+    public var endsInPowerCut: Bool { powerCut != nil }
 
     /// Read and check. Errors name the step, counting from 1.
     public static func parse(yaml: String, flushNegotiated: Bool) throws(Problem) -> FaultScenarioDraft {
@@ -215,7 +211,8 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
     /// what has to be walked.
     private static let numberKeys: Set<String> = ["afterWrites", "afterFlushes", "seconds", "delayMilliseconds", "waitSeconds",
                                                   "keepPercent", "seed", "start", "count", "offset", "length"]
-    private static let keys = numberKeys.union(["steps", "kind", "addBadSectors", "ranges", "file", "path", "lieOnFlush"])
+    private static let keys = numberKeys.union(["steps", "kind", "addBadSectors", "ranges", "file", "path", "lieOnFlush", "recordCut", "keepOthers", "discardBlocks",
+                                                "replayCut", "source", "flush", "keepImage"])
 
     private static func checkNodes(_ root: Node) throws(Problem) {
         let plain: Set<String> = ["str", "int", "bool", "float", "null", "map", "seq"].map { "tag:yaml.org,2002:" + $0 }
@@ -241,8 +238,9 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
                     // Where each key may go is the decoder's to check.
                     guard keys.contains(name.string) else { throw fail("unknown key \(name.string)") }
                     // Yams reads 010 as octal and drops underscores (_010), even quoted.
-                    if numberKeys.contains(name.string), case .scalar(let number) = value,
-                       number.string.wholeMatch(of: /-?(0|[1-9][0-9]*)/) == nil {
+                    let numbers: [Node] = if name.string == "discardBlocks", case .sequence(let list) = value { Array(list) }
+                        else if numberKeys.contains(name.string) { [value] } else { [] }
+                    for case .scalar(let number) in numbers where number.string.wholeMatch(of: /-?(0|[1-9][0-9]*)/) == nil {
                         throw fail("write \(name.string) in plain decimal (\(number.string))")
                     }
                     try walk(value, depth: depth + 1, step: step)

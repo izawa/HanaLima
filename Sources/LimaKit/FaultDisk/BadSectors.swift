@@ -365,10 +365,6 @@ public struct FaultSectorsEdit: Codable, Equatable, Sendable {
 public enum BadSectorStore {
     public static let maxFileBytes = 1 << 20
 
-    private static func systemError() -> POSIXError {
-        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-    }
-
     public static func url(instanceDir: URL, id: UUID) -> URL {
         instanceDir.appending(path: "hanalima-fault-\(id.uuidString.lowercased()).bad-sectors.json")
     }
@@ -378,20 +374,7 @@ public enum BadSectorStore {
     public static func load(instanceDir: URL, id: UUID, capacitySectors: UInt64) throws -> BadSectorTable {
         let file = url(instanceDir: instanceDir, id: id)
         do {
-            // A FIFO must not block the type check.
-            let fd = open(file.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-            if fd < 0 && errno == ENOENT { return BadSectorTable(diskID: id) }
-            guard fd >= 0 else { throw systemError() }
-            defer { close(fd) }
-            var info = stat()
-            guard fstat(fd, &info) == 0 else { throw systemError() }
-            guard info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1 else {
-                throw BadSectorTable.Failure("expected a regular file with one link")
-            }
-            guard info.st_size <= maxFileBytes else { throw BadSectorTable.Failure("file exceeds 1 MiB") }
-            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
-            let data = try handle.read(upToCount: maxFileBytes + 1) ?? Data()
-            guard data.count == info.st_size else { throw BadSectorTable.Failure("file size changed while reading") }
+            guard let data = try CheckedFile.read(file, limit: maxFileBytes) else { return BadSectorTable(diskID: id) }
             let table = try JSONDecoder().decode(BadSectorTable.self, from: data)
             try table.validate(diskID: id, capacitySectors: capacitySectors)
             return table
@@ -400,24 +383,9 @@ public enum BadSectorStore {
         }
     }
 
-    /// Writes `<name>.<random>.tmp` with O_EXCL, O_NOFOLLOW and 0600, fsyncs it, and renames it
-    /// over the table. The old table stays if any step fails.
+    /// The old table stays if any step fails.
     public static func save(_ table: BadSectorTable, instanceDir: URL) throws {
-        let data = try encoded(table)
-        let path = url(instanceDir: instanceDir, id: table.diskID).path
-        let temp = "\(path).\(UUID().uuidString.prefix(8).lowercased()).tmp"
-        let fd = open(temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw systemError() }
-        do {
-            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-            try handle.write(contentsOf: data)
-            guard fsync(fd) == 0 else { throw systemError() }
-            try handle.close()
-            guard rename(temp, path) == 0 else { throw systemError() }
-        } catch {
-            unlink(temp)
-            throw error
-        }
+        try CheckedFile.write(encoded(table), to: url(instanceDir: instanceDir, id: table.diskID), replacing: true)
     }
 
     /// The file's bytes; refuses a table over the file limit.
@@ -431,7 +399,7 @@ public enum BadSectorStore {
 
     /// Ignores a missing file.
     public static func delete(instanceDir: URL, id: UUID) throws {
-        if unlink(url(instanceDir: instanceDir, id: id).path) != 0 && errno != ENOENT { throw systemError() }
+        if unlink(url(instanceDir: instanceDir, id: id).path) != 0 && errno != ENOENT { throw CheckedFile.systemError() }
     }
 
     /// Opens the raw file and takes `flock(LOCK_EX | LOCK_NB)`. The driver holds it for the whole
@@ -440,9 +408,9 @@ public enum BadSectorStore {
     public static func lockRawFile(instanceDir: URL, id: UUID) throws -> Int32 {
         let path = FaultDiskImage.url(instanceDir: instanceDir, id: id).path
         let fd = open(path, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { throw systemError() }
+        guard fd >= 0 else { throw CheckedFile.systemError() }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-            let error = systemError()
+            let error = CheckedFile.systemError()
             close(fd)
             throw error
         }

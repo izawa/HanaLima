@@ -127,7 +127,7 @@ struct ContentView: View {
                             model.confirmFaultArm(prompt)
                         }
                     } message: { prompt in
-                        Text(model.powerCutWarning(prompt.name, lie: prompt.fault.lieOnFlush))
+                        Text(model.powerCutWarning(prompt.name, prompt.fault, replay: prompt.replay))
                     }
                     Color.clear.alert(faultScenarioTitle,
                                       isPresented: Binding(get: { model.pendingFaultScenario != nil },

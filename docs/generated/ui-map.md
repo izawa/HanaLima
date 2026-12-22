@@ -467,20 +467,21 @@
   - 116　文　障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。 ／ Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer.
   - 121　文字列　この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。 ／ A USB device is attached to this virtual machine. The power cut can interrupt writes to it.
   - 122　文字列　この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。 ／ HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it.
-  - 138　項目　今の障害 ／ Current Fault
-  - 140　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
-  - 142　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
-  - 148　文字列　… 個の項目 ／ … entries
-  - 148　項目　壊れたセクタ ／ Bad Sectors
-  - 150　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
-  - 152　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
-- 160　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
-- 161　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
-- 162　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
-- 163　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
-- 164　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
-- 165　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
-- 166　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
+  - 137　開閉　破棄するブロックをすべて表示 ／ Show All Blocks to Drop
+  - 146　項目　今の障害 ／ Current Fault
+  - 148　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
+  - 150　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
+  - 156　文字列　… 個の項目 ／ … entries
+  - 156　項目　壊れたセクタ ／ Bad Sectors
+  - 158　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
+  - 160　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
+- 168　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
+- 169　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
+- 170　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
+- 171　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
+- 172　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
+- 173　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
+- 174　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
 
 ## DiskListView（Sources/HanaLima/Views/DiskListView.swift:6）
 中: CreateDiskSheet、ResizeDiskSheet ／ 元: ContentView
@@ -873,58 +874,51 @@
   - 13　項目　サイズ ／ Size
   - 14　項目　ゲストでの名前 ／ Name in the Guest
 
-## FaultScenarioDraft（Sources/HanaLima/Views/FaultTab.swift:433）
+## FaultScenarioDraft（Sources/HanaLima/Views/FaultTab.swift:463）
 
-- 438　文字列　壊れたセクタを足す · … · … ／ Add bad sectors · … · …
-- 442　文字列　…（… バイト目から末尾まで） ／ … (from byte … to the end)
-- 443　文字列　…（… バイト目から … バイト） ／ … (… bytes from byte …)
-- 445　文字列　壊れたセクタを足す · … · … · セクタは開始のときに調べる ／ Add bad sectors · … · … · sectors checked at the start
-- 454　文字列　… 個の範囲、… セクタ ／ … ranges, … sectors
-- 456　文字列　セクタ …〜…（… 個） ／ Sectors …–… (…)
+- 468　文字列　壊れたセクタを足す · … · … ／ Add bad sectors · … · …
+- 472　文字列　…（… バイト目から末尾まで） ／ … (from byte … to the end)
+- 473　文字列　…（… バイト目から … バイト） ／ … (… bytes from byte …)
+- 475　文字列　壊れたセクタを足す · … · … · セクタは開始のときに調べる ／ Add bad sectors · … · … · sectors checked at the start
+- 484　文字列　… 個の範囲、… セクタ ／ … ranges, … sectors
+- 486　文字列　セクタ …〜…（… 個） ／ Sectors …–… (…)
 
-## FaultScenario（Sources/HanaLima/Views/FaultTab.swift:478）
+## FaultScenario（Sources/HanaLima/Views/FaultTab.swift:502）
 
-- 464　文字列　壊れたセクタを足す · … · … ／ Add bad sectors · … · …
-- 465　文字列　… 秒待つ ／ Wait … s
-- 468　文字列　すぐに発動 ／ right away
-- 469　文字列　書き込み … 回で発動 ／ after … writes
-- 470　文字列　フラッシュ … 回で発動 ／ after … flushes
-- 473　文字列　… · … · … 秒 ／ … · … · … s
-- 481　文字列　YAML を読めません: … ／ Can’t read the YAML: …
-- 482　文字列　手順は 1〜64 個にしてください（いまは … 個）。 ／ Use 1 to 64 steps (now …).
-- 483　文字列　手順 …: … ／ Step …: …
-- 484　文字列　手順 …: waitSeconds は 1〜3,600 にしてください。 ／ Step …: waitSeconds must be 1–3,600.
-- 485　文字列　手順 …: 電源断は最後の手順にだけ置けます。 ／ Step …: a power cut can only be the last step.
-- 487　文字列　手順 …: ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は使えません。 ／ Step …: the guest doesn’t use flushes, so a power cut and a flush-count trigger aren’t available.
+- 494　文字列　壊れたセクタを足す · … · … ／ Add bad sectors · … · …
+- 495　文字列　… 秒待つ ／ Wait … s
+- 505　文字列　YAML を読めません: … ／ Can’t read the YAML: …
+- 506　文字列　手順は 1〜64 個にしてください（いまは … 個）。 ／ Use 1 to 64 steps (now …).
+- 507　文字列　手順 …: … ／ Step …: …
+- 508　文字列　手順 …: waitSeconds は 1〜3,600 にしてください。 ／ Step …: waitSeconds must be 1–3,600.
+- 509　文字列　手順 …: 電源断は最後の手順にだけ置けます。 ／ Step …: a power cut can only be the last step.
+- 511　文字列　手順 …: ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は使えません。 ／ Step …: the guest doesn’t use flushes, so a power cut and a flush-count trigger aren’t available.
 
-## FaultScenarioRun（Sources/HanaLima/Views/FaultTab.swift:492）
+## FaultScenarioRun（Sources/HanaLima/Views/FaultTab.swift:516）
 
-- 495　文字列　すべての手順を終えました ／ All steps finished
-- 496　文字列　電源断で終わりました ／ Ended with a power cut
-- 497　文字列　中止しました ／ Cancelled
-- 498　文字列　30 分以内に発動の条件を満たさず、終わりました ／ Ended: the trigger wasn’t met within 30 minutes
-- 499　文字列　仮想マシンの停止で終わりました ／ Ended: the virtual machine stopped
-- 500　文字列　ゲストの再起動で終わりました ／ Ended: the guest restarted
-- 501　文字列　手順を始められず、終わりました ／ Ended: a step couldn’t start
+- 519　文字列　すべての手順を終えました ／ All steps finished
+- 520　文字列　電源断で終わりました ／ Ended with a power cut
+- 521　文字列　中止しました ／ Cancelled
+- 522　文字列　30 分以内に発動の条件を満たさず、終わりました ／ Ended: the trigger wasn’t met within 30 minutes
+- 523　文字列　仮想マシンの停止で終わりました ／ Ended: the virtual machine stopped
+- 524　文字列　ゲストの再起動で終わりました ／ Ended: the guest restarted
+- 525　文字列　手順を始められず、終わりました ／ Ended: a step couldn’t start
 
-## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:517）
+## DiskFaultSpec（Sources/HanaLima/Views/FaultTab.swift:530）
 
-- 509　文字列　I/O エラー ／ I/O Error
-- 510　文字列　応答の停止 ／ Hang
-- 511　文字列　電源断 ／ Power Cut
-- 512　文字列　遅延 ／ Delay
-- 520　文字列　遅延 … ms ／ delay … ms
-- 528　文字列　フラッシュに嘘をつく · すべて捨てる ／ Lies about flushes · discards all
-- 529　文字列　フラッシュに嘘をつく · … % を残す（seed値 …） ／ Lies about flushes · keeps …% (seed …)
+- 533　文字列　I/O エラー ／ I/O Error
+- 534　文字列　応答の停止 ／ Hang
+- 535　文字列　電源断 ／ Power Cut
+- 536　文字列　遅延 ／ Delay
 
-## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:533）
+## FaultArmForm（Sources/HanaLima/Views/FaultTab.swift:541）
 
-- 536　文字列　今すぐ発動 ／ Now
-- 537　文字列　書き込みの成功回数 ／ Successful Writes
-- 538　文字列　フラッシュの成功回数 ／ Successful Flushes
+- 544　文字列　今すぐ発動 ／ Now
+- 545　文字列　書き込みの成功回数 ／ Successful Writes
+- 546　文字列　フラッシュの成功回数 ／ Successful Flushes
 
 ## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:170）
-元: FaultCutRows、FaultDiskDetails、OverviewTab
+元: FaultCutDetailView、FaultCutRows、FaultDiskDetails、OverviewTab
 
 - `body`
   - 187　ヘルプ　コピー ／ Copy
@@ -1216,23 +1210,23 @@
 - 407　文字列　切断しています ／ Disconnected
 
 ## FaultTab（Sources/HanaLima/Views/FaultTab.swift:20）
-中: BadSectorSection、FaultArmSection、FaultDiskDetails、FaultEventRow、FaultScenarioStatusSection、FaultStatusSection ／ 元: InstanceDetailView
+中: BadSectorSection、FaultArmSection、FaultCutSection、FaultCutSheetView、FaultDiskDetails、FaultEventRow、FaultImageSection、FaultScenarioStatusSection、FaultStatusSection ／ 元: InstanceDetailView
 
 - `body`
-  - 52　区画　障害を入れられるディスク ／ Fault Disk
-  - 59　区画　記録 ／ Events
-  - 61　文　まだ記録はありません。 ／ No events yet.
+  - 54　区画　障害を入れられるディスク ／ Fault Disk
+  - 63　区画　記録 ／ Events
+  - 65　文　まだ記録はありません。 ／ No events yet.
 - `liveDisk`
-  - 76　区画　障害を入れられるディスク ／ Fault Disk
-  - 79　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
-  - 81　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
-  - 83　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
-  - 85　項目　ゲストのフラッシュ ／ Guest Flushes
-  - 86　文字列　有効 ／ On
-  - 86　文字列　無効 ／ Off
-  - 88　文字列　ディスクの状態を確認しています… ／ Checking the disk…
-  - 98　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
-  - 105　区画　直近の結果 ／ Last Result
+  - 81　区画　障害を入れられるディスク ／ Fault Disk
+  - 84　文　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
+  - 86　文　古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。 ／ It’s running on an older driver. Restart the virtual machine from this HanaLima.
+  - 88　文　今回の起動ではディスクが付いていません。 ／ The disk isn’t attached in this boot.
+  - 90　項目　ゲストのフラッシュ ／ Guest Flushes
+  - 91　文字列　有効 ／ On
+  - 91　文字列　無効 ／ Off
+  - 93　文字列　ディスクの状態を確認しています… ／ Checking the disk…
+  - 103　文　仮想マシンを再開すると障害を予約できます。 ／ Resume the virtual machine to arm a fault.
+  - 110　区画　直近の結果 ／ Last Result
 
 ## BadSectorSection（Sources/HanaLima/Views/BadSectorSection.swift:4）
 中: AddBadSectorSheet、BadSectorRow ／ 元: FaultTab
@@ -1321,142 +1315,281 @@
   - 217　文　開始セクタ … · 残り … セクタ · 範囲数 … ／ First sector: … · Sectors remaining: … · Ranges: …
   - 221　文　今回の起動で当たった回数：… ／ Hits this run: …
 
-## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:111）
+## FaultCutSection（Sources/HanaLima/Views/FaultCutViews.swift:12）
 元: FaultTab
 
-- 118　文字列　障害なし ／ No Fault
-- 119　文字列　予約中 ／ Armed
-- 120　文字列　発動中 ／ Active
-- 121　文字列　電源断 ／ Power Cut
 - `body`
-  - 126　区画　時間の障害 ／ Timed Faults
-  - 134　ボタン　解除 ／ Clear
-  - 139　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
-  - 140　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
-  - 145　文字列　予約の残り時間 ／ Time Left to Fire
-  - 145　文字列　障害の残り時間 ／ Time Left
-  - 146　文　… 秒 ／ … s
-  - 150　項目　待たせている要求 ／ Waiting Requests
-  - 150　文　… 件 ／ …
-  - 153　項目　嘘をついたフラッシュ ／ Flushes Lied About
-  - 153　文　… 回 ／ … times
-  - 155　項目　予約からの上限による書き戻し ／ Write-Backs at the Cache Limit Since Arming
-  - 155　文　… 回 ／ … times
-  - 160　文　フラッシュに嘘をついたあと、キャッシュ全体の書き戻しがまだ成功していません。嘘のないフラッシュか、キャッシュの上限による書き戻しが成功すると、その時点のキャッシュの内容がファイルに保存されます。 ／ Since a flush was lied about, no write-back of the whole cache has succeeded yet. When a flush that isn’t lied about, or a write-back at the cache limit, succeeds, the cache’s contents at that moment are saved to the file.
-  - 163　項目　キャッシュに残っている書き込み ／ Writes in the Cache
-  - 163　文　… バイト ／ … bytes
-  - 164　項目　キャッシュの上限による書き戻し ／ Write-Backs at the Cache Limit
-  - 164　文　… 回 ／ … times
+  - 22　区画　電源断の詳細 ／ Power Cut Details
+  - 24　文　「ブロックごとに記録する」をオンにした電源断の詳細が、ここに並びます。 ／ Details of power cuts with “Record each block” turned on appear here.
+  - 33　文　取り込み ／ Imported
+  - 39　ボタン　詳細を見る ／ Show Details
+  - 44　文　… 件 · … ／ … records · …
+  - 47　ボタン　取り込む… ／ Import…
+  - 48　ボタン　比較する ／ Compare
+  - 51　文　2 件を選ぶと比較できます。詳細には、書き込みのあった場所と保存判定だけが入り、データの中身は入りません。仮想マシンを削除すると、詳細も消えます。 ／ Select two to compare them. The details hold only where writes were and what became of them, not the data. Deleting the virtual machine deletes them too.
 
-## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:169）
+## FaultCutMismatch（Sources/HanaLima/Views/FaultCutViews.swift:351）
+
+- 354　文字列　記録にあって今回ない更新が … セクタ、記録になくて今回ある更新が … セクタありました。 ／ Of the record’s sectors, … weren’t written this time, and … sectors not in the record were.
+- 355　文字列　指定したブロックのうち、更新のないものが … 個ありました。 ／ … of the blocks named had no write.
+- 356　文字列　電源断を見送りました。 ／ The power cut was called off. 
+
+## FaultSummary（Sources/HanaLima/Views/FaultCutViews.swift:360）
+
+- 363　文字列　ブロック …（セクタ …〜…） ／ block … (sectors …–…)
+- 364　文字列　ほか … 個 ／ … more
+- 370　文字列　遅延 … ms ／ delay … ms
+- 378　文字列　すべて捨てる ／ Discard All
+- 379　文字列　… % を残す（seed値 …） ／ keeps …% (seed …)
+- 380　文字列　指定した … ブロックを捨てる ／ drops the … blocks named
+- 381　文字列　記録から再試験 ／ replays a record
+- 384　文字列　フラッシュに嘘をつく · … ／ Lies about flushes · …
+- 390　文字列　すぐに発動 ／ right away
+- 391　文字列　書き込み … 回で発動 ／ after … writes
+- 392　文字列　フラッシュ … 回で発動 ／ after … flushes
+- 395　文字列　… · … · … 秒 ／ … · … · … s
+
+## FaultImageSection（Sources/HanaLima/Views/FaultCutViews.swift:59）
+元: FaultTab
+
+- `body`
+  - 71　区画　電源断直後のディスク ／ Disks as Power Cuts Left Them
+  - 78　ボタン　この状態から試験用ディスクを作る… ／ Create a Test Disk from This State…
+  - 79　ボタン　削除… ／ Delete…
+  - 83　文　ID は電源断の詳細と同じです。容量には、元のディスクと共有している分も入ります。ゲストのデータが入っています。仮想マシンを削除すると、これらも消えます。 ／ The ID is that of the power cut’s details. The size includes what is shared with the original disk. These hold the guest’s data. Deleting the virtual machine deletes them too.
+  - 86　アラート　この状態から試験用ディスクを作りますか？ ／ Create a Test Disk from This State?
+  - 88　ボタン　キャンセル ／ Cancel
+  - 89　ボタン　作成して付ける ／ Create and Attach
+  - 92　文字列　電源断直後と同じ内容の、新しいディスクが付きます。今のディスクは外れ、設定タブに残ります。壊れたセクタは引き継ぎません。ゲストでの名前が変わります。 ／ A new disk with the same contents as right after the power cut is attached. The current disk is detached and stays in the Settings tab. Bad sectors aren’t carried over. The name in the guest changes.
+  - 93　文字列　電源断直後と同じ内容の、新しいディスクが付きます。壊れたセクタは引き継ぎません。ゲストでの名前は、付けたあとに表示します。 ／ A new disk with the same contents as right after the power cut is attached. Bad sectors aren’t carried over. Its name in the guest is shown once it is attached.
+  - 95　確認　このディスクを削除しますか？ ／ Delete This Disk?
+  - 97　ボタン　削除 ／ Delete
+  - 99　文　元に戻せません。このディスクから作った試験用ディスクは残ります。 ／ You can’t undo this. Test disks created from this disk stay.
+
+## FaultCutSheetView（Sources/HanaLima/Views/FaultCutViews.swift:105）
+中: FaultCutCompareView、FaultCutDetailView ／ 元: FaultTab
+
+- `body`
+  - 120　ボタン　閉じる ／ Close
+
+## FaultCutDetailView（Sources/HanaLima/Views/FaultCutViews.swift:128）
+中: CopyableText、FaultCutRows、FaultCutRunRow ／ 元: FaultCutSheetView
+
+- `body`
+  - 145　区画　ブロックごとの判定 ／ Decision for Each Block
+  - 146　文　候補なし ／ No candidates
+  - 167　ボタン　削除… ／ Delete…
+  - 168　ボタン　詳細を書き出す… ／ Export Details…
+  - 170　スイッチ　電源断直後のディスクを残す ／ Keep the disk as the power cut left it
+  - 171　ボタン　この記録で再試験する… ／ Replay This Record…
+  - 179　確認　この詳細を削除しますか？ ／ Delete These Details?
+  - 180　ボタン　削除 ／ Delete
+  - 185　文　元に戻せません。この詳細での比較と再試験はできなくなります。 ／ You can’t undo this. These details can no longer be compared or replayed.
+- `summary`
+  - 192　区画　電源断の詳細 ／ Power Cut Details
+  - 193　項目　日時 ／ Date
+  - 194　文字列　取り込み ／ Imported
+  - 194　文字列　この仮想マシンでの実行 ／ Run on this virtual machine
+  - 194　項目　出所 ／ Origin
+  - 195　文　履歴との対応を確認できません。 ／ No matching event is in the history.
+  - 196　項目　記録の ID ／ Capture ID
+  - 197　項目　ディスク ／ Disk
+  - 198　項目　指定 ／ Fault
+  - 199　項目　予約した時点の未保存の書き込み ／ Unsaved writes when armed
+  - 199　文　… バイト ／ … bytes
+  - 200　項目　予約からの上限による書き戻し ／ Write-Backs at the Cache Limit Since Arming
+  - 200　文　… 回 ／ … times
+  - 201　項目　嘘をついたフラッシュ ／ Flushes Lied About
+  - 201　文　… 回 ／ … times
+  - 203　文　再試験の元の記録とは、予約した時点の未保存の書き込み（元は … バイト）、上限による書き戻し（元は … 回）、壊れたセクタの表の更新番号（元は …、今回は …）のどれかが違います。 ／ This differs from the record it replayed in one of these: unsaved writes when armed (… bytes in that record), write-backs for a full cache (… in that record), or the revision of the bad-sector table (… in that record, … now).
+  - 209　文　破棄した書き込み … バイト ／ Dropped writes: … bytes
+
+## FaultCutRunRow（Sources/HanaLima/Views/FaultCutViews.swift:288）
+元: FaultCutCompareView、FaultCutDetailView
+
+- `body`
+  - 297　文字列　ブロック … ／ Block …
+  - 302　文　A: …
+  - 303　文　B: …
+  - 312　文　A: … · B: …
+- 323　文字列　候補にない ／ not a candidate
+- 326　文字列　判定なし ／ no decision
+- 327　文字列　書き戻した ／ written back
+- 327　文字列　書き戻しに選んだ ／ picked to be written
+- 328　文字列　破棄した ／ dropped
+- 328　文字列　破棄に選んだ ／ picked to be dropped
+- 330　文字列　…（… セクタ） ／ … (… sectors)
+- 338　文字列　セクタ … ／ Sectors …
+
+## FaultCutRows（Sources/HanaLima/Views/FaultTab.swift:552）
+中: CopyableText ／ 元: FaultCutDetailView、FaultEventRow
+
+- `body`
+  - 556　文　キャッシュに残っていた書き込み … バイト（… ブロック） ／ … bytes of writes were in the cache (… blocks)
+  - 558　文　書き戻した書き込みはありません。 ／ No writes were written back.
+  - 559　文　書き戻した書き込み … バイト（… ブロック） ／ … bytes of writes written back (… blocks)
+  - 560　文　書き戻しに失敗しました。ファイルに残った量は分かりません。 ／ The write-back failed. How much reached the file is unknown.
+  - 563　文　電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。 ／ A write-back failed before the power cut, so how much reached the file is unknown.
+  - 566　文　選んで書き戻すまで … ms ／ … ms to pick and write back
+  - 568　項目　候補の比較用の値 ／ Digest of the Candidates
+  - 569　項目　書き戻しに選んだものの比較用の値 ／ Digest of the Blocks Picked for Write-Back
+
+## FaultCutCompareView（Sources/HanaLima/Views/FaultCutViews.swift:215）
+中: FaultCutRunRow ／ 元: FaultCutSheetView
+
+- `body`
+  - 227　区画　比較 ／ Comparison
+  - 228　項目　試験 A ／ Test A
+  - 229　項目　試験 B ／ Test B
+  - 230　項目　候補の一致度 ／ Shared candidates
+  - 231　文字列　候補なし ／ No candidates
+  - 233　項目　共通する候補での判定の一致率 ／ Same decision among shared candidates
+  - 234　文字列　比較できません ／ Not comparable
+  - 237　文　別のディスクの記録です。番号が同じでも、同じデータとは限りません。 ／ These records are of different disks. Equal numbers don’t necessarily mean the same data.
+  - 240　文　書き戻しに失敗した記録があります。書き戻しに選んだものは比べられますが、ファイルに残ったかは分かりません。 ／ A write-back failed. What was picked to be written can be compared, but whether it reached the file is unknown.
+  - 245　区画　違いのあるブロック ／ Different Blocks
+  - 246　文　違いはありません。 ／ There are no differences.
+  - 250　区画　同じブロック ／ Same Blocks
+  - 265　文字列　ディスクの容量が違うため、比較できません。 ／ The disks’ capacities differ, so these can’t be compared.
+- 283　文字列　…（… / … セクタ） ／ … (… / … sectors)
+
+## FaultStatusSection（Sources/HanaLima/Views/FaultTab.swift:116）
+元: FaultTab
+
+- 123　文字列　障害なし ／ No Fault
+- 124　文字列　予約中 ／ Armed
+- 125　文字列　発動中 ／ Active
+- 126　文字列　電源断 ／ Power Cut
+- `body`
+  - 131　区画　時間の障害 ／ Timed Faults
+  - 139　ボタン　解除 ／ Clear
+  - 144　文　書き込みがあと … 回成功すると発動します。 ／ Fires after … more successful writes.
+  - 145　文　フラッシュがあと … 回成功すると発動します。 ／ Fires after … more successful flushes.
+  - 150　文字列　予約の残り時間 ／ Time Left to Fire
+  - 150　文字列　障害の残り時間 ／ Time Left
+  - 151　文　… 秒 ／ … s
+  - 155　項目　待たせている要求 ／ Waiting Requests
+  - 155　文　… 件 ／ …
+  - 158　項目　嘘をついたフラッシュ ／ Flushes Lied About
+  - 158　文　… 回 ／ … times
+  - 160　項目　予約からの上限による書き戻し ／ Write-Backs at the Cache Limit Since Arming
+  - 160　文　… 回 ／ … times
+  - 165　文　フラッシュに嘘をついたあと、キャッシュ全体の書き戻しがまだ成功していません。嘘のないフラッシュか、キャッシュの上限による書き戻しが成功すると、その時点のキャッシュの内容がファイルに保存されます。 ／ Since a flush was lied about, no write-back of the whole cache has succeeded yet. When a flush that isn’t lied about, or a write-back at the cache limit, succeeds, the cache’s contents at that moment are saved to the file.
+  - 168　項目　キャッシュに残っている書き込み ／ Writes in the Cache
+  - 168　文　… バイト ／ … bytes
+  - 169　項目　キャッシュの上限による書き戻し ／ Write-Backs at the Cache Limit
+  - 169　文　… 回 ／ … times
+
+## FaultArmSection（Sources/HanaLima/Views/FaultTab.swift:174）
 中: FaultScenarioForm ／ 元: FaultTab
 
 - `body`
-  - 186　区画　障害の指定 ／ Fault
-  - 187　選択　指定のしかた ／ Specify By
-  - 188　選択　1 件 ／ One Fault
-  - 189　文　シナリオ ／ Scenario
+  - 191　区画　障害の指定 ／ Fault
+  - 192　選択　指定のしかた ／ Specify By
+  - 193　選択　1 件 ／ One Fault
+  - 194　文　シナリオ ／ Scenario
 - `singleFault`
-  - 216　選択　種類 ／ Type
-  - 224　選択　発動の条件 ／ Trigger
-  - 231　項目　成功回数 ／ Successes
-  - 231　文　… 回 ／ … times
-  - 233　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
-  - 238　入力欄　遅延（ミリ秒） ／ Delay (ms)
-  - 241　文　遅延には 1〜10,000 の整数（半角）を入力してください。 ／ Enter a whole number from 1 to 10,000 for the delay.
-  - 243　文　読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。 ／ Each read, write and flush waits this long before it is processed (1–10,000 ms). The wait is per request, so queued requests don’t add up. When the fault ends, waiting requests are processed at once.
-  - 248　項目　継続時間 ／ Duration
-  - 248　文　… 秒 ／ … s
-  - 252　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
-  - 257　文字列　発動 ／ Fire
-  - 257　文字列　予約 ／ Arm
-  - 262　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
+  - 221　選択　種類 ／ Type
+  - 230　選択　発動の条件 ／ Trigger
+  - 237　項目　成功回数 ／ Successes
+  - 237　文　… 回 ／ … times
+  - 239　文　ゲストからの要求を数えます。30 分以内に条件を満たさなければ予約は取り消されます。 ／ Counts requests from the guest. If the condition isn’t met within 30 minutes, the fault is canceled.
+  - 244　入力欄　遅延（ミリ秒） ／ Delay (ms)
+  - 247　文　遅延には 1〜10,000 の整数（半角）を入力してください。 ／ Enter a whole number from 1 to 10,000 for the delay.
+  - 249　文　読み込み、書き込み、フラッシュを、要求ごとにこの時間だけ待たせてから処理します（1〜10,000 ミリ秒）。待ち時間は要求ごとなので、並んだ要求の分は積み重なりません。障害が終わると、待っている要求はすぐに処理されます。 ／ Each read, write and flush waits this long before it is processed (1–10,000 ms). The wait is per request, so queued requests don’t add up. When the fault ends, waiting requests are processed at once.
+  - 254　項目　継続時間 ／ Duration
+  - 254　文　… 秒 ／ … s
+  - 258　文　ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。 ／ The guest doesn’t use flushes, so a power cut and the flush count condition aren’t available.
+  - 263　文字列　発動 ／ Fire
+  - 263　文字列　予約 ／ Arm
+  - 268　文　処理中は障害を予約したり発動したりできません。 ／ Can’t arm or fire a fault while another operation is running.
 - `lieFields`
-  - 270　スイッチ　フラッシュに嘘をつく ／ Lie About Flushes
-  - 272　選択　電源断で残す書き込み ／ Writes Kept at the Power Cut
-  - 273　選択　すべて捨てる ／ Discard All
-  - 274　文　一部を残す ／ Keep Some
-  - 278　項目　残す割合 ／ Share to Keep
-  - 278　文　… %
-  - 280　入力欄　乱数の seed値 ／ Random Seed
-  - 283　文　seed値には 0〜4294967295 の整数（半角）を入力してください。 ／ Enter a whole number from 0 to 4294967295 for the seed.
-  - 286　文　電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、seed値とブロックの番号で残すかを決めます。割合と seed値が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。 ／ From arming the power cut until it happens, the disk reports the guest’s flushes as successful but doesn’t write the writes back to the file. To keep some, each 4 KiB block is kept or dropped by the seed and the block number. With the same share and seed, a block in the cache at the power cut gets the same decision. Even while armed, when the next write would take the cache over its limit (64 MiB), the whole cache is written back to the file before that write.
+  - 276　スイッチ　フラッシュに嘘をつく ／ Lie About Flushes
+  - 278　選択　電源断で残す書き込み ／ Writes Kept at the Power Cut
+  - 279　選択　すべて捨てる ／ Discard All
+  - 280　文　一部を残す ／ Keep Some
+  - 281　文　破棄するブロックを指定する ／ Drop the blocks named
+  - 285　項目　残す割合 ／ Share to Keep
+  - 285　文　… %
+  - 287　入力欄　乱数の seed値 ／ Random Seed
+  - 290　文　seed値には 0〜4294967295 の整数（半角）を入力してください。 ／ Enter a whole number from 0 to 4294967295 for the seed.
+  - 294　入力欄　破棄するブロック ／ Blocks to drop
+  - 296　文　…で更新された部分だけを破棄します。ほかの更新は書き戻します。更新のないブロックが 1 つでもあれば、電源断を見送ります。 ／ Drops only what was written in: …. Everything else is written back. If any of these blocks has no write, the power cut is called off.
+  - 299　文　4 KiB のブロックの番号を、「,」で区切って半角の整数で入力してください（1〜1,024 個、重複なし）。ディスクの先頭のブロックが 0 です。 ／ Enter 4 KiB block numbers separated by commas (1 to 1,024 of them, none twice). The first block of the disk is 0.
+  - 303　文　電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、seed値とブロックの番号で残すかを決めます。割合と seed値が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。 ／ From arming the power cut until it happens, the disk reports the guest’s flushes as successful but doesn’t write the writes back to the file. To keep some, each 4 KiB block is kept or dropped by the seed and the block number. With the same share and seed, a block in the cache at the power cut gets the same decision. Even while armed, when the next write would take the cache over its limit (64 MiB), the whole cache is written back to the file before that write.
+- `recordFields`
+  - 310　スイッチ　ブロックごとに記録する ／ Record each block
+  - 312　スイッチ　電源断直後のディスクを残す ／ Keep the disk as the power cut left it
+  - 313　文　復旧処理が動く前の、このディスクの複製を残します。ゲストのデータが入ります。同じ内容のディスクを、あとから何度でも作れます。 ／ Keeps a clone of this disk from before any recovery runs. It holds the guest’s data. You can create disks with the same contents from it as often as you like.
+  - 316　文　フラッシュに嘘をつかずにフラッシュの回数で発動すると、直前のフラッシュで書き戻しが済むため、候補は 0 件になります。 ／ When a power cut fires after a number of flushes without lying, the flush just before has written everything back, so there are 0 candidates.
 
-## FaultScenarioForm（Sources/HanaLima/Views/FaultTab.swift:293）
+## FaultScenarioForm（Sources/HanaLima/Views/FaultTab.swift:323）
 元: FaultArmSection
 
 - `body`
-  - 334　文字列　シナリオ ／ Scenario
-  - 336　ボタン　ファイルから読み込む… ／ Load from File…
-  - 340　文　ゲストのファイルを調べています… ／ Checking guest files…
-  - 341　ボタン　中止 ／ Cancel
-  - 343　ボタン　開始 ／ Start
-  - 355　文字列　手順 … ／ Step …
-  - 358　文　最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。 ／ The power cut in the last step force-stops the whole virtual machine. You’ll be asked to confirm when you start.
-  - 362　文　足した壊れたセクタは、シナリオが終わっても残ります。ゲストのファイルは、開始のときと、確かめて開始するときの 2 回調べます。 ／ Bad sectors that are added remain after the scenario ends. Guest files are checked twice: when you click Start and when you confirm.
-  - 368　文　手順を上から順に実行します。障害の手順は、発動して継続時間が過ぎると次へ進みます。30 分以内に発動しなければ、そこで終わります。waitSeconds は障害を入れずに待つ手順です（1〜3,600 秒）。電源断は最後の手順にだけ置けます。 ／ Steps run from the top. A fault step moves on once it has fired and its duration has passed; if it doesn’t fire within 30 minutes, the scenario ends there. A waitSeconds step waits without a fault (1–3,600 seconds). A power cut can only be the last step.
-  - 371　文　処理中はシナリオを開始できません。 ／ You can’t start a scenario while an operation is in progress.
-- 387　文字列　32 KiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of 32 KiB or less.
+  - 364　文字列　シナリオ ／ Scenario
+  - 366　ボタン　ファイルから読み込む… ／ Load from File…
+  - 370　文　ゲストのファイルを調べています… ／ Checking guest files…
+  - 371　ボタン　中止 ／ Cancel
+  - 373　ボタン　開始 ／ Start
+  - 385　文字列　手順 … ／ Step …
+  - 388　文　最後の手順の電源断で、仮想マシン全体が強制停止されます。開始するときに確かめます。 ／ The power cut in the last step force-stops the whole virtual machine. You’ll be asked to confirm when you start.
+  - 392　文　足した壊れたセクタは、シナリオが終わっても残ります。ゲストのファイルは、開始のときと、確かめて開始するときの 2 回調べます。 ／ Bad sectors that are added remain after the scenario ends. Guest files are checked twice: when you click Start and when you confirm.
+  - 398　文　手順を上から順に実行します。障害の手順は、発動して継続時間が過ぎると次へ進みます。30 分以内に発動しなければ、そこで終わります。waitSeconds は障害を入れずに待つ手順です（1〜3,600 秒）。電源断は最後の手順にだけ置けます。 ／ Steps run from the top. A fault step moves on once it has fired and its duration has passed; if it doesn’t fire within 30 minutes, the scenario ends there. A waitSeconds step waits without a fault (1–3,600 seconds). A power cut can only be the last step.
+  - 401　文　処理中はシナリオを開始できません。 ／ You can’t start a scenario while an operation is in progress.
+- 417　文字列　32 KiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of 32 KiB or less.
 
-## FaultScenarioStatusSection（Sources/HanaLima/Views/FaultTab.swift:398）
+## FaultScenarioStatusSection（Sources/HanaLima/Views/FaultTab.swift:428）
 元: FaultTab
 
 - `body`
-  - 404　区画　シナリオ ／ Scenario
-  - 409　文　手順 … / … ／ Step … of …
-  - 413　ボタン　シナリオを中止 ／ Cancel Scenario
-  - 417　項目　待ちの残り時間 ／ Wait Remaining
-  - 417　文　… 秒 ／ … s
-  - 421　項目　終わった時点の手順 ／ Step at End
-  - 421　文　… / …
-  - 427　文　一時停止のあいだは次の手順に進みません。 ／ While the VM is paused, the scenario doesn’t move to the next step.
+  - 434　区画　シナリオ ／ Scenario
+  - 439　文　手順 … / … ／ Step … of …
+  - 443　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 447　項目　待ちの残り時間 ／ Wait Remaining
+  - 447　文　… 秒 ／ … s
+  - 451　項目　終わった時点の手順 ／ Step at End
+  - 451　文　… / …
+  - 457　文　一時停止のあいだは次の手順に進みません。 ／ While the VM is paused, the scenario doesn’t move to the next step.
 
-## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:565）
+## FaultEventRow（Sources/HanaLima/Views/FaultTab.swift:573）
 中: FaultCutRows ／ 元: FaultTab
 
-- 571　文字列　予約 ／ Arm
-- 572　文字列　発動 ／ Fire
-- 573　文字列　解除 ／ Clear
-- 574　文字列　期限切れ ／ Expired
-- 575　文字列　リセットで終了 ／ Ended by Reset
-- 576　文字列　電源断 ／ Power Cut
-- 577　文字列　Mac の I/O エラー ／ I/O error on the Mac
-- 578　文字列　壊れたセクタを追加 ／ Add Bad Sectors
-- 579　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
-- 580　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
-- 581　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
-- 582　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
-- 583　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
-- 584　文字列　シナリオを開始 ／ Start Scenario
-- 585　文字列　シナリオの終了 ／ Scenario ended
+- 582　文字列　予約 ／ Arm
+- 583　文字列　発動 ／ Fire
+- 584　文字列　解除 ／ Clear
+- 585　文字列　期限切れ ／ Expired
+- 586　文字列　リセットで終了 ／ Ended by Reset
+- 587　文字列　電源断 ／ Power Cut
+- 588　文字列　Mac の I/O エラー ／ I/O error on the Mac
+- 589　文字列　壊れたセクタを追加 ／ Add Bad Sectors
+- 590　文字列　壊れたセクタを削除 ／ Delete Bad Sectors
+- 591　文字列　壊れたセクタをすべて削除 ／ Delete All Bad Sectors
+- 592　文字列　書き直しですべて修復 ／ All Sectors Repaired on Write
+- 593　文字列　壊れたセクタの表を保存できませんでした ／ Couldn’t save the bad sector table
+- 594　文字列　壊れたセクタに初めて当たった ／ First Bad Sector Hit
+- 595　文字列　シナリオを開始 ／ Start Scenario
+- 596　文字列　シナリオの終了 ／ Scenario ended
+- 597　文字列　電源断直後のディスクを残した ／ Kept the disk as the power cut left it
+- 597　文字列　電源断直後のディスクを残せませんでした ／ Couldn’t keep the disk as the power cut left it
 - `body`
-  - 599　文　… · 嘘をついたフラッシュ … 回 ／ … · … flushes lied about
-  - 601　文　予約からの上限による書き戻し … 回 ／ … write-backs at the cache limit since arming
-  - 609　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
-  - 612　文　破棄した書き込みの量は不明 · キャッシュの上限による書き戻し … 回 ／ Discarded writes: unknown · … write-backs at the cache limit
-  - 617　文　最後に実際に同期したフラッシュの要求番号は … です。 ／ The last flush actually synced was request ….
-  - 619　文　この起動で実際に同期したフラッシュはありません。 ／ No flush has actually been synced since the VM started.
-  - 622　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
-  - 627　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
-  - 629　文　シナリオの手順 … / … ／ Scenario step … of …
-  - 631　文　シナリオ（… 手順） ／ Scenario (… steps)
-  - 634　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
-  - 640　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
-  - 646　文　遅延させた要求 … 件 ／ Delayed requests: …
-  - 648　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
-
-## FaultCutRows（Sources/HanaLima/Views/FaultTab.swift:544）
-中: CopyableText ／ 元: FaultEventRow
-
-- `body`
-  - 548　文　キャッシュに残っていた書き込み … バイト（… ブロック） ／ … bytes of writes were in the cache (… blocks)
-  - 550　文　書き戻した書き込みはありません。 ／ No writes were written back.
-  - 551　文　書き戻した書き込み … バイト（… ブロック） ／ … bytes of writes written back (… blocks)
-  - 552　文　書き戻しに失敗しました。ファイルに残った量は分かりません。 ／ The write-back failed. How much reached the file is unknown.
-  - 555　文　電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。 ／ A write-back failed before the power cut, so how much reached the file is unknown.
-  - 558　文　選んで書き戻すまで … ms ／ … ms to pick and write back
-  - 560　項目　候補の比較用の値 ／ Digest of the Candidates
-  - 561　項目　書き戻しに選んだものの比較用の値 ／ Digest of the Blocks Picked for Write-Back
+  - 611　文　… · 嘘をついたフラッシュ … 回 ／ … · … flushes lied about
+  - 613　文　予約からの上限による書き戻し … 回 ／ … write-backs at the cache limit since arming
+  - 621　文　破棄した書き込み … バイト · キャッシュの上限による書き戻し … 回 ／ … bytes of writes discarded · … write-backs at the cache limit
+  - 624　文　破棄した書き込みの量は不明 · キャッシュの上限による書き戻し … 回 ／ Discarded writes: unknown · … write-backs at the cache limit
+  - 629　文　最後に実際に同期したフラッシュの要求番号は … です。 ／ The last flush actually synced was request ….
+  - 631　文　この起動で実際に同期したフラッシュはありません。 ／ No flush has actually been synced since the VM started.
+  - 634　文　最後に成功したフラッシュの要求番号は … です。 ／ The last successful flush was request ….
+  - 641　ボタン　詳細を見る ／ Show Details
+  - 643　文　詳細なし ／ No details
+  - 648　文　ブロックごとの詳細を保存できませんでした: … ／ The details of each block couldn’t be saved: …
+  - 653　文　シナリオ: …（手順 … / …） ／ Scenario: … (step … of …)
+  - 655　文　シナリオの手順 … / … ／ Scenario step … of …
+  - 657　文　シナリオ（… 手順） ／ Scenario (… steps)
+  - 660　文　このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。 ／ This scenario’s end can’t be confirmed (the driver probably ended before it finished).
+  - 666　文　… … セクタ · 表のリビジョン … ／ … … sectors · table revision …
+  - 672　文　遅延させた要求 … 件 ／ Delayed requests: …
+  - 674　文　要求 … 件 · 書き込み成功 … 件 · フラッシュ成功 … 件 · エラー … 件 · 保留 … 件 ／ … requests · … writes · … flushes · … errors · … held
 
 ## OperationBanner（Sources/HanaLima/Views/InstanceDetailView.swift:185）
 中: DownloadProgressView ／ 元: InstanceDetailView
@@ -2431,12 +2564,16 @@
 - 7　文字列　電源断を予約した時点から、障害を入れたディスクはゲストのフラッシュに成功と答えますが、書き込みをファイルに書き戻しません。電源断が発動すると、そのときキャッシュに残っている書き込みは、ゲストが保存済みと判断したものも含めて失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ From the moment the power cut is scheduled, the faulty disk reports guest flushes as successful without writing them back to its file. When the power cut happens, the writes still in the cache at that moment are lost, including those the guest considers saved, and the whole virtual machine is forcibly stopped. Changes not yet written to the boot disk may also be lost.
 - 9　文字列　足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。 ／ Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors.
 - 11　文字列　ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。 ／ Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected.
-- 17　文字列　フラッシュへの嘘は、手順 … が始まった時点から始まります。 ／ Flushes are lied about from the start of step ….
-- 20　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の seed値は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
-- 24　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と seed値が当てはまります。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. Those still in the cache when the power cut happens are kept or lost by the same percentage and seed.
-- 25　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
-- 34　文字列　手順 …: … セクタ ／ Step …: … sectors
-- 40　文字列　開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ The files are checked again just before the start, and the scenario doesn’t start if they changed.
+- 18　文字列　フラッシュへの嘘は、手順 … が始まった時点から始まります。 ／ Flushes are lied about from the start of step ….
+- 22　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の seed値は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
+- 24　文字列　ただし、…で更新された部分だけを破棄します。ほかの更新は書き戻します。指定したブロックに 1 つでも更新のないものがあれば、電源断を見送ります。 ／ However, only what was written in the following is dropped: …. Everything else is written back. If any of the named blocks has no write, the power cut is called off.
+- 30　文字列　電源断のあと、障害を入れたディスクの複製を、仮想マシンのフォルダに残します。複製には、このディスクにあるゲストのデータがすべて入ります。 ／ After the power cut, a clone of the fault disk is kept in the virtual machine’s folder. It holds all of the guest’s data on this disk.
+- 34　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
+- 35　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらの扱いも同じ方法で決まります。 ／ Writes from flushes lied about earlier aren’t in the file yet. If they are still in the cache when the power cut fires, what becomes of them is decided in the same way.
+- 43　文字列　… の記録（ID …）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 … ブロック、書き戻し … ブロック、破棄 … ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。 ／ Only if the same sectors of the same blocks as in the record of … (ID …) have been written, the same blocks are written back and dropped as in that record (… candidate blocks, … written back, … dropped). If anything differs, the power cut is called off. The virtual machine and the disk don’t go back to their contents at the time of the record.
+- 46　文字列　この記録は別のディスクのものです。番号が同じでも、同じデータとは限りません。電源断を起こすディスクは …（…）です。 ／ This record is of another disk. Equal numbers don’t necessarily mean the same data. The power cut happens to disk … (…).
+- 55　文字列　手順 …: … セクタ ／ Step …: … sectors
+- 61　文字列　開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ The files are checked again just before the start, and the scenario doesn’t start if they changed.
 
 ## ドライバーの画面のウインドウ（Driver/Sources/lima-driver-hanalima/DisplayWindow.swift）
 

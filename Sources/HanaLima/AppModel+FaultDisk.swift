@@ -24,6 +24,8 @@ extension AppModel {
         let runID: String
         let requestID: String
         let fault: DiskFaultSpec
+        /// The record `fault` replays, as shown to the person.
+        let replay: FaultCutStore.Loaded?
     }
 
     /// A scenario waiting for the person's confirmation: it cuts the power or adds bad sectors.
@@ -37,6 +39,8 @@ extension AppModel {
         /// Keyed by the path's UTF-8 bytes (`FaultScenarioDraft.filePaths`).
         let files: [Data: GuestFileExtents]
         let disk: BadSectorDisk?
+        /// See `FaultArmPrompt.replay`.
+        let replay: FaultCutStore.Loaded?
 
         var endsInPowerCut: Bool { draft.endsInPowerCut }
         /// Each bad-sector step's number, counting from 1, and its entry.
@@ -86,12 +90,14 @@ extension AppModel {
         try BadSectorStore.delete(instanceDir: instanceDir, id: id)
     }
 
-    private func diskErrorMessage(_ error: Error) -> String {
+    func diskErrorMessage(_ error: Error) -> String {
         let nsError = error as NSError
         if nsError.domain == NSPOSIXErrorDomain, nsError.code == EWOULDBLOCK {
             return String(localized: "ほかのプロセスがこのディスクを使っています。")
         }
         if let failure = error as? BadSectorTable.Failure { return failure.description }
+        if let failure = error as? FaultCutRecord.Failure { return failure.description }
+        if let problem = error as? FaultReplayProblem { return problem.message }
         if let failure = error as? DriverControl.Failure {
             if failure.isRefusal, failure.description == "unknown request" { return Self.badSectorDriverRequired }
             return failure.description
@@ -114,9 +120,12 @@ extension AppModel {
 
     enum FaultDiskChange {
         case create(Int64), detach, attach(UUID), delete(UUID)
+        /// A new disk with the bytes of a power cut's image, in place of the one attached.
+        case createFromImage(UUID)
     }
 
     func createFaultDisk(_ name: String, bytes: Int64) { changeFaultDisk(name, .create(bytes)) }
+    func createFaultDisk(_ name: String, from image: UUID) { changeFaultDisk(name, .createFromImage(image)) }
     func detachFaultDisk(_ name: String) { changeFaultDisk(name, .detach) }
     func attachFaultDisk(_ name: String, id: UUID) { changeFaultDisk(name, .attach(id)) }
     /// Deletes a detached raw file. The caller has confirmed.
@@ -164,6 +173,9 @@ extension AppModel {
                 guard current.faultDiskID == nil else { return }
                 created = try FaultDiskImage.create(instanceDir: dir, bytes: bytes)
                 updated.faultDiskID = created
+            case .createFromImage(let image):
+                created = try FaultCutImage.createDisk(instanceDir: dir, from: image)
+                updated.faultDiskID = created
             case .detach:
                 guard current.faultDiskID != nil else { return }
                 updated.faultDiskID = nil
@@ -180,7 +192,11 @@ extension AppModel {
                     appendLog(entry, to: name)
                 }
             } catch {
-                if let created { try deleteFaultDiskFiles(instanceDir: dir, id: created) }
+                // limactl can fail after it wrote lima.yaml: never delete a disk that is named there.
+                if let created, let now = try? JSONValue.parseYAML(client.configYAML(of: current)),
+                   !FaultDiskImage.referencedIDs(raw: now, effective: effective).contains(created) {
+                    try deleteFaultDiskFiles(instanceDir: dir, id: created)
+                }
                 throw error
             }
             // After a successful edit, lima.yaml can reference the new disk even under an override.
@@ -251,12 +267,12 @@ extension AppModel {
 
     /// The fault disks for MCP's `inspect`, asking the drivers of running VMs now: every VM with
     /// one, or of `names` those that exist (`diskID` nil and not attached: it has none).
-    func faultInspections(_ names: [String]) async -> [FaultInspection] {
+    func faultInspections(_ names: [String], comparing records: [UUID] = []) async -> [FaultInspection] {
         let vms = names.isEmpty ? instances.filter { $0.faultDiskID != nil || faultDiskStates[$0.name]?.attached == true }
             : names.compactMap(instance(named:))
         return await withTaskGroup(of: (Int, FaultInspection).self) { group in
             for (index, vm) in vms.enumerated() {
-                group.addTask { (index, await Self.faultInspection(vm, withEvents: !names.isEmpty)) }
+                group.addTask { (index, await Self.faultInspection(vm, withEvents: !names.isEmpty, comparing: records)) }
             }
             var found: [(Int, FaultInspection)] = []
             for await one in group { found.append(one) }
@@ -264,7 +280,7 @@ extension AppModel {
         }
     }
 
-    @concurrent private nonisolated static func faultInspection(_ vm: LimaInstance, withEvents: Bool) async -> FaultInspection {
+    @concurrent private nonisolated static func faultInspection(_ vm: LimaInstance, withEvents: Bool, comparing records: [UUID]) async -> FaultInspection {
         let dir = vm.instanceDir
         var state = FaultInspection.State.noAnswer
         var table: BadSectorTable?
@@ -290,7 +306,15 @@ extension AppModel {
         }
         var events: [DiskFaultEvent]? = withEvents ? DiskFaultEvent.read(instanceDir: dir, limit: 100) : []
         if withEvents, events == [], DiskFaultEvent.hasLog(instanceDir: dir) { events = nil }
-        return FaultInspection(name: vm.name, diskID: vm.faultDiskID, bytes: disk?.bytes, state: state, table: table, events: events)
+        var inspection = FaultInspection(name: vm.name, diskID: vm.faultDiskID, bytes: disk?.bytes, state: state, table: table, events: events)
+        if withEvents { inspection.records = FaultCutStore.list(instanceDir: dir) }
+        if records.count == 2 {
+            inspection.comparison = Result {
+                let (a, b) = (try FaultCutStore.load(instanceDir: dir, id: records[0]).record, try FaultCutStore.load(instanceDir: dir, id: records[1]).record)
+                return .init(try a.compared(to: b), sameDisk: a.diskID == b.diskID)
+            }
+        }
+        return inspection
     }
 
     // MARK: - Bad sectors
@@ -634,23 +658,55 @@ extension AppModel {
     // MARK: - Timed faults
 
     /// Arms `fault`. A power cut is not sent: it is stored in `pendingFaultArm` for confirmation.
-    func armFault(_ name: String, _ fault: DiskFaultSpec) {
-        guard let status = armableStatus(name) else { return }
-        guard fault.lieOnFlush == nil || status.lieOnFlushVersion != nil else {
-            alert = AlertMessage(title: String(localized: "\(name) に障害を入れられません"), message: Self.noLieMessage)
-            return
+    /// `seen`: the record it replays, as the person looked at it.
+    func armFault(_ name: String, _ fault: DiskFaultSpec, seen: FaultCutStore.Loaded? = nil) {
+        guard let status = armableStatus(name), let vm = instance(named: name) else { return }
+        guard fault.kind == .powerCut else {
+            return confirmFaultArm(FaultArmPrompt(name: name, runID: status.runID, requestID: UUID().uuidString, fault: fault, replay: nil))
         }
-        let prompt = FaultArmPrompt(name: name, runID: status.runID, requestID: UUID().uuidString, fault: fault)
-        if fault.kind == .powerCut {
-            pendingFaultArm = prompt
-        } else {
-            confirmFaultArm(prompt)
+        Task {
+            do {
+                let replay = try await checkPowerCut(fault, vm, status, seen: seen)
+                guard armableStatus(name)?.runID == status.runID else { return }
+                pendingFaultArm = FaultArmPrompt(name: name, runID: status.runID, requestID: UUID().uuidString, fault: fault, replay: replay)
+            } catch {
+                alert = AlertMessage(title: String(localized: "\(name) に障害を入れられません"), message: diskErrorMessage(error))
+            }
         }
     }
 
-    /// Older drivers refuse the key; say why before sending.
+    /// What the driver checks before arming, checked before the person is asked. Returns the record
+    /// `fault` replays; its hash goes to the driver, so it replays what the person saw. `seen`: the
+    /// record as the person has already seen it; another one now is refused.
+    func checkPowerCut(_ fault: DiskFaultSpec?, _ vm: LimaInstance, _ status: FaultDiskStatus,
+                       seen: FaultCutStore.Loaded? = nil) async throws -> FaultCutStore.Loaded? {
+        guard let fault else { return nil }
+        // Older drivers refuse the keys; say why before sending.
+        guard !fault.liesOnFlush || status.lieOnFlushVersion != nil else { throw DiskChangeError(Self.noLieMessage) }
+        guard fault.recordCut == true else { return nil }
+        guard status.recordsCuts, let diskID = status.badSectors?.diskID else { throw DiskChangeError(Self.noRecordMessage) }
+        let dir = vm.instanceDir, capacity = try sectorCapacity(dir, id: diskID)
+        if fault.keepImage == true {
+            do { try FaultCutImage.checkCloning(instanceDir: dir) } catch {
+                throw DiskChangeError(String(localized: "仮想マシンのフォルダに、ディスクの複製を作れません（APFS のクローンが必要です）。「電源断直後のディスクを残す」をオフにしてください。"))
+            }
+        }
+        try fault.checkBlocks(capacitySectors: capacity)
+        guard let replay = fault.replayCut else { return nil }
+        let source = try await Self.loadFaultCut(dir, replay.source)
+        guard seen == nil || seen?.sha256 == source.sha256 else {
+            throw DiskChangeError(String(localized: "再試験する記録が、確認したあとで変わりました。もう一度やり直してください。"))
+        }
+        try fault.checkReplay(source, diskID: diskID, capacitySectors: capacity)
+        return source
+    }
+
     static var noLieMessage: String {
         String(localized: "この仮想マシンを動かしているドライバーは、フラッシュに嘘をつく電源断に対応していません。この HanaLima から仮想マシンを起動し直してください。")
+    }
+
+    static var noRecordMessage: String {
+        String(localized: "この仮想マシンを動かしているドライバーは、電源断の記録に対応していません。この HanaLima から仮想マシンを起動し直してください。")
     }
 
     func armableStatus(_ name: String) -> FaultDiskStatus? {
@@ -666,7 +722,7 @@ extension AppModel {
         if pendingFaultArm?.id == prompt.id { pendingFaultArm = nil }
         let name = prompt.name
         guard armableStatus(name)?.runID == prompt.runID, let dir = instance(named: name)?.instanceDir else { return }
-        let arm = FaultDiskArm(runID: prompt.runID, requestID: prompt.requestID, fault: prompt.fault)
+        let arm = FaultDiskArm(runID: prompt.runID, requestID: prompt.requestID, fault: prompt.fault, replaySHA256: prompt.replay?.sha256)
         Task {
             do {
                 try await sendFaultArm(arm, to: name, dir: dir)
@@ -700,18 +756,21 @@ extension AppModel {
     }
 
     /// `draft` as it would be sent to the run `status` is of: its guest files looked at and its
-    /// bad sectors checked against the table. Sends nothing.
-    func prepareFaultScenario(_ vm: LimaInstance, _ draft: FaultScenarioDraft, status: FaultDiskStatus) async throws -> FaultScenarioPrompt {
-        guard !draft.liesOnFlush || status.lieOnFlushVersion != nil else { throw DiskChangeError(Self.noLieMessage) }
+    /// bad sectors checked against the table. Sends nothing. `approved`: the record to replay, if
+    /// the person has already seen it.
+    func prepareFaultScenario(_ vm: LimaInstance, _ draft: FaultScenarioDraft, status: FaultDiskStatus,
+                              approved: FaultCutStore.Loaded? = nil) async throws -> FaultScenarioPrompt {
+        let replay = try await checkPowerCut(draft.powerCut, vm, status, seen: approved)
         let disk = draft.addsBadSectors ? try await loadBadSectors(vm, runID: status.runID) : nil
         let files = try await probeScenarioFiles(draft, disk)
         let scenario = try resolve(draft, files)
         if let disk { try scenario.checkTable(disk.table, capacitySectors: disk.capacitySectors) }
         let start = FaultScenarioStart(runID: status.runID, requestID: UUID().uuidString, scenario: scenario,
-                                       diskID: disk?.table.diskID, expectedRevision: disk?.table.revision)
+                                       diskID: disk?.table.diskID, expectedRevision: disk?.table.revision,
+                                       replaySHA256: replay?.sha256)
         _ = try DriverControl.encode(.init(op: .faultScenarioStart, faultScenario: start))
         try Task.checkCancellation()
-        return FaultScenarioPrompt(name: vm.name, start: start, draft: draft, files: files, disk: disk)
+        return FaultScenarioPrompt(name: vm.name, start: start, draft: draft, files: files, disk: disk, replay: replay)
     }
 
     /// The task clears its own mark only: after a cancel, a new look may already have started.
@@ -900,11 +959,8 @@ extension AppModel {
             // A lost reply may mean the fault has already fired. Never retry on a different boot.
             guard let status = try? await Self.sendFaultRequest(.init(op: .faultStatus), to: dir).faultStatus,
                   status.runID == arm.runID else { throw error }
-            if status.phase != .idle {
-                guard status.armedFault == (try? arm.fault.validated()) else { throw error }
-                return
-            }
-            guard armableStatus(name)?.runID == arm.runID else { throw error }
+            guard status.phase != .idle || armableStatus(name)?.runID == arm.runID else { throw error }
+            // The same ID: a driver that got it the first time only repeats its answer.
             _ = try await Self.sendFaultRequest(request, to: dir)
         }
     }
@@ -913,7 +969,7 @@ extension AppModel {
         // A held I/O can be blocking a running script or transfer. Never take its operation slot.
         guard let vm = instance(named: name), vm.isRunning, let state = faultDiskStates[name],
               state.attached == true, let status = state.status else { return }
-        let clear = FaultDiskClear(runID: status.runID)
+        let clear = FaultDiskClear(runID: status.runID, armRequestID: status.armRequestID)
         Task {
             do {
                 // A repeated clear could cancel a different fault on the same boot.

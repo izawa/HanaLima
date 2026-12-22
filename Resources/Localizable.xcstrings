@@ -574,6 +574,22 @@
         }
       }
     },
+    "%@ の記録（ID %@）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 %lld ブロック、書き戻し %lld ブロック、破棄 %lld ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only if the same sectors of the same blocks as in the record of %1$@ (ID %2$@) have been written, the same blocks are written back and dropped as in that record (%3$lld candidate blocks, %4$lld written back, %5$lld dropped). If anything differs, the power cut is called off. The virtual machine and the disk don’t go back to their contents at the time of the record."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の記録（ID %2$@）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 %3$lld ブロック、書き戻し %4$lld ブロック、破棄 %5$lld ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。"
+          }
+        }
+      }
+    },
     "%@ の設定を保存できません": {
       "localizations": {
         "en": {
@@ -863,6 +879,22 @@
         }
       }
     },
+    "%@で更新された部分だけを破棄します。ほかの更新は書き戻します。更新のないブロックが 1 つでもあれば、電源断を見送ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drops only what was written in: %@. Everything else is written back. If any of these blocks has no write, the power cut is called off."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で更新された部分だけを破棄します。ほかの更新は書き戻します。更新のないブロックが 1 つでもあれば、電源断を見送ります。"
+          }
+        }
+      }
+    },
     "%@に失敗: %@": {
       "localizations": {
         "en": {
@@ -1035,6 +1067,38 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@（%2$@）を削除します。この操作は取り消せません。"
+          }
+        }
+      }
+    },
+    "%@（%lld / %lld セクタ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$lld / %3$lld sectors)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（%2$lld / %3$lld セクタ）"
+          }
+        }
+      }
+    },
+    "%@（%lld セクタ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$lld sectors)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（%2$lld セクタ）"
           }
         }
       }
@@ -1315,6 +1379,22 @@
         }
       }
     },
+    "%lld %% を残す（seed値 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keeps %1$lld%% (seed %2$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld %% を残す（seed値 %2$@）"
+          }
+        }
+      }
+    },
     "%lld / %lld": {
       "localizations": {
         "ja": {
@@ -1478,6 +1558,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 件"
+          }
+        }
+      }
+    },
+    "%lld 件 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld records · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 件 · %2$@"
           }
         }
       }
@@ -1932,6 +2028,22 @@
         }
       }
     },
+    "2 件を選ぶと比較できます。詳細には、書き込みのあった場所と保存判定だけが入り、データの中身は入りません。仮想マシンを削除すると、詳細も消えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select two to compare them. The details hold only where writes were and what became of them, not the data. Deleting the virtual machine deletes them too."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 件を選ぶと比較できます。詳細には、書き込みのあった場所と保存判定だけが入り、データの中身は入りません。仮想マシンを削除すると、詳細も消えます。"
+          }
+        }
+      }
+    },
     "30 分以内に発動の条件を満たさず、終わりました": {
       "localizations": {
         "en": {
@@ -1964,6 +2076,22 @@
         }
       }
     },
+    "4 KiB のブロックの番号を、「,」で区切って半角の整数で入力してください（1〜1,024 個、重複なし）。ディスクの先頭のブロックが 0 です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter 4 KiB block numbers separated by commas (1 to 1,024 of them, none twice). The first block of the disk is 0."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 KiB のブロックの番号を、「,」で区切って半角の整数で入力してください（1〜1,024 個、重複なし）。ディスクの先頭のブロックが 0 です。"
+          }
+        }
+      }
+    },
     "52:55:55:xx:xx:xx": {
       "localizations": {
         "ja": {
@@ -1980,6 +2108,26 @@
           "stringUnit": {
             "state": "translated",
             "value": ":"
+          }
+        }
+      }
+    },
+    "A: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A: %@"
+          }
+        }
+      }
+    },
+    "A: %@ · B: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "A: %1$@ · B: %2$@"
           }
         }
       }
@@ -2364,6 +2512,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apptainer（rootful）"
+          }
+        }
+      }
+    },
+    "B: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B: %@"
           }
         }
       }
@@ -3271,6 +3429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "I/O エラー"
+          }
+        }
+      }
+    },
+    "ID は電源断の詳細と同じです。容量には、元のディスクと共有している分も入ります。ゲストのデータが入っています。仮想マシンを削除すると、これらも消えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ID is that of the power cut’s details. The size includes what is shared with the original disk. These hold the guest’s data. Deleting the virtual machine deletes them too."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID は電源断の詳細と同じです。容量には、元のディスクと共有している分も入ります。ゲストのデータが入っています。仮想マシンを削除すると、これらも消えます。"
           }
         }
       }
@@ -7449,6 +7623,22 @@
         }
       }
     },
+    "「ブロックごとに記録する」をオンにした電源断の詳細が、ここに並びます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details of power cuts with “Record each block” turned on appear here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「ブロックごとに記録する」をオンにした電源断の詳細が、ここに並びます。"
+          }
+        }
+      }
+    },
     "「今すぐ実行」は、保存せずにその項目を実行中の仮想マシンで一度だけ実行し、出力を表示します。起動のたびに実行したいものは保存してください。": {
       "localizations": {
         "en": {
@@ -8013,6 +8203,22 @@
         }
       }
     },
+    "このディスクを削除しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete This Disk?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このディスクを削除しますか？"
+          }
+        }
+      }
+    },
     "このデータは、いまは仮想マシンが使っています。": {
       "localizations": {
         "en": {
@@ -8237,6 +8443,22 @@
         }
       }
     },
+    "この仮想マシンでの実行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run on this virtual machine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この仮想マシンでの実行"
+          }
+        }
+      }
+    },
     "この仮想マシンで実行する Playbook（.yml / .yaml）を選んでください。": {
       "localizations": {
         "en": {
@@ -8430,6 +8652,22 @@
         }
       }
     },
+    "この仮想マシンを動かしているドライバーは、電源断の記録に対応していません。この HanaLima から仮想マシンを起動し直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The driver running this virtual machine doesn’t support recording power cuts. Restart the virtual machine from this HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この仮想マシンを動かしているドライバーは、電源断の記録に対応していません。この HanaLima から仮想マシンを起動し直してください。"
+          }
+        }
+      }
+    },
     "この仮想マシンを複製": {
       "localizations": {
         "en": {
@@ -8590,6 +8828,38 @@
         }
       }
     },
+    "この状態から試験用ディスクを作りますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Test Disk from This State?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この状態から試験用ディスクを作りますか？"
+          }
+        }
+      }
+    },
+    "この状態から試験用ディスクを作る…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Test Disk from This State…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この状態から試験用ディスクを作る…"
+          }
+        }
+      }
+    },
     "この状態に復元…": {
       "localizations": {
         "en": {
@@ -8650,6 +8920,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "この規則は YAML モードで編集してください"
+          }
+        }
+      }
+    },
+    "この記録で再試験する…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay This Record…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この記録で再試験する…"
+          }
+        }
+      }
+    },
+    "この記録は別のディスクのものです。番号が同じでも、同じデータとは限りません。電源断を起こすディスクは %@（%@）です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This record is of another disk. Equal numbers don’t necessarily mean the same data. The power cut happens to disk %1$@ (%2$@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "この記録は別のディスクのものです。番号が同じでも、同じデータとは限りません。電源断を起こすディスクは %1$@（%2$@）です。"
+          }
+        }
+      }
+    },
+    "この詳細を削除しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete These Details?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この詳細を削除しますか？"
           }
         }
       }
@@ -8990,6 +9308,22 @@
         }
       }
     },
+    "ただし、%@で更新された部分だけを破棄します。ほかの更新は書き戻します。指定したブロックに 1 つでも更新のないものがあれば、電源断を見送ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "However, only what was written in the following is dropped: %@. Everything else is written back. If any of the named blocks has no write, the power cut is called off."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ただし、%@で更新された部分だけを破棄します。ほかの更新は書き戻します。指定したブロックに 1 つでも更新のないものがあれば、電源断を見送ります。"
+          }
+        }
+      }
+    },
     "ただし、4 KiB のブロックごとに %lld %% の確率で、そのブロックの書き込みが残ります。乱数の seed値は %@ です。実際に残る割合は %lld %% とは限りません。": {
       "localizations": {
         "en": {
@@ -9294,6 +9628,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ふつうのファイルではありません。"
+          }
+        }
+      }
+    },
+    "ほか %lld 個": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %lld 個"
           }
         }
       }
@@ -12213,6 +12563,22 @@
         }
       }
     },
+    "セクタ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sectors %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セクタ %@"
+          }
+        }
+      }
+    },
     "セクタ %@〜%@（%@ 個）": {
       "localizations": {
         "en": {
@@ -12945,6 +13311,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。"
+          }
+        }
+      }
+    },
+    "ディスクの容量が記録と違います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk’s capacity differs from the record’s."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの容量が記録と違います。"
+          }
+        }
+      }
+    },
+    "ディスクの容量が違うため、比較できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disks’ capacities differ, so these can’t be compared."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクの容量が違うため、比較できません。"
           }
         }
       }
@@ -14551,6 +14949,22 @@
         }
       }
     },
+    "フラッシュに嘘をつかずにフラッシュの回数で発動すると、直前のフラッシュで書き戻しが済むため、候補は 0 件になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a power cut fires after a number of flushes without lying, the flush just before has written everything back, so there are 0 candidates."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュに嘘をつかずにフラッシュの回数で発動すると、直前のフラッシュで書き戻しが済むため、候補は 0 件になります。"
+          }
+        }
+      }
+    },
     "フラッシュに嘘をつく": {
       "localizations": {
         "en": {
@@ -14567,7 +14981,24 @@
         }
       }
     },
+    "フラッシュに嘘をつく · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies about flushes · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュに嘘をつく · %@"
+          }
+        }
+      }
+    },
     "フラッシュに嘘をつく · %lld %% を残す（seed値 %@）": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -14584,6 +15015,7 @@
       }
     },
     "フラッシュに嘘をつく · すべて捨てる": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -14611,6 +15043,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "フラッシュの成功回数"
+          }
+        }
+      }
+    },
+    "フラッシュの扱いが記録と違います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The handling of flushes differs from the record’s."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フラッシュの扱いが記録と違います。"
           }
         }
       }
@@ -14691,6 +15139,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "ブリッジ（LAN に直接接続）"
+          }
+        }
+      }
+    },
+    "ブロック %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロック %@"
+          }
+        }
+      }
+    },
+    "ブロック %@（セクタ %@〜%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "block %1$@ (sectors %2$@–%3$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "ブロック %1$@（セクタ %2$@〜%3$@）"
+          }
+        }
+      }
+    },
+    "ブロックごとに記録する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record each block"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロックごとに記録する"
+          }
+        }
+      }
+    },
+    "ブロックごとの判定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decision for Each Block"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロックごとの判定"
+          }
+        }
+      }
+    },
+    "ブロックごとの詳細を保存できませんでした: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The details of each block couldn’t be saved: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロックごとの詳細を保存できませんでした: %@"
           }
         }
       }
@@ -16377,6 +16905,22 @@
         }
       }
     },
+    "予約した時点の未保存の書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved writes when armed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約した時点の未保存の書き込み"
+          }
+        }
+      }
+    },
     "予約の残り時間": {
       "localizations": {
         "en": {
@@ -16533,6 +17077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今はディスクの状態を読み取れません。"
+          }
+        }
+      }
+    },
+    "今は障害を予約できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fault can’t be armed now."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今は障害を予約できません。"
           }
         }
       }
@@ -16951,6 +17511,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンのディスク（いちばん大きなファイル、今 %@）だけを、選んだ場所へ移します。設定やログは ~/.lima に残り、移したあとも、これまでどおり起動・編集できます。"
+          }
+        }
+      }
+    },
+    "仮想マシンのフォルダに、ディスクの複製を作れません（APFS のクローンが必要です）。「電源断直後のディスクを残す」をオフにしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk can’t be cloned in the virtual machine’s folder (APFS cloning is required). Turn off “Keep the disk as the power cut left it”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンのフォルダに、ディスクの複製を作れません（APFS のクローンが必要です）。「電源断直後のディスクを残す」をオフにしてください。"
           }
         }
       }
@@ -17400,6 +17976,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンを起動するたびに実行されます（初回だけではありません）。何度実行しても同じ結果になるように書くか、編集画面で「一度だけ実行する」を選んでください。変更は次回の起動から反映されます。"
+          }
+        }
+      }
+    },
+    "仮想マシンを起動すると、この記録で再試験できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the virtual machine to replay this record."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを起動すると、この記録で再試験できます。"
           }
         }
       }
@@ -18765,6 +19357,70 @@
         }
       }
     },
+    "候補なし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No candidates"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補なし"
+          }
+        }
+      }
+    },
+    "候補にない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not a candidate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補にない"
+          }
+        }
+      }
+    },
+    "候補のない記録では再試験できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A record without candidates can’t be replayed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補のない記録では再試験できません。"
+          }
+        }
+      }
+    },
+    "候補の一致度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared candidates"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補の一致度"
+          }
+        }
+      }
+    },
     "候補の比較用の値": {
       "localizations": {
         "en": {
@@ -19005,6 +19661,38 @@
         }
       }
     },
+    "元に戻せません。このディスクから作った試験用ディスクは残ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t undo this. Test disks created from this disk stay."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻せません。このディスクから作った試験用ディスクは残ります。"
+          }
+        }
+      }
+    },
+    "元に戻せません。この詳細での比較と再試験はできなくなります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t undo this. These details can no longer be compared or replayed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻せません。この詳細での比較と再試験はできなくなります。"
+          }
+        }
+      }
+    },
     "元の仮想マシンにあった次の設定は入っていません: %@。要るものは、読み込んだあとで設定し直してください。": {
       "localizations": {
         "en": {
@@ -19149,6 +19837,22 @@
         }
       }
     },
+    "共通する候補での判定の一致率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same decision among shared candidates"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共通する候補での判定の一致率"
+          }
+        }
+      }
+    },
     "内容": {
       "localizations": {
         "en": {
@@ -19241,6 +19945,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "再計算"
+          }
+        }
+      }
+    },
+    "再試験する記録が、確認したあとで変わりました。もう一度やり直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The record to replay changed after you looked at it. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試験する記録が、確認したあとで変わりました。もう一度やり直してください。"
+          }
+        }
+      }
+    },
+    "再試験の元の記録とは、予約した時点の未保存の書き込み（元は %lld バイト）、上限による書き戻し（元は %lld 回）、壊れたセクタの表の更新番号（元は %@、今回は %@）のどれかが違います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This differs from the record it replayed in one of these: unsaved writes when armed (%1$lld bytes in that record), write-backs for a full cache (%2$lld in that record), or the revision of the bad-sector table (%3$@ in that record, %4$@ now)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "再試験の元の記録とは、予約した時点の未保存の書き込み（元は %1$lld バイト）、上限による書き戻し（元は %2$lld 回）、壊れたセクタの表の更新番号（元は %3$@、今回は %4$@）のどれかが違います。"
           }
         }
       }
@@ -19613,6 +20349,22 @@
         }
       }
     },
+    "出所": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Origin"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出所"
+          }
+        }
+      }
+    },
     "切断": {
       "localizations": {
         "en": {
@@ -19677,6 +20429,22 @@
         }
       }
     },
+    "判定なし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no decision"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判定なし"
+          }
+        }
+      }
+    },
     "別の HanaLima が受け付けています": {
       "localizations": {
         "en": {
@@ -19689,6 +20457,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "別の HanaLima が受け付けています"
+          }
+        }
+      }
+    },
+    "別のディスクの記録です。使うには、書き出してから取り込んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This record is of another disk. To use it, export it and then import it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のディスクの記録です。使うには、書き出してから取り込んでください。"
+          }
+        }
+      }
+    },
+    "別のディスクの記録です。番号が同じでも、同じデータとは限りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These records are of different disks. Equal numbers don’t necessarily mean the same data."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のディスクの記録です。番号が同じでも、同じデータとは限りません。"
           }
         }
       }
@@ -20080,6 +20880,7 @@
       }
     },
     "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と seed値が当てはまります。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -20091,6 +20892,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と seed値が当てはまります。"
+          }
+        }
+      }
+    },
+    "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらの扱いも同じ方法で決まります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes from flushes lied about earlier aren’t in the file yet. If they are still in the cache when the power cut fires, what becomes of them is decided in the same way."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらの扱いも同じ方法で決まります。"
           }
         }
       }
@@ -20380,6 +21197,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "取り外す"
+          }
+        }
+      }
+    },
+    "取り込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り込み"
+          }
+        }
+      }
+    },
+    "取り込む…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り込む…"
           }
         }
       }
@@ -20688,6 +21537,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "同じネットワーク"
+          }
+        }
+      }
+    },
+    "同じブロック": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same Blocks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じブロック"
           }
         }
       }
@@ -22136,6 +23001,22 @@
         }
       }
     },
+    "履歴との対応を確認できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching event is in the history."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "履歴との対応を確認できません。"
+          }
+        }
+      }
+    },
     "左下の ＋ から新しい仮想マシンを作成できます。": {
       "localizations": {
         "en": {
@@ -22276,6 +23157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "復元…"
+          }
+        }
+      }
+    },
+    "復旧処理が動く前の、このディスクの複製を残します。ゲストのデータが入ります。同じ内容のディスクを、あとから何度でも作れます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps a clone of this disk from before any recovery runs. It holds the guest’s data. You can create disks with the same contents from it as often as you like."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復旧処理が動く前の、このディスクの複製を残します。ゲストのデータが入ります。同じ内容のディスクを、あとから何度でも作れます。"
           }
         }
       }
@@ -22584,6 +23481,22 @@
         }
       }
     },
+    "指定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定"
+          }
+        }
+      }
+    },
     "指定がなければ Homebrew、pyenv、~/.local/bin などの通常の場所から探します。仮想マシンの設定タブの「Ansible」で Playbook を選んで実行できます。": {
       "localizations": {
         "en": {
@@ -22600,6 +23513,22 @@
         }
       }
     },
+    "指定した %lld ブロックを捨てる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "drops the %lld blocks named"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定した %lld ブロックを捨てる"
+          }
+        }
+      }
+    },
     "指定した MAC アドレスの NIC に常に同じ IP を割り当てます。VM の一覧には、このネットワークに接続している VM が表示されます。反映には VM の再起動が必要です。": {
       "localizations": {
         "en": {
@@ -22612,6 +23541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "指定した MAC アドレスの NIC に常に同じ IP を割り当てます。VM の一覧には、このネットワークに接続している VM が表示されます。反映には VM の再起動が必要です。"
+          }
+        }
+      }
+    },
+    "指定したブロックのうち、更新のないものが %lld 個ありました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of the blocks named had no write."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定したブロックのうち、更新のないものが %lld 個ありました。"
           }
         }
       }
@@ -23295,6 +24240,22 @@
         }
       }
     },
+    "日時": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日時"
+          }
+        }
+      }
+    },
     "日本向けの設定": {
       "localizations": {
         "en": {
@@ -23599,6 +24560,22 @@
         }
       }
     },
+    "書き戻した": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "written back"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻した"
+          }
+        }
+      }
+    },
     "書き戻した書き込み %lld バイト（%lld ブロック）": {
       "localizations": {
         "en": {
@@ -23631,6 +24608,38 @@
         }
       }
     },
+    "書き戻しに失敗し、残った量が分からない記録では再試験できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The write-back failed and what remained is unknown, so this record can’t be replayed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻しに失敗し、残った量が分からない記録では再試験できません。"
+          }
+        }
+      }
+    },
+    "書き戻しに失敗した記録があります。書き戻しに選んだものは比べられますが、ファイルに残ったかは分かりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A write-back failed. What was picked to be written can be compared, but whether it reached the file is unknown."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻しに失敗した記録があります。書き戻しに選んだものは比べられますが、ファイルに残ったかは分かりません。"
+          }
+        }
+      }
+    },
     "書き戻しに失敗しました。ファイルに残った量は分かりません。": {
       "localizations": {
         "en": {
@@ -23643,6 +24652,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "書き戻しに失敗しました。ファイルに残った量は分かりません。"
+          }
+        }
+      }
+    },
+    "書き戻しに選んだ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "picked to be written"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き戻しに選んだ"
           }
         }
       }
@@ -24419,6 +25444,54 @@
         }
       }
     },
+    "比較": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparison"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較"
+          }
+        }
+      }
+    },
+    "比較する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較する"
+          }
+        }
+      }
+    },
+    "比較できません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not comparable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較できません"
+          }
+        }
+      }
+    },
     "渡す前に確かめること": {
       "localizations": {
         "en": {
@@ -24855,6 +25928,22 @@
         }
       }
     },
+    "発動の条件が記録と違います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trigger differs from the record’s."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "発動の条件が記録と違います。"
+          }
+        }
+      }
+    },
     "発動中": {
       "localizations": {
         "en": {
@@ -24919,6 +26008,38 @@
         }
       }
     },
+    "破棄した": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dropped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄した"
+          }
+        }
+      }
+    },
+    "破棄した書き込み %lld バイト": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dropped writes: %lld bytes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄した書き込み %lld バイト"
+          }
+        }
+      }
+    },
     "破棄した書き込み %lld バイト · キャッシュの上限による書き戻し %lld 回": {
       "localizations": {
         "en": {
@@ -24947,6 +26068,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "破棄した書き込みの量は不明 · キャッシュの上限による書き戻し %lld 回"
+          }
+        }
+      }
+    },
+    "破棄するブロック": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks to drop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄するブロック"
+          }
+        }
+      }
+    },
+    "破棄するブロックをすべて表示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All Blocks to Drop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄するブロックをすべて表示"
+          }
+        }
+      }
+    },
+    "破棄するブロックを指定する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop the blocks named"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄するブロックを指定する"
+          }
+        }
+      }
+    },
+    "破棄に選んだ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "picked to be dropped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄に選んだ"
           }
         }
       }
@@ -26167,6 +27352,22 @@
         }
       }
     },
+    "見送った電源断の記録では再試験できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A power cut that was called off can’t be replayed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見送った電源断の記録では再試験できません。"
+          }
+        }
+      }
+    },
     "規則の無い機器の受け取り先": {
       "localizations": {
         "en": {
@@ -26323,6 +27524,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "記録"
+          }
+        }
+      }
+    },
+    "記録から再試験": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replays a record"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録から再試験"
+          }
+        }
+      }
+    },
+    "記録にあって今回ない更新が %lld セクタ、記録になくて今回ある更新が %lld セクタありました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Of the record’s sectors, %1$lld weren’t written this time, and %2$lld sectors not in the record were."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "記録にあって今回ない更新が %1$lld セクタ、記録になくて今回ある更新が %2$lld セクタありました。"
           }
         }
       }
@@ -26567,6 +27800,38 @@
         }
       }
     },
+    "試験 A": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test A"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試験 A"
+          }
+        }
+      }
+    },
+    "試験 B": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test B"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試験 B"
+          }
+        }
+      }
+    },
     "試験的": {
       "localizations": {
         "en": {
@@ -26579,6 +27844,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "試験的"
+          }
+        }
+      }
+    },
+    "詳細なし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細なし"
           }
         }
       }
@@ -26599,6 +27880,22 @@
         }
       }
     },
+    "詳細を書き出す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Details…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細を書き出す…"
+          }
+        }
+      }
+    },
     "詳細を表示": {
       "localizations": {
         "en": {
@@ -26611,6 +27908,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "詳細を表示"
+          }
+        }
+      }
+    },
+    "詳細を見る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細を見る"
           }
         }
       }
@@ -27570,6 +28883,38 @@
         }
       }
     },
+    "違いのあるブロック": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Different Blocks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "違いのあるブロック"
+          }
+        }
+      }
+    },
+    "違いはありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no differences."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "違いはありません。"
+          }
+        }
+      }
+    },
     "選んだ場所に「%@/…」の同じ名前のフォルダが既にあります。別の場所を選ぶか、そのフォルダを片付けてください。": {
       "localizations": {
         "en": {
@@ -28467,6 +29812,22 @@
         }
       }
     },
+    "電源断のあと、障害を入れたディスクの複製を、仮想マシンのフォルダに残します。複製には、このディスクにあるゲストのデータがすべて入ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the power cut, a clone of the fault disk is kept in the virtual machine’s folder. It holds all of the guest’s data on this disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断のあと、障害を入れたディスクの複製を、仮想マシンのフォルダに残します。複製には、このディスクにあるゲストのデータがすべて入ります。"
+          }
+        }
+      }
+    },
     "電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。": {
       "localizations": {
         "en": {
@@ -28479,6 +29840,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "電源断の前の書き戻しに失敗していたため、ファイルに残った量は分かりません。"
+          }
+        }
+      }
+    },
+    "電源断の詳細": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Power Cut Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断の詳細"
+          }
+        }
+      }
+    },
+    "電源断の詳細を削除できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Delete the Power Cut Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断の詳細を削除できませんでした"
+          }
+        }
+      }
+    },
+    "電源断の詳細を取り込めませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Import the Power Cut Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断の詳細を取り込めませんでした"
+          }
+        }
+      }
+    },
+    "電源断の詳細を書き出せませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Export the Power Cut Details"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断の詳細を書き出せませんでした"
           }
         }
       }
@@ -28527,6 +29952,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、seed値とブロックの番号で残すかを決めます。割合と seed値が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。"
+          }
+        }
+      }
+    },
+    "電源断を見送りました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power cut was called off. "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断を見送りました。"
+          }
+        }
+      }
+    },
+    "電源断直後と同じ内容の、新しいディスクが付きます。今のディスクは外れ、設定タブに残ります。壊れたセクタは引き継ぎません。ゲストでの名前が変わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new disk with the same contents as right after the power cut is attached. The current disk is detached and stays in the Settings tab. Bad sectors aren’t carried over. The name in the guest changes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後と同じ内容の、新しいディスクが付きます。今のディスクは外れ、設定タブに残ります。壊れたセクタは引き継ぎません。ゲストでの名前が変わります。"
+          }
+        }
+      }
+    },
+    "電源断直後と同じ内容の、新しいディスクが付きます。壊れたセクタは引き継ぎません。ゲストでの名前は、付けたあとに表示します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new disk with the same contents as right after the power cut is attached. Bad sectors aren’t carried over. Its name in the guest is shown once it is attached."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後と同じ内容の、新しいディスクが付きます。壊れたセクタは引き継ぎません。ゲストでの名前は、付けたあとに表示します。"
+          }
+        }
+      }
+    },
+    "電源断直後のディスク": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disks as Power Cuts Left Them"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後のディスク"
+          }
+        }
+      }
+    },
+    "電源断直後のディスクを削除できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Delete the Disk Kept after a Power Cut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後のディスクを削除できませんでした"
+          }
+        }
+      }
+    },
+    "電源断直後のディスクを残した": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept the disk as the power cut left it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後のディスクを残した"
+          }
+        }
+      }
+    },
+    "電源断直後のディスクを残す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the disk as the power cut left it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後のディスクを残す"
+          }
+        }
+      }
+    },
+    "電源断直後のディスクを残せませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t keep the disk as the power cut left it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源断直後のディスクを残せませんでした"
           }
         }
       }

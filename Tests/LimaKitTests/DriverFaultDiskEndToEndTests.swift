@@ -517,7 +517,7 @@ struct DriverFaultDiskEndToEndTests {
         let perWrite = lied.counts.liedFlushes  // flushes one `dd ... conv=fsync` sends
         try #require(perWrite >= 1)
         #expect(lied.liedSinceSync == true)
-        #expect(lied.armedFault?.lieOnFlush == .init())
+        #expect(lied.lieOnFlush == .init() && lied.armedFault?.liesOnFlush == true)
         // Cancelling ends the lie without writing back; the next flush writes everything.
         _ = try DriverControl.send(.init(op: .faultClear, faultClear: .init(runID: lied.runID, scenarioID: lying)), instanceDir: dir)
         #expect(try onMac(12) == synced)

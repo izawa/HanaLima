@@ -8,6 +8,9 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
         case sectorsAdded, sectorsRemoved, sectorsCleared, sectorsRepaired, sectorsSaveFailed, sectorsFirstHit
         /// A scenario (docs/27 chapter 11) began or ended.
         case scenarioStarted, scenarioEnded
+        /// The disk was kept after a cut, or couldn't be (docs/28). Only ever in the log, with the VM
+        /// off: apps that don't know it skip the line, but could not read a status with it.
+        case cutImage
     }
 
     /// The scenario step an event belongs to. `step` counts from 1; 0 before the first step.
@@ -93,7 +96,7 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let runID: String
     public let date: Date
     public let kind: Kind
-    /// Without `lieOnFlush`, which goes beside it so older apps can read the line.
+    /// Only the keys every version knows: the rest goes beside it, so older apps can read the line.
     public let fault: DiskFaultSpec?
     public let counts: Counts
     public let droppedBytes: Int?
@@ -101,13 +104,16 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
     public let hostError: HostError?
     public var badSectors: BadSectorInfo? = nil
     public var scenario: ScenarioInfo? = nil
+    /// Not for `discardBlocks`, which older apps would read as dropping everything.
     public var lieOnFlush: DiskFaultSpec.LieOnFlush? = nil
     public var armedCache: ArmedCache? = nil
-    /// On the `powerCut` of a lying cut.
+    /// On the `powerCut` of a lying or recorded cut.
     public var cut: FaultDiskCutResult? = nil
+    /// Only for a recorded cut, or one called off (`cleared` with `mismatch`).
+    public var cutInfo: FaultCutInfo? = nil
 
     /// The fault as it was armed.
-    public var armedFault: DiskFaultSpec? { fault?.with(lieOnFlush) }
+    public var armedFault: FaultSummary? { .init(fault, lieOnFlush: lieOnFlush, cutInfo: cutInfo) }
 }
 
 extension DiskFaultEvent {
@@ -124,6 +130,16 @@ extension DiskFaultEvent {
     public static func lastRecord(ofScenario id: String, instanceDir: URL) -> ScenarioInfo? {
         let records = read(instanceDir: instanceDir, limit: .max).compactMap(\.scenario).filter { $0.id == id }
         return records.first { $0.result != nil } ?? records.first
+    }
+
+    /// The power cut that ended a scenario. Reads the whole file, so not for polling.
+    public static func powerCut(ofScenario id: String, instanceDir: URL) -> DiskFaultEvent? {
+        read(instanceDir: instanceDir, limit: .max).first { $0.kind == .powerCut && $0.scenario?.id == id }
+    }
+
+    /// What became of the disk a cut was to keep, written once the VM is off. A run has one cut at most.
+    public static func cutImage(ofRun id: String, instanceDir: URL) -> DiskFaultEvent? {
+        read(instanceDir: instanceDir, limit: .max).first { $0.kind == .cutImage && $0.runID == id }
     }
 
     /// Only newline-terminated records have been completely written by the driver.

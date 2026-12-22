@@ -75,7 +75,7 @@ public enum ToolCatalog {
                 ],
                 "ids": ["type": "array", "items": ["type": "string"],
                         "description": "VM names (vms, snapshots, map, checks, faults) or network names (networks; observation, which then adds capture, per-connection and DHCP rows)"],
-                "query": ["type": "string", "description": "Filter for templates (required for them), or the help topic"],
+                "query": ["type": "string", "description": "Filter for templates (required for them), the help topic, or for faults two record ids of one VM to compare"],
                 "limit": ["type": "integer", "minimum": 1, "maximum": 100],
                 "cursor": ["type": "string"],
             ],

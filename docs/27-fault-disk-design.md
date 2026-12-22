@@ -1,6 +1,6 @@
 # 障害を入れられるディスク（設計と実装の計画）
 
-2026-12-20。`docs/custom-virtio-ideas.html` の 2 節（Virtio Fault Lab）を、HanaLima のドライバーの VM に作る。試作はブランチ `spike/custom-virtio-blk`、対照設計の 2 案はローカルの `docs/27-codex/`（リポジトリには含めない）。
+2026-12-20。`docs/custom-virtio-ideas.html` の 2 節（Virtio Fault Lab）を、HanaLima のドライバーの VM に作る。試作はブランチ `spike/custom-virtio-blk`、対照設計の 2 案はローカルの `docs/27-codex/`（リポジトリには含めない）。 電源断の記録、比較、再試験、電源断直後のディスクの保存は [docs/28](28-fault-disk-replay-design.md) に書いた。
 
 ## 1. 何を作るか
 

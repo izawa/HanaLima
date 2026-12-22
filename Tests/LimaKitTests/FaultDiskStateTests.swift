@@ -68,7 +68,8 @@ struct FaultDiskStateTests {
         state.complete(.write, success: true, now: now, date: date)
         #expect(state.remaining == 1)
         #expect(state.decide(.flush, now: now, date: date) == .process)
-        #expect(state.complete(.flush, success: true, now: now, date: date) == .cut)
+        #expect(state.complete(.flush, success: true, now: now, date: date) == .checkCut)
+        state.commitCut(now: now, date: date)
         state.recordPowerCut(droppedBytes: 0, pressureFlushes: 2, date: date)
         #expect(state.lastEvent?.counts.lastSuccessfulFlush == 3)
         #expect(state.lastEvent?.counts.successfulFlushes == 1)
@@ -89,7 +90,8 @@ struct FaultDiskStateTests {
         var stopped = state
         stopped.stop(now: now, date: date)
         #expect(throws: DriverControl.Failure.self) { try stopped.arm(spec, flushNegotiated: true, now: now, date: date) }
-        #expect(try state.arm(spec, flushNegotiated: true, now: now, date: date) == .cut)
+        #expect(try state.arm(spec, flushNegotiated: true, now: now, date: date) == .checkCut)
+        state.commitCut(now: now, date: date)
         #expect(state.deadline == nil)
         #expect(state.phase == .cut)
     }

@@ -145,7 +145,8 @@ struct FaultScenarioTests {
         run.advance(&state, flushNegotiated: true, paused: false, now: now, date: date)
         #expect(run.advance(&state, flushNegotiated: true, paused: true, now: now + .seconds(5), date: date) == .none)
         #expect(run.index == 0 && state.phase == .idle)
-        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now + .seconds(5), date: date) == .cut)
+        #expect(run.advance(&state, flushNegotiated: true, paused: false, now: now + .seconds(5), date: date) == .checkCut)
+        state.commitCut(now: now, date: date)
         #expect(run.index == 1 && state.phase == .cut)
     }
 

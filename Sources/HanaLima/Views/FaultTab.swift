@@ -20,9 +20,11 @@ struct FaultDiskDetails: View {
 struct FaultTab: View {
     @Environment(AppModel.self) private var model
     let instance: LimaInstance
+    @State private var sheet: FaultCutSheet?
 
     var body: some View {
         let name = instance.name
+        let files = model.faultCuts(name), records = Set(files.map(\.id))
         let runtime = model.faultDiskStates[name]
         let id = model.faultDiskID(name)
         let events = model.faultEvents(name)
@@ -47,7 +49,7 @@ struct FaultTab: View {
         Form {
             if instance.isRunning, runtime?.attached == true || id != nil {
                 // While running, show the disk the driver attached; the config may have changed since.
-                liveDisk(id: runtime?.status?.badSectors?.diskID ?? id, runtime: runtime)
+                liveDisk(id: runtime?.status?.badSectors?.diskID ?? id, runtime: runtime, records: records)
             } else if let id {
                 Section("障害を入れられるディスク") {
                     FaultDiskDetails(instance: instance, id: id)
@@ -56,22 +58,25 @@ struct FaultTab: View {
             if id != nil || (instance.isRunning && runtime?.attached == true) {
                 BadSectorSection(instance: instance)
             }
+            FaultCutSection(name: name, files: files, sheet: $sheet)
+            FaultImageSection(name: name, images: model.faultImages(name), attached: id != nil)
             Section("記録") {
                 if events.isEmpty {
                     Text("まだ記録はありません。").foregroundStyle(.secondary)
                 }
                 ForEach(events.indices, id: \.self) { index in
-                    FaultEventRow(event: events[index], endUnknown: endUnknown.contains(index))
+                    FaultEventRow(event: events[index], endUnknown: endUnknown.contains(index), records: records, sheet: $sheet)
                 }
             }
         }
         .formStyle(.grouped)
+        .sheet(item: $sheet) { FaultCutSheetView(name: name, dir: instance.instanceDir, sheet: $0) }
         .onAppear { model.watchFaultDisk(name) }
         .onDisappear { model.watchFaultDisk(nil) }
     }
 
     @ViewBuilder
-    private func liveDisk(id: UUID?, runtime: AppModel.FaultDiskRuntime?) -> some View {
+    private func liveDisk(id: UUID?, runtime: AppModel.FaultDiskRuntime?, records: Set<UUID>) -> some View {
         let status = runtime?.attached == true && runtime?.unreachable == false ? runtime?.status : nil
         Section("障害を入れられるディスク") {
             if let id { FaultDiskDetails(instance: instance, id: id) }
@@ -102,7 +107,7 @@ struct FaultTab: View {
                 }
             }
             if let event = status.lastEvent {
-                Section("直近の結果") { FaultEventRow(event: event) }
+                Section("直近の結果") { FaultEventRow(event: event, records: records, sheet: $sheet) }
             }
         }
     }
@@ -149,7 +154,7 @@ private struct FaultStatusSection: View {
             if status.pending > 0 {
                 LabeledContent("待たせている要求") { Text("\(status.pending) 件").monospacedDigit() }
             }
-            if status.phase == .armed, status.lieOnFlush != nil {
+            if status.phase == .armed, status.armedFault?.liesOnFlush == true {
                 LabeledContent("嘘をついたフラッシュ") { Text("\(status.counts.liedFlushes) 回").monospacedDigit() }
                 if let armed = status.armedCache {
                     LabeledContent("予約からの上限による書き戻し") { Text("\(status.pressureFlushes - armed.pressureFlushes) 回").monospacedDigit() }
@@ -220,6 +225,7 @@ private struct FaultArmSection: View {
             }
             if form.kind == .powerCut {
                 lieFields(form)
+                recordFields(form)
             }
             Picker("発動の条件", selection: self.form.trigger) {
                 ForEach(form.triggers(flushNegotiated: flushNegotiated), id: \.self) { trigger in
@@ -253,7 +259,7 @@ private struct FaultArmSection: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             // A seed that isn't a number keeps the last valid one in the form, so check the text too.
-            let badSeed = form.kind == .powerCut && form.liesOnFlush && form.keepsSome && FaultArmForm.seed(seedText) == nil
+            let badSeed = form.kind == .powerCut && form.liesOnFlush && form.dropped == .some && FaultArmForm.seed(seedText) == nil
             Button(form.trigger == .immediate ? "発動" : "予約") {
                 if let spec { model.armFault(name, spec) }
             }
@@ -269,11 +275,12 @@ extension FaultArmSection {
     fileprivate func lieFields(_ form: FaultArmForm) -> some View {
         Toggle("フラッシュに嘘をつく", isOn: self.form.liesOnFlush)
         if form.liesOnFlush {
-            Picker("電源断で残す書き込み", selection: self.form.keepsSome) {
-                Text("すべて捨てる").tag(false)
-                Text("一部を残す").tag(true)
+            Picker("電源断で残す書き込み", selection: self.form.dropped) {
+                Text("すべて捨てる").tag(FaultArmForm.Dropped.all)
+                Text("一部を残す").tag(FaultArmForm.Dropped.some)
+                Text("破棄するブロックを指定する").tag(FaultArmForm.Dropped.listed)
             }
-            if form.keepsSome {
+            if form.dropped == .some {
                 Stepper(value: self.form.keepPercent, in: DiskFaultSpec.LieOnFlush.keepRange.lowerBound + 1...DiskFaultSpec.LieOnFlush.keepRange.upperBound) {
                     LabeledContent("残す割合") { Text("\(form.keepPercent) %").monospacedDigit() }
                 }
@@ -283,7 +290,30 @@ extension FaultArmSection {
                     Text("seed値には 0〜4294967295 の整数（半角）を入力してください。").font(.caption).foregroundStyle(.red)
                 }
             }
+            if form.dropped == .listed {
+                TextField("破棄するブロック", text: self.form.blocksText, prompt: Text(verbatim: "3074, 3075"))
+                if let blocks = FaultArmForm.blocks(form.blocksText) {
+                    Text("\(FaultSummary.blocksText(Array(blocks.prefix(8)), count: blocks.count))で更新された部分だけを破棄します。ほかの更新は書き戻します。更新のないブロックが 1 つでもあれば、電源断を見送ります。")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("4 KiB のブロックの番号を、「,」で区切って半角の整数で入力してください（1〜1,024 個、重複なし）。ディスクの先頭のブロックが 0 です。")
+                        .font(.caption).foregroundStyle(form.blocksText.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
+                }
+            }
             Text("電源断を予約してから発動するまで、ゲストのフラッシュに成功と答え、書き込みをファイルに書き戻しません。一部を残すときは、4 KiB のブロックごとに、seed値とブロックの番号で残すかを決めます。割合と seed値が同じなら、電源断のときにキャッシュにある同じブロックについて、同じ判断になります。予約中でも、次の書き込みでキャッシュが上限（64 MiB）を超えるときは、その書き込みの前にキャッシュ全体がファイルに書き戻されます。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    fileprivate func recordFields(_ form: FaultArmForm) -> some View {
+        Toggle("ブロックごとに記録する", isOn: form.alwaysRecords ? .constant(true) : self.form.recordsCut).disabled(form.alwaysRecords)
+        Toggle(isOn: self.form.keepsImage) {
+            Text("電源断直後のディスクを残す")
+            Text("復旧処理が動く前の、このディスクの複製を残します。ゲストのデータが入ります。同じ内容のディスクを、あとから何度でも作れます。")
+        }
+        if form.recordsCut || form.alwaysRecords, !form.liesOnFlush, form.trigger == .afterFlushes {
+            Text("フラッシュに嘘をつかずにフラッシュの回数で発動すると、直前のフラッシュで書き戻しが済むため、候補は 0 件になります。")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -464,13 +494,7 @@ extension FaultScenario.Step {
             return String(localized: "壊れたセクタを足す · \(entry.kind.title) · \(FaultScenarioDraft.Step.sectors(entry.ranges))")
         case .wait(let seconds): return String(localized: "\(seconds) 秒待つ")
         case .fault(let spec):
-            let trigger = switch spec.trigger {
-            case .immediate: String(localized: "すぐに発動")
-            case .afterWrites(let n): String(localized: "書き込み \(n) 回で発動")
-            case .afterFlushes(let n): String(localized: "フラッシュ \(n) 回で発動")
-            }
-            guard spec.kind != .powerCut, let seconds = spec.seconds else { return "\(spec.label) · \(trigger)" }
-            return String(localized: "\(spec.label) · \(trigger) · \(seconds) 秒")
+            return spec.summary.stepLabel
         }
     }
 }
@@ -503,7 +527,7 @@ private extension FaultScenarioRun.Result {
     }
 }
 
-private extension DiskFaultSpec.Kind {
+extension DiskFaultSpec.Kind {
     var title: String {
         switch self {
         case .ioError: String(localized: "I/O エラー")
@@ -511,22 +535,6 @@ private extension DiskFaultSpec.Kind {
         case .powerCut: String(localized: "電源断")
         case .delay: String(localized: "遅延")
         }
-    }
-}
-
-private extension DiskFaultSpec {
-    /// The kind, with the amount for a delay.
-    var label: String {
-        if kind == .delay, let delayMilliseconds { return String(localized: "遅延 \(delayMilliseconds) ms") }
-        guard let lie = lieOnFlush else { return kind.title }
-        return "\(kind.title) · \(lie.label)"
-    }
-}
-
-extension DiskFaultSpec.LieOnFlush {
-    var label: String {
-        guard keepPercent > 0, let seed else { return String(localized: "フラッシュに嘘をつく · すべて捨てる") }
-        return String(localized: "フラッシュに嘘をつく · \(keepPercent) % を残す（seed値 \(String(seed))）")
     }
 }
 
@@ -541,7 +549,7 @@ private extension FaultArmForm.Trigger {
 }
 
 /// What a lying power cut kept, and the values to compare two runs by.
-private struct FaultCutRows: View {
+struct FaultCutRows: View {
     let cut: FaultDiskCutResult
 
     var body: some View {
@@ -565,6 +573,9 @@ private struct FaultCutRows: View {
 private struct FaultEventRow: View {
     let event: DiskFaultEvent
     var endUnknown = false
+    /// The IDs of the records that are there.
+    let records: Set<UUID>
+    @Binding var sheet: FaultCutSheet?
 
     private var title: String {
         switch event.kind {
@@ -583,6 +594,7 @@ private struct FaultEventRow: View {
         case .sectorsFirstHit: String(localized: "壊れたセクタに初めて当たった")
         case .scenarioStarted: String(localized: "シナリオを開始")
         case .scenarioEnded: String(localized: "シナリオの終了")
+        case .cutImage: event.cutInfo?.imageError == nil ? String(localized: "電源断直後のディスクを残した") : String(localized: "電源断直後のディスクを残せませんでした")
         }
     }
 
@@ -595,8 +607,8 @@ private struct FaultEventRow: View {
                 Text(title).fontWeight(.medium)
                 if let fault = event.armedFault, event.kind != .powerCut { Text(fault.label) }
             }
-            if event.kind == .powerCut, let lie = event.lieOnFlush {
-                Text("\(lie.label) · 嘘をついたフラッシュ \(counts.liedFlushes) 回")
+            if event.kind == .powerCut, let fault = event.armedFault, fault.liesOnFlush, let choice = fault.choiceLabel {
+                Text("\(choice) · 嘘をついたフラッシュ \(counts.liedFlushes) 回")
                 if let armed = event.armedCache, let pressure = event.pressureFlushes {
                     Text("予約からの上限による書き戻し \(pressure - armed.pressureFlushes) 回").font(.caption).foregroundStyle(.secondary)
                 }
@@ -611,7 +623,7 @@ private struct FaultEventRow: View {
                     // A failed write-back may have put part of the cache in the file.
                     Text("破棄した書き込みの量は不明 · キャッシュの上限による書き戻し \(pressure) 回")
                 }
-                if event.lieOnFlush != nil {
+                if event.armedFault?.liesOnFlush == true {
                     // Lied flushes were answered as successful but not synced.
                     if let number = counts.lastSyncedFlush {
                         Text("最後に実際に同期したフラッシュの要求番号は \(number) です。")
@@ -620,6 +632,20 @@ private struct FaultEventRow: View {
                     }
                 } else if let number = counts.lastSuccessfulFlush {
                     Text("最後に成功したフラッシュの要求番号は \(number) です。")
+                }
+            }
+            if let info = event.cutInfo {
+                if let mismatch = info.mismatch { Text(mismatch.message) }
+                if let id = info.recordID {
+                    if records.contains(id) {
+                        Button("詳細を見る") { sheet = .detail(id) }
+                    } else {
+                        Text("詳細なし").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if let error = info.imageError { Text(error).foregroundStyle(.orange) }
+                if let error = info.saveError {
+                    Text("ブロックごとの詳細を保存できませんでした: \(error)").foregroundStyle(.orange)
                 }
             }
             if let scenario = event.scenario {

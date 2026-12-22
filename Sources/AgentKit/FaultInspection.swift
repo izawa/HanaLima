@@ -35,6 +35,28 @@ public struct FaultInspection: Sendable {
     public var table: BadSectorTable?
     /// The newest first; nil when they can't be read.
     public var events: [DiskFaultEvent]?
+    /// Of power cuts, the newest first.
+    public var records: [FaultCutStore.File] = []
+    /// Of the two records asked for.
+    public var comparison: Result<Comparison, Error>?
+
+    public struct Comparison: Sendable {
+        let difference: FaultCutComparison
+        let sameDisk: Bool
+        public init(_ difference: FaultCutComparison, sameDisk: Bool) { self.difference = difference; self.sameDisk = sameDisk }
+
+        /// Totals only: the blocks stay in the app.
+        var row: String {
+            let d = difference, m = d.mismatch
+            func percent(_ part: Int, _ whole: Int) -> String { String(format: "%.1f%%", 100 * Double(part) / Double(whole)) }
+            return "comparison\t" + (d.unionSectors == 0 ? "both records are empty"
+                : "sharedSectors=\(d.sharedSectors)/\(d.unionSectors) (\(percent(d.sharedSectors, d.unionSectors)))")
+                + "\t" + (d.comparesDecisions ? "sameDecision=\(d.agreeingSectors)/\(d.sharedSectors) (\(percent(d.agreeingSectors, d.sharedSectors)))"
+                           : "sameDecision=not comparable")
+                + "\tonlyInFirst=\(m.missingBlocks) onlyInSecond=\(m.addedBlocks) otherSectors=\(m.changedBlocks) (blocks)"
+                + (sameDisk ? "" : "\tdifferent disks: equal numbers needn't mean the same data")
+        }
+    }
 
     public init(name: String, diskID: UUID?, bytes: Int64?, state: State, table: BadSectorTable? = nil,
                 events: [DiskFaultEvent]? = []) {
@@ -45,10 +67,25 @@ public struct FaultInspection: Sendable {
     public static let header = "vm\tstate\tsizeGiB\tphase\tscenario\tbadSectorEntries"
     static let sectorHeader = "entry\tkind\tsectors\tranges(start+count)"
     static let eventHeader = "event\ttime\trun\tkind\tdetail"
+    static let recordHeader = "record\tid\ttime\torigin"
     static let rangesShown = 8
 
     private var status: FaultDiskStatus? {
         if case .attached(let status) = state { status } else { nil }
+    }
+
+    private func recordLines(_ limit: Int) -> [String] {
+        guard !records.isEmpty else { return [] }
+        return ["records\t\(records.count)\tbytes=\(records.reduce(0) { $0 + $1.bytes })", Self.recordHeader]
+            + records.prefix(limit).map { ["record", $0.id.uuidString.lowercased(), MapInspection.timestamp($0.modified), $0.origin == .imported ? "imported" : "recorded"].joined(separator: "\t") }
+    }
+
+    private var comparisonLines: [String] {
+        switch comparison {
+        case nil: []
+        case .success(let comparison)?: [comparison.row]
+        case .failure(let error)?: ["comparison\terror: \(Self.reason("\(error)"))"]
+        }
     }
 
     /// One line per VM, for the list without `ids`.
@@ -74,7 +111,8 @@ public struct FaultInspection: Sendable {
     public func details(limit: Int, offset: Int = 0) -> String {
         if diskID == nil, state == .stopped || state == .notAttached {
             // A disk taken off leaves its events.
-            return (["# faults \(name)", "none\tthe VM has no fault disk"] + (offset == 0 && events != [] ? eventLines(limit) : []))
+            return (["# faults \(name)", "none\tthe VM has no fault disk"] + comparisonLines
+                + (offset == 0 ? recordLines(limit) + (events != [] ? eventLines(limit) : []) : []))
                 .joined(separator: "\n")
         }
         var lines = ["# faults \(name)", Self.header, row]
@@ -108,7 +146,7 @@ public struct FaultInspection: Sendable {
         } else {
             lines.append("badSectors\tunknown (the table can't be read now)")
         }
-        return (lines + (offset == 0 ? eventLines(limit) : [])).joined(separator: "\n")
+        return (lines + comparisonLines + (offset == 0 ? recordLines(limit) + eventLines(limit) : [])).joined(separator: "\n")
     }
 
     private func eventLines(_ limit: Int) -> [String] {
@@ -157,7 +195,8 @@ public struct FaultInspection: Sendable {
     }
 
     /// In the words of a scenario's step.
-    static func describe(_ fault: DiskFaultSpec) -> String {
+    static func describe(_ summary: FaultSummary) -> String {
+        let fault = summary.base
         var parts = ["kind=\(fault.kind.rawValue)"]
         switch fault.trigger {
         case .immediate: break
@@ -166,9 +205,16 @@ public struct FaultInspection: Sendable {
         }
         if let seconds = fault.seconds { parts.append("seconds=\(seconds)") }
         if let delay = fault.delayMilliseconds { parts.append("delayMilliseconds=\(delay)") }
-        if let lie = fault.lieOnFlush {
-            parts.append("lieOnFlush.keepPercent=\(lie.keepPercent)" + (lie.seed.map { " seed=\($0)" } ?? ""))
+        switch summary.method {
+        case .discardAll?: if summary.liesOnFlush { parts.append("lieOnFlush.keepPercent=0") }
+        case .percentage(let keepPercent, let seed)?: parts.append("lieOnFlush.keepPercent=\(keepPercent) seed=\(seed)")
+        case .discardBlocks(let blocks, let count)?:
+            parts.append("lieOnFlush.discardBlocks=" + blocks.map(String.init).joined(separator: ",") + (count > blocks.count ? ",… \(count - blocks.count) more" : ""))
+        case .replay(let source)?: parts.append("replayCut.source=\(source.uuidString.lowercased()) flush=\(summary.liesOnFlush ? "lie" : "normal")")
+        case nil: break
         }
+        if summary.recordsCut { parts.append("recordCut=true") }
+        if summary.keepsImage { parts.append("keepImage=true") }
         return parts.joined(separator: " ")
     }
 
@@ -200,6 +246,13 @@ public struct FaultInspection: Sendable {
             parts.append("candidateBlocks=\(cut.candidateBlocks) pickedBlocks=\(cut.selectedBlocks) writeBack=\(cut.writeBack.rawValue)"
                 + " persistedBytes=\(cut.persistedBytes.map(String.init) ?? "unknown")"
                 + " candidateDigest=\(cut.candidateDigest.prefix(16)) pickedDigest=\(cut.selectedDigest.prefix(16))")
+        }
+        if let info = event.cutInfo {
+            if let mismatch = info.mismatch { parts.append(mismatch.description) }
+            if let id = info.recordID { parts.append("record=\(id.uuidString.lowercased())") }
+            if let id = info.imageID, info.imageError == nil { parts.append("image=\(id.uuidString.lowercased())") }
+            if let error = info.imageError { parts.append("imageNotKept: \(reason(error))") }
+            if let error = info.saveError { parts.append("recordNotSaved: \(reason(error))") }
         }
         if let error = event.hostError { parts.append("hostError=\(error.operation.rawValue) errno=\(error.errno)") }
         return ["event", MapInspection.timestamp(event.date), run(event.runID), event.kind.rawValue, parts.joined(separator: "; ")].joined(separator: "\t")
