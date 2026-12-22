@@ -13976,16 +13976,16 @@
     },
     "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。"
           }
         }
       }
@@ -21204,22 +21204,6 @@
         }
       }
     },
-    "壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bad sectors require a newer driver. Update HanaLima, then restart the virtual machine."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。"
-          }
-        }
-      }
-    },
     "壊れたセクタの設定をすべて削除しますか？": {
       "localizations": {
         "en": {
@@ -21280,6 +21264,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "壊れたセクタを削除"
+          }
+        }
+      }
+    },
+    "壊れたセクタを設定するには、この HanaLima から仮想マシンを再起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To set bad sectors, restart the virtual machine from this HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタを設定するには、この HanaLima から仮想マシンを再起動してください。"
           }
         }
       }
@@ -27845,16 +27845,16 @@
     },
     "開始の直前にファイルをもう一度調べ、変わっていれば開始しません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The files are checked again just before the start, and the scenario doesn’t start if they changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"
           }
         }
       }

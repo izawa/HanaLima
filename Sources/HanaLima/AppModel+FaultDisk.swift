@@ -296,7 +296,7 @@ extension AppModel {
     // MARK: - Bad sectors
 
     static var badSectorDriverRequired: String {
-        String(localized: "壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。")
+        String(localized: "壊れたセクタを設定するには、この HanaLima から仮想マシンを再起動してください。")
     }
 
     /// A sheet or confirmation keeps the exact disk and revision the user saw.

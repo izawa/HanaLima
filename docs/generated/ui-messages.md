@@ -111,7 +111,7 @@
 - 174　文字列　ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。 ／ Check the file. An empty file, or one whose size isn’t a multiple of 512 bytes, can’t be used.
 - 189　文字列　変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。 ／ Couldn’t confirm the new settings. The disk file was kept. Reload and check the settings.
 - 193　文字列　ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。 ／ The disk change didn’t take effect. Check Lima’s _config/override.yaml.
-- 299　文字列　壊れたセクタの設定には新しいドライバーが必要です。HanaLima を更新してから仮想マシンを再起動してください。 ／ Bad sectors require a newer driver. Update HanaLima, then restart the virtual machine.
+- 299　文字列　壊れたセクタを設定するには、この HanaLima から仮想マシンを再起動してください。 ／ To set bad sectors, restart the virtual machine from this HanaLima.
 - 341　文字列　ディスクの容量を確認できませんでした。 ／ Couldn’t determine the disk capacity.
 - 353　文字列　今はディスクの状態を読み取れません。 ／ Can’t read the disk’s state right now.
 - 360　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
