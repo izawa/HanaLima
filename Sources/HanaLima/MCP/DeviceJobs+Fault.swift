@@ -287,7 +287,7 @@ extension DeviceJobs {
     /// device attached when `watchingUSB`: a power cut that nobody approved.
     private func follow(_ start: FaultScenarioStart, _ vm: LimaInstance, watchingUSB: Bool, jobID: String) async {
         let name = vm.name, dir = vm.instanceDir, id = start.requestID, jobs = state.jobs
-        var cancelSent = false, usbSeen = false, silent = 0
+        var cancelSent = false, usbSeen = false, usbCancelled = false, silent = 0
         func unverified(_ message: String) {
             jobs.record(jobID, JobTargetResult(target: name, outcome: "unverified", message: message))
         }
@@ -295,19 +295,24 @@ extension DeviceJobs {
             if jobs.job(jobID)?.note == nil { jobs.setNote(jobID, Self.accepted(id)) }
             // The next `vm start` must not come too early.
             let stopped = result == .powerCut ? await stops(vm) : true
-            if usbSeen, result == .cancelled {
+            if usbCancelled, result == .cancelled {
                 return fail(jobID, name, "cancelled (step \(step)/\(total)): a USB device was attached to the VM; start again with a new key (the user is asked)")
             }
-            jobs.record(jobID, FaultScenarioReport.result(vm: name, result, step: step, total: total, failure: failure))
+            var row = FaultScenarioReport.result(vm: name, result, step: step, total: total, failure: failure)
+            if usbSeen, result == .powerCut { row.message = (row.message.map { $0 + "; " } ?? "") + "a USB device was attached before the end, too late to cancel: tell the user" }
+            jobs.record(jobID, row)
             if !stopped { unverified("the power was cut, but the VM isn't reported stopped yet") }
         }
         while true {
-            if watchingUSB, !usbSeen {
+            let asked = jobs.job(jobID)?.cancelRequested == true
+            // Only a device seen: no answer may be a passing delay, and would end the test for nothing.
+            if watchingUSB, !usbSeen, !asked {
                 usbSeen = FaultCommand.USBUse(try? await AppModel.sendFaultRequest(.init(op: .status), to: dir)) == .attached
             }
-            if !cancelSent, usbSeen || jobs.job(jobID)?.cancelRequested == true {
+            if !cancelSent, usbSeen || asked {
                 let clear = FaultDiskClear(runID: start.runID, scenarioID: id)
                 cancelSent = (try? await AppModel.sendFaultRequest(.init(op: .faultClear, faultClear: clear), to: dir)) != nil
+                usbCancelled = cancelSent && usbSeen && !asked
             }
             let status = try? await AppModel.sendFaultRequest(.init(op: .faultStatus), to: dir).faultStatus
             if let status, status.runID == start.runID {
