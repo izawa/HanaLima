@@ -1,3 +1,4 @@
+import AgentKit
 import Darwin
 import Foundation
 import LimaKit
@@ -109,7 +110,7 @@ extension AppModel {
         return nil
     }
 
-    private enum FaultDiskChange {
+    enum FaultDiskChange {
         case create(Int64), detach, attach(UUID), delete(UUID)
     }
 
@@ -120,68 +121,80 @@ extension AppModel {
     func deleteFaultDisk(_ name: String, id: UUID) { changeFaultDisk(name, .delete(id)) }
 
     private func changeFaultDisk(_ name: String, _ change: FaultDiskChange) {
-        guard let client, let vm = instance(named: name), faultDiskChangeBlocker(name) == nil else { return }
-        operations[name] = Operation(kind: .edit)
-        Task {
-            defer { operations[name]?.isRunning = false }
+        guard client != nil, faultDiskChangeBlocker(name) == nil else { return }
+        // Immediate: the VM is marked busy before this returns.
+        Task.immediate {
             do {
-                // Check again before touching files, especially after a delete confirmation.
-                guard let current = try await client.list().first(where: { $0.name == name }),
-                      current.dir == vm.dir, current.usesHanaLimaDriver, current.status == .stopped,
-                      let effective = current.config, current.faultDiskID == vm.faultDiskID, !isHibernated(name) else {
+                try await changeFaultDiskNow(name, change)
+            } catch {
+                alert = AlertMessage(title: String(localized: "\(name) のディスクの変更を確認できませんでした"), message: error.localizedDescription)
+            }
+        }
+    }
+
+    /// The change itself, marking the VM busy meanwhile. Throws what to tell the person.
+    func changeFaultDiskNow(_ name: String, _ change: FaultDiskChange) async throws {
+        if let blocker = faultDiskChangeBlocker(name) { throw DiskChangeError(blocker) }
+        guard let client, let vm = instance(named: name) else { throw DiskChangeError(String(localized: "limactl が見つかりません。")) }
+        operations[name] = Operation(kind: .edit)
+        defer { operations[name]?.isRunning = false }
+        do {
+            // Check again before touching files, especially after a delete confirmation.
+            guard let current = try await client.list().first(where: { $0.name == name }),
+                  current.dir == vm.dir, current.usesHanaLimaDriver, current.status == .stopped,
+                  let effective = current.config, current.faultDiskID == vm.faultDiskID, !isHibernated(name) else {
+                throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
+            }
+            let raw = try JSONValue.parseYAML(client.configYAML(of: current))
+            let original = InstanceConfig(raw: raw, effective: effective)
+            guard original.disposable != true else { throw DiskChangeError(FaultDiskPolicy.disposable.reason) }
+            let dir = current.instanceDir
+            var updated = original
+            var created: UUID?
+            switch change {
+            case .delete(let id):
+                guard !FaultDiskImage.referencedIDs(raw: raw, effective: effective).contains(id) else {
                     throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
                 }
-                let raw = try JSONValue.parseYAML(client.configYAML(of: current))
-                let original = InstanceConfig(raw: raw, effective: effective)
-                guard original.disposable != true else { throw DiskChangeError(FaultDiskPolicy.disposable.reason) }
-                let dir = current.instanceDir
-                var updated = original
-                var created: UUID?
-                switch change {
-                case .delete(let id):
-                    guard !FaultDiskImage.referencedIDs(raw: raw, effective: effective).contains(id) else {
-                        throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
-                    }
-                    try deleteFaultDiskFiles(instanceDir: dir, id: id)
-                    return
-                case .create(let bytes):
-                    guard current.faultDiskID == nil else { return }
-                    created = try FaultDiskImage.create(instanceDir: dir, bytes: bytes)
-                    updated.faultDiskID = created
-                case .detach:
-                    guard current.faultDiskID != nil else { return }
-                    updated.faultDiskID = nil
-                case .attach(let id):
-                    guard current.faultDiskID == nil else { return }
-                    guard let entry = FaultDiskImage.list(instanceDir: dir).first(where: { $0.id == id }),
-                          entry.bytes > 0, entry.bytes.isMultiple(of: Int64(FaultDiskRequest.sectorSize)) else {
-                        throw DiskChangeError(String(localized: "ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。"))
-                    }
-                    updated.faultDiskID = id
+                try deleteFaultDiskFiles(instanceDir: dir, id: id)
+                return
+            case .create(let bytes):
+                guard current.faultDiskID == nil else { return }
+                created = try FaultDiskImage.create(instanceDir: dir, bytes: bytes)
+                updated.faultDiskID = created
+            case .detach:
+                guard current.faultDiskID != nil else { return }
+                updated.faultDiskID = nil
+            case .attach(let id):
+                guard current.faultDiskID == nil else { return }
+                guard let entry = FaultDiskImage.list(instanceDir: dir).first(where: { $0.id == id }),
+                      entry.bytes > 0, entry.bytes.isMultiple(of: Int64(FaultDiskRequest.sectorSize)) else {
+                    throw DiskChangeError(String(localized: "ファイルを確認してください。空のファイルや、容量が 512 バイトの倍数でないファイルは使えません。"))
                 }
-                do {
-                    for try await entry in client.edit(name, set: updated.setExpressions(comparedTo: original)) {
-                        appendLog(entry, to: name)
-                    }
-                } catch {
-                    if let created { try deleteFaultDiskFiles(instanceDir: dir, id: created) }
-                    throw error
-                }
-                // After a successful edit, lima.yaml can reference the new disk even under an override.
-                guard let actual = await refreshAndReadList()?.first(where: { $0.name == name }),
-                      actual.dir == current.dir, actual.usesHanaLimaDriver, let config = actual.config else {
-                    throw DiskChangeError(String(localized: "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。"))
-                }
-                let value = config["vmOpts"]?["hanalima"]?["faultDisk"]
-                guard actual.faultDiskID == updated.faultDiskID, updated.faultDiskID != nil || value == nil else {
-                    throw DiskChangeError(String(localized: "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。"))
+                updated.faultDiskID = id
+            }
+            do {
+                for try await entry in client.edit(name, set: updated.setExpressions(comparedTo: original)) {
+                    appendLog(entry, to: name)
                 }
             } catch {
-                let message = diskErrorMessage(error)
-                operations[name]?.error = message
-                alert = AlertMessage(title: String(localized: "\(name) のディスクの変更を確認できませんでした"), message: message)
-                await refresh()
+                if let created { try deleteFaultDiskFiles(instanceDir: dir, id: created) }
+                throw error
             }
+            // After a successful edit, lima.yaml can reference the new disk even under an override.
+            guard let actual = await refreshAndReadList()?.first(where: { $0.name == name }),
+                  actual.dir == current.dir, actual.usesHanaLimaDriver, let config = actual.config else {
+                throw DiskChangeError(String(localized: "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。"))
+            }
+            let value = config["vmOpts"]?["hanalima"]?["faultDisk"]
+            guard actual.faultDiskID == updated.faultDiskID, updated.faultDiskID != nil || value == nil else {
+                throw DiskChangeError(String(localized: "ディスクの変更が反映されませんでした。Lima の _config/override.yaml を確認してください。"))
+            }
+        } catch {
+            let message = diskErrorMessage(error)
+            operations[name]?.error = message
+            await refresh()
+            throw DiskChangeError(message)
         }
     }
 
@@ -220,6 +233,52 @@ extension AppModel {
         if let status { state.status = status }
         state.unreachable = status == nil
         if state != faultDiskStates[name] { faultDiskStates[name] = state }
+    }
+
+    // MARK: - inspect
+
+    /// The fault disks for MCP's `inspect`, asking the drivers of running VMs now: every VM with
+    /// one, or of `names` those that exist (`diskID` nil and not attached: it has none).
+    func faultInspections(_ names: [String]) async -> [FaultInspection] {
+        let vms = names.isEmpty ? instances.filter { $0.faultDiskID != nil || faultDiskStates[$0.name]?.attached == true }
+            : names.compactMap(instance(named:))
+        return await withTaskGroup(of: (Int, FaultInspection).self) { group in
+            for (index, vm) in vms.enumerated() {
+                group.addTask { (index, await Self.faultInspection(vm, withEvents: !names.isEmpty)) }
+            }
+            var found: [(Int, FaultInspection)] = []
+            for await one in group { found.append(one) }
+            return found.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+    }
+
+    @concurrent private nonisolated static func faultInspection(_ vm: LimaInstance, withEvents: Bool) async -> FaultInspection {
+        let dir = vm.instanceDir
+        var state = FaultInspection.State.noAnswer
+        var table: BadSectorTable?
+        if vm.status == .stopped {
+            state = .stopped
+        } else if !vm.usesHanaLimaDriver {
+            state = .notAttached
+        } else if vm.isRunning {
+            do {
+                let reply = try DriverControl.send(.init(op: .faultSectors), instanceDir: dir, timeout: 2)
+                if let status = reply.faultStatus { state = .attached(status) }
+                table = reply.badSectors
+            } catch let failure as DriverControl.Failure where failure.isRefusal {
+                state = .refused(failure.description, status: try? DriverControl.send(.init(op: .status), instanceDir: dir, timeout: 2), diskID: vm.faultDiskID)
+            } catch {}
+        }
+        // The table in use names its disk; the settings may have moved on since this run started.
+        let disk = (table?.diskID ?? vm.faultDiskID).flatMap { id in
+            FaultDiskImage.list(instanceDir: dir).first { $0.id == id }
+        }
+        if state == .stopped || state == .notAttached, let disk {
+            table = try? BadSectorStore.load(instanceDir: dir, id: disk.id, capacitySectors: disk.capacitySectors)
+        }
+        var events: [DiskFaultEvent]? = withEvents ? DiskFaultEvent.read(instanceDir: dir, limit: 100) : []
+        if withEvents, events == [], DiskFaultEvent.hasLog(instanceDir: dir) { events = nil }
+        return FaultInspection(name: vm.name, diskID: vm.faultDiskID, bytes: disk?.bytes, state: state, table: table, events: events)
     }
 
     // MARK: - Bad sectors
@@ -327,35 +386,12 @@ extension AppModel {
 
     func editBadSectors(_ disk: BadSectorDisk, _ change: BadSectorChange) {
         let name = disk.name
-        let state = badSectorState(name)
-        guard let vm = instance(named: name), disk.matches(vm, status: faultDiskStates[name]?.status),
-              badSectorDisk?.sameDisk(as: disk) == true, badSectorLoadError == nil else { return }
-        var add: BadSectorEntry?
-        var remove: UUID?
-        var removeAll: Bool?
-        switch change {
-        case .add(let entry):
-            guard BadSectorAccess.canAdd(state) else { return }
-            add = entry
-        case .remove(let id):
-            guard BadSectorAccess.canRemove(state) else { return }
-            remove = id
-        case .removeAll:
-            guard BadSectorAccess.canRemove(state) else { return }
-            removeAll = true
-        }
-        operations[name] = Operation(kind: .edit)
-        Task {
-            defer { operations[name]?.isRunning = false }
+        guard let vm = instance(named: name), badSectorDisk?.sameDisk(as: disk) == true, badSectorLoadError == nil,
+              canEditBadSectors(disk, change) else { return }
+        // Immediate: the VM is marked busy before this returns.
+        Task.immediate {
             do {
-                let updated: BadSectorTable
-                if let runID = disk.runID {
-                    let edit = FaultSectorsEdit(runID: runID, requestID: UUID().uuidString, diskID: disk.table.diskID,
-                                                expectedRevision: disk.table.revision, add: add, remove: remove, removeAll: removeAll)
-                    updated = try await sendSectorEdit(edit, to: disk.dir)
-                } else {
-                    updated = try await editStoppedSectors(disk, change)
-                }
+                let updated = try await editBadSectorsNow(disk, change)
                 // Reopening the tab during client.list() can load the pre-edit table again.
                 if let shown = badSectorDisk, shown.sameDisk(as: disk), shown.table.revision == disk.table.revision {
                     badSectorDisk = BadSectorDisk(name: name, dir: disk.dir, runID: disk.runID,
@@ -363,18 +399,49 @@ extension AppModel {
                     badSectorLoadError = nil
                 }
             } catch {
-                var message = diskErrorMessage(error)
-                let refusal = error as? DriverControl.Failure
-                if error is SectorTableChanged || (refusal?.isRefusal == true && message.contains("the bad-sector table has changed")) {
-                    message = await reloadChangedSectors(vm, disk: disk)
-                }
+                let message = error is SectorTableChanged ? await reloadChangedSectors(vm, disk: disk) : diskErrorMessage(error)
                 alert = AlertMessage(title: String(localized: "\(name) の壊れたセクタの変更を確認できませんでした"), message: message)
             }
             if disk.runID != nil { await pollFaultDisk(name) }
         }
     }
 
-    private struct SectorTableChanged: Error {}
+    private func canEditBadSectors(_ disk: BadSectorDisk, _ change: BadSectorChange) -> Bool {
+        guard let vm = instance(named: disk.name), disk.matches(vm, status: faultDiskStates[disk.name]?.status) else { return false }
+        let state = badSectorState(disk.name)
+        if case .add = change { return BadSectorAccess.canAdd(state) }
+        return BadSectorAccess.canRemove(state)
+    }
+
+    /// The edit itself, of the table and revision in `disk`, marking the VM busy meanwhile.
+    /// Throws `SectorTableChanged` when the table has moved on.
+    func editBadSectorsNow(_ disk: BadSectorDisk, _ change: BadSectorChange) async throws -> BadSectorTable {
+        let name = disk.name
+        guard canEditBadSectors(disk, change) else {
+            throw DiskChangeError(String(localized: "仮想マシンの状態が変わりました。設定を確認してください。"))
+        }
+        operations[name] = Operation(kind: .edit)
+        defer { operations[name]?.isRunning = false }
+        guard let runID = disk.runID else { return try await editStoppedSectors(disk, change) }
+        var add: BadSectorEntry?
+        var remove: UUID?
+        var removeAll: Bool?
+        switch change {
+        case .add(let entry): add = entry
+        case .remove(let id): remove = id
+        case .removeAll: removeAll = true
+        }
+        let edit = FaultSectorsEdit(runID: runID, requestID: UUID().uuidString, diskID: disk.table.diskID,
+                                    expectedRevision: disk.table.revision, add: add, remove: remove, removeAll: removeAll)
+        do {
+            return try await sendSectorEdit(edit, to: disk.dir)
+        } catch let failure as DriverControl.Failure where failure.isRefusal
+            && failure.description.contains("the bad-sector table has changed") {
+            throw SectorTableChanged()
+        }
+    }
+
+    struct SectorTableChanged: Error {}
 
     private func editStoppedSectors(_ disk: BadSectorDisk, _ change: BadSectorChange) async throws -> BadSectorTable {
         let id = disk.table.diskID
@@ -599,37 +666,35 @@ extension AppModel {
     /// for confirmation; guest files are looked at first (docs/27 chapter 12), and again on confirming.
     func startFaultScenario(_ name: String, _ draft: FaultScenarioDraft) {
         guard canStartFaultScenario, let status = armableStatus(name), let vm = instance(named: name) else { return }
-        let title = String(localized: "\(name) のシナリオを開始できません")
-        guard !draft.liesOnFlush || status.lieOnFlushVersion != nil else {
-            alert = AlertMessage(title: title, message: Self.noLieMessage)
-            return
-        }
-        guard draft.addsBadSectors || draft.endsInPowerCut else {
-            do {
-                let scenario = try draft.resolved { _, _ in throw DiskChangeError("") }
-                sendFaultScenario(.init(runID: status.runID, requestID: UUID().uuidString, scenario: scenario), to: name, dir: vm.instanceDir)
-            } catch {
-                alert = AlertMessage(title: title, message: scenarioErrorMessage(error))
-            }
-            return
-        }
         runFaultScenarioProbe(name) { [self] in
             do {
-                let disk = draft.addsBadSectors ? try await loadBadSectors(vm, runID: status.runID) : nil
-                let files = try await probeScenarioFiles(draft, disk)
-                let scenario = try Self.resolve(draft, files)
-                if let disk { try scenario.checkTable(disk.table, capacitySectors: disk.capacitySectors) }
-                let start = FaultScenarioStart(runID: status.runID, requestID: UUID().uuidString, scenario: scenario,
-                                               diskID: disk?.table.diskID, expectedRevision: disk?.table.revision)
-                _ = try DriverControl.encode(.init(op: .faultScenarioStart, faultScenario: start))
-                try Task.checkCancellation()
-                pendingFaultScenario = FaultScenarioPrompt(name: name, start: start, draft: draft, files: files, disk: disk)
+                let prompt = try await prepareFaultScenario(vm, draft, status: status)
+                if draft.addsBadSectors || draft.endsInPowerCut {
+                    pendingFaultScenario = prompt
+                } else {
+                    startCheckedFaultScenario(prompt)
+                }
             } catch where error is CancellationError || Task.isCancelled {
                 // The person cancelled: a look cut short reports its own error.
             } catch {
-                alert = AlertMessage(title: title, message: scenarioErrorMessage(error))
+                alert = AlertMessage(title: String(localized: "\(name) のシナリオを開始できません"), message: scenarioErrorMessage(error))
             }
         }
+    }
+
+    /// `draft` as it would be sent to the run `status` is of: its guest files looked at and its
+    /// bad sectors checked against the table. Sends nothing.
+    func prepareFaultScenario(_ vm: LimaInstance, _ draft: FaultScenarioDraft, status: FaultDiskStatus) async throws -> FaultScenarioPrompt {
+        guard !draft.liesOnFlush || status.lieOnFlushVersion != nil else { throw DiskChangeError(Self.noLieMessage) }
+        let disk = draft.addsBadSectors ? try await loadBadSectors(vm, runID: status.runID) : nil
+        let files = try await probeScenarioFiles(draft, disk)
+        let scenario = try Self.resolve(draft, files)
+        if let disk { try scenario.checkTable(disk.table, capacitySectors: disk.capacitySectors) }
+        let start = FaultScenarioStart(runID: status.runID, requestID: UUID().uuidString, scenario: scenario,
+                                       diskID: disk?.table.diskID, expectedRevision: disk?.table.revision)
+        _ = try DriverControl.encode(.init(op: .faultScenarioStart, faultScenario: start))
+        try Task.checkCancellation()
+        return FaultScenarioPrompt(name: vm.name, start: start, draft: draft, files: files, disk: disk)
     }
 
     /// The task clears its own mark only: after a cancel, a new look may already have started.
@@ -654,28 +719,31 @@ extension AppModel {
     func confirmFaultScenario(_ prompt: FaultScenarioPrompt) {
         if pendingFaultScenario?.id == prompt.id { pendingFaultScenario = nil }
         let name = prompt.name
-        // The driver checks the run, the phase and the table again and gives its reason.
-        guard faultScenarioProbe == nil, let dir = instance(named: name)?.instanceDir else { return }
-        guard !prompt.files.isEmpty, let disk = prompt.disk else {
-            sendConfirmedFaultScenario(prompt.start, to: name, dir: dir)
+        guard faultScenarioProbe == nil, instance(named: name) != nil else { return }
+        guard !prompt.files.isEmpty else {
+            startCheckedFaultScenario(prompt)
             return
         }
         runFaultScenarioProbe(name) { [self] in
             do {
-                // The sectors the person agreed to, or nothing: a changed file is not followed.
-                let fresh = try await probeScenarioFiles(prompt.draft, disk)
-                let changed = prompt.files.contains { path, seen in fresh[path].map { !$0.sameFile(as: seen) } ?? true }
-                guard !changed, try Self.resolve(prompt.draft, fresh).steps.map(\.sectors) == prompt.start.scenario.steps.map(\.sectors) else {
-                    throw DiskChangeError(String(localized: "ファイルが変わりました。もう一度「開始」を押してください。"))
-                }
-                try Task.checkCancellation()
-                sendConfirmedFaultScenario(prompt.start, to: name, dir: dir)
+                try await recheckScenarioFiles(prompt)
+                startCheckedFaultScenario(prompt)
             } catch where error is CancellationError || Task.isCancelled {
                 // The person cancelled: a look cut short reports its own error.
             } catch {
                 alert = AlertMessage(title: String(localized: "\(name) のシナリオを開始できません"), message: scenarioErrorMessage(error))
             }
         }
+    }
+
+    /// The sectors the person agreed to, or nothing: a changed file is not followed.
+    func recheckScenarioFiles(_ prompt: FaultScenarioPrompt) async throws {
+        let fresh = try await probeScenarioFiles(prompt.draft, prompt.disk)
+        let changed = prompt.files.contains { path, seen in fresh[path].map { !$0.sameFile(as: seen) } ?? true }
+        guard !changed, try Self.resolve(prompt.draft, fresh).steps.map(\.sectors) == prompt.start.scenario.steps.map(\.sectors) else {
+            throw DiskChangeError(String(localized: "ファイルが変わりました。もう一度「開始」を押してください。"))
+        }
+        try Task.checkCancellation()
     }
 
     /// Each path once, in order.
@@ -717,36 +785,42 @@ extension AppModel {
         }
     }
 
-    /// The driver can't see the app's operations (a file transfer started during the look).
-    private func sendConfirmedFaultScenario(_ start: FaultScenarioStart, to name: String, dir: URL) {
+    /// A task of its own: cancelling the look must not cut the send short.
+    private func startCheckedFaultScenario(_ prompt: FaultScenarioPrompt) {
+        let name = prompt.name
+        // The driver can't see the app's operations (a file transfer started during the look).
         guard !isBusy(name) else {
             alert = AlertMessage(title: String(localized: "\(name) のシナリオを開始できません"),
                                  message: String(localized: "ほかの処理の最中です。"))
             return
         }
-        sendFaultScenario(start, to: name, dir: dir)
-    }
-
-    private func sendFaultScenario(_ start: FaultScenarioStart, to name: String, dir: URL) {
-        let request = DriverControl.Request(op: .faultScenarioStart, faultScenario: start)
+        guard let dir = instance(named: name)?.instanceDir else { return }
         Task {
             do {
-                // The request ID makes a resend count once, so a lost reply can be retried.
-                do {
-                    _ = try await Self.sendFaultRequest(request, to: dir)
-                } catch let failure as DriverControl.Failure where failure.isRefusal {
-                    throw failure
-                } catch {
-                    _ = try await Self.sendFaultRequest(request, to: dir)
-                }
-            } catch let failure as DriverControl.Failure where failure.isRefusal && failure.description == "unknown request" {
-                // A driver started before scenarios, still running after the app was updated.
-                alert = AlertMessage(title: String(localized: "\(name) のシナリオの開始を確認できませんでした"),
-                                     message: String(localized: "シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。"))
+                try await sendFaultScenario(prompt.start, to: dir)
             } catch {
-                alert = AlertMessage(title: String(localized: "\(name) のシナリオの開始を確認できませんでした"), message: "\(error)")
+                alert = AlertMessage(title: String(localized: "\(name) のシナリオの開始を確認できませんでした"),
+                                     message: (error as? DiskChangeError)?.errorDescription ?? "\(error)")
             }
             await pollFaultDisk(name)
+        }
+    }
+
+    /// The driver checks the run, the phase and the table again and gives its reason.
+    func sendFaultScenario(_ start: FaultScenarioStart, to dir: URL) async throws {
+        let request = DriverControl.Request(op: .faultScenarioStart, faultScenario: start)
+        do {
+            // The request ID makes a resend count once, so a lost reply can be retried.
+            do {
+                _ = try await Self.sendFaultRequest(request, to: dir)
+            } catch let failure as DriverControl.Failure where failure.isRefusal {
+                throw failure
+            } catch {
+                _ = try await Self.sendFaultRequest(request, to: dir)
+            }
+        } catch let failure as DriverControl.Failure where failure.isRefusal && failure.description == "unknown request" {
+            // A driver started before scenarios, still running after the app was updated.
+            throw DiskChangeError(String(localized: "シナリオには新しいドライバーが必要です。この HanaLima から仮想マシンを再起動してください。"))
         }
     }
 

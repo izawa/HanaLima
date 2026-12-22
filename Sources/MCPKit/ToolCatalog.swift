@@ -62,7 +62,7 @@ public enum ToolCatalog {
         name: "inspect",
         title: "Inspect HanaLima",
         description: "Read VMs, networks, groups, templates, provisioning examples, snapshots, the network map, "
-            + "the user's last reachability checks, guest-only traffic counters and faults, the USB devices HanaLima has (usb), or help. "
+            + "the user's last reachability checks, guest-only traffic counters and faults, the USB devices HanaLima has (usb), disks with injected faults (faults), or help. "
             + "No topics = context (what building a topology needs). Changes nothing and runs no checks.",
         inputSchema: [
             "type": "object",
@@ -71,10 +71,10 @@ public enum ToolCatalog {
                     "type": "array",
                     "items": ["type": "string", "enum": ["context", "vms", "networks", "groups", "templates",
                                                          "examples", "snapshots", "jobs", "map", "checks",
-                                                         "observation", "usb", "help"]],
+                                                         "observation", "usb", "faults", "help"]],
                 ],
                 "ids": ["type": "array", "items": ["type": "string"],
-                        "description": "VM names (vms, snapshots, map, checks) or network names (networks; observation, which then adds capture, per-connection and DHCP rows)"],
+                        "description": "VM names (vms, snapshots, map, checks, faults) or network names (networks; observation, which then adds capture, per-connection and DHCP rows)"],
                 "query": ["type": "string", "description": "Filter for templates (required for them), or the help topic"],
                 "limit": ["type": "integer", "minimum": 1, "maximum": 100],
                 "cursor": ["type": "string"],

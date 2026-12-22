@@ -113,6 +113,12 @@ public struct DiskFaultEvent: Codable, Equatable, Sendable {
 extension DiskFaultEvent {
     static let logName = "hanalima-fault-events.jsonl"
 
+    /// Whether something is recorded: `read` gives nothing also when it can't read the file.
+    public static func hasLog(instanceDir: URL) -> Bool {
+        var info = stat()
+        return lstat(instanceDir.appending(path: logName).path, &info) == 0 ? info.st_size > 0 : errno != ENOENT
+    }
+
     /// Only newline-terminated records have been completely written by the driver.
     public static func read(instanceDir: URL, limit: Int) -> [DiskFaultEvent] {
         guard limit > 0 else { return [] }

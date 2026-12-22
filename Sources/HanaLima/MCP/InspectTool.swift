@@ -7,7 +7,7 @@ import NetworkKit
 /// The `inspect` tool (docs/14 §4): HanaLima's state as compact text for the model.
 ///
 /// Answers from the model's memory only and starts no process, so a call costs nothing on the
-/// Mac (topic `usb` alone asks the running drivers first, through `AgentHost`). Values are raw (Lima's status names, ids, numbers), never the localized labels the UI
+/// Mac (topics `usb` and `faults` ask the running drivers first, through `AgentHost`). Values are raw (Lima's status names, ids, numbers), never the localized labels the UI
 /// shows, so the output doesn't change with the Mac's language. Lists are tab-separated tables
 /// with a header line: the column names are written once instead of once per row as JSON keys.
 @MainActor
@@ -15,6 +15,8 @@ struct InspectTool {
     let model: AppModel
     /// For topic `usb`: asking the drivers takes a moment, so `AgentHost` does it first.
     var usb: USBInspection?
+    /// For topic `faults`, likewise.
+    var faults: [FaultInspection] = []
 
     nonisolated static let defaultLimit = 20
 
@@ -38,6 +40,7 @@ struct InspectTool {
             case "checks": sections.append(checks(ids, limit: limit, offset: offset))
             case "observation": sections.append(observation(ids, limit: limit, offset: offset))
             case "usb": sections.append(usb?.text ?? "# usb unavailable")
+            case "faults": sections.append(faults(ids, limit: limit, offset: offset))
             case "help": sections.append(Self.help(query))
             default: throw Failure.invalid("unknown topic: \(topic)")
             }
@@ -200,6 +203,7 @@ struct InspectTool {
                     lines.append("nic\t\(attachment.kindDescription)\tmac=\(attachment.macAddress ?? "-")")
                 }
             }
+            if inst.faultDiskID != nil { lines.append("fault_disk\tyes (topic faults)") }
             lines.append("protected\t\(inst.protected == true)")
             if inst.usesHanaLimaDriver { lines.append("disposable\t\(model.isDisposable(name))") }
             if let meta = model.metadata[name] {
@@ -340,6 +344,18 @@ struct InspectTool {
             lines.append("error\t\(id)\t" + (model.virtualNetworks.contains { $0.name == id } ? "not a guestOnly network" : "not found"))
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// The disks that take injected faults: one line per VM, or everything about the VMs in `ids`.
+    private func faults(_ ids: [String], limit: Int, offset: Int) -> String {
+        guard ids.isEmpty else {
+            // Missing as of the asking, which took a moment.
+            let missing = Set(ids).subtracting(faults.map(\.name)).sorted().map { "error\t\($0)\tnot found" }
+            return (faults.map { $0.details(limit: limit, offset: offset) } + missing).joined(separator: "\n")
+        }
+        return (["# faults \(faults.count)", FaultInspection.header]
+                + Self.page(faults, limit: limit, offset: offset, row: \.row)
+                + (faults.isEmpty ? ["note\tno VM has a fault disk (help topic faults)"] : [])).joined(separator: "\n")
     }
 
     // MARK: - templates, examples, snapshots, jobs
@@ -529,6 +545,20 @@ struct InspectTool {
             also for VMs made through MCP: a device is the user's, and storage in use should be unmounted in the guest first. \
             A radio (Wi-Fi, Bluetooth) transmits once a guest drives it: agree the SSID, band and channel with the user before starting an access point (to hand the user a Wi-Fi key, see help exec). \
             Destinations are running or stopped VMs on HanaLima's driver. Apple's own devices and cameras or audio interfaces can't be passed.
+            """,
+            "faults": """
+            A fault disk is an extra disk of a VM on HanaLima's driver (macOS 27) that fails on request: I/O errors, hangs, delays, \
+            power cuts and bad sectors, for testing how software in the guest survives. Faults hit only this disk, but a power cut stops the whole VM, so the VM's own disk loses what wasn't written yet too. \
+            The user adds one, and starts and clears faults, in the app (the VM's Settings and Faults tabs); no tool here does it yet. \
+            Without ids: one line per VM that has one; with ids: the device's path in the guest, the counts, the bad sectors \
+            (512-byte sectors of the disk, not of a partition or file) and the last events; limit applies to each list, cursor to the bad sectors. \
+            state: attached, stopped (read from the VM's files), notAttached (this run started without it), oldDriver (stop and start the VM), \
+            noAnswer (unknown now; ask again). phase: idle, armed (waiting for its trigger), active, cut. Counts cover the VM's run, \
+            except errors, held, delayed and liedFlushes: since the last fault was armed (left out when 0). A power cut drops the disk's \
+            write cache; lieOnFlush: flushes succeeded without writing back, and at the cut keepPercent of the cached 4 KiB blocks, \
+            picked by seed, were picked to be written (persistedBytes: what reached the disk; equal digests: the same blocks); cacheFullWriteBacks: times a full cache was written whole before that; run: the start of the VM it belongs to, as request numbers start over. \
+            A flush at or before lastSyncedFlush was durable; one up to lastSuccessfulFlush was only answered. kinds: unreadable, writeLost (writes succeed but aren't kept), repairOnWrite. \
+            Bad sectors stay across restarts until removed; repairOnWrite sectors also go away once written. Events are the VM's, from earlier runs and earlier disks too; times have whole seconds.
             """,
             "exec": """
             exec runs a POSIX sh script in each target as the login user (sudo works without a password), \
