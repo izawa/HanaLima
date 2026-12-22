@@ -658,6 +658,16 @@ struct DriverFaultDiskEndToEndTests {
         try await drain(client.start(vm))
 
         // A scenario's last step cuts the power; the run's end is logged before the VM stops.
+        // Short reads with gaps between them, so the cut comes as a request is received: freeing that
+        // request unreturned ended the driver before the VM stopped (docs/27 chapter 16).
+        try await sh("""
+            for i in 1 2 3; do
+                nohup sh -c 'while :; do \(directRead); sleep 0.01; done' </dev/null >/dev/null 2>&1 &
+            done
+            """)
+        let readsBefore = try status(dir).counts.requests
+        try await Task.sleep(for: .seconds(2))
+        #expect(try status(dir).counts.requests > readsBefore + 20, "the reads reach the disk")
         _ = try startScenario("steps:\n  - waitSeconds: 1\n  - kind: powerCut")
         for _ in 0..<60 {
             if try await client.list().first(where: { $0.name == vm })?.status == .stopped { break }

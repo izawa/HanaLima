@@ -32,6 +32,9 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
     /// Held or delayed requests in arrival order. `due` is nil for a hold; delays share one length,
     /// so their deadlines are in order too and only the first one needs a timer.
     private var held: [(request: FaultDiskRequest, element: VZVirtioQueueElement, number: Int, due: ContinuousClock.Instant?)] = []
+    /// The request that was being received when a scenario's power cut fired. The guest never gets
+    /// it back, and VZ raises an exception (which ends the driver) if one is freed while the VM runs.
+    private var cutElement: VZVirtioQueueElement?
     private let delayTimer: DispatchSourceTimer
     private var scheduledDue: ContinuousClock.Instant?
     private let diskID: UUID
@@ -169,7 +172,10 @@ final class FaultBlockDevice: NSObject, FaultDiskSession, VZCustomVirtioDeviceCo
         }
         drain()  // A hold may have expired. Its requests go first.
         // A scenario's power cut may have fired in that drain: nothing after it reaches the disk.
-        guard state.phase != .cut else { return }
+        guard state.phase != .cut else {
+            cutElement = element
+            return
+        }
         switch decision {
         case .ioError: complete(request, element, fail: true)
         case .process: complete(request, element)
