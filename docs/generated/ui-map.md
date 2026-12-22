@@ -148,45 +148,36 @@
 - 13　文字列　今すぐ「…」の電源を切りますか？ ／ Cut the power of “…” now?
 - 15　文字列　「…」で書き込みが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful writes?
 - 17　文字列　「…」でフラッシュが … 回成功したら電源を切りますか？ ／ Cut the power of “…” after … successful flushes?
-- 21　文字列　電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too.
-- 22　文字列　電源断を予約した時点から、障害を入れたディスクはゲストのフラッシュに成功と答えますが、書き込みをファイルに書き戻しません。電源断が発動すると、そのときキャッシュに残っている書き込みは、ゲストが保存済みと判断したものも含めて失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ From the moment the power cut is scheduled, the faulty disk reports guest flushes as successful without writing them back to its file. When the power cut happens, the writes still in the cache at that moment are lost, including those the guest considers saved, and the whole virtual machine is forcibly stopped. Changes not yet written to the boot disk may also be lost.
-- 28　文字列　フラッシュへの嘘は、手順 … が始まった時点から始まります。 ／ Flushes are lied about from the start of step ….
-- 31　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の種は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
-- 35　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と種が当てはまります。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. Those still in the cache when the power cut happens are kept or lost by the same percentage and seed.
-- 36　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
-- 44　文字列　「…」で、最後に電源を切るシナリオを開始しますか？ ／ Start a scenario that ends by cutting the power to “…”?
-- 45　文字列　「…」で、壊れたセクタを足すシナリオを開始しますか？ ／ Start the scenario that adds bad sectors on “…”?
-- 52　文字列　手順 …: … セクタ ／ Step …: … sectors
-- 54　文字列　足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。 ／ Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors.
-- 57　文字列　ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected. The files are checked again just before the start, and the scenario doesn’t start if they changed.
+- 24　文字列　「…」で、最後に電源を切るシナリオを開始しますか？ ／ Start a scenario that ends by cutting the power to “…”?
+- 25　文字列　「…」で、壊れたセクタを足すシナリオを開始しますか？ ／ Start the scenario that adds bad sectors on “…”?
 - `body`
-  - 70　文字列　limactl を確認しています… ／ Checking limactl…
-  - 81　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
-  - 85　文字列　NIC を外して再起動 ／ Remove NIC and Restart
-  - 85　文字列　NIC を外して起動 ／ Remove NIC and Start
-  - 88　ボタン　キャンセル ／ Cancel
-  - 111　ラベル　仮想マシンがありません ／ No Virtual Machines
-  - 113　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
-  - 115　ボタン　新規仮想マシン… ／ New VM…
-  - 120　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
-  - 120　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
-  - 124　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
-  - 124　文字列　捨てる ／ Discard
-  - 127　ボタン　キャンセル ／ Cancel
-  - 134　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
-  - 138　文字列　このまま再起動 ／ Restart Anyway
-  - 138　文字列　このまま起動 ／ Start Anyway
-  - 141　ボタン　キャンセル ／ Cancel
-  - 148　文字列　「…」を再起動しますか？ ／ Restart “…”?
-  - 148　文字列　「…」を停止しますか？ ／ Stop “…”?
-  - 153　文字列　再起動 ／ Restart
-  - 153　文字列　停止 ／ Stop
-  - 154　ボタン　キャンセル ／ Cancel
-  - 162　ボタン　キャンセル ／ Cancel
-  - 163　文字列　電源を切る ／ Cut Power
-  - 163　文字列　電源断を予約 ／ Arm Power Cut
-  - 173　ボタン　キャンセル ／ Cancel
-  - 174　ボタン　シナリオを開始 ／ Start Scenario
+  - 33　文字列　limactl を確認しています… ／ Checking limactl…
+  - 44　アラート　削除したネットワークを指す NIC があります ／ A NIC Points to a Deleted Network
+  - 48　文字列　NIC を外して再起動 ／ Remove NIC and Restart
+  - 48　文字列　NIC を外して起動 ／ Remove NIC and Start
+  - 51　ボタン　キャンセル ／ Cancel
+  - 74　ラベル　仮想マシンがありません ／ No Virtual Machines
+  - 76　文　左下の ＋ から新しい仮想マシンを作成できます。 ／ Create a new VM with + at the bottom left.
+  - 78　ボタン　新規仮想マシン… ／ New VM…
+  - 83　文字列　保存した状態から再開できません ／ Can’t Resume from the Saved State
+  - 83　文字列　保存した状態を捨てますか？ ／ Discard the saved state?
+  - 87　文字列　保存した状態を捨てて起動 ／ Discard Saved State and Start
+  - 87　文字列　捨てる ／ Discard
+  - 90　ボタン　キャンセル ／ Cancel
+  - 97　アラート　socket_vmnet と HanaLima の仮想ネットワークを同時に使います ／ Using socket_vmnet and HanaLima Virtual Networks Together
+  - 101　文字列　このまま再起動 ／ Restart Anyway
+  - 101　文字列　このまま起動 ／ Start Anyway
+  - 104　ボタン　キャンセル ／ Cancel
+  - 111　文字列　「…」を再起動しますか？ ／ Restart “…”?
+  - 111　文字列　「…」を停止しますか？ ／ Stop “…”?
+  - 116　文字列　再起動 ／ Restart
+  - 116　文字列　停止 ／ Stop
+  - 117　ボタン　キャンセル ／ Cancel
+  - 125　ボタン　キャンセル ／ Cancel
+  - 126　文字列　電源を切る ／ Cut Power
+  - 126　文字列　電源断を予約 ／ Arm Power Cut
+  - 136　ボタン　キャンセル ／ Cancel
+  - 137　ボタン　シナリオを開始 ／ Start Scenario
 
 ## ScriptRunSheet（Sources/HanaLima/Support/ScriptRun.swift:124）
 元: ContentView、ProvisionSection、TransferSheet
@@ -306,14 +297,14 @@
   - 51　ボタン　削除する ／ Delete
   - 52　ボタン　構築する ／ Build
 
-## SetupView（Sources/HanaLima/Views/ContentView.swift:275）
+## SetupView（Sources/HanaLima/Views/ContentView.swift:238）
 元: ContentView
 
 - `body`
-  - 281　ラベル　limactl が見つかりません ／ limactl Not Found
-  - 287　文　Lima をインストールしてください。 ／ Please install Lima.
-  - 289　文　brew install lima lima-additional-guestagents
-  - 294　ボタン　再確認 ／ Check Again
+  - 244　ラベル　limactl が見つかりません ／ limactl Not Found
+  - 250　文　Lima をインストールしてください。 ／ Please install Lima.
+  - 252　文　brew install lima lima-additional-guestagents
+  - 257　ボタン　再確認 ／ Check Again
 
 ## CopyInstanceSheet（Sources/HanaLima/Views/CopyInstanceSheet.swift:5）
 元: ContentView
@@ -457,19 +448,39 @@
   - 42　文　ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ If it’s storage, unmount it in the virtual machine first.
   - 51　区画　AI が USB 機器の付け直しを求めています ／ AI Asks to Reattach a USB Device
   - 53　文　機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。 ／ Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change.
-  - 62　ボタン　許可しない ／ Don’t Allow
-  - 65　ボタン　記録を始める ／ Start Recording
-  - 66　ボタン　記録を止める ／ Stop Recording
-  - 68　文字列　変更する ／ Change
-  - 68　文字列　外して変更 ／ Detach and Change
-  - 69　ボタン　付け直す ／ Reattach
-- 84　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
-- 85　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
-- 86　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
-- 87　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
-- 88　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
-- 89　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
-- 90　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
+  - 64　ボタン　許可しない ／ Don’t Allow
+  - 67　ボタン　記録を始める ／ Start Recording
+  - 68　ボタン　記録を止める ／ Stop Recording
+  - 70　文字列　変更する ／ Change
+  - 70　文字列　外して変更 ／ Detach and Change
+  - 71　ボタン　付け直す ／ Reattach
+  - 74　ボタン　作成して付ける ／ Create and Attach
+  - 76　ボタン　障害を開始 ／ Start Faults
+  - 77　ボタン　障害を終わらせる ／ End Fault
+  - 78　ボタン　すべて削除 ／ Delete All
+- `fault`
+  - 101　項目　サイズ ／ Size
+  - 103　区画　AI が、障害を入れられるディスクの追加を求めています ／ AI Asks to Add a Fault Disk
+  - 105　文　空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。 ／ Creates an empty disk and attaches it. The guest sees it from its next start. While it’s attached, hibernation, snapshots, export and disposable mode aren’t available.
+  - 112　文字列　手順 … ／ Step …
+  - 114　区画　AI がディスクの障害の開始を求めています ／ AI Asks to Start Disk Faults
+  - 116　文　障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。 ／ Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer.
+  - 121　文字列　この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。 ／ A USB device is attached to this virtual machine. The power cut can interrupt writes to it.
+  - 122　文字列　この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。 ／ HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it.
+  - 138　項目　今の障害 ／ Current Fault
+  - 140　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
+  - 142　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
+  - 148　文字列　… 個の項目 ／ … entries
+  - 148　項目　壊れたセクタ ／ Bad Sectors
+  - 150　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
+  - 152　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
+- 160　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
+- 161　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
+- 162　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
+- 163　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
+- 164　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
+- 165　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
+- 166　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
 
 ## DiskListView（Sources/HanaLima/Views/DiskListView.swift:6）
 中: CreateDiskSheet、ResizeDiskSheet ／ 元: ContentView
@@ -2413,6 +2424,19 @@
   - 134　ラベル　受け付けています ／ Accepting operations
   - 137　ラベル　別の HanaLima が受け付けています ／ Another copy of HanaLima is accepting operations
   - 140　ラベル　受け付けを始められませんでした: … ／ Couldn’t start accepting operations: …
+
+## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
+
+- 6　文字列　電源断が発動すると、障害を入れたディスクでフラッシュしていない書き込みが失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ When the power cut fires, unflushed writes on the fault disk are lost and the whole virtual machine is force-stopped. Changes not yet written to the boot disk may be lost too.
+- 7　文字列　電源断を予約した時点から、障害を入れたディスクはゲストのフラッシュに成功と答えますが、書き込みをファイルに書き戻しません。電源断が発動すると、そのときキャッシュに残っている書き込みは、ゲストが保存済みと判断したものも含めて失われ、仮想マシン全体が強制停止されます。起動ディスクにまだ書き込まれていない変更も失われることがあります。 ／ From the moment the power cut is scheduled, the faulty disk reports guest flushes as successful without writing them back to its file. When the power cut happens, the writes still in the cache at that moment are lost, including those the guest considers saved, and the whole virtual machine is forcibly stopped. Changes not yet written to the boot disk may also be lost.
+- 9　文字列　足した壊れたセクタは、シナリオが終わっても、中止しても、仮想マシンを再起動しても残ります。「壊れたセクタ」で削除できます。 ／ Bad sectors that are added remain after the scenario ends, after a cancel, and after the virtual machine restarts. You can remove them in Bad Sectors.
+- 11　文字列　ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。 ／ Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected.
+- 17　文字列　フラッシュへの嘘は、手順 … が始まった時点から始まります。 ／ Flushes are lied about from the start of step ….
+- 20　文字列　ただし、4 KiB のブロックごとに … % の確率で、そのブロックの書き込みが残ります。乱数の種は … です。実際に残る割合は … % とは限りません。 ／ However, each 4 KiB block’s writes are kept with a probability of …%. The random seed is …. The share actually kept may differ from …%.
+- 24　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらにも同じ割合と種が当てはまります。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. Those still in the cache when the power cut happens are kept or lost by the same percentage and seed.
+- 25　文字列　前に嘘をついたフラッシュの書き込みが、まだファイルに保存されていません。電源断が発動したときにキャッシュに残っていれば、それらも失われます。 ／ Writes from earlier flushes that were lied about haven’t been saved to the file yet. A power cut loses those still in the cache when it happens.
+- 34　文字列　手順 …: … セクタ ／ Step …: … sectors
+- 40　文字列　開始の直前にファイルをもう一度調べ、変わっていれば開始しません。 ／ The files are checked again just before the start, and the scenario doesn’t start if they changed.
 
 ## ドライバーの画面のウインドウ（Driver/Sources/lima-driver-hanalima/DisplayWindow.swift）
 

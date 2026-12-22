@@ -18,6 +18,7 @@ final class DeviceJobs {
             case usbRoutes(PendingUSBRoutes, USBChange)
             /// Detach `device` from `vm` and let it come back, while the routes are still at `revision`.
             case usbReattach(device: USBDeviceRow, vm: String, revision: String)
+            case fault(FaultTarget, FaultWork)
         }
         let jobID: String
         let kind: Kind
@@ -50,8 +51,9 @@ final class DeviceJobs {
 
     /// Files the job `plan` describes (or finds the one already filed under the key) and waits
     /// for it as `wait` says. `plan` may take a moment (asking the drivers): a retry that
-    /// overtakes it gets the same job from `submit`.
-    func call(_ tool: String, _ arguments: MCPKit.JSONValue, asked: Int,
+    /// overtakes it gets the same job from `submit`. `noted`: whatever `wait` says, first wait this
+    /// long for the job's note or its end, when what comes next depends on it.
+    func call(_ tool: String, _ arguments: MCPKit.JSONValue, asked: Int, noted: Duration = .zero,
               plan: (DeviceArguments) async throws -> (kind: Request.Kind, summary: String, needsApproval: Bool)) async throws -> String {
         let jobs = state.jobs
         jobs.expireStale()
@@ -84,12 +86,14 @@ final class DeviceJobs {
             throw Failure.invalid("key already used by job \(id) with different arguments")
         }
         var current = jobs.job(job.id) ?? job
-        if args.wait > 0, current.state == .running, activeWaits < Self.maxWaits {
+        if current.state == .running, activeWaits < Self.maxWaits {
             activeWaits += 1
             defer { activeWaits -= 1 }
-            let deadline = ContinuousClock.now + .seconds(args.wait)
-            while current.state == .running, !Task.isCancelled, ContinuousClock.now < deadline,
-                  let next = await jobs.wait(job.id, after: current.seq, timeout: deadline - ContinuousClock.now) {
+            let start = ContinuousClock.now
+            while current.state == .running, !Task.isCancelled {
+                let wait = current.note == nil ? max(noted, .seconds(args.wait)) : .seconds(args.wait)
+                let left = start + wait - .now
+                guard left > .zero, let next = await jobs.wait(job.id, after: current.seq, timeout: left) else { break }
                 current = next
             }
         }
@@ -107,7 +111,7 @@ final class DeviceJobs {
 
     func cancelAll() {
         generation += 1
-        for job in state.jobs.jobs where !job.state.isFinished && ["capture", "usb"].contains(job.tool) {
+        for job in state.jobs.jobs where !job.state.isFinished && ["capture", "usb", "fault"].contains(job.tool) {
             _ = try? state.jobs.cancel(job.id)
         }
     }
@@ -130,6 +134,8 @@ final class DeviceJobs {
             await runUSBRoutes(pending, change, jobID: id)
         case .usbReattach(let device, let vm, let revision):
             await runUSBReattach(device, vm: vm, revision: revision, jobID: id)
+        case .fault(let target, let work):
+            await runFault(work, on: target, jobID: id)
         }
     }
 

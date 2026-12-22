@@ -206,7 +206,7 @@ public struct FaultInspection: Sendable {
     }
 
     /// One line, no tabs; a system error can name a file of the Mac, which stays out.
-    static func reason(_ text: String) -> String {
+    public static func reason(_ text: String) -> String {
         text.contains("/") ? "the reason is in the app's Faults tab" : String(text.map { $0.isNewline || $0 == "\t" ? " " : $0 })
     }
 }

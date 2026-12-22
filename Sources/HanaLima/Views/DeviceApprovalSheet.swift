@@ -53,6 +53,8 @@ struct DeviceApprovalSheet: View {
                         Text("機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                case .fault(let target, let work):
+                    fault(target.vm.name, work)
                 }
             }
             .formStyle(.grouped)
@@ -67,6 +69,14 @@ struct DeviceApprovalSheet: View {
                 case .usbRoutes(let pending, _):
                     Button(pending.taken.isEmpty ? "変更する" : "外して変更") { model.agentHost.deviceJobs.approve(request) }
                 case .usbReattach: Button("付け直す") { model.agentHost.deviceJobs.approve(request) }
+                case .fault(_, let work):
+                    switch work {
+                    case .create: Button("作成して付ける") { model.agentHost.deviceJobs.approve(request) }
+                    case .start(let draft, _, _):
+                        Button("障害を開始", role: draft.endsInPowerCut ? .destructive : nil) { model.agentHost.deviceJobs.approve(request) }
+                    case .clear: Button("障害を終わらせる") { model.agentHost.deviceJobs.approve(request) }
+                    case .clearSectors: Button("すべて削除", role: .destructive) { model.agentHost.deviceJobs.approve(request) }
+                    }
                 }
             }
             .padding()
@@ -75,8 +85,74 @@ struct DeviceApprovalSheet: View {
     }
 
     private var height: CGFloat {
-        guard case .usbRoutes(let pending, _) = request.kind, !pending.taken.isEmpty else { return 220 }
-        return min(320 + 34 * CGFloat(pending.taken.labels.count), 600)
+        switch request.kind {
+        case .usbRoutes(let pending, _) where !pending.taken.isEmpty: min(320 + 34 * CGFloat(pending.taken.labels.count), 600)
+        case .fault(_, .start(let draft, _, _)): min(400 + 34 * CGFloat(draft.steps.count), 600)
+        case .fault: 260
+        default: 220
+        }
+    }
+
+    @ViewBuilder private func fault(_ name: String, _ work: FaultWork) -> some View {
+        switch work {
+        case .create(let bytes):
+            Section {
+                Label(name, systemImage: "desktopcomputer")
+                LabeledContent("サイズ", value: "\(bytes >> 30) GiB")
+            } header: {
+                Text("AI が、障害を入れられるディスクの追加を求めています")
+            } footer: {
+                Text("空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .start(let draft, _, let usb):
+            let steps = draft.steps
+            Section {
+                Label(name, systemImage: "desktopcomputer")
+                ForEach(steps.indices, id: \.self) { LabeledContent(String(localized: "手順 \($0 + 1)"), value: steps[$0].label) }
+            } header: {
+                Text("AI がディスクの障害の開始を求めています")
+            } footer: {
+                Text("障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if draft.endsInPowerCut, usb != .none {
+                Section {
+                    Label(usb == .attached ? "この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。"
+                            : "この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。",
+                          systemImage: "cable.connector")
+                }
+            }
+            if draft.addsBadSectors {
+                Section {
+                    Text(AppModel.badSectorsStay).font(.callout)
+                    if !draft.fileSteps.isEmpty { Text(AppModel.fileSectorsFixed).font(.callout) }
+                }
+            }
+            if draft.endsInPowerCut {
+                Section { Text(model.powerCutWarning(name, lie: draft.lieOnFlush, step: steps.count)).font(.callout) }
+            }
+        case .clear(_, let fault):
+            Section {
+                Label(name, systemImage: "desktopcomputer")
+                if let fault { LabeledContent("今の障害", value: FaultScenario.Step.fault(fault).label) }
+            } header: {
+                Text("AI が障害を終わらせることを求めています")
+            } footer: {
+                Text("予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .clearSectors(let disk):
+            Section {
+                Label(name, systemImage: "desktopcomputer")
+                LabeledContent("壊れたセクタ", value: String(localized: "\(disk.table.entries.count) 個の項目"))
+            } header: {
+                Text("AI が、壊れたセクタの削除を求めています")
+            } footer: {
+                Text("壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private static func text(_ change: USBChange) -> String {

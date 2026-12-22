@@ -119,6 +119,13 @@ extension DiskFaultEvent {
         return lstat(instanceDir.appending(path: logName).path, &info) == 0 ? info.st_size > 0 : errno != ENOENT
     }
 
+    /// The newest record of a scenario by its ID, when the driver no longer answers for it: its
+    /// end (with `result`), or only that it began. Reads the whole file, so not for polling.
+    public static func lastRecord(ofScenario id: String, instanceDir: URL) -> ScenarioInfo? {
+        let records = read(instanceDir: instanceDir, limit: .max).compactMap(\.scenario).filter { $0.id == id }
+        return records.first { $0.result != nil } ?? records.first
+    }
+
     /// Only newline-terminated records have been completely written by the driver.
     public static func read(instanceDir: URL, limit: Int) -> [DiskFaultEvent] {
         guard limit > 0 else { return [] }

@@ -85,8 +85,8 @@ struct MCPEndToEndTests {
                         "HanaLima did not create agent.sock within 30 seconds")
             let listed = try client.request("tools/list")
             let tools = listed["tools"]?.arrayValue ?? []
-            try require(tools.count == 9 && Set(tools.compactMap { $0["name"]?.stringValue })
-                        == Set(["inspect", "plan", "apply", "vm", "exec", "job", "capture", "usb", "delete"]),
+            try require(tools.count == 10 && Set(tools.compactMap { $0["name"]?.stringValue })
+                        == Set(["inspect", "plan", "apply", "vm", "exec", "job", "capture", "usb", "fault", "delete"]),
                         "Unexpected tools/list: \(listed)")
             let context = try client.call("inspect", arguments: [:])
             try require(!context.isError && context.text.contains("# context"), context.text)
@@ -277,6 +277,38 @@ struct MCPEndToEndTests {
             let copyRow = try client.call("inspect", arguments: ["topics": ["vms"], "ids": [copyName]]).text
             try require(copyRow.contains("state\tstopped") && copyRow.contains("group\thanalima-e2e-mcp")
                         && copyRow.contains("parent\t\(names[0])"), copyRow)
+
+            // Faults on the copy: a disk, a sector that can't be read, then a power cut that a
+            // workload sent after the start sets off (docs/27 chapter 14).
+            func fault(_ action: String, _ more: [String: Any] = [:]) throws -> String {
+                try client.call("fault", arguments: ["key": UUID().uuidString, "vm": copyName, "action": action].merging(more) { $1 }).text
+            }
+            func inCopy(_ script: String) throws -> String {
+                try client.call("exec", arguments: ["key": UUID().uuidString, "targets": [copyName], "wait": 60, "timeoutSeconds": 50, "script": script]).text
+            }
+            func startCopy() throws {
+                let started = try client.call("vm", arguments: ["key": UUID().uuidString, "action": "start", "targets": [copyName], "wait": 120]).text
+                try require(try jobHeader(client.wait(started, seconds: 180)).state == .succeeded, started)
+            }
+            let added = try fault("create", ["sizeGiB": 1, "wait": 30])
+            try require(try jobHeader(added).state == .succeeded, added)
+            try startCopy()
+            let bad = try fault("start", ["wait": 30, "steps": [["addBadSectors": ["kind": "unreadable", "ranges": [["start": 2048, "count": 8]]]]]])
+            try require(try jobHeader(bad).state == .succeeded && bad.contains("finished (step 1/1)"), bad)
+            let read = try inCopy("D=$(ls /dev/disk/by-id/virtio-hlfault-*); sudo dd if=$D of=/dev/null bs=4096 skip=256 count=1 2>&1 | tail -1; sudo dd if=$D of=/dev/null bs=4096 count=1 && echo others-read")
+            try require(read.contains("I/O error") && read.contains("others-read"), read)
+            let removed = try fault("clear_sectors", ["wait": 30])
+            try require(try jobHeader(removed).state == .succeeded && removed.contains("removed 1 entries"), removed)
+            let armed = try fault("start", ["steps": [["kind": "powerCut", "afterFlushes": 2]]])
+            try require(try jobHeader(armed).state == .running && armed.contains("accepted: scenario "), armed)
+            // The cut ends the exec; how it fails doesn't matter here.
+            _ = try? inCopy("D=$(ls /dev/disk/by-id/virtio-hlfault-*); for i in 1 2 3 4 5 6; do sudo dd if=/dev/urandom of=$D bs=4096 seek=$i count=1 conv=fsync; sleep 1; done")
+            let cut = try client.wait(armed, seconds: 90)
+            let cutDetail = try client.call("job", arguments: ["id": try jobHeader(cut).id, "detail": true]).text
+            try require(try jobHeader(cut).state == .succeeded && cutDetail.contains("powerCut (step 1/1)"), cutDetail)
+            let events = try client.call("inspect", arguments: ["topics": ["faults"], "ids": [copyName]]).text
+            try require(events.contains("\(copyName)\tstopped\t1\t") && events.contains("result=powerCut"), events)
+            try startCopy()
 
             let deleted = try client.call("delete", arguments: [
                 "key": UUID().uuidString, "vms": made, "networks": madeNetworks,

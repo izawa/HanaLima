@@ -50,7 +50,7 @@ extension AppModel {
     struct FaultScenarioProbe {
         let id = UUID()
         let name: String
-        var task: Task<Void, Never>? = nil
+        var cancel: (@MainActor () -> Void)? = nil
     }
 
     /// Whether a scenario can be started now: no look at guest files and no confirmation pending.
@@ -200,7 +200,17 @@ extension AppModel {
 
     private struct DiskChangeError: LocalizedError {
         let errorDescription: String?
-        init(_ message: String) { errorDescription = message }
+        /// Why a guest file couldn't be used, when known (MCP words it in English).
+        let file: GuestFileExtents.Failure?
+        init(_ message: String, file: GuestFileExtents.Failure? = nil) { errorDescription = message; self.file = file }
+    }
+
+    /// A scenario step's guest file that can't be used.
+    struct ScenarioFileError: LocalizedError {
+        let step: Int
+        let path: String
+        let reason: GuestFileExtents.Failure?
+        let errorDescription: String?
     }
 
     /// Starts or stops the 1-second `faultStatus` poll for the VM whose 障害 tab is shown.
@@ -219,7 +229,7 @@ extension AppModel {
         }
     }
 
-    @concurrent private nonisolated static func sendFaultRequest(_ request: DriverControl.Request, to dir: URL) async throws -> DriverControl.Response {
+    @concurrent nonisolated static func sendFaultRequest(_ request: DriverControl.Request, to dir: URL) async throws -> DriverControl.Response {
         try DriverControl.send(request, instanceDir: dir, timeout: 2)
     }
 
@@ -331,7 +341,7 @@ extension AppModel {
         return disk.capacitySectors
     }
 
-    private func loadBadSectors(_ vm: LimaInstance, runID: String?) async throws -> BadSectorDisk {
+    func loadBadSectors(_ vm: LimaInstance, runID: String?) async throws -> BadSectorDisk {
         let dir = vm.instanceDir
         let table: BadSectorTable
         let capacity: UInt64
@@ -391,13 +401,7 @@ extension AppModel {
         // Immediate: the VM is marked busy before this returns.
         Task.immediate {
             do {
-                let updated = try await editBadSectorsNow(disk, change)
-                // Reopening the tab during client.list() can load the pre-edit table again.
-                if let shown = badSectorDisk, shown.sameDisk(as: disk), shown.table.revision == disk.table.revision {
-                    badSectorDisk = BadSectorDisk(name: name, dir: disk.dir, runID: disk.runID,
-                                                  capacitySectors: disk.capacitySectors, table: updated)
-                    badSectorLoadError = nil
-                }
+                _ = try await editBadSectorsNow(disk, change)
             } catch {
                 let message = error is SectorTableChanged ? await reloadChangedSectors(vm, disk: disk) : diskErrorMessage(error)
                 alert = AlertMessage(title: String(localized: "\(name) の壊れたセクタの変更を確認できませんでした"), message: message)
@@ -422,6 +426,17 @@ extension AppModel {
         }
         operations[name] = Operation(kind: .edit)
         defer { operations[name]?.isRunning = false }
+        let updated = try await applySectorEdit(disk, change)
+        // Reopening the tab during client.list() can load the pre-edit table again.
+        if let shown = badSectorDisk, shown.sameDisk(as: disk), shown.table.revision == disk.table.revision {
+            badSectorDisk = BadSectorDisk(name: name, dir: disk.dir, runID: disk.runID,
+                                          capacitySectors: disk.capacitySectors, table: updated)
+            badSectorLoadError = nil
+        }
+        return updated
+    }
+
+    private func applySectorEdit(_ disk: BadSectorDisk, _ change: BadSectorChange) async throws -> BadSectorTable {
         guard let runID = disk.runID else { return try await editStoppedSectors(disk, change) }
         var add: BadSectorEntry?
         var remove: UUID?
@@ -547,7 +562,7 @@ extension AppModel {
         do {
             return try GuestFileExtents.parse(lines)
         } catch {
-            throw DiskChangeError(Self.message(error))
+            throw DiskChangeError(Self.message(error), file: error)
         }
     }
 
@@ -584,7 +599,7 @@ extension AppModel {
         do {
             return try file.ranges(offset: offset, length: length)
         } catch {
-            throw DiskChangeError(message(error))
+            throw DiskChangeError(message(error), file: error)
         }
     }
 
@@ -688,7 +703,7 @@ extension AppModel {
         guard !draft.liesOnFlush || status.lieOnFlushVersion != nil else { throw DiskChangeError(Self.noLieMessage) }
         let disk = draft.addsBadSectors ? try await loadBadSectors(vm, runID: status.runID) : nil
         let files = try await probeScenarioFiles(draft, disk)
-        let scenario = try Self.resolve(draft, files)
+        let scenario = try resolve(draft, files)
         if let disk { try scenario.checkTable(disk.table, capacitySectors: disk.capacitySectors) }
         let start = FaultScenarioStart(runID: status.runID, requestID: UUID().uuidString, scenario: scenario,
                                        diskID: disk?.table.diskID, expectedRevision: disk?.table.revision)
@@ -701,18 +716,36 @@ extension AppModel {
     private func runFaultScenarioProbe(_ name: String, _ body: @escaping @MainActor () async -> Void) {
         var probe = FaultScenarioProbe(name: name)
         let id = probe.id
-        probe.task = Task {
+        let task = Task {
             await body()
             if faultScenarioProbe?.id == id { faultScenarioProbe = nil }
         }
+        probe.cancel = { task.cancel() }
         faultScenarioProbe = probe
+    }
+
+    /// The same look, waited for (MCP); nil when another one is running or waits for the person.
+    /// The person can cancel it in the 障害 tab: `CancellationError`.
+    func withFaultScenarioProbe<T: Sendable>(_ name: String, _ body: @escaping @MainActor () async throws -> T) async throws -> T? {
+        guard canStartFaultScenario else { return nil }
+        return try await withCheckedThrowingContinuation { done in
+            runFaultScenarioProbe(name) {
+                do {
+                    let value = try await body()
+                    try Task.checkCancellation()
+                    done.resume(returning: value)
+                } catch {
+                    done.resume(throwing: Task.isCancelled ? CancellationError() : error)
+                }
+            }
+        }
     }
 
     /// Also drops a confirmation waiting for the old text: it would add other sectors.
     func cancelFaultScenarioProbe(_ name: String) {
         if pendingFaultScenario?.name == name { pendingFaultScenario = nil }
         guard let probe = faultScenarioProbe, probe.name == name else { return }
-        probe.task?.cancel()
+        probe.cancel?()
         faultScenarioProbe = nil
     }
 
@@ -740,7 +773,7 @@ extension AppModel {
     func recheckScenarioFiles(_ prompt: FaultScenarioPrompt) async throws {
         let fresh = try await probeScenarioFiles(prompt.draft, prompt.disk)
         let changed = prompt.files.contains { path, seen in fresh[path].map { !$0.sameFile(as: seen) } ?? true }
-        guard !changed, try Self.resolve(prompt.draft, fresh).steps.map(\.sectors) == prompt.start.scenario.steps.map(\.sectors) else {
+        guard !changed, try resolve(prompt.draft, fresh).steps.map(\.sectors) == prompt.start.scenario.steps.map(\.sectors) else {
             throw DiskChangeError(String(localized: "ファイルが変わりました。もう一度「開始」を押してください。"))
         }
         try Task.checkCancellation()
@@ -766,22 +799,39 @@ extension AppModel {
             do {
                 files[Data(path.utf8)] = try await probeGuestFile(disk, path: path)
             } catch where !(error is CancellationError) && !Task.isCancelled {
-                throw FaultScenario.Problem.invalid(step: step, "\(path): \(scenarioErrorMessage(error))")
+                throw fileError(step: step, path: path, error)
             }
         }
         return files
+    }
+
+    private func fileError(step: Int, path: String, _ error: Error) -> ScenarioFileError {
+        ScenarioFileError(step: step, path: path, reason: (error as? DiskChangeError)?.file,
+                          errorDescription: FaultScenario.Problem.invalid(step: step, "\(path): \(scenarioErrorMessage(error))").message)
     }
 
     private func scenarioErrorMessage(_ error: Error) -> String {
         (error as? FaultScenario.Problem)?.message ?? diskErrorMessage(error)
     }
 
-    private static func resolve(_ draft: FaultScenarioDraft, _ files: [Data: GuestFileExtents]) throws -> FaultScenario {
-        try draft.resolved { kind, selection in
-            guard let file = files[Data(selection.path.utf8)] else { throw DiskChangeError(String(localized: "ファイルを調べられませんでした。")) }
-            let length = selection.length ?? .max
-            return BadSectorEntry(kind: kind, ranges: try ranges(file, offset: selection.offset, length: length),
-                                  label: guestFileLabel(selection.path, offset: selection.offset, length: length, size: file.size))
+    private func resolve(_ draft: FaultScenarioDraft, _ files: [Data: GuestFileExtents]) throws -> FaultScenario {
+        // `resolved` keeps only the text of an error and the step it was in.
+        var failed: (path: String, error: Error)?
+        do {
+            return try draft.resolved { kind, selection in
+                guard let file = files[Data(selection.path.utf8)] else { throw DiskChangeError(String(localized: "ファイルを調べられませんでした。")) }
+                let length = selection.length ?? .max
+                do {
+                    return BadSectorEntry(kind: kind, ranges: try Self.ranges(file, offset: selection.offset, length: length),
+                                          label: Self.guestFileLabel(selection.path, offset: selection.offset, length: length, size: file.size))
+                } catch {
+                    failed = (selection.path, error)
+                    throw error
+                }
+            }
+        } catch {
+            if let failed, case .invalid(let step, _) = error { throw fileError(step: step, path: failed.path, failed.error) }
+            throw error
         }
     }
 

@@ -374,7 +374,7 @@ public enum TopologyPlanner {
         guard recorded == fingerprint else { return "was made from a different declaration (template, sizes, NICs, NIC 0 or provisioning)" }
         // The same declaration: has anyone changed the VM since?
         guard let before = made.madeSettings, let now = made.settings else { return "its settings can't be compared with how it was made" }
-        if before != now { return "was changed since it was made (CPUs, memory, disk, driver, NICs, shares or provisioning)" }
+        if before != now { return "was changed since it was made (CPUs, memory, disks, driver, NICs, shares or provisioning)" }
         if made.group?.lowercased() != group?.lowercased() { return "is in group \(made.group ?? "none"), declared \(group ?? "none")" }
         // A bootstrap VM keeps NIC 0 until its first boot is done (apply finishes that).
         if made.usernet != usernet && !(bootstrapUsernet && made.bootstrapPending && made.usernet) {

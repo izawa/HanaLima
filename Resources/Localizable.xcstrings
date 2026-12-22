@@ -1542,6 +1542,34 @@
         }
       }
     },
+    "%lld 個の項目": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entry"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entries"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個の項目"
+          }
+        }
+      }
+    },
     "%lld 個中 %lld 個の NIC で届いた": {
       "localizations": {
         "en": {
@@ -2004,6 +2032,38 @@
         }
       }
     },
+    "AI が、壊れたセクタの削除を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Remove Bad Sectors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が、壊れたセクタの削除を求めています"
+          }
+        }
+      }
+    },
+    "AI が、障害を入れられるディスクの追加を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Add a Fault Disk"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が、障害を入れられるディスクの追加を求めています"
+          }
+        }
+      }
+    },
     "AI が「%@」からファイルの取り出しを求めています": {
       "localizations": {
         "en": {
@@ -2016,6 +2076,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI が「%@」からファイルの取り出しを求めています"
+          }
+        }
+      }
+    },
+    "AI がディスクの障害の開始を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to Start Disk Faults"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI がディスクの障害の開始を求めています"
           }
         }
       }
@@ -2096,6 +2172,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI が構築を求めています"
+          }
+        }
+      }
+    },
+    "AI が障害を終わらせることを求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Asks to End the Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が障害を終わらせることを求めています"
           }
         }
       }
@@ -8145,6 +8237,38 @@
         }
       }
     },
+    "この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。"
+          }
+        }
+      }
+    },
+    "この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A USB device is attached to this virtual machine. The power cut can interrupt writes to it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。"
+          }
+        }
+      }
+    },
     "この仮想マシンに対して Playbook を実行し、出力を表示します。": {
       "localizations": {
         "en": {
@@ -13850,18 +13974,18 @@
         }
       }
     },
-    "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。": {
+    "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected. The files are checked again just before the start, and the scenario doesn’t start if they changed."
-          }
-        },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"
+            "value": "ファイルから選んだものは、開始の時点のセクタに入ります。そのあとファイルを移したり削除したりすると、同じセクタを使う別のファイルに障害が起きることがあります。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps that name a file use the file’s sectors at the start. If the file is moved or deleted afterward, another file that uses the same sectors may be affected."
           }
         }
       }
@@ -16269,6 +16393,22 @@
         }
       }
     },
+    "予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends the armed or active fault and the scenario now. Bad sectors stay."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。"
+          }
+        }
+      }
+    },
     "今すぐ「%@」の電源を切りますか？": {
       "localizations": {
         "en": {
@@ -16345,6 +16485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今すぐ発動"
+          }
+        }
+      }
+    },
+    "今の障害": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今の障害"
           }
         }
       }
@@ -21016,6 +21172,22 @@
         }
       }
     },
+    "壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes every entry of the bad-sector table. The sectors can then be read and written normally."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。"
+          }
+        }
+      }
+    },
     "壊れたセクタの表を保存できませんでした": {
       "localizations": {
         "en": {
@@ -25126,6 +25298,22 @@
         }
       }
     },
+    "空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates an empty disk and attaches it. The guest sees it from its next start. While it’s attached, hibernation, snapshots, export and disposable mode aren’t available."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。"
+          }
+        }
+      }
+    },
     "範囲の中から VM に自動で割り当てます。DNS はこのサーバー（VM の名前だけに答えます）。経路は配りません。": {
       "extractionState": "stale",
       "localizations": {
@@ -27655,6 +27843,22 @@
         }
       }
     },
+    "開始の直前にファイルをもう一度調べ、変わっていれば開始しません。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始の直前にファイルをもう一度調べ、変わっていれば開始しません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files are checked again just before the start, and the scenario doesn’t start if they changed."
+          }
+        }
+      }
+    },
     "開始は終了より前のアドレスにしてください。": {
       "localizations": {
         "en": {
@@ -27911,6 +28115,22 @@
         }
       }
     },
+    "障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。"
+          }
+        }
+      }
+    },
     "障害を入れられませんでした": {
       "localizations": {
         "en": {
@@ -28115,6 +28335,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を外せませんでした"
+          }
+        }
+      }
+    },
+    "障害を終わらせる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を終わらせる"
+          }
+        }
+      }
+    },
+    "障害を開始": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Faults"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を開始"
           }
         }
       }

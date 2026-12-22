@@ -66,14 +66,17 @@ extension AppModel {
             faultPollIDs[name] = nil
         }
         await withTaskGroup(of: Void.self) { group in
-            for vm in targets {
-                let epoch = pauseEpochs[vm.name, default: 0]
-                group.addTask {
-                    let response = try? DriverControl.send(.init(op: .status), instanceDir: vm.instanceDir, timeout: 2)
-                    await self.applyDriverStatus(response, to: vm, pauseEpoch: epoch)
-                }
-            }
+            for vm in targets { group.addTask { await self.refreshDriverStatus(vm) } }
         }
+    }
+
+    /// Asks one running VM's driver now, and its fault disk if it has one; returns its answer.
+    @concurrent @discardableResult
+    nonisolated func refreshDriverStatus(_ vm: LimaInstance) async -> DriverControl.Response? {
+        let epoch = await pauseEpochs[vm.name, default: 0]
+        let response = try? DriverControl.send(.init(op: .status), instanceDir: vm.instanceDir, timeout: 2)
+        await applyDriverStatus(response, to: vm, pauseEpoch: epoch)
+        return response
     }
 
     private func applyDriverStatus(_ response: DriverControl.Response?, to vm: LimaInstance, pauseEpoch: Int) async {

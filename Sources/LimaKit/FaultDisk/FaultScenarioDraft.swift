@@ -136,8 +136,23 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
         return try draft.validated(flushNegotiated: flushNegotiated)
     }
 
+    /// Read and check steps given as JSON (MCP). None of YAML's traps apply; `FLUSH` is checked
+    /// once the VM they are for is known (`FaultScenario.validated`).
+    public static func parse(json: Data) throws(Problem) -> FaultScenarioDraft {
+        guard json.count <= FaultScenario.byteLimit else { throw .syntax("longer than 32 KiB") }
+        let draft: FaultScenarioDraft
+        do {
+            draft = try JSONDecoder().decode(FaultScenarioDraft.self, from: json)
+        } catch let error as DecodingError {
+            throw Self.problem(error)
+        } catch {
+            throw .syntax("\(error)")
+        }
+        return try draft.validated(flushNegotiated: true)
+    }
+
     /// Defaults filled in; a file is checked as far as the app can without the guest.
-    func validated(flushNegotiated: Bool) throws(Problem) -> FaultScenarioDraft {
+    public func validated(flushNegotiated: Bool) throws(Problem) -> FaultScenarioDraft {
         guard (1...FaultScenario.stepLimit).contains(steps.count) else { throw .stepCount(steps.count) }
         var checked: [Step] = []
         for (index, step) in steps.enumerated() {
@@ -247,6 +262,10 @@ public struct FaultScenarioDraft: Decodable, Equatable, Sendable {
         case .dataCorrupted(let c), .keyNotFound(_, let c), .typeMismatch(_, let c), .valueNotFound(_, let c):
             (c.codingPath, c.debugDescription)
         @unknown default: ([], "\(error)")
+        }
+        // A JSON number too large for its type comes without a path; its reason has the number.
+        if case .dataCorrupted(let c) = error, let reason = (c.underlyingError as NSError?)?.userInfo[NSDebugDescriptionErrorKey] as? String {
+            return .syntax(reason)
         }
         // steps[i] is the second element of the path.
         if path.count >= 2, path[0].stringValue == "steps", let index = path[1].intValue {

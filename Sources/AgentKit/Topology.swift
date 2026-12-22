@@ -168,10 +168,12 @@ public struct PlannerFacts: Sendable {
         /// build itself removes, and the group are compared apart). Nil without its config.
         public static func settings(of inst: LimaInstance) -> String? {
             guard let config = inst.config else { return nil }
-            let parts = ["\(inst.cpus ?? 0)", "\(inst.memory ?? 0)", "\(inst.disk ?? 0)", inst.vmType ?? "",
+            var parts = ["\(inst.cpus ?? 0)", "\(inst.memory ?? 0)", "\(inst.disk ?? 0)", inst.vmType ?? "",
                          config["networks"]?.jsonText ?? "[]", config["mounts"]?.jsonText ?? "[]",
                          config["provision"]?.jsonText ?? "[]", config["portForwards"]?.jsonText ?? "[]",
                          config["additionalDisks"]?.jsonText ?? "[]"]
+            // Only when there is one, so the hashes recorded before fault disks stay valid.
+            if let disk = inst.faultDiskID { parts.append(disk.uuidString) }
             return SHA256.hash(data: Data(parts.joined(separator: "\u{1}").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         }
     }

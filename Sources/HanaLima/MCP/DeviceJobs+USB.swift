@@ -83,7 +83,7 @@ extension DeviceJobs {
         return snapshot.rows.contains { $0.id != row.id && $0.device.identity.serialMatch == match }
     }
 
-    private func fail(_ jobID: String, _ target: String, _ message: String) {
+    func fail(_ jobID: String, _ target: String, _ message: String) {
         state.jobs.record(jobID, JobTargetResult(target: target, outcome: "failed", message: message))
     }
 
@@ -135,7 +135,7 @@ extension DeviceJobs {
     }
 
     /// Asked last before a job changes anything: not cancelled meanwhile, and its record can be saved.
-    private func stillWanted(_ jobID: String) -> Bool {
+    func stillWanted(_ jobID: String) -> Bool {
         state.saveError == nil && state.jobs.job(jobID)?.cancelRequested == false
     }
 

@@ -549,8 +549,20 @@ struct InspectTool {
             "faults": """
             A fault disk is an extra disk of a VM on HanaLima's driver (macOS 27) that fails on request: I/O errors, hangs, delays, \
             power cuts and bad sectors, for testing how software in the guest survives. Faults hit only this disk, but a power cut stops the whole VM, so the VM's own disk loses what wasn't written yet too. \
-            The user adds one, and starts and clears faults, in the app (the VM's Settings and Faults tabs); no tool here does it yet. \
-            Without ids: one line per VM that has one; with ids: the device's path in the guest, the counts, the bad sectors \
+            Tool fault. create adds an empty disk to a stopped VM; make a file system on it in the guest after the next start. \
+            start runs steps in order, one kind per step: {"kind":"ioError"|"hold"|"delay","seconds":1-300 (default 30),"delayMilliseconds":1-10000 (delay only, default 100)}, \
+            {"kind":"powerCut"} (last step only), {"waitSeconds":1-3600}, or \
+            {"addBadSectors":{"kind":"unreadable"|"writeLost"|"repairOnWrite","ranges":[{"start":0,"count":8}]}} \
+            (or "file":{"path":"/mnt/a","offset":0,"length":4096} instead of ranges: a file on an ext4 of this disk, looked up at the start; sync it first). \
+            A fault begins at once, or with "afterWrites":n or "afterFlushes":n after that many succeed, counted from its step's start (not reached within 30 min: triggerNotMet). \
+            hold: requests get no answer until it ends. powerCut with a trigger can take "lieOnFlush":{"keepPercent":0-99,"seed":n} (seed only with keepPercent 1-99). \
+            Order: start faults before the workload; while an exec runs in the VM, start is refused, so put a waitSeconds or a trigger first to hit it midway. \
+            start answers once the note says accepted; without wait, run the exec next, then `job` wait for the end. No accepted note yet: ask `job` before the exec. \
+            Give exec a timeout longer than the hold; an exec that a power cut hits fails, which is expected. \
+            After a powerCut the job ends when the VM is stopped: start it with vm, mount the disk and check the data. \
+            job cancel ends the job's scenario; clear ends any fault, whoever started it. If HanaLima quits, the job is interrupted but the scenario goes on. \
+            The user takes a disk off, puts it back or deletes its file in the app (the VM's Settings tab); deleting the VM deletes it too. \
+            topic faults. Without ids: one line per VM that has one; with ids: the device's path in the guest, the counts, the bad sectors \
             (512-byte sectors of the disk, not of a partition or file) and the last events; limit applies to each list, cursor to the bad sectors. \
             state: attached, stopped (read from the VM's files), notAttached (this run started without it), oldDriver (stop and start the VM), \
             noAnswer (unknown now; ask again). phase: idle, armed (waiting for its trigger), active, cut. Counts cover the VM's run, \

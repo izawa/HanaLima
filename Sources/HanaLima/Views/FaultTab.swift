@@ -429,7 +429,7 @@ private struct FaultScenarioStatusSection: View {
     }
 }
 
-private extension FaultScenarioDraft.Step {
+extension FaultScenarioDraft.Step {
     var label: String {
         switch self {
         case .ready(let step): return step.label
@@ -456,7 +456,7 @@ private extension FaultScenarioDraft.Step {
     }
 }
 
-private extension FaultScenario.Step {
+extension FaultScenario.Step {
     var label: String {
         switch self {
         case .addBadSectors(let entry):

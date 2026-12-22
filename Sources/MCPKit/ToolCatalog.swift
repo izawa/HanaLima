@@ -225,6 +225,30 @@ public enum ToolCatalog {
         ],
         readOnly: false)
 
+    public static let fault = MCPToolDefinition(
+        name: "fault",
+        title: "Inject disk faults",
+        description: "Test how guest software survives a failing disk: I/O errors, hangs, delays, power cuts and bad sectors on an extra "
+            + "disk of a VM on HanaLima's driver, as a job. Read `inspect` help faults first. "
+            + "The user approves it in the app for VMs not made through MCP, and for a power cut while a USB device is attached.",
+        inputSchema: [
+            "type": "object",
+            "properties": [
+                "key": ["type": "string"],
+                "vm": ["type": "string"],
+                "action": ["type": "string", "enum": ["create", "start", "clear", "clear_sectors"],
+                           "description": .string("create: add an empty fault disk to a stopped VM. start: run steps in order; the answer comes once they are armed, "
+                               + "so run the workload next. clear: end the fault or scenario now. clear_sectors: remove all bad sectors.")],
+                "sizeGiB": ["type": "integer", "minimum": 1, "maximum": 4096, "description": "create: default 2"],
+                "steps": ["type": "array", "minItems": 1, "maxItems": 64, "items": ["type": "object"],
+                          "description": .string(#"start: e.g. [{"kind":"powerCut","afterFlushes":20}]; keys in help faults"#)],
+                "wait": waitProperty,
+            ],
+            "required": ["key", "vm", "action"],
+            "additionalProperties": false,
+        ],
+        readOnly: false, destructive: true)
+
     public static let delete = MCPToolDefinition(
         name: "delete",
         title: "Delete what MCP made",
@@ -263,7 +287,7 @@ public enum ToolCatalog {
         readOnly: false)
 
     /// The tools this build offers (docs/14 §4).
-    public static let tools: [MCPToolDefinition] = [inspect, plan, apply, vm, exec, job, capture, usb, delete]
+    public static let tools: [MCPToolDefinition] = [inspect, plan, apply, vm, exec, job, capture, usb, fault, delete]
 
     public static func tool(named name: String) -> MCPToolDefinition? {
         tools.first { $0.name == name }
