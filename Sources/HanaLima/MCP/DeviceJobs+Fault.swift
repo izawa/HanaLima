@@ -292,7 +292,6 @@ extension DeviceJobs {
             jobs.record(jobID, JobTargetResult(target: name, outcome: "unverified", message: message))
         }
         func ended(_ result: FaultScenarioRun.Result, step: Int, total: Int, failure: String? = nil) async {
-            if jobs.job(jobID)?.note == nil { jobs.setNote(jobID, Self.accepted(id)) }
             // The next `vm start` must not come too early.
             let stopped = result == .powerCut ? await stops(vm) : true
             if usbCancelled, result == .cancelled {
@@ -300,6 +299,8 @@ extension DeviceJobs {
             }
             var row = FaultScenarioReport.result(vm: name, result, step: step, total: total, failure: failure)
             if usbSeen, result == .powerCut { row.message = (row.message.map { $0 + "; " } ?? "") + "a USB device was attached before the end, too late to cancel: tell the user" }
+            // Its start was never answered. Not as the note: that would let the call return "running".
+            if jobs.job(jobID)?.note == nil { row.message = (row.message.map { $0 + "; " } ?? "") + "scenario \(id)" }
             jobs.record(jobID, row)
             if !stopped { unverified("the power was cut, but the VM isn't reported stopped yet") }
         }
