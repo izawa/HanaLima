@@ -66,7 +66,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | ファイルを送る・取り出す | ファイルの送受信 | TransferSheet、FileTransferSection |
 | 使い捨てにする | 使い捨てモード | DisposableSection |
 | ディスクの故障（I/O エラー、応答の停止、遅延、電源断、フラッシュに成功と答えて保存しないディスク、壊れたセクタ。ゲストのファイルから選ぶ。障害を順に流すシナリオ）を試す | 障害を入れられるディスク（詳しくは `docs/27-fault-disk-design.md`） | FaultDiskSection、FaultTab |
-| 電源断で失われたブロックを記録する、比べる、同じ条件で再試験する、電源断直後のディスクを残す | 電源断の記録と再試験（詳しくは `docs/28-fault-disk-replay-design.md`） | FaultTab、FaultCutSection、FaultImageSection |
+| 電源断で失われたブロックを記録する、比べる、同じ条件で再試験する、電源断直後のディスクを残す、ファイル内の位置で判定する（制御ソケットだけ） | 電源断の記録と再試験（詳しくは `docs/28-fault-disk-replay-design.md`） | FaultTab、FaultCutSection、FaultImageSection |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
 | 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |
