@@ -59,6 +59,7 @@ struct DriverEndToEndTests {
             name: vm, template: Self.template, cpus: 2, memoryGiB: 2, diskGiB: 10, vmType: .hanalima,
             setExpressions: [#".networks = [{"socket": "\#(network.socketPath)"}, {"vzNAT": true}]"#,
                              #".additionalDisks = [{"name": "\#(disk)"}]"#,
+                             #".hostResolver.hosts = {"host.docker.internal": "host.lima.internal", "mirror.example.org": "10.9.8.7"}"#,
                              ".provision = \(JSONValue.array(autologin).jsonText)"])))
         let created = try #require(try await client.list().first { $0.name == vm })
         #expect(created.vmType == "hanalima")
@@ -83,6 +84,15 @@ struct DriverEndToEndTests {
         #expect(try await sh("{ cat /etc/resolv.conf; resolvectl status 2>/dev/null; } | grep -q 192.168.5.2 && echo ok") == "ok")
         // getent exists on glibc and busybox alike (Fedora and Debian images have no nslookup).
         #expect(try await sh("getent hosts dl-cdn.alpinelinux.org >/dev/null 2>&1 && echo ok") == "ok")
+        // hostResolver.hosts is in usernet's DNS itself, where a container on Docker's default
+        // network looks (busybox nslookup asks the server given, not /etc/hosts).
+        if Self.template == "alpine" {
+            for name in ["host.docker.internal", "host.lima.internal"] {
+                #expect(try await sh("nslookup -type=a \(name) 192.168.5.2 | grep -c '^Address: 192.168.5.2$'; true") == "1", "\(name)")
+            }
+            // mirror.example.org doesn't hide the rest of org.
+            #expect(try await sh("nslookup -type=a dl-cdn.alpinelinux.org 192.168.5.2 >/dev/null 2>&1 && echo ok") == "ok")
+        }
         #expect(try await sh("mount | grep -c virtiofs") == "1")
         #expect(try await sh("ls \(NSHomeDirectory()) >/dev/null && echo ok") == "ok")
         // -e: procps' ps lists only the session without it (busybox lists everything either way).

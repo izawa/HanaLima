@@ -93,6 +93,8 @@ struct InstanceSpec: Sendable {
     var rosetta: Bool
     /// `vmOpts.vz.rosetta.binFmt`: the guest registers it for x86_64 binaries (Lima's boot script).
     var rosettaBinFmt: Bool
+    /// `hostResolver.hosts`, for usernet's DNS (`UsernetHosts`).
+    var dnsHosts: [String: String]
     /// `vmOpts.hanalima.usernet` (default true): Lima's user-mode network on NIC 0. Off, the VM
     /// has only the NICs in `networks:` (or none), and SSH must go over vsock: the isolation
     /// profile (docs/06, docs/09).
@@ -138,6 +140,7 @@ struct InstanceSpec: Sendable {
         cpus = config["cpus"] as? Int ?? 4
         memoryBytes = try Self.bytes(config["memory"] as? String ?? "4GiB")
         sshLocalPort = json["sshLocalPort"] as? Int ?? 0
+        dnsHosts = (config["hostResolver"] as? [String: Any])?["hosts"] as? [String: String] ?? [:]
         mounts = (config["mounts"] as? [[String: Any]] ?? []).compactMap { m in
             guard let location = m["location"] as? String else { return nil }
             return Mount(location: location, mountPoint: m["mountPoint"] as? String ?? location,
@@ -217,6 +220,7 @@ struct InstanceSpec: Sendable {
         self.cpus = cpus
         self.memoryBytes = memoryBytes
         sshLocalPort = 0
+        dnsHosts = [:]
         mounts = []
         nics = []
         disks = []

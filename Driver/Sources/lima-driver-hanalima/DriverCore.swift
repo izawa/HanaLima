@@ -374,6 +374,7 @@ actor DriverCore {
             try await client.expose(local: local, remote: "\(ip):22")
             markExposed(local, generation: gen)
             log("usernet: \(local) -> \(ip):22")
+            await Self.addDNSHosts(spec: spec, client: client)
             // Not usernet's /extension/wait_port: on success it closes the connection without a
             // response (Lima's Go client retries silently). The forward is probed.
             try await Usernet.waitForSSHBanner(port: spec.sshLocalPort, timeout: 600)
@@ -420,6 +421,18 @@ actor DriverCore {
             try await client.expose(local: local, remote: "\(ip):22")
             await markExposed(local, generation: gen)
             log("usernet forward restored: \(local) -> \(ip):22")
+        }
+    }
+
+    /// The guest has these names in /etc/hosts too, but a container on Docker's default network
+    /// asks usernet directly. Not worth failing a boot for.
+    private static func addDNSHosts(spec: InstanceSpec, client: UsernetClient) async {
+        for (zone, records) in UsernetHosts.zones(hosts: spec.dnsHosts, gateway: spec.usernetGateway) {
+            do {
+                try await client.addDNS(zone: ["Name": zone, "Records": records.map { ["Name": $0.key, "IP": $0.value] }])
+            } catch {
+                log("usernet: host names under \(zone) not added to its DNS: \(error)")
+            }
         }
     }
 
