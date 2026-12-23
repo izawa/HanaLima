@@ -40,7 +40,7 @@ extension AppModel {
     private func replayText(_ name: String, _ id: UUID, _ replay: FaultCutStore.Loaded) -> String {
         let record = replay.record, cut = record.result
         let date = record.date.formatted(date: .abbreviated, time: .standard)
-        var text = String(localized: "\(date) の記録（ID \(String(id.uuidString.lowercased().prefix(8)))）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 \(record.entries.count) ブロック、書き戻し \(cut?.selectedBlocks ?? 0) ブロック、破棄 \(record.entries.count - (cut?.selectedBlocks ?? 0)) ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。")
+        var text = String(localized: "ただし、\(date) の記録（ID \(String(id.uuidString.lowercased().prefix(8)))）で書き戻したブロックの書き込みは残します（候補 \(record.entries.count) ブロック、書き戻し \(cut?.selectedBlocks ?? 0) ブロック、破棄 \(record.entries.count - (cut?.selectedBlocks ?? 0)) ブロック）。電源断が起きるのは、記録と同じブロックの同じセクタに更新があるときだけです。違いがあれば電源断を見送り、仮想マシンは動き続けます。仮想マシンとディスクの内容は、記録したときの状態には戻りません。")
         // Imported records only: the driver refuses others.
         if let disk = faultDiskStates[name]?.status?.badSectors?.diskID ?? faultDiskID(name), record.diskID != disk {
             text += "\n\n" + String(localized: "この記録は別のディスクのものです。番号が同じでも、同じデータとは限りません。電源断を起こすディスクは \(disk.uuidString.lowercased())（\(Formatting.bytes(Int64(record.capacitySectors) * Int64(FaultDiskRequest.sectorSize)))）です。")

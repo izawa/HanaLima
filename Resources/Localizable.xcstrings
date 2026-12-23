@@ -574,22 +574,6 @@
         }
       }
     },
-    "%@ の記録（ID %@）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 %lld ブロック、書き戻し %lld ブロック、破棄 %lld ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only if the same sectors of the same blocks as in the record of %1$@ (ID %2$@) have been written, the same blocks are written back and dropped as in that record (%3$lld candidate blocks, %4$lld written back, %5$lld dropped). If anything differs, the power cut is called off. The virtual machine and the disk don’t go back to their contents at the time of the record."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ の記録（ID %2$@）と同じブロックの同じセクタに更新があるときだけ、記録と同じ判定で書き戻しと破棄をします（候補 %3$lld ブロック、書き戻し %4$lld ブロック、破棄 %5$lld ブロック）。違いがあれば、電源断を見送ります。仮想マシンとディスクの内容は、記録したときの状態には戻りません。"
-          }
-        }
-      }
-    },
     "%@ の設定を保存できません": {
       "localizations": {
         "en": {
@@ -9304,6 +9288,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "その他"
+          }
+        }
+      }
+    },
+    "ただし、%@ の記録（ID %@）で書き戻したブロックの書き込みは残します（候補 %lld ブロック、書き戻し %lld ブロック、破棄 %lld ブロック）。電源断が起きるのは、記録と同じブロックの同じセクタに更新があるときだけです。違いがあれば電源断を見送り、仮想マシンは動き続けます。仮想マシンとディスクの内容は、記録したときの状態には戻りません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "However, the writes to the blocks that were written back in the record of %1$@ (ID %2$@) are kept (%3$lld candidate blocks, %4$lld written back, %5$lld dropped). The power cut happens only if the same sectors of the same blocks as in the record have been written. If anything differs, it is called off, and the virtual machine keeps running. The virtual machine and the disk don’t go back to their contents at the time of the record."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "ただし、%1$@ の記録（ID %2$@）で書き戻したブロックの書き込みは残します（候補 %3$lld ブロック、書き戻し %4$lld ブロック、破棄 %5$lld ブロック）。電源断が起きるのは、記録と同じブロックの同じセクタに更新があるときだけです。違いがあれば電源断を見送り、仮想マシンは動き続けます。仮想マシンとディスクの内容は、記録したときの状態には戻りません。"
           }
         }
       }

@@ -243,6 +243,21 @@ Homebrew の Lima を 2.3.0 から 2.3.1 に上げた（`lima-additional-guestag
 - HanaLima の動きに関わらない変更: 新しく登録する自動起動の plist に `ExitTimeOut 60` が付く。ドライバーが任意で実装できるゲストの SSH のホスト鍵の読み取り（gRPC には無いので HanaLima のドライバーは関係ない）。usernet が配る検索ドメインが 6 個・256 文字までになった。起動スクリプトが nerdctl を毎回展開しなくなった。テンプレートに `experimental/ubuntu-27.04` が足された。
 - 更新のあと、`/opt/homebrew/lib/lima/lima-driver-hanalima` のリンクはそのまま残り、`limactl info` の vmTypes に `hanalima` が出た。E2E は EndToEnd（名前が一致する 27 スイート）、Driver、DriverSnapshot、Network、DHCPReservation、MCP がすべて通過した。
 
+## 39. macOS 27.3.1 への更新（2026-12-23）
+
+2026-12-23 に、開発機の macOS を 27.2.1 から 27.3.1 に上げた。v0.28.0 のリリース前の確認と合わせて、docs/04 の確認表を順に確かめた。Lima は 2.3.1 のまま。
+
+- vmnet と entitlement: `NetworkEndToEndTests`・`DHCPReservationEndToEndTests`・`BridgeEndToEndTests`（ユーザーの確認のうえで en0）が通った。ブリッジの試験のあいだ、en0 の IPv4 とゲートウェイへの到達を 1 秒ごとに見て、どちらも途切れなかった。
+- `NetworkEndToEndTests` は最初の 1 回だけ失敗した。`DHCPReservationEndToEndTests` と 1 つのプロセスで同時に流し、`networks.json` を互いに上書きしたためである。単独で流し直すと通った。ネットワークの E2E は 1 つずつ流す。
+- ディスクのコピーとシンボリックリンク: `ExternalDiskEndToEndTests` が通った。
+- launchd: demo・lan・lab の最後の終了コードは 0 だった。
+- Lima の CLI と `LibexecLima`: `EndToEndTests` が通り、`limactl info` の `vmTypes` に `hanalima` が出る。
+- ドライバー: 一時停止、休止、スナップショット、使い捨て、隔離、障害のディスクの E2E が通った。
+- 画面のサムネイル: 使い捨ての hanalima の Alpine で、概要タブにドライバーのウインドウの写しが出た。
+- 「プライバシーとセキュリティ」の「デバイスの制御」は、27.3.1 で「システムとアプリの保護の上書き」に名前が変わった。GUI をスクリプトで操作するときに要る許可で、HanaLima は使わない。
+
+確かめていないのは、外付けドライブの空き容量と抜き差しの通知（ドライブをつないでいない）と、`Prototypes/vmnet-bridge100-repro` での vmnet の不具合の再現（Mac 本体の IPv4 が消えるので行わなかった）である。
+
 ## 2026-10-09 時点の状態（`e105f0c`）
 - テスト: 単体 66 件。E2E は 7 スイート（`HANALIMA_E2E=1`）。
 - 試験用の資源: VM `hanalima-dev`（Alpine。NIC は `demo` のみ、固定 IP 192.168.200.10）、仮想ネットワーク `demo`（192.168.200.0/24）、追加ディスク `hanalima-demo`、socket_vmnet 1.2.2 インストール済み。
