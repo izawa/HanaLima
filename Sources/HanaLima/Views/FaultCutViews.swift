@@ -203,7 +203,7 @@ private struct FaultCutDetailView: View {
                 Text("再試験の元の記録とは、予約した時点の未保存の書き込み（元は \(source.armedDirtyBytes) バイト）、上限による書き戻し（元は \(source.pressureFlushes) 回）、壊れたセクタの表の更新番号（元は \(String(source.badSectorRevision))、今回は \(String(record.situation.badSectorRevision))）のどれかが違います。")
                     .font(.caption).foregroundStyle(.orange)
             }
-            if let mismatch = record.mismatch { Text(mismatch.message) }
+            if let mismatch = record.mismatch { Text(mismatch.message(record.summary?.method)) }
             if let result = record.result {
                 FaultCutRows(cut: result)
                 if let dropped = record.droppedBytes { Text("破棄した書き込み \(dropped) バイト") }
@@ -345,14 +345,18 @@ extension FaultCutStore.File {
 
 private extension FaultCutRecord {
     /// The condition in the words of a scenario's step.
-    var label: String? { (try? condition.spec())?.summary.stepLabel }
+    var label: String? { summary?.stepLabel }
+    var summary: FaultSummary? { (try? condition.spec())?.summary }
 }
 
 extension FaultCutMismatch {
-    var message: String {
-        let detail = missingSectors > 0 || addedSectors > 0
-            ? String(localized: "記録にあって今回ない更新が \(missingSectors) セクタ、記録になくて今回ある更新が \(addedSectors) セクタありました。")
-            : String(localized: "指定したブロックのうち、更新のないものが \(missingBlocks) 個ありました。")
+    /// `method`: how the cut would have chosen.
+    func message(_ method: FaultCutMethod?) -> String {
+        let detail = switch method {
+        case .replay: String(localized: "記録にあって今回ない更新が \(missingSectors) セクタ、記録になくて今回ある更新が \(addedSectors) セクタありました。")
+        case .fileBlocks: String(localized: "指定したファイルのブロックのうち、更新のないものが \(missingBlocks) 個、一部のセクタだけが更新されたものが \(changedBlocks) 個ありました。")
+        default: String(localized: "指定したブロックのうち、更新のないものが \(missingBlocks) 個ありました。")
+        }
         return String(localized: "電源断を見送りました。") + detail
     }
 }
@@ -377,6 +381,8 @@ extension FaultSummary {
         let choice: String? = switch method {
         case .discardAll?: liesOnFlush ? String(localized: "すべて捨てる") : nil
         case .percentage(let percent, let seed)?: String(localized: "\(percent) % を残す（seed値 \(String(seed))）")
+        case .fileBlocks(let percent, let seed, let name, let count)?:
+            String(localized: "\(percent) % を残す（seed値 \(String(seed))、\(name) の \(count) ブロックはファイル内の位置で判定）")
         case .discardBlocks(_, let count)?: String(localized: "指定した \(count) ブロックを捨てる")
         case .replay?: String(localized: "記録から再試験")
         case nil: nil

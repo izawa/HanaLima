@@ -56,6 +56,9 @@ public struct FaultDiskStatus: Codable, Equatable, Sendable {
     public var liedSinceSync: Bool?
     /// 1 from drivers that take `recordCut`, `discardBlocks` and `replayCut`; nil before (docs/28).
     public var cutRecordVersion: Int?
+    /// 1 from drivers that take `lieOnFlush.fileBlocks`; nil before (docs/28 chapter 10). Not a
+    /// higher `cutRecordVersion`, which 0.28.0 would take for a driver that records nothing.
+    public var fileBlocksVersion: Int?
     /// Only for a recorded cut.
     public var cutInfo: FaultCutInfo?
     /// The request that armed the single fault now armed or active. Nil in a scenario, and from older drivers.
@@ -85,6 +88,7 @@ extension DiskFaultState {
         status.armedCache = fault?.liesOnFlush == true ? armedCache : nil
         status.liedSinceSync = liedSinceSync && cache.dirtyBytes > 0
         status.cutRecordVersion = 1
+        status.fileBlocksVersion = 1
         // After the cut, with what became of the record.
         status.cutInfo = phase == .cut ? lastEvent?.cutInfo : fault?.cutInfo
         return status

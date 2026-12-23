@@ -18,7 +18,7 @@ extension AppModel {
         if lies, let step { parts.append(String(localized: "フラッシュへの嘘は、手順 \(step) が始まった時点から始まります。")) }
         parts.append(lies ? Self.lyingPowerCutWarning : Self.powerCutWarning)
         switch cut.method {
-        case .percentage(let keepPercent, let seed):
+        case .percentage(let keepPercent, let seed), .fileBlocks(let keepPercent, let seed, _, _):
             parts.append(String(localized: "ただし、4 KiB のブロックごとに \(keepPercent) % の確率で、そのブロックの書き込みが残ります。乱数の seed値は \(String(seed)) です。実際に残る割合は \(keepPercent) % とは限りません。"))
         case .discardBlocks(let blocks, let count):
             parts.append(String(localized: "ただし、\(FaultSummary.blocksText(blocks, count: count))で更新された部分だけを破棄します。ほかの更新は書き戻します。指定したブロックに 1 つでも更新のないものがあれば、電源断を見送ります。"))

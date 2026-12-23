@@ -23,17 +23,48 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
     /// writing back. At the cut, keep the 4 KiB blocks the seed picks and drop the rest, or with
     /// `discardBlocks` (docs/28) drop the blocks named and keep the rest.
     public struct LieOnFlush: Codable, Equatable, Sendable {
+        /// Blocks picked by where they are in a file, so the pick stays when the file moves on the
+        /// disk (docs/28 chapter 10). The caller finds them in the guest.
+        public struct FileBlocks: Codable, Equatable, Sendable {
+            /// Stands for the file in the pick; not a path.
+            public let name: String
+            /// The file's 4 KiB block that `blocks` begins at.
+            public let first: Int64
+            /// On the disk, in the file's order.
+            public let blocks: [Int64]
+
+            public init(name: String, first: Int64, blocks: [Int64]) {
+                self.name = name
+                self.first = first
+                self.blocks = blocks
+            }
+
+            private enum CodingKeys: CodingKey { case name, first, blocks }
+
+            public init(from decoder: Decoder) throws {
+                try requireKeys(try decoder.container(keyedBy: AnyKey.self), ["name", "first", "blocks"])
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                name = try c.decode(String.self, forKey: .name)
+                first = try c.decode(Int64.self, forKey: .first)
+                blocks = try c.decode([Int64].self, forKey: .blocks)
+            }
+        }
+
         public let keepPercent: Int
         public let seed: UInt32?
         /// On the wire always with `keepOthers: true`, so the text says what happens to the rest.
         public let discardBlocks: [Int64]?
+        /// With `keepPercent` and `seed`, which still pick among the other blocks.
+        public let fileBlocks: FileBlocks?
 
         public static let keepRange = 0...99
-        public static let maxDiscardBlocks = 1024
+        /// For `discardBlocks` and `fileBlocks`.
+        public static let maxNamedBlocks = 1024
 
-        public init(keepPercent: Int = 0, seed: UInt32? = nil) {
+        public init(keepPercent: Int = 0, seed: UInt32? = nil, fileBlocks: FileBlocks? = nil) {
             self.keepPercent = keepPercent
             self.seed = seed
+            self.fileBlocks = fileBlocks
             discardBlocks = nil
         }
 
@@ -41,14 +72,18 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
             keepPercent = 0
             seed = nil
             self.discardBlocks = discardBlocks
+            fileBlocks = nil
         }
 
-        private enum CodingKeys: CodingKey { case keepPercent, seed, discardBlocks, keepOthers }
+        /// The blocks named one by one, in either form.
+        var namedBlocks: [Int64]? { discardBlocks ?? fileBlocks?.blocks }
+
+        private enum CodingKeys: CodingKey { case keepPercent, seed, discardBlocks, keepOthers, fileBlocks }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            try requireKeys(try decoder.container(keyedBy: AnyKey.self), ["keepPercent", "seed", "discardBlocks", "keepOthers"])
-            for key in [CodingKeys.keepPercent, .seed, .discardBlocks, .keepOthers] where c.contains(key) {
+            try requireKeys(try decoder.container(keyedBy: AnyKey.self), ["keepPercent", "seed", "discardBlocks", "keepOthers", "fileBlocks"])
+            for key in [CodingKeys.keepPercent, .seed, .discardBlocks, .keepOthers, .fileBlocks] where c.contains(key) {
                 guard try !c.decodeNil(forKey: key) else {
                     throw DecodingError.dataCorruptedError(forKey: key, in: c, debugDescription: "null is not allowed")
                 }
@@ -58,11 +93,12 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
                 throw DecodingError.dataCorruptedError(forKey: .keepOthers, in: c,
                                                        debugDescription: discardBlocks == nil ? "keepOthers is for discardBlocks only" : "discardBlocks needs keepOthers: true")
             }
-            guard discardBlocks == nil || !(c.contains(.keepPercent) || c.contains(.seed)) else {
-                throw DecodingError.dataCorruptedError(forKey: .discardBlocks, in: c, debugDescription: "discardBlocks takes no keepPercent or seed")
+            guard discardBlocks == nil || !(c.contains(.keepPercent) || c.contains(.seed) || c.contains(.fileBlocks)) else {
+                throw DecodingError.dataCorruptedError(forKey: .discardBlocks, in: c, debugDescription: "discardBlocks takes no keepPercent, seed or fileBlocks")
             }
             keepPercent = try c.decodeIfPresent(Int.self, forKey: .keepPercent) ?? 0
             seed = try c.decodeIfPresent(UInt32.self, forKey: .seed)
+            fileBlocks = try c.decodeIfPresent(FileBlocks.self, forKey: .fileBlocks)
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -73,19 +109,30 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
             } else {
                 try c.encode(keepPercent, forKey: .keepPercent)
                 try c.encodeIfPresent(seed, forKey: .seed)
+                try c.encodeIfPresent(fileBlocks, forKey: .fileBlocks)
             }
         }
 
         func validated() throws {
-            if let discardBlocks {
-                guard (1...Self.maxDiscardBlocks).contains(discardBlocks.count) else {
-                    throw DriverControl.Failure("discardBlocks takes 1–\(Self.maxDiscardBlocks) block numbers")
+            if let namedBlocks {
+                let key = fileBlocks == nil ? "discardBlocks" : "fileBlocks"
+                guard (1...Self.maxNamedBlocks).contains(namedBlocks.count) else {
+                    throw DriverControl.Failure("\(key) takes 1–\(Self.maxNamedBlocks) block numbers")
                 }
                 // The bound of any disk, so that sector numbers can be made of them; `checkBlocks` knows the disk's own.
-                guard discardBlocks.allSatisfy({ (0..<Int64.max / Int64(FaultCutEntry.blockSize)).contains($0) }) else {
+                let any = 0..<Int64.max / Int64(FaultCutEntry.blockSize)
+                guard namedBlocks.allSatisfy(any.contains) else {
                     throw DriverControl.Failure("a block number is negative or outside any disk")
                 }
-                guard Set(discardBlocks).count == discardBlocks.count else { throw DriverControl.Failure("discardBlocks names a block twice") }
+                guard Set(namedBlocks).count == namedBlocks.count else { throw DriverControl.Failure("\(key) names a block twice") }
+                if let fileBlocks {
+                    // Part of what is hashed: nothing that could be read two ways.
+                    guard fileBlocks.name.wholeMatch(of: /[A-Za-z0-9_-]{1,64}/) != nil else {
+                        throw DriverControl.Failure("fileBlocks.name takes 1–64 of A–Z, a–z, 0–9, - and _")
+                    }
+                    guard any.contains(fileBlocks.first) else { throw DriverControl.Failure("fileBlocks.first is negative or outside any file") }
+                    guard keepPercent > 0 else { throw DriverControl.Failure("fileBlocks needs keepPercent 1–99 and a seed") }
+                }
             }
             guard Self.keepRange.contains(keepPercent) else { throw DriverControl.Failure("keepPercent must be 0–99") }
             guard (keepPercent == 0) == (seed == nil) else {
@@ -173,7 +220,8 @@ public struct DiskFaultSpec: Codable, Equatable, Sendable {
                 throw DriverControl.Failure("\(replayCut == nil ? "lieOnFlush" : "flush: lie") needs afterWrites or afterFlushes")
             }
             try lieOnFlush?.validated()
-            let recorded = replayCut != nil ? "replayCut" : lieOnFlush?.discardBlocks != nil ? "discardBlocks" : keepImage == true ? "keepImage" : nil
+            let recorded = replayCut != nil ? "replayCut" : lieOnFlush?.discardBlocks != nil ? "discardBlocks"
+                : lieOnFlush?.fileBlocks != nil ? "fileBlocks" : keepImage == true ? "keepImage" : nil
             if let recorded, recordCut == false { throw DriverControl.Failure("\(recorded) always records the cut") }
             return Self(kind: kind, trigger: trigger, lieOnFlush: lieOnFlush, recordCut: recorded != nil || recordCut == true ? true : nil,
                         replayCut: replayCut, keepImage: keepImage == true ? true : nil)

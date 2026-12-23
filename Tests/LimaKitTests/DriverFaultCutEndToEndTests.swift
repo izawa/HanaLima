@@ -49,6 +49,19 @@ struct DriverFaultCutEndToEndTests {
         #expect(named.lieOnFlush == nil && named.cut?.algorithm == "listed")
         #expect(try lab.record(of: named).condition.selection == .init(method: .discardBlocks, discardBlocks: [3074]))
 
+        // By the place in a file (0–3: false, false, true, true): turning the blocks round turns the
+        // pick round, and the two blocks not named stay with the rule by block number.
+        #expect(try lab.status().fileBlocksVersion == 1)
+        for (blocks, kept) in [([3072, 3073, 3074, 3075], [false, false, true, true]), ([3075, 3074, 3073, 3072], [true, true, false, false]),
+                               ([3073, 3072], [false, false, true, false])] as [([Int64], [Bool])] {
+            let file = DiskFaultSpec.LieOnFlush.FileBlocks(name: "target", first: 0, blocks: blocks)
+            let placed = try await lab.cutRun(kept) {
+                try lab.arm(.init(kind: .powerCut, trigger: .afterFlushes(perWrite), lieOnFlush: .init(keepPercent: 50, seed: 43, fileBlocks: file)))
+            }
+            #expect(placed.cut?.algorithm == "hlf1" && placed.lieOnFlush == .init(keepPercent: 50, seed: 43))
+            #expect(try lab.record(of: placed).condition.selection == .init(method: .fileBlocks, keepPercent: 50, seed: 43, fileBlocks: file))
+        }
+
         // The recorded decisions, for the same blocks written the other way round, in a scenario.
         // The record is read once, on arming: that its file is gone by the cut doesn't matter.
         let source = try #require(seed42.cutInfo?.recordID), hash = try #require(seed42.cutInfo?.sha256)
@@ -73,6 +86,10 @@ struct DriverFaultCutEndToEndTests {
              "0 blocks not written, 1 more written, 0 with other sectors (0 sectors missing, 8 added)"),
             (DiskFaultSpec(kind: .powerCut, trigger: .afterFlushes(perWrite), lieOnFlush: .init(discardBlocks: [3074, 100])), nil, lab.writeB,
              "1 blocks not written, 0 more written, 0 with other sectors (0 sectors missing, 0 added)"),
+            (DiskFaultSpec(kind: .powerCut, trigger: .afterFlushes(perWrite), lieOnFlush: .init(
+                keepPercent: 50, seed: 43, fileBlocks: .init(name: "target", first: 0, blocks: [3072, 100, 3071]))), nil,
+             "\(lab.dd) if=/run/b of=\(lab.device) bs=512 seek=\(3071 * 8) count=1 oflag=direct conv=notrunc status=none; " + lab.writeB,
+             "1 blocks not written, 0 more written, 1 with other sectors (15 sectors missing, 0 added)"),
         ] {
             try await lab.writeAB()
             let run = try lab.status().runID, before = try lab.macBlocks()

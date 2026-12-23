@@ -4,6 +4,8 @@ import Foundation
 public enum FaultCutMethod: Equatable, Sendable {
     case discardAll
     case percentage(Int, seed: UInt32)
+    /// As `percentage`, but `count` blocks are picked by where they are in the file `name`.
+    case fileBlocks(Int, seed: UInt32, name: String, count: Int)
     /// The first few of `count` blocks.
     case discardBlocks([Int64], count: Int)
     case replay(source: UUID)
@@ -32,7 +34,9 @@ public struct FaultSummary: Equatable, Sendable {
         method = if fault.kind != .powerCut { nil }
             else if let replay = cutInfo?.replay { .replay(source: replay.source) }
             else if let count = cutInfo?.discardBlockCount { .discardBlocks(cutInfo?.discardBlocks ?? [], count: count) }
-            else if let lieOnFlush, lieOnFlush.keepPercent > 0 { .percentage(lieOnFlush.keepPercent, seed: lieOnFlush.seed ?? 0) }
+            else if let lieOnFlush, let file = cutInfo?.fileBlocks, let count = cutInfo?.fileBlockCount {
+                .fileBlocks(lieOnFlush.keepPercent, seed: lieOnFlush.seed ?? 0, name: file.name, count: count)
+            } else if let lieOnFlush, lieOnFlush.keepPercent > 0 { .percentage(lieOnFlush.keepPercent, seed: lieOnFlush.seed ?? 0) }
             else { .discardAll }
     }
 }
@@ -40,8 +44,11 @@ public struct FaultSummary: Equatable, Sendable {
 extension DiskFaultSpec {
     public var summary: FaultSummary { FaultSummary(base, lieOnFlush: wireLie, cutInfo: cutInfo)! }
 
-    /// `lieOnFlush` as older apps know it; the other forms are in `cutInfo`.
-    var wireLie: LieOnFlush? { lieOnFlush?.discardBlocks == nil ? lieOnFlush : nil }
+    /// `lieOnFlush` as older apps know it; the rest is in `cutInfo`. For `fileBlocks` they still
+    /// learn the percentage and the seed.
+    var wireLie: LieOnFlush? {
+        lieOnFlush.flatMap { $0.discardBlocks == nil ? LieOnFlush(keepPercent: $0.keepPercent, seed: $0.seed) : nil }
+    }
 
     /// What goes beside `base` for a recorded cut.
     public var cutInfo: FaultCutInfo? {
@@ -52,6 +59,10 @@ extension DiskFaultSpec {
         if let blocks = lieOnFlush?.discardBlocks {
             info.discardBlocks = Array(blocks.prefix(FaultSummary.blocksShown))
             info.discardBlockCount = blocks.count
+        }
+        if let file = lieOnFlush?.fileBlocks {
+            info.fileBlocks = .init(name: file.name, first: file.first, blocks: Array(file.blocks.prefix(FaultSummary.blocksShown)))
+            info.fileBlockCount = file.blocks.count
         }
         return info
     }
@@ -103,6 +114,7 @@ extension DiskFaultSpec {
     public var cutAlgorithm: String {
         if replayCut != nil { return "replay" }
         guard let lieOnFlush else { return "all" }
+        if lieOnFlush.fileBlocks != nil { return LieOnFlush.fileAlgorithm }
         return lieOnFlush.discardBlocks == nil ? LieOnFlush.algorithm : "listed"
     }
 
@@ -112,6 +124,7 @@ extension DiskFaultSpec {
             let difference = FaultCutComparison(source, cached)
             return difference.sameSectors ? .cut(source) : .callOff(cached, difference.mismatch)
         }
+        if let lieOnFlush, let file = lieOnFlush.fileBlocks { return Self.decide(cached, lieOnFlush, file) }
         guard let blocks = lieOnFlush?.discardBlocks else {
             return .cut(cached.map { $0.deciding(lieOnFlush?.keeps(block: $0.block) ?? false) })
         }
@@ -125,11 +138,29 @@ extension DiskFaultSpec {
         return .cut(cached.map { $0.deciding(!named.contains($0.block)) })
     }
 
+    /// Called off unless every block of the file was written whole: otherwise the file has moved
+    /// since it was looked up, or the writes were not those meant.
+    private static func decide(_ cached: [FaultCutEntry], _ lie: LieOnFlush, _ file: LieOnFlush.FileBlocks) -> FaultCutDecision {
+        let positions = Dictionary(uniqueKeysWithValues: zip(file.blocks, file.first...))
+        let partial = cached.filter { positions[$0.block] != nil && $0.dirtyMask != .max }
+        var mismatch = FaultCutMismatch()
+        mismatch.missingBlocks = positions.count - cached.count { positions[$0.block] != nil }
+        mismatch.changedBlocks = partial.count
+        mismatch.missingSectors = mismatch.missingBlocks * FaultCutEntry.sectorsPerBlock
+            + partial.reduce(0) { $0 + FaultCutEntry.sectorsPerBlock - $1.sectors }
+        guard mismatch == FaultCutMismatch() else { return .callOff(cached, mismatch) }
+        return .cut(cached.map { entry in
+            entry.deciding(positions[entry.block].map { lie.keeps(fileBlock: $0, of: file.name) } ?? lie.keeps(block: entry.block))
+        })
+    }
+
     /// Before a byte offset is made of any block number.
     public func checkBlocks(capacitySectors: UInt64) throws {
         let perBlock = UInt64(FaultCutEntry.sectorsPerBlock)
-        let blocks = capacitySectors / perBlock + (capacitySectors % perBlock == 0 ? 0 : 1)
-        if let outside = lieOnFlush?.discardBlocks?.first(where: { $0 < 0 || UInt64($0) >= blocks }) {
+        // A short last block can be named to be dropped, but never written whole as `fileBlocks` asks.
+        let short = lieOnFlush?.fileBlocks == nil && capacitySectors % perBlock != 0
+        let blocks = capacitySectors / perBlock + (short ? 1 : 0)
+        if let outside = lieOnFlush?.namedBlocks?.first(where: { $0 < 0 || UInt64($0) >= blocks }) {
             throw DriverControl.Failure("block \(outside) is outside the disk (\(blocks) blocks)")
         }
     }

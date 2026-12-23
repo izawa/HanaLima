@@ -635,7 +635,7 @@ private struct FaultEventRow: View {
                 }
             }
             if let info = event.cutInfo {
-                if let mismatch = info.mismatch { Text(mismatch.message) }
+                if let mismatch = info.mismatch { Text(mismatch.message(event.armedFault?.method)) }
                 if let id = info.recordID {
                     if records.contains(id) {
                         Button("詳細を見る") { sheet = .detail(id) }

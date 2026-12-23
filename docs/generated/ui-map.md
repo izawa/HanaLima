@@ -1328,26 +1328,28 @@
   - 48　ボタン　比較する ／ Compare
   - 51　文　2 件を選ぶと比較できます。詳細には、書き込みのあった場所と保存判定だけが入り、データの中身は入りません。仮想マシンを削除すると、詳細も消えます。 ／ Select two to compare them. The details hold only where writes were and what became of them, not the data. Deleting the virtual machine deletes them too.
 
-## FaultCutMismatch（Sources/HanaLima/Views/FaultCutViews.swift:351）
+## FaultCutMismatch（Sources/HanaLima/Views/FaultCutViews.swift:352）
 
-- 354　文字列　記録にあって今回ない更新が … セクタ、記録になくて今回ある更新が … セクタありました。 ／ Of the record’s sectors, … weren’t written this time, and … sectors not in the record were.
-- 355　文字列　指定したブロックのうち、更新のないものが … 個ありました。 ／ … of the blocks named had no write.
-- 356　文字列　電源断を見送りました。 ／ The power cut was called off. 
+- 356　文字列　記録にあって今回ない更新が … セクタ、記録になくて今回ある更新が … セクタありました。 ／ Of the record’s sectors, … weren’t written this time, and … sectors not in the record were.
+- 357　文字列　指定したファイルのブロックのうち、更新のないものが … 個、一部のセクタだけが更新されたものが … 個ありました。 ／ Of the file’s blocks named, … had no write and … were only partly written.
+- 358　文字列　指定したブロックのうち、更新のないものが … 個ありました。 ／ … of the blocks named had no write.
+- 360　文字列　電源断を見送りました。 ／ The power cut was called off. 
 
-## FaultSummary（Sources/HanaLima/Views/FaultCutViews.swift:360）
+## FaultSummary（Sources/HanaLima/Views/FaultCutViews.swift:364）
 
-- 363　文字列　ブロック …（セクタ …〜…） ／ block … (sectors …–…)
-- 364　文字列　ほか … 個 ／ … more
-- 370　文字列　遅延 … ms ／ delay … ms
-- 378　文字列　すべて捨てる ／ Discard All
-- 379　文字列　… % を残す（seed値 …） ／ keeps …% (seed …)
-- 380　文字列　指定した … ブロックを捨てる ／ drops the … blocks named
-- 381　文字列　記録から再試験 ／ replays a record
-- 384　文字列　フラッシュに嘘をつく · … ／ Lies about flushes · …
-- 390　文字列　すぐに発動 ／ right away
-- 391　文字列　書き込み … 回で発動 ／ after … writes
-- 392　文字列　フラッシュ … 回で発動 ／ after … flushes
-- 395　文字列　… · … · … 秒 ／ … · … · … s
+- 367　文字列　ブロック …（セクタ …〜…） ／ block … (sectors …–…)
+- 368　文字列　ほか … 個 ／ … more
+- 374　文字列　遅延 … ms ／ delay … ms
+- 382　文字列　すべて捨てる ／ Discard All
+- 383　文字列　… % を残す（seed値 …） ／ keeps …% (seed …)
+- 385　文字列　… % を残す（seed値 …、… の … ブロックはファイル内の位置で判定） ／ keeps …% (seed …; … blocks of … picked by their place in the file)
+- 386　文字列　指定した … ブロックを捨てる ／ drops the … blocks named
+- 387　文字列　記録から再試験 ／ replays a record
+- 390　文字列　フラッシュに嘘をつく · … ／ Lies about flushes · …
+- 396　文字列　すぐに発動 ／ right away
+- 397　文字列　書き込み … 回で発動 ／ after … writes
+- 398　文字列　フラッシュ … 回で発動 ／ after … flushes
+- 401　文字列　… · … · … 秒 ／ … · … · … s
 
 ## FaultImageSection（Sources/HanaLima/Views/FaultCutViews.swift:59）
 元: FaultTab

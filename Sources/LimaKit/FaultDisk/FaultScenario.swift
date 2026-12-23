@@ -105,6 +105,9 @@ public struct FaultScenario: Codable, Equatable, Sendable {
         case .fault(let raw):
             let spec: DiskFaultSpec
             do { spec = try raw.validated() } catch { throw .invalid(step: number, "\(error)") }
+            // Its block numbers come from a script that looked them up just before arming; the app and
+            // MCP, which send scenarios, don't look them up or show them.
+            guard spec.lieOnFlush?.fileBlocks == nil else { throw .invalid(step: number, "fileBlocks is for faultArm only") }
             // The power cut stops the VM, so nothing after it would run.
             guard spec.kind != .powerCut || number == total else { throw .powerCutNotLast(step: number) }
             if !flushNegotiated, spec.kind == .powerCut || spec.trigger.isAfterFlushes { throw .needsFlush(step: number) }

@@ -1363,6 +1363,22 @@
         }
       }
     },
+    "%lld %% を残す（seed値 %@、%@ の %lld ブロックはファイル内の位置で判定）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keeps %1$lld%% (seed %2$@; %4$lld blocks of %3$@ picked by their place in the file)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld %% を残す（seed値 %2$@、%3$@ の %4$lld ブロックはファイル内の位置で判定）"
+          }
+        }
+      }
+    },
     "%lld %% を残す（seed値 %@）": {
       "localizations": {
         "en": {
@@ -23541,6 +23557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "指定した MAC アドレスの NIC に常に同じ IP を割り当てます。VM の一覧には、このネットワークに接続している VM が表示されます。反映には VM の再起動が必要です。"
+          }
+        }
+      }
+    },
+    "指定したファイルのブロックのうち、更新のないものが %lld 個、一部のセクタだけが更新されたものが %lld 個ありました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Of the file’s blocks named, %1$lld had no write and %2$lld were only partly written."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "指定したファイルのブロックのうち、更新のないものが %1$lld 個、一部のセクタだけが更新されたものが %2$lld 個ありました。"
           }
         }
       }

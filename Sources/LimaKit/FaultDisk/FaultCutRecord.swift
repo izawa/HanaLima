@@ -29,6 +29,9 @@ public struct FaultCutInfo: Codable, Equatable, Sendable {
     /// The first few of `discardBlockCount` blocks named.
     public var discardBlocks: [Int64]?
     public var discardBlockCount: Int?
+    /// With the first few of `fileBlockCount` blocks.
+    public var fileBlocks: DiskFaultSpec.LieOnFlush.FileBlocks?
+    public var fileBlockCount: Int?
     public var replay: DiskFaultSpec.ReplayCut?
     /// The cached sectors weren't those asked for, so the power stayed on.
     public var mismatch: FaultCutMismatch?
@@ -55,11 +58,13 @@ public struct FaultCutRecord: Codable, Equatable, Sendable {
 
     /// How the cut chose what to keep, with the parameters of that method only.
     public struct Selection: Codable, Equatable, Sendable {
-        public enum Method: String, Codable, Sendable { case discardAll, percentage, discardBlocks, replay }
+        public enum Method: String, Codable, Sendable { case discardAll, percentage, fileBlocks, discardBlocks, replay }
         public let method: Method
         public var keepPercent: Int?
         public var seed: UInt32?
         public var discardBlocks: [Int64]?
+        /// Whole, so the decisions can be worked out again.
+        public var fileBlocks: DiskFaultSpec.LieOnFlush.FileBlocks?
         /// The record replayed.
         public var source: UUID?
     }
@@ -85,7 +90,8 @@ public struct FaultCutRecord: Codable, Equatable, Sendable {
             } else if let blocks = spec.lieOnFlush?.discardBlocks {
                 .init(method: .discardBlocks, discardBlocks: blocks)
             } else if let lie = spec.lieOnFlush, lie.keepPercent > 0 {
-                .init(method: .percentage, keepPercent: lie.keepPercent, seed: lie.seed)
+                .init(method: lie.fileBlocks == nil ? .percentage : .fileBlocks, keepPercent: lie.keepPercent, seed: lie.seed,
+                      fileBlocks: lie.fileBlocks)
             } else {
                 .init(method: .discardAll)
             }
@@ -101,6 +107,8 @@ public struct FaultCutRecord: Codable, Equatable, Sendable {
             switch selection.method {
             case .discardAll: (lie, replay) = (flush == .lie ? .init() : nil, nil)
             case .percentage: (lie, replay) = (.init(keepPercent: selection.keepPercent ?? 0, seed: selection.seed), nil)
+            case .fileBlocks:
+                (lie, replay) = (.init(keepPercent: selection.keepPercent ?? 0, seed: selection.seed, fileBlocks: selection.fileBlocks), nil)
             case .discardBlocks: (lie, replay) = (.init(discardBlocks: selection.discardBlocks ?? []), nil)
             case .replay:
                 guard let source = selection.source else { throw Failure("a replay without a source") }

@@ -208,6 +208,8 @@ public struct FaultInspection: Sendable {
         switch summary.method {
         case .discardAll?: if summary.liesOnFlush { parts.append("lieOnFlush.keepPercent=0") }
         case .percentage(let keepPercent, let seed)?: parts.append("lieOnFlush.keepPercent=\(keepPercent) seed=\(seed)")
+        case .fileBlocks(let keepPercent, let seed, let name, let count)?:
+            parts.append("lieOnFlush.keepPercent=\(keepPercent) seed=\(seed) fileBlocks=\(name) (\(count) blocks, picked by their place in the file)")
         case .discardBlocks(let blocks, let count)?:
             parts.append("lieOnFlush.discardBlocks=" + blocks.map(String.init).joined(separator: ",") + (count > blocks.count ? ",… \(count - blocks.count) more" : ""))
         case .replay(let source)?: parts.append("replayCut.source=\(source.uuidString.lowercased()) flush=\(summary.liesOnFlush ? "lie" : "normal")")

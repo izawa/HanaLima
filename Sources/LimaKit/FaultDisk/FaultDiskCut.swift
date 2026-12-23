@@ -4,12 +4,25 @@ import Foundation
 extension DiskFaultSpec.LieOnFlush {
     /// How blocks are picked (docs/27 chapter 13). A new rule gets a new name, so records stay comparable.
     public static let algorithm = "hl1"
+    /// For the blocks of `fileBlocks`; the others stay with `algorithm` (docs/28 chapter 10).
+    public static let fileAlgorithm = "hlf1"
 
     /// Whether the cut keeps this 4 KiB block: the seed and the block number only, never the
     /// order or the time the guest wrote it.
     public func keeps(block: Int64) -> Bool {
-        guard keepPercent > 0, let seed else { return false }
-        let digest = SHA256.hash(data: Data("\(Self.algorithm)/\(seed)/\(block)".utf8))
+        guard let seed else { return false }
+        return keeps("\(Self.algorithm)/\(seed)/\(block)")
+    }
+
+    /// Whether the cut keeps the file's 4 KiB block `index`, wherever it is on the disk.
+    public func keeps(fileBlock index: Int64, of name: String) -> Bool {
+        guard let seed else { return false }
+        return keeps("\(Self.fileAlgorithm)/\(seed)/\(name)/\(index)")
+    }
+
+    private func keeps(_ key: String) -> Bool {
+        guard keepPercent > 0 else { return false }
+        let digest = SHA256.hash(data: Data(key.utf8))
         let h = digest.prefix(4).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
         return 100 * h < UInt64(keepPercent) << 32
     }
