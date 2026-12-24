@@ -4,20 +4,21 @@
 #   ./run.sh --all      also the ones that add a background item (macOS shows a notification)
 #   ./run.sh --quiet    no Dock icons (LSUIElement); only the LaunchServices record is checked
 #   ./run.sh --hold     wait for Return before cleaning up, to look at the Dock
+#   CASES="none mre smrelay" ./run.sh --quiet   only these cases (see README.md)
 #   ./run.sh --build    only build bin/probe, for Macs without the command line tools
 # Apple Silicon, macOS 13 or later.
 set -u
 cd "$(dirname "$0")"; HERE=$(pwd)
-CASES="none child running idle socket"; QUIET=false; HOLD=0
+CASES="${CASES:-none child running idle socket}"; QUIET=false; HOLD=0
 for a in "$@"; do case $a in
-    --all) CASES="$CASES managed smappservice" ;;
+    --all) CASES="$CASES managed mapp mre smappservice smrelay" ;;
     --quiet) QUIET=true ;;
     --hold) HOLD=1 ;;
     --build) rm -f bin/probe; CASES="" ;;
-    *) sed -n '2,8p' "$0"; exit 2 ;;
+    *) sed -n '2,9p' "$0"; exit 2 ;;
 esac; done
 
-if [ ! -x bin/probe ]; then
+if [ ! -x bin/probe ] || { [ Probe.swift -nt bin/probe ] && xcrun -f swiftc >/dev/null 2>&1; }; then
     mkdir -p bin
     swiftc -O -target arm64-apple-macos13.0 -o bin/probe Probe.swift || exit 1
 fi
@@ -25,7 +26,7 @@ fi
 
 DIR=$(mktemp -d /tmp/dockprobe.XXXXXX) || exit 1   # short: a socket path has at most 104 bytes
 PREFIX="org.izawa.$(basename "$DIR")"; GUI="gui/$(id -u)"   # mktemp made the name unique
-MANAGED="$HOME/Library/LaunchAgents/$PREFIX.managed.job.plist"
+managed_plist() { echo "$HOME/Library/LaunchAgents/$PREFIX.$1.job.plist"; }
 
 REMOVED=0
 remove_work() { # only what this run made
@@ -34,10 +35,10 @@ remove_work() { # only what this run made
         none) ;;
         child) pid=$(awk '$1=="pid"{print $2}' "$DIR/child.result" 2>/dev/null)
             [ -n "$pid" ] && [ "$(ps -o command= -p "$pid")" = "/bin/sleep 120" ] && kill "$pid" ;;
-        smappservice) [ -d "$(app "$c")" ] && open -g -n -W "$(app "$c")" --args --unregister ;;
+        sm*) launchctl bootout "$GUI/$PREFIX.$c.target" 2>/dev/null; [ -d "$(app "$c")" ] && open -g -n -W "$(app "$c")" --args --unregister ;;
         *) launchctl bootout "$GUI/$PREFIX.$c.job" 2>/dev/null ;;
     esac; done
-    rm -f "$MANAGED"
+    for c in $CASES; do rm -f "$(managed_plist $c)"; done
 }
 cleanup() {
     trap - EXIT INT TERM
@@ -71,9 +72,10 @@ for c in $CASES; do
         running) plist "$c" "$(program /bin/sleep 120)" "<key>RunAtLoad</key><true/>" > "$job" ;;
         idle) plist "$c" "$(program /usr/bin/true)" "" > "$job" ;;
         socket) plist "$c" "$(program /usr/bin/true)" "$(socket "$c")" > "$job" ;;
-        managed) job="$MANAGED"; plist "$c" "$(program /usr/bin/true)" "$(socket "$c")" > "$job" ;;
-        smappservice) mkdir -p "$b/Contents/Library/LaunchAgents"
-            plist "$c" "<key>BundleProgram</key><string>Contents/MacOS/DockProbe-$c</string>$(program "DockProbe-$c" --noop)" "$(socket "$c")" \
+        m*) plist "$c" "$(program /usr/bin/true)" "$(socket "$c")" > "$job"; src="$job"; job="$(managed_plist $c)"
+            case $c in *app*) ;; *) cp "$src" "$job" ;; esac ;;
+        sm*) mkdir -p "$b/Contents/Library/LaunchAgents"
+            plist "$c" "<key>BundleProgram</key><string>Contents/MacOS/DockProbe-$c</string>$(if [ $c = smrelay ]; then program "DockProbe-$c" --relay "$(managed_plist $c)" "$PREFIX.$c.target"; else program "DockProbe-$c" --noop; fi)$([ $c = smrelay ] && echo "<key>RunAtLoad</key><true/>")" "$(socket "$c")" \
                 > "$b/Contents/Library/LaunchAgents/$PREFIX.$c.job.plist" ;;
     esac
     # The app registers $job itself, except for smappservice, whose plist is in the bundle.
@@ -81,16 +83,18 @@ for c in $CASES; do
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>CFBundleIdentifier</key><string>$PREFIX.$c</string><key>CFBundleName</key><string>DockProbe-$c</string>
 <key>CFBundleExecutable</key><string>DockProbe-$c</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string>
-<key>LSUIElement</key><$QUIET/><key>ProbeCase</key><string>$c</string><key>ProbeDir</key><string>$DIR</string><key>ProbePlist</key><string>$job</string></dict></plist>
+<key>LSUIElement</key><$QUIET/><key>ProbeCase</key><string>$c</string><key>ProbeDir</key><string>$DIR</string><key>ProbeSrc</key><string>$DIR/$c.plist</string><key>ProbePlist</key><string>$job</string></dict></plist>
 P
     codesign --force --sign "${SIGN_IDENTITY:--}" "$b" 2>/dev/null
 done
 
 
+for c in $CASES; do [ $c = smrelay ] && plist "$c" "$(program /usr/bin/true)" "$(socket "$c.t")" | sed "s/$c\.job/$c.target/" > "$(managed_plist $c)"; done
 for c in $CASES; do open -g "$(app "$c")"; done
 for _ in $(seq 30); do sleep 0.5; pgrep -f "$DIR/DockProbe-" >/dev/null || break; done
 sleep 5
 
+for c in $CASES; do [ $c != smrelay ] || launchctl print "$GUI/$PREFIX.$c.target" >/dev/null 2>&1 || echo "failed: not loaded" > "$DIR/smrelay.result"; done
 echo "macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion)), $(csrutil status 2>/dev/null | sed 's/System Integrity Protection status: /SIP /'), quiet=$QUIET"
 for c in $CASES; do
     if [ "$c" = child ]; then pid=$(awk '$1=="pid"{print $2}' "$DIR/child.result" 2>/dev/null); runs=-
