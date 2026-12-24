@@ -29,7 +29,7 @@ extension AppModel {
                 catch { problems.append(String(localized: "ヘルパーの配置に失敗しました: \(error.localizedDescription)")) }
             }
             let agents = LaunchAgentManager()
-            for n in networks where !agents.isInstalled(n.name) {
+            for n in networks where agents.needsRegistration(n.name) {
                 do { try agents.install(n) }
                 catch { problems.append("\(n.name): \(error.localizedDescription)") }
             }

@@ -138,6 +138,14 @@ public struct LaunchAgentManager: Sendable {
         FileManager.default.fileExists(atPath: NetworkPaths.launchAgentPlist(for: name).path)
     }
 
+    /// Whether launchd doesn't know the network now or won't at the next login. The plist alone
+    /// isn't enough: a job can be removed from launchd while its plist stays (`launchctl bootout`).
+    /// Only launchctl's "could not find service" (113) counts: registering again stops a running
+    /// helper, so any other failure must not lead to it.
+    public func needsRegistration(_ name: String) -> Bool {
+        !isInstalled(name) || launchctl(["print", "\(domain)/\(NetworkPaths.launchLabel(for: name))"]).status == 113
+    }
+
     /// Labels of all HanaLima network agents currently on disk.
     public func installedNetworkNames() -> [String] {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: NetworkPaths.launchAgentsDirectory.path)) ?? []
