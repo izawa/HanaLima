@@ -281,12 +281,12 @@ import Testing
     @Test func terminateBackgroundProcessesEndsStream() async throws {
         let runner = ProcessRunner(executableURL: URL(fileURLWithPath: "/bin/sh"), environment: [:])
         let start = Date()
-        let task = Task {
-            for try await _ in runner.lines(["-c", "echo up; sleep 30"], background: true) {}
-        }
-        try await Task.sleep(for: .milliseconds(300))
-        ProcessRunner.terminateBackgroundProcesses()
-        _ = await task.result
+        // Terminate once the process has answered; its exit status then ends the stream with an error.
+        _ = try? await {
+            for try await _ in runner.lines(["-c", "echo up; sleep 30"], background: true) {
+                ProcessRunner.terminateBackgroundProcesses()
+            }
+        }()
         #expect(Date().timeIntervalSince(start) < 5)
     }
 
