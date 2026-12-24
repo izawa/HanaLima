@@ -1,8 +1,39 @@
 import Foundation
 import Darwin
 
+/// A NIC's datagram socket pair, one end of which another process (usernet) was given.
+///
+/// Keep the whole value for as long as the VM runs, `remote` included, though this process
+/// never reads it. Until the receiver has called recvmsg, a socket whose only reference is
+/// the message in flight looks unreachable to XNU's Unix-socket garbage collector (`unp_gc`,
+/// run whenever any process on the Mac closes a Unix socket), which then shuts down its
+/// receiving side: the receiver gets a socket nothing can be written to, and the guest never
+/// sends a frame. Our own copy keeps it reachable, and usernet sends no acknowledgement that
+/// would tell us when it could go.
+public struct DatagramHandover: Sendable {
+    /// The VM's end.
+    public let local: FileHandle
+    /// Our copy of the receiver's end. Never read from it or shut it down: the socket is shared.
+    let remote: FileHandle
+    /// The stream it went over. Lima never closes its end; stay open too, in case the receiver
+    /// treats the hang-up as the end of the connection it is reading the descriptor from.
+    let stream: FileHandle
+
+    /// Makes a pair and hands one end to the process listening on the Unix socket at `path`.
+    public init(toUnixSocketAt path: String) throws {
+        let pair = try makeDatagramSocketPair()
+        local = pair.local
+        remote = pair.remote
+        stream = try sendFileDescriptor(pair.remote.fileDescriptor, toUnixSocketAt: path)
+    }
+
+    public func close() {
+        for handle in [local, remote, stream] { try? handle.close() }
+    }
+}
+
 private func fdError(_ operation: String, errno code: Int32 = errno) -> NSError {
-    NSError(domain: "FDPassing", code: Int(code), userInfo: [
+    NSError(domain: "DatagramHandover", code: Int(code), userInfo: [
         NSLocalizedDescriptionKey: "\(operation): \(String(cString: strerror(code))) (errno \(code))"
     ])
 }
@@ -19,7 +50,7 @@ private func fdAddress(_ path: String) throws -> sockaddr_un {
     return address
 }
 
-func makeDatagramSocketPair() throws -> (local: FileHandle, remote: FileHandle) {
+public func makeDatagramSocketPair() throws -> (local: FileHandle, remote: FileHandle) {
     var descriptors: [Int32] = [-1, -1]
     guard socketpair(AF_UNIX, SOCK_DGRAM, 0, &descriptors) == 0 else {
         throw fdError("socketpair")
@@ -35,11 +66,8 @@ func makeDatagramSocketPair() throws -> (local: FileHandle, remote: FileHandle) 
             FileHandle(fileDescriptor: descriptors[1], closeOnDealloc: true))
 }
 
-/// Returns the stream socket the descriptor went over. Lima never closes its end; keep it
-/// open for the VM's lifetime too, in case the receiver treats the hang-up as the end of the
-/// connection it is reading the descriptor from.
-@discardableResult
-func sendFileDescriptor(_ fd: Int32, toUnixSocketAt path: String) throws -> FileHandle {
+/// Returns the stream socket the descriptor went over.
+private func sendFileDescriptor(_ fd: Int32, toUnixSocketAt path: String) throws -> FileHandle {
     var address = try fdAddress(path)
     let stream = socket(AF_UNIX, SOCK_STREAM, 0)
     guard stream >= 0 else { throw fdError("socket") }
@@ -82,59 +110,4 @@ func sendFileDescriptor(_ fd: Int32, toUnixSocketAt path: String) throws -> File
     }
     guard sent == 1 else { throw fdError("sendmsg(SCM_RIGHTS)", errno: sent < 0 ? errno : EIO) }
     return streamHandle
-}
-
-func fdPassingSelfTest() throws {
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("fd-\(UUID().uuidString)")
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: directory) }
-    let path = directory.appendingPathComponent("s").path
-    var address = try fdAddress(path)
-    let listener = socket(AF_UNIX, SOCK_STREAM, 0)
-    guard listener >= 0 else { throw fdError("self-test socket") }
-    defer { close(listener) }
-    let bound = withUnsafePointer(to: &address) {
-        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-            Darwin.bind(listener, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
-        }
-    }
-    guard bound == 0 else { throw fdError("self-test bind") }
-    guard listen(listener, 1) == 0 else { throw fdError("self-test listen") }
-    let pair = try makeDatagramSocketPair()
-    defer { try? pair.local.close(); try? pair.remote.close() }
-    try sendFileDescriptor(pair.remote.fileDescriptor, toUnixSocketAt: path)
-    let stream = accept(listener, nil, nil)
-    guard stream >= 0 else { throw fdError("self-test accept") }
-    defer { close(stream) }
-    let control = UnsafeMutableRawPointer.allocate(byteCount: 16, alignment: 4)
-    defer { control.deallocate() }
-    control.initializeMemory(as: UInt8.self, repeating: 0, count: 16)
-    var payload: UInt8 = 0
-    var receivedFD: Int32 = -1
-    try withUnsafeMutablePointer(to: &payload) { pointer in
-        var vector = iovec(iov_base: UnsafeMutableRawPointer(pointer), iov_len: 1)
-        try withUnsafeMutablePointer(to: &vector) { vectorPointer in
-            var message = msghdr()
-            message.msg_iov = vectorPointer
-            message.msg_iovlen = 1
-            message.msg_control = control
-            message.msg_controllen = 16
-            guard recvmsg(stream, &message, 0) == 1 else { throw fdError("self-test recvmsg") }
-            let header = control.load(as: cmsghdr.self)
-            guard message.msg_flags & MSG_CTRUNC == 0, message.msg_controllen >= 16,
-                  header.cmsg_len == 16, header.cmsg_level == SOL_SOCKET, header.cmsg_type == SCM_RIGHTS else {
-                throw fdError("self-test invalid SCM_RIGHTS message", errno: EPROTO)
-            }
-            receivedFD = control.load(fromByteOffset: 12, as: Int32.self)
-        }
-    }
-    defer { close(receivedFD) }
-    // Verify the received descriptor independently owns the remote endpoint.
-    try pair.remote.close()
-    let expected = Data("datagram via SCM_RIGHTS".utf8)
-    try pair.local.write(contentsOf: expected)
-    var buffer = [UInt8](repeating: 0, count: 128)
-    let count = recv(receivedFD, &buffer, buffer.count, 0)
-    guard count >= 0 else { throw fdError("self-test recv datagram") }
-    guard Data(buffer.prefix(count)) == expected else { throw fdError("self-test datagram mismatch", errno: EIO) }
 }

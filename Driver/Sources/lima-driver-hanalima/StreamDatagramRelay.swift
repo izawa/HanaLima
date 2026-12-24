@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import NetworkKit
 
 /// Connects to a QEMU/socket_vmnet stream socket (HanaLima's netd speaks it: each Ethernet
 /// frame is a 4-byte big-endian length and the frame) and returns the local end of a datagram
@@ -25,7 +26,7 @@ func connectQemuStreamSocket(path: String) throws -> FileHandle {
         throw DriverError("connect to \(path): \(String(cString: strerror(err)))")
     }
     do {
-        let pair = try makeDatagramSocketPair()  // FDPassing.swift: 1 MiB / 4 MiB buffers
+        let pair = try makeDatagramSocketPair()  // NetworkKit: 1 MiB / 4 MiB buffers
         let remote = dup(pair.remote.fileDescriptor)
         guard remote >= 0 else { throw DriverError("dup failed (errno \(errno))") }
         let relay = StreamDatagramRelay(stream: stream, datagram: remote)

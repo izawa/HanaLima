@@ -18,10 +18,8 @@ actor DriverCore {
         /// VZ keeps both custom Virtio delegates weakly.
         var faultDisk: (any FaultDiskSession)?
         var exposedLocal: String?
-        /// The VM's end of the usernet socket pair, kept for the VM's lifetime (closeOnDealloc).
-        var usernetHandle: FileHandle?
-        /// The stream over which usernet got its end (kept open like Lima does).
-        var usernetPass: FileHandle?
+        /// The sockets of the NICs on a usernet (NIC 0, `lima:user-v2`), kept for the VM's lifetime.
+        var handovers: [DatagramHandover] = []
         /// Relays for `socket:` NICs (closing them ends the relay threads).
         var relays: [FileHandle] = []
         /// Additional disks this run locked (`in_use_by`).
@@ -217,11 +215,9 @@ actor DriverCore {
                 } else {
                     current.usernet = try await Task.detached { [spec] in try Usernet.start(spec: spec) }.value
                 }
-                let pair = try makeDatagramSocketPair()
-                current.usernetPass = try sendFileDescriptor(pair.remote.fileDescriptor, toUnixSocketAt: spec.usernetFDSocket)
-                try pair.remote.close()
-                current.usernetHandle = pair.local
-                handles[0] = pair.local
+                let handover = try DatagramHandover(toUnixSocketAt: spec.usernetFDSocket)
+                current.handovers.append(handover)
+                handles[0] = handover.local
             } else {
                 log("usernet is off (vmOpts.hanalima.usernet: false): no NIC 0, SSH over vsock only")
             }
@@ -233,11 +229,9 @@ actor DriverCore {
                     handles.append(relay)
                 case .userV2(_, let fdSocket, _):
                     // Like NIC 0 on usernet: the shared daemon takes one end of a socket pair.
-                    let pair = try makeDatagramSocketPair()
-                    current.relays.append(try sendFileDescriptor(pair.remote.fileDescriptor, toUnixSocketAt: fdSocket))
-                    try pair.remote.close()
-                    current.relays.append(pair.local)
-                    handles.append(pair.local)
+                    let handover = try DatagramHandover(toUnixSocketAt: fdSocket)
+                    current.handovers.append(handover)
+                    handles.append(handover.local)
                 case .vzNAT, .lima:
                     handles.append(nil)
                 }
@@ -593,8 +587,7 @@ actor DriverCore {
             run.sshBridge?.close()
             run.serial?.close()
             run.guestAgentBridge?.close()
-            try? run.usernetHandle?.close()
-            try? run.usernetPass?.close()
+            for handover in run.handovers { handover.close() }
             for relay in run.relays { try? relay.close() }
             for disk in run.lockedDisks { try? FileManager.default.removeItem(at: disk.lock) }
             if let usernet = run.usernet { Usernet.terminate(usernet) }

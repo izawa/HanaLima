@@ -82,7 +82,7 @@ Lima 2.2.1 の `cmd/lima-driver-vz` を `go build` して ad-hoc 署名（`vz.en
 
 `Driver/`（別パッケージ、`lima-driver-hanalima`）。Lima の `limactl start` が Swift のドライバーを呼び、ドライバーのプロセスの中で Virtualization.framework が VM を動かし、`limactl shell`・DNS・virtiofs の共有・ゲストエージェント・ポート転送・`limactl stop` まで通った（E2E `DriverEndToEndTests`、Alpine: 起動 53 秒、停止 5 秒、残骸なし）。
 
-- **構成**: `InstanceSpec`（Configure の JSON から dir・cpus・memory・sshLocalPort・mounts）、`VZMachine`（専用の DispatchQueue、EFI の変数ストア、識別子、disk、cidata、virtiofs のタグ `lima-<sha256(location:mountPoint) の先頭 8 バイト>`、serialv.log、エントロピー、バルーン、NIC は `VZFileHandleNetworkDeviceAttachment` に Lima の MAC）、`DriverCore`（actor。usernet の子プロセス、socketpair、SSH の転送、停止）、`DriverService`（gRPC）、`FDPassing`・`UsernetClient`（Codex が書き、自己テストで確認）。
+- **構成**: `InstanceSpec`（Configure の JSON から dir・cpus・memory・sshLocalPort・mounts）、`VZMachine`（専用の DispatchQueue、EFI の変数ストア、識別子、disk、cidata、virtiofs のタグ `lima-<sha256(location:mountPoint) の先頭 8 バイト>`、serialv.log、エントロピー、バルーン、NIC は `VZFileHandleNetworkDeviceAttachment` に Lima の MAC）、`DriverCore`（actor。usernet の子プロセス、socketpair、SSH の転送、停止）、`DriverService`（gRPC）、`FDPassing`（2026-12-24 に NetworkKit の `DatagramHandover` へ移した）・`UsernetClient`（Codex が書き、自己テストで確認）。
 - **Configure で埋めるもの**: `mountType: virtiofs`、`ssh.overVsock: false`、`vmOpts.vz`、`dns: [192.168.5.2]` と `hostResolver.enabled: false`（段階 0 の落とし穴）。
 - **CreateDisk**: `image`（Lima の imgconv キャッシュから来る raw）を `disk` に改名するだけ。大きさの変更は Lima の `instance/start.go` がそのあとで行う。
 - **usernet**: `limactl usernet --endpoint <dir>/default_ep.sock --listen <dir>/default_fd.sock --subnet 192.168.5.0/24 --leases 192.168.5.15=<MAC> --pidfile …`。socketpair（SOCK_DGRAM、送受信バッファ 1〜4 MiB）の片側を `default_fd.sock` に SCM_RIGHTS で渡し、もう片側を VZ に付ける。静的リースなので `/services/dhcp/leases` には起動前から 192.168.5.15 が載る。
