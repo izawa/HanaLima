@@ -16,6 +16,7 @@ build/
 Prototypes/vmnet-relay/hanalima-net
 Prototypes/vmnet-relay/probe
 Prototypes/vmnet-bridge100-repro/repro
+Prototypes/scm-rights-shutdown-repro/repro
 Prototypes/vmnet-bridge-relay/bridge-relay
 
 # Editors
