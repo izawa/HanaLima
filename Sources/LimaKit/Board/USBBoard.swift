@@ -311,7 +311,7 @@ public final class USBBoard: @unchecked Sendable {
                 IORegistryEntrySearchCFProperty(service, kIOServicePlane, key as CFString, kCFAllocatorDefault,
                                                 IOOptionBits(kIORegistryIterateRecursively | kIORegistryIterateParents))
             }
-            guard property("idVendor") as? Int == 0x1209, property("idProduct") as? Int == 0x0001,
+            guard property("idVendor") as? Int == 0x2E8A, property("idProduct") as? Int == 0x000A,
                   property("USB Product Name") as? String == "HanaLima Board",
                   let serial = property("USB Serial Number") as? String, let path = property("IOCalloutDevice") as? String else { continue }
             ports[serial] = path

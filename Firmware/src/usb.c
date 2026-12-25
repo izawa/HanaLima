@@ -6,9 +6,10 @@
 #include "pico/unique_id.h"
 #include "tusb.h"
 
-// pid.codes' ID for tests: never distribute a firmware with it (docs/30).
-#define VENDOR_ID 0x1209
-#define PRODUCT_ID 0x0001
+// Raspberry Pi's ID for an RP2040 with a serial port. Other firmwares have it too: the Mac tells a
+// HanaLima board by its product name (docs/30).
+#define VENDOR_ID 0x2E8A
+#define PRODUCT_ID 0x000A
 
 enum { LANGUAGE, MANUFACTURER, PRODUCT, SERIAL };
 enum { CDC_CONTROL, CDC_DATA, INTERFACE_COUNT };
