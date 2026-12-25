@@ -82,7 +82,7 @@ public enum TopologyPlanner {
             var expressions: [String] = []
             if !nics.isEmpty {
                 let entries = nics.map { NetworkConfig(kind: .socket(VirtualNetwork(name: $0.network).socketPath), macAddress: $0.mac).json }
-                expressions.append(".networks += " + LimaKit.JSONValue.array(entries).jsonText)
+                expressions.append(".networks += " + LimaKit.JSONValue.array(entries).yqText)
             }
             if !usernet && !vm.bootstrapUsernet { expressions.append(".vmOpts.hanalima.usernet = false") }
             let distribution = TemplateCatalog.distribution(of: pinned)
@@ -114,7 +114,7 @@ public enum TopologyPlanner {
                 let rules = vm.portForwards.map {
                     PortForwardConfig(guestPort: $0.guestPort, hostPort: $0.hostPort, proto: "tcp", hostIP: "127.0.0.1").json
                 }
-                expressions.append(".portForwards = " + LimaKit.JSONValue.array(rules).jsonText + " + (.portForwards // [])")
+                expressions.append(".portForwards = " + LimaKit.JSONValue.array(rules).yqText + " + (.portForwards // [])")
             }
             for (j, forward) in vm.portForwards.enumerated() {
                 if let other = facts.vms.first(where: { $0.name != vm.ref && $0.hostPorts.contains { $0.contains(forward.hostPort) } }) {
@@ -122,14 +122,21 @@ public enum TopologyPlanner {
                 }
             }
             let entries = DeclaredProvisioning.entries(vm.provision, gatewayAllow: vm.gatewayAllow, bootScript: vm.bootScript)
-            if !entries.isEmpty { expressions.append(".provision += " + LimaKit.JSONValue.array(entries.map(\.json)).jsonText) }
+            // The fingerprint hashes the JSON text, as it did before yqText, so ledgers stay valid;
+            // not for a script yq altered then, whose VM must not pass for the one declared now.
+            var hashed = expressions
+            if !entries.isEmpty {
+                let provision = LimaKit.JSONValue.array(entries.map(\.json))
+                expressions.append(".provision += " + provision.yqText)
+                hashed.append(".provision += " + (Self.wasAlteredByYq(vm.bootScript) ? provision.yqText : provision.jsonText))
+            }
             let memory = vm.memoryGiB ?? spec.defaults.memoryGiB
             let bytes = (memory ?? 4) * 1_073_741_824
             let memoryBytes = bytes.isFinite && bytes >= 0 && bytes < Double(Int64.max) ? Int64(bytes) : 0
             let options = CreateOptions(name: vm.ref, template: pinned, cpus: vm.cpus ?? spec.defaults.cpus,
                                         memoryGiB: memory, diskGiB: vm.diskGiB ?? spec.defaults.diskGiB,
                                         vmType: .hanalima, mountNone: true, setExpressions: expressions)
-            let fingerprint = Self.fingerprint(options, bootstrapUsernet: vm.bootstrapUsernet, faultDiskGiB: vm.faultDiskGiB)
+            let fingerprint = Self.fingerprint(options, expressions: hashed, bootstrapUsernet: vm.bootstrapUsernet, faultDiskGiB: vm.faultDiskGiB)
             // An existing VM MCP made is reused only if this declaration still describes it.
             if let existing, existing.ownedByMCP,
                let difference = difference(existing.made, fingerprint: fingerprint, usernet: usernet,
@@ -379,6 +386,7 @@ public enum TopologyPlanner {
         // The same declaration: has anyone changed the VM since?
         guard let before = made.madeSettings, let now = made.settings else { return "its settings can't be compared with how it was made" }
         if before != now { return "was changed since it was made (CPUs, memory, disks, driver, NICs, shares or provisioning)" }
+        guard made.hasNoShares else { return "shares Mac folders" }
         if made.group?.lowercased() != group?.lowercased() { return "is in group \(made.group ?? "none"), declared \(group ?? "none")" }
         // A bootstrap VM keeps NIC 0 until its first boot is done (apply finishes that).
         if made.usernet != usernet && !(bootstrapUsernet && made.bootstrapPending && made.usernet) {
@@ -387,11 +395,17 @@ public enum TopologyPlanner {
         return nil
     }
 
+    /// Whether a JSON-quoted `script` came out of yq different: runs of backslashes, control characters.
+    private static func wasAlteredByYq(_ script: String?) -> Bool {
+        guard let bytes = script?.utf8 else { return false }
+        return bytes.contains(#"\\"#.utf8) || bytes.contains { $0 < 0x20 && !"\n\r\t".utf8.contains($0) }
+    }
+
     /// What a planned VM is made from, as a hash: the same declaration plans the same VM.
-    static func fingerprint(_ options: CreateOptions, bootstrapUsernet: Bool, faultDiskGiB: Int?) -> String {
+    static func fingerprint(_ options: CreateOptions, expressions: [String], bootstrapUsernet: Bool, faultDiskGiB: Int?) -> String {
         let parts = [options.template ?? "", options.cpus.map(String.init) ?? "", options.memoryGiB.map { String($0) } ?? "",
                      options.diskGiB.map { String($0) } ?? "", options.vmType?.rawValue ?? "", "\(options.mountNone)",
-                     "\(bootstrapUsernet)"] + options.setExpressions
+                     "\(bootstrapUsernet)"] + expressions
             // Only when declared, so the hashes in ledgers from before stay valid.
             + (faultDiskGiB.map { ["faultDiskGiB=\($0)"] } ?? [])
         return SHA256.hash(data: Data(parts.joined(separator: "\u{1}").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()

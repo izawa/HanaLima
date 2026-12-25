@@ -85,12 +85,12 @@ public struct InstanceConfig: Hashable, Sendable {
     public func setExpressions(comparedTo original: InstanceConfig) -> [String] {
         var exprs: [String] = []
         if cpus != original.cpus, let cpus { exprs.append(".cpus = \(cpus)") }
-        if memory != original.memory, let memory { exprs.append(".memory = \(JSONValue.string(memory).jsonText)") }
-        if disk != original.disk, let disk { exprs.append(".disk = \(JSONValue.string(disk).jsonText)") }
+        if memory != original.memory, let memory { exprs.append(".memory = \(JSONValue.string(memory).yqText)") }
+        if disk != original.disk, let disk { exprs.append(".disk = \(JSONValue.string(disk).yqText)") }
         if videoDisplay != original.videoDisplay, let videoDisplay {
-            exprs.append(".video.display = \(JSONValue.string(videoDisplay).jsonText)")
+            exprs.append(".video.display = \(JSONValue.string(videoDisplay).yqText)")
         }
-        if vmType != original.vmType, let vmType { exprs.append(".vmType = \(JSONValue.string(vmType).jsonText)") }
+        if vmType != original.vmType, let vmType { exprs.append(".vmType = \(JSONValue.string(vmType).yqText)") }
         if usernet != original.usernet {
             exprs.append(usernet == false ? ".vmOpts.hanalima.usernet = false" : "del(.vmOpts.hanalima.usernet)")
         }
@@ -106,11 +106,11 @@ public struct InstanceConfig: Hashable, Sendable {
             exprs.append(faultDiskID.map { "\(key) = \"\($0.uuidString.lowercased())\"" } ?? "del(\(key))")
         }
         if let inherited = original.inheritedDriverOpts, exprs.contains(where: { $0.contains(".vmOpts.hanalima.") }) {
-            exprs.insert(".vmOpts.hanalima = \(inherited.jsonText)", at: 0)
+            exprs.insert(".vmOpts.hanalima = \(inherited.yqText)", at: 0)
         }
         func list(_ key: String, _ new: [JSONValue], _ old: [JSONValue]) {
             guard new != old else { return }
-            exprs.append(".\(key) = \(JSONValue.array(new).jsonText)")
+            exprs.append(".\(key) = \(JSONValue.array(new).yqText)")
         }
         list("networks", networks.map(\.json), original.networks.map(\.json))
         list("mounts", mounts.map(\.json), original.mounts.map(\.json))

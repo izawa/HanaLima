@@ -76,7 +76,7 @@ public enum InstanceRename {
                   (written["vzNAT"]?.boolValue ?? false) == (used.vzNAT ?? false) else { return nil }
             if let mac = written["macAddress"]?.stringValue, !mac.isEmpty { continue }
             guard let mac = used.macAddress, !mac.isEmpty else { return nil }
-            expressions.append(".networks[\(i)].macAddress = \(JSONValue.string(mac).jsonText)")
+            expressions.append(".networks[\(i)].macAddress = \(JSONValue.string(mac).yqText)")
         }
         return expressions
     }

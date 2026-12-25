@@ -161,9 +161,12 @@ public struct PlannerFacts: Sendable {
         public var group: String?
         /// Made with bootstrapUsernet and NIC 0 not yet removed by MCP (an interrupted build).
         public var bootstrapPending = false
-        public init(fingerprint: String?, madeSettings: String?, settings: String?, usernet: Bool, group: String?, bootstrapPending: Bool) {
+        /// `LimaInstance.hasNoShares`: a VM recorded by an earlier version may share folders.
+        public var hasNoShares: Bool
+        public init(fingerprint: String?, madeSettings: String?, settings: String?, usernet: Bool, group: String?, bootstrapPending: Bool, hasNoShares: Bool = true) {
             self.fingerprint = fingerprint; self.madeSettings = madeSettings; self.settings = settings
             self.usernet = usernet; self.group = group; self.bootstrapPending = bootstrapPending
+            self.hasNoShares = hasNoShares
         }
 
         /// What a person could change on a VM that matters to a build, as Lima reports it: CPUs,

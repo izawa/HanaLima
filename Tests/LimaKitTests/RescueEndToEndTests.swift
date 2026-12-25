@@ -23,7 +23,7 @@ struct RescueEndToEndTests {
         let entries = ProvisionExamples.consoleLogin.entries.map(\.json)
         _ = try await drain(client.create(CreateOptions(
             name: vm, template: Self.template, cpus: 2, memoryGiB: 2, diskGiB: 10, vmType: .vz, mountNone: true,
-            setExpressions: [".provision = \(JSONValue.array(entries).jsonText)"])))
+            setExpressions: [".provision = \(JSONValue.array(entries).yqText)"])))
         _ = try await drain(client.start(vm))
         let user = try await sh("id -un")
         #expect(!user.isEmpty)

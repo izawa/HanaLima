@@ -60,7 +60,7 @@ struct DriverEndToEndTests {
             setExpressions: [#".networks = [{"socket": "\#(network.socketPath)"}, {"vzNAT": true}]"#,
                              #".additionalDisks = [{"name": "\#(disk)"}]"#,
                              #".hostResolver.hosts = {"host.docker.internal": "host.lima.internal", "mirror.example.org": "10.9.8.7"}"#,
-                             ".provision = \(JSONValue.array(autologin).jsonText)"])))
+                             ".provision = \(JSONValue.array(autologin).yqText)"])))
         let created = try #require(try await client.list().first { $0.name == vm })
         #expect(created.vmType == "hanalima")
         let dir = URL(filePath: created.dir, directoryHint: .isDirectory)

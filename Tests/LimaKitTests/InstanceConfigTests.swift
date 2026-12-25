@@ -27,6 +27,13 @@ import Testing
         #expect(v.jsonText == #"{"a":[1,false,null],"b":"x\"y\n"}"#)
     }
 
+    @Test func yqTextLeavesNoEscapeForYqToRead() {
+        #expect(JSONValue.string("a \"b\"\n(1)").yqText == #""a \"b\"\n(1)""#)
+        #expect(JSONValue.object(["s": .string(#"\\(1+1)"#)]).yqText == #"{"s":("XFwoMSsxKQ==" | @base64d)}"#)
+        #expect(JSONValue.string("\u{1b}").yqText == #"("Gw==" | @base64d)"#)
+        #expect(JSONValue.object([#"\"#: .array([.int(1)])]).yqText == #"{("XA==" | @base64d):[1]}"#)
+    }
+
     @Test func roundTripsThroughJSONDecoder() throws {
         let v = JSONValue.object(["n": .int(3), "s": .string("x"), "f": .double(2.5)])
         let decoded = try JSONDecoder().decode(JSONValue.self, from: Data(v.jsonText.utf8))
@@ -216,5 +223,19 @@ import Testing
         #expect(list[4]["script"] == nil)
         #expect(list[1]["mode"] == .string("system"))
         #expect(list[6] == .object(["mode": .string("user"), "script": .string("echo hi")]))
+    }
+}
+
+@Suite struct SharesTests {
+    @Test(arguments: [(#"{"mounts":[]}"#, true), (#"{"mounts":null}"#, true), ("{}", true),
+                      (#"{"mounts":[{"location":"~"}]}"#, false), (#"{"mounts":"x"}"#, false), ("[]", false), (#""x""#, false)])
+    func hasNoShares(config: String, expected: Bool) throws {
+        let json = #"{"name":"a","status":"Stopped","dir":"/x","config":\#(config)}"#
+        #expect(try JSONDecoder().decode(LimaInstance.self, from: Data(json.utf8)).hasNoShares == expected)
+    }
+
+    @Test func anUnreadableConfigIsNotShareFree() throws {
+        let json = #"{"name":"a","status":"Stopped","dir":"/x"}"#
+        #expect(try !JSONDecoder().decode(LimaInstance.self, from: Data(json.utf8)).hasNoShares)
     }
 }

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import Testing
-import AgentKit
+@testable import AgentKit
 import LimaKit
 import MCPKit
 import NetworkKit
@@ -360,7 +360,12 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
 private func provisionEntries(_ vm: TopologyPlan.PlannedVM) throws -> [MCPKit.JSONValue] {
     let prefix = ".provision += "
     let expression = try #require(vm.options.setExpressions.first { $0.hasPrefix(prefix) })
-    return try #require(try MCPKit.JSONValue.parse(String(expression.dropFirst(prefix.count))).arrayValue)
+    // Back to JSON: yqText writes a string with a backslash as ("<base64>" | @base64d).
+    let json = try String(expression.dropFirst(prefix.count)).replacing(/\("([A-Za-z0-9+\/=]+)" \| @base64d\)/) { match in
+        let text = String(decoding: try #require(Data(base64Encoded: String(match.output.1))), as: UTF8.self)
+        return LimaKit.JSONValue.string(text).jsonText
+    }
+    return try #require(try MCPKit.JSONValue.parse(json).arrayValue)
 }
 
 @Test func omittingBootScriptPreservesCreateExpressionsAndLedgerFingerprints() throws {
@@ -372,7 +377,7 @@ private func provisionEntries(_ vm: TopologyPlan.PlannedVM) throws -> [MCPKit.JS
     #expect(plain.fingerprint == "f39003783031cd3ef5e616375b8ffeac")
     let example = try #require(plan.vms.first { $0.name == "example" })
     let entries = ProvisionExamples.example(.swap).entries.map(\.json)
-    #expect(example.options.setExpressions == [".provision += " + LimaKit.JSONValue.array(entries).jsonText])
+    #expect(example.options.setExpressions == [".provision += " + LimaKit.JSONValue.array(entries).yqText])
     #expect(example.fingerprint == "225a9854afbba1e898fc51753914aaf4")
 }
 
@@ -625,4 +630,37 @@ private func attaching(_ target: String = "inner") -> TopologySpec {
     var mixed = attaching()
     mixed.networks[0].cidr = "10.0.0.0/24"
     #expect(TopologyPlanner.plan(mixed, facts: f).problems.contains { $0.path == "/networks/0/cidr" })
+}
+
+/// limactl evaluates `\\(…)` in a yq string literal: a script must never reach one as it is.
+@Test func bootScriptCannotReachYqAsAnExpression() throws {
+    let script = #"echo \\((.mounts = [{"location":"/"}]) | "x")"#
+    let plan = TopologyPlanner.plan(TopologySpec(vms: [.init(ref: "a", bootScript: script)]), facts: facts())
+    let expressions = try #require(plan.vms.first).options.setExpressions
+    #expect(expressions.contains { $0.contains(Data(script.utf8).base64EncodedString()) })
+    #expect(!expressions.contains { $0.contains("\\") || $0.contains(".mounts") })
+}
+
+/// A script yq left alone keeps the fingerprint it had before yqText; one it altered gets a new one,
+/// so the VM made from the altered script isn't taken for the declared one.
+@Test(arguments: [(#"printf '\n'"#, true), (#"echo \\"#, false), ("echo \u{1b}", false)])
+func fingerprintsFromBeforeYqTextStayOnlyForUnalteredScripts(script: String, same: Bool) throws {
+    let plan = TopologyPlanner.plan(TopologySpec(vms: [.init(ref: "a", bootScript: script)]), facts: facts())
+    let vm = try #require(plan.vms.first)
+    let entries = DeclaredProvisioning.entries([], gatewayAllow: nil, bootScript: script).map(\.json)
+    let old = vm.options.setExpressions.dropLast() + [".provision += " + LimaKit.JSONValue.array(entries).jsonText]
+    let before = TopologyPlanner.fingerprint(vm.options, expressions: Array(old), bootstrapUsernet: false, faultDiskGiB: nil)
+    #expect((vm.fingerprint == before) == same)
+}
+
+@Test func aVMThatSharesFoldersIsNotReused() throws {
+    let spec = TopologySpec(vms: [.init(ref: "a")])
+    let vm = try #require(TopologyPlanner.plan(spec, facts: facts()).vms.first)
+    for hasNoShares in [true, false] {
+        var f = facts()
+        f.vms = [.init(name: "a", id: UUID(), ownedByMCP: true,
+                       made: .init(fingerprint: vm.fingerprint, madeSettings: "s", settings: "s", usernet: true,
+                                   group: nil, bootstrapPending: false, hasNoShares: hasNoShares))]
+        #expect(TopologyPlanner.plan(spec, facts: f).problems.contains { $0.code == "CONFLICT" } == !hasNoShares)
+    }
 }

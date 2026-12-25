@@ -25,7 +25,7 @@ struct ProvisionExamplesEndToEndTests {
         let entries = examples.flatMap(\.entries).map(\.json)
         _ = try await drain(client.create(CreateOptions(
             name: vm, template: Self.template, cpus: 2, memoryGiB: 4, diskGiB: 20, vmType: .vz, mountNone: true,
-            setExpressions: [".provision = \(JSONValue.array(entries).jsonText)"])))
+            setExpressions: [".provision = \(JSONValue.array(entries).yqText)"])))
 
         let first = Date.now
         _ = try await drain(client.start(vm))

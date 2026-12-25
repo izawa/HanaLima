@@ -442,7 +442,7 @@ struct CreateInstanceSheet: View {
         guard case .virtual(let name) = extraNIC,
               let net = model.virtualNetworks.first(where: { $0.name == name }) else { return [] }
         let entry = JSONValue.object(["socket": .string(net.socketPath)])
-        return [".networks += [\(entry.jsonText)]"]
+        return [".networks += [\(entry.yqText)]"]
     }
 
     private var commandPreview: String {

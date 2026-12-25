@@ -273,7 +273,7 @@ extension AppModel {
     func deletedNICsExpression(of inst: LimaInstance) -> String? {
         let paths = deletedNetworkSockets(of: inst)
         guard !paths.isEmpty else { return nil }
-        let keep = paths.map { #".socket != "\#($0)""# }.joined(separator: " and ")
+        let keep = paths.map { ".socket != \(JSONValue.string($0).yqText)" }.joined(separator: " and ")
         return ".networks |= map(select(\(keep)))"
     }
 

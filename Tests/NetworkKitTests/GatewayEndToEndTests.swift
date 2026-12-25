@@ -43,7 +43,7 @@ struct GatewayEndToEndTests {
         let example = ProvisionExamples.example(.gateway)
         _ = try await drain(lima.create(CreateOptions(
             name: gateway, template: "alpine", cpus: 1, memoryGiB: 1, diskGiB: 10, vmType: .vz, mountNone: true,
-            setExpressions: [".provision = \(JSONValue.array(example.entries.map(\.json)).jsonText)",
+            setExpressions: [".provision = \(JSONValue.array(example.entries.map(\.json)).yqText)",
                              #".networks = [{"socket":"\#(network.socketPath)","macAddress":"\#(routerMAC)"}]"#])))
         _ = try await drain(lima.create(CreateOptions(
             name: client, template: "alpine", cpus: 1, memoryGiB: 1, diskGiB: 10, vmType: .vz, mountNone: true,

@@ -100,7 +100,8 @@ final class BuildJobs {
                 return .init(name: inst.name, id: id, ownedByMCP: true,
                              made: .init(fingerprint: entry.fingerprint, madeSettings: entry.settings,
                                          settings: PlannerFacts.Made.settings(of: inst), usernet: inst.usesUsernet,
-                                         group: model.metadata[inst.name]?.group, bootstrapPending: entry.bootstrapped != true),
+                                         group: model.metadata[inst.name]?.group, bootstrapPending: entry.bootstrapped != true,
+                                         hasNoShares: inst.hasNoShares),
                              hostPorts: ports, nics: nics)
             },
             networks: model.virtualNetworks,
@@ -171,6 +172,10 @@ final class BuildJobs {
             if let error = await model.createNow(vm.options, template: vm.template, group: plan.group) {
                 // A limactl error can quote the --set expression, including the script.
                 record(vm.name, vm.bootScriptBytes == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript)")
+                failed.insert(vm.name)
+            } else if model.instance(named: vm.name)?.hasNoShares != true {
+                // Never started, nor put in the ledger, which would exempt it from approval.
+                record(vm.name, "created but not started: it shares Mac folders, or its config can't be read (mounts in Lima's _config/default.yaml or override.yaml?); it is the user's VM now, to delete in the app")
                 failed.insert(vm.name)
             } else if let recordID = model.metadata[vm.name]?.id {
                 func recordMade(settings: String?) {
@@ -293,6 +298,8 @@ final class BuildJobs {
     /// leaves it running with NIC 0, and only removing NIC 0 finishes it.
     private func start(_ vm: TopologyPlan.PlannedVM) async -> String? {
         guard let client = model.client, let inst = model.instance(named: vm.name) else { return "not found" }
+        // A VM an earlier version put in the ledger may share folders from Lima's default.yaml.
+        guard inst.hasNoShares else { return "it shares Mac folders, or its config can't be read; not started" }
         let isolate = vm.bootstrapUsernet && inst.usesUsernet
         // NIC 0 already off: an earlier build removed it, even if it ended before recording that.
         if vm.bootstrapUsernet && !inst.usesUsernet, let id = model.metadata[vm.name]?.id { state.markBootstrapped(id) }

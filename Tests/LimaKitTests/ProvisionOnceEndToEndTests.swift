@@ -21,7 +21,7 @@ struct ProvisionOnceEndToEndTests {
         let entries = [system, user].map(\.json)
         _ = try await drain(client.create(CreateOptions(
             name: vm, template: "alpine", cpus: 1, memoryGiB: 1, diskGiB: 5, vmType: .vz, mountNone: true,
-            setExpressions: [".provision = \(JSONValue.array(entries).jsonText)"])))
+            setExpressions: [".provision = \(JSONValue.array(entries).yqText)"])))
         _ = try await drain(client.start(vm))
         let systemFirst = try await sh("cat /var/lib/hanalima-once-system")
         let userFirst = try await sh("cat ~/once-user")

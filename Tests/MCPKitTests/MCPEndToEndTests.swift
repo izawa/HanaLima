@@ -91,6 +91,8 @@ struct MCPEndToEndTests {
             let context = try client.call("inspect", arguments: [:])
             try require(!context.isError && context.text.contains("# context"), context.text)
 
+            // The boot script's comment is an expression to yq: evaluated, it would share a Mac folder
+            // and the build would refuse to start the VM.
             var specText = #"""
             {
               "group":"hanalima-e2e-mcp",
@@ -103,7 +105,7 @@ struct MCPEndToEndTests {
               "vms":[
                 {"ref":"hanalima-e2e-mgw","nics":[{"network":"e2e-mcp","ip":"10.29.0.1"}],"gateway":{"allow":["*"]}},
                 {"ref":"hanalima-e2e-mc1","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"}],"portForwards":[{"guestPort":8000,"hostPort":38471}],
-                 "bootScript":"#!/bin/sh\ncat /proc/sys/kernel/random/boot_id >> /var/tmp/hanalima-e2e-boot\n"},
+                 "bootScript":"#!/bin/sh\n# \\\\((.mounts = [{\"location\":\"/private/tmp\"}]) | \"x\")\ncat /proc/sys/kernel/random/boot_id >> /var/tmp/hanalima-e2e-boot\n"},
                 {"ref":"hanalima-e2e-mc2","usernet":false,"bootstrapUsernet":true,"nics":[{"network":"e2e-mcp"},{"network":"e2e-mcl2"}],"provision":["swap"]}
               ]
             }

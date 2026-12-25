@@ -21,7 +21,7 @@ enum InstallSupport {
     /// `--set` expressions: the placeholder as the image (VZ, arm64), and no containerd (Lima's
     /// boot script installing nerdctl into an arbitrary installed OS is untested).
     static var createExpressions: [String] {
-        [#".images = [{"location": "\#(placeholderImage.path)", "arch": "aarch64"}]"#,
+        [".images = [{\"location\": \(JSONValue.string(placeholderImage.path).yqText), \"arch\": \"aarch64\"}]",
          #".containerd = {"system": false, "user": false}"#]
     }
 

@@ -128,6 +128,16 @@ public struct LimaInstance: Codable, Sendable, Hashable, Identifiable {
     /// A guest with `/proc`: Lima's `os` is Linux unless the template says otherwise.
     public var isLinuxGuest: Bool { (config?["os"]?.stringValue ?? "Linux") == "Linux" }
 
+    /// True only when the effective config is known and shares no Mac folder with the guest.
+    public var hasNoShares: Bool {
+        guard let config, config.objectValue != nil else { return false }
+        return switch config["mounts"] {
+        case nil, .null: true
+        case .array(let mounts): mounts.isEmpty
+        default: false
+        }
+    }
+
     public var configURL: URL { URL(fileURLWithPath: dir).appending(path: "lima.yaml") }
     public var hostAgentStderrLogURL: URL { URL(fileURLWithPath: dir).appending(path: "ha.stderr.log") }
 }

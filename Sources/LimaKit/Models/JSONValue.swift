@@ -33,19 +33,31 @@ public enum JSONValue: Hashable, Sendable {
         }
     }
 
-    /// Compact JSON text. JSON is valid YAML flow syntax, so this is what we hand to
-    /// `limactl edit --set '.key = <value>'`.
-    public var jsonText: String {
+    /// Compact JSON text. Not for `limactl --set`: see `yqText`.
+    public var jsonText: String { text(string: Self.quote) }
+
+    /// The value as a yq expression, for `limactl create/edit --set '.key = <value>'`.
+    public var yqText: String { text(string: Self.yqString) }
+
+    private func text(string: (String) -> String) -> String {
         switch self {
-        case .string(let s): Self.quote(s)
+        case .string(let s): string(s)
         case .int(let i): String(i)
         case .double(let d): d.isFinite ? String(d) : "null"
         case .bool(let b): b ? "true" : "false"
         case .null: "null"
-        case .array(let a): "[" + a.map(\.jsonText).joined(separator: ",") + "]"
+        case .array(let a): "[" + a.map { $0.text(string: string) }.joined(separator: ",") + "]"
         case .object(let o):
-            "{" + o.keys.sorted().map { "\(Self.quote($0)):\(o[$0]!.jsonText)" }.joined(separator: ",") + "}"
+            "{" + o.keys.sorted().map { "\(string($0)):\(o[$0]!.text(string: string))" }.joined(separator: ",") + "}"
         }
+    }
+
+    /// yq doesn't read a string literal as JSON does: it evaluates `\\(…)` as an expression (which
+    /// could rewrite the rest of the config, shared folders included), halves runs of backslashes
+    /// and leaves \u escapes as they are. Base64 leaves nothing in the literal for it to read.
+    private static func yqString(_ s: String) -> String {
+        let plain = s.unicodeScalars.allSatisfy { $0 != "\\" && ($0.value >= 0x20 || "\n\r\t".unicodeScalars.contains($0)) }
+        return plain ? quote(s) : "(\"\(Data(s.utf8).base64EncodedString())\" | @base64d)"
     }
 
     private static func quote(_ s: String) -> String {
