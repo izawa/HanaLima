@@ -653,6 +653,17 @@ func fingerprintsFromBeforeYqTextStayOnlyForUnalteredScripts(script: String, sam
     #expect((vm.fingerprint == before) == same)
 }
 
+@Test(arguments: [("example.com", true), (#"\\((.mounts = [{"location":"/"}]) | "x")"#, false)])
+func aGatewayAllowListIsTreatedLikeABootScript(allow: String, same: Bool) throws {
+    let plan = TopologyPlanner.plan(TopologySpec(vms: [.init(ref: "a", gatewayAllow: [allow])]), facts: facts())
+    let vm = try #require(plan.vms.first)
+    #expect(!vm.options.setExpressions.contains { $0.contains(".mounts") })
+    let entries = DeclaredProvisioning.entries([], gatewayAllow: [allow]).map(\.json)
+    let old = vm.options.setExpressions.dropLast() + [".provision += " + LimaKit.JSONValue.array(entries).jsonText]
+    let before = TopologyPlanner.fingerprint(vm.options, expressions: Array(old), bootstrapUsernet: false, faultDiskGiB: nil)
+    #expect((vm.fingerprint == before) == same)
+}
+
 @Test func aVMThatSharesFoldersIsNotReused() throws {
     let spec = TopologySpec(vms: [.init(ref: "a")])
     let vm = try #require(TopologyPlanner.plan(spec, facts: facts()).vms.first)

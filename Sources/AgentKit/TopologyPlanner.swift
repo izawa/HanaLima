@@ -123,12 +123,13 @@ public enum TopologyPlanner {
             }
             let entries = DeclaredProvisioning.entries(vm.provision, gatewayAllow: vm.gatewayAllow, bootScript: vm.bootScript)
             // The fingerprint hashes the JSON text, as it did before yqText, so ledgers stay valid;
-            // not for a script yq altered then, whose VM must not pass for the one declared now.
+            // not for text yq altered then, whose VM must not pass for the one declared now.
             var hashed = expressions
             if !entries.isEmpty {
                 let provision = LimaKit.JSONValue.array(entries.map(\.json))
                 expressions.append(".provision += " + provision.yqText)
-                hashed.append(".provision += " + (Self.wasAlteredByYq(vm.bootScript) ? provision.yqText : provision.jsonText))
+                let altered = ((vm.gatewayAllow ?? []) + [vm.bootScript].compactMap { $0 }).contains(where: Self.wasAlteredByYq)
+                hashed.append(".provision += " + (altered ? provision.yqText : provision.jsonText))
             }
             let memory = vm.memoryGiB ?? spec.defaults.memoryGiB
             let bytes = (memory ?? 4) * 1_073_741_824
@@ -395,9 +396,9 @@ public enum TopologyPlanner {
         return nil
     }
 
-    /// Whether a JSON-quoted `script` came out of yq different: runs of backslashes, control characters.
-    private static func wasAlteredByYq(_ script: String?) -> Bool {
-        guard let bytes = script?.utf8 else { return false }
+    /// Whether a JSON-quoted `text` came out of yq different: runs of backslashes, control characters.
+    private static func wasAlteredByYq(_ text: String) -> Bool {
+        let bytes = text.utf8
         return bytes.contains(#"\\"#.utf8) || bytes.contains { $0 < 0x20 && !"\n\r\t".utf8.contains($0) }
     }
 
