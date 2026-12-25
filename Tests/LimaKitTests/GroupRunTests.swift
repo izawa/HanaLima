@@ -24,6 +24,13 @@ import Testing
         #expect(GroupPlan.make(.start, members: [member("throwaway", disposable: true)]).steps.first?.confirmations == [:])
     }
 
+    @Test func boardSkipsOnlyHibernate() {
+        var vm = member("board", running: true)
+        vm.hasBoard = true
+        #expect(GroupPlan.make(.hibernate, members: [vm]).skipped == [.init(name: "board", reason: .board)])
+        #expect(GroupPlan.make(.stop, members: [vm]).steps.count == 1)
+    }
+
     @Test func faultDiskSkipsOnlyHibernate() {
         var vm = member("disk", running: true)
         vm.faultDiskID = UUID()

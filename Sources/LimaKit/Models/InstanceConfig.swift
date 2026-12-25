@@ -25,6 +25,8 @@ public struct InstanceConfig: Hashable, Sendable {
     /// with the guest's spice-vdagent (needs a display); nil/false = off.
     public var clipboard: Bool?
     public var faultDiskID: UUID?
+    /// `vmOpts.hanalima.board` as it is, also when it isn't a UUID (`BoardSetup`).
+    public var board: JSONValue?
     /// The `vmOpts.hanalima` map Lima fills in from `_config` when lima.yaml has none of its own.
     /// Lima takes an instance's map in place of that one, so writing one key must copy it first.
     var inheritedDriverOpts: JSONValue?
@@ -68,6 +70,7 @@ public struct InstanceConfig: Hashable, Sendable {
         disposable = driverOpts?["disposable"]?.boolValue
         clipboard = driverOpts?["clipboard"]?.boolValue
         faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)
+        board = driverOpts?["board"]
         if raw["vmOpts"]?["hanalima"] == nil { inheritedDriverOpts = effective?["vmOpts"]?["hanalima"] }
 
         let nets = list("networks")
@@ -104,6 +107,10 @@ public struct InstanceConfig: Hashable, Sendable {
         if faultDiskID != original.faultDiskID {
             let key = ".vmOpts.hanalima.faultDisk"
             exprs.append(faultDiskID.map { "\(key) = \"\($0.uuidString.lowercased())\"" } ?? "del(\(key))")
+        }
+        if board != original.board {
+            let key = ".vmOpts.hanalima.board"
+            exprs.append(board.map { "\(key) = \($0.jsonText)" } ?? "del(\(key))")
         }
         if let inherited = original.inheritedDriverOpts, exprs.contains(where: { $0.contains(".vmOpts.hanalima.") }) {
             exprs.insert(".vmOpts.hanalima = \(inherited.yqText)", at: 0)

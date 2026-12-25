@@ -170,6 +170,8 @@ final class AppModel {
     var pauseEpochs: [String: Int] = [:]
     /// Stopped VMs with a hibernated state (docs/11, stage 2), from the instance folders.
     var hibernatedInstances: Set<String> = []
+    /// The USB board with the real I2C parts of a VM (docs/30), by VM name.
+    var usbBoards: [String: String] = [:]
     /// The USB routes (docs/19), from `usb-routes.json` (or v0.19's `usb-target.json`).
     var usbRoutes: Result<USBRoutes, USBRoutes.LoadError> = .success(USBRoutes())
     /// The routes' names for the `hanalima` VMs that have started once (a VM is named by its
@@ -541,6 +543,7 @@ final class AppModel {
             updateMetadata(list)
             updateGroupLayout()
             updateUSBRoutes()
+            updateUSBBoards()
             finishInterruptedRenames()
             invalidateMapChecks()
             reattachHostedBoots()
@@ -855,6 +858,12 @@ final class AppModel {
             let proposed = try JSONValue.parseYAML(yaml)
             let current = try instance(named: name).map { try JSONValue.parseYAML(client.configYAML(of: $0)) }
             if let conflict = FaultDiskPolicy.conflict(in: proposed, replacing: current) {
+                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
+                return completion(false)
+            }
+            let options = proposed["vmOpts"]?["hanalima"]
+            if options?["board"] != nil,
+               let conflict = BoardRefusal.conflict(vmType: proposed["vmType"]?.stringValue, disposable: options?["disposable"]?.boolValue) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
                 return completion(false)
             }

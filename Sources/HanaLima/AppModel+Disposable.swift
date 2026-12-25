@@ -16,6 +16,7 @@ extension AppModel {
     func disposableBlocker(_ name: String, config: InstanceConfig) -> String? {
         guard let instance = instance(named: name) else { return "" }
         if FaultDiskPolicy.disposable.refused(with: instance.faultDiskID) { return FaultDiskPolicy.disposable.reason }
+        if instance.hasBoard { return BoardRefusal.disposable.reason }
         let dir = URL(filePath: instance.dir, directoryHint: .isDirectory)
         if !config.additionalDisks.isEmpty {
             return String(localized: "追加ディスクがある仮想マシンは使い捨てにできません。外してからオンにしてください。")

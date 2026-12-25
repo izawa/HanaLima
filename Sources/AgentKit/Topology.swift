@@ -181,6 +181,7 @@ public struct PlannerFacts: Sendable {
                          config["additionalDisks"]?.jsonText ?? "[]"]
             // Only when there is one, so the hashes recorded before fault disks stay valid.
             if let disk = inst.faultDiskID { parts.append(disk.uuidString) }
+            if let board = inst.boardID { parts.append("board=\(board.uuidString)") }
             return SHA256.hash(data: Data(parts.joined(separator: "\u{1}").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         }
     }

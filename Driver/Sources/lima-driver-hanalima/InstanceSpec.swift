@@ -85,6 +85,8 @@ struct InstanceSpec: Sendable {
     var nics: [NIC]
     var disks: [Disk]
     var faultDisk: FaultDisk?
+    /// `vmOpts.hanalima.board`: the simulated I2C bus and GPIO lines (docs/30). Its definition is read at boot.
+    var board: UUID?
     /// `video.display` other than "none": graphics, keyboard and pointer, shown in a window.
     var display: Bool
     var mountType: String
@@ -188,6 +190,12 @@ struct InstanceSpec: Sendable {
         if let value = hanalimaOpts?["faultDisk"] {
             faultDisk = try FaultDisk(value, dir: self.dir)
         }
+        if let value = hanalimaOpts?["board"] {
+            guard let id = FaultDiskImage.parseID(value as? String) else {
+                throw DriverError("hanalima: vmOpts.hanalima.board must be a UUID string")
+            }
+            board = id
+        }
         clipboard = try Self.strictBool(hanalimaOpts, "clipboard")
     }
 
@@ -196,6 +204,18 @@ struct InstanceSpec: Sendable {
         guard #available(macOS 27, *) else { throw DriverError("hanalima: faultDisk requires macOS 27 or later") }
         guard !disposable else { throw DriverError("hanalima: faultDisk can't be used with disposable mode") }
         _ = try faultDisk.capacitySectors()
+    }
+
+    /// Nil without a board.
+    func loadBoard() throws -> BoardDefinition? {
+        guard let board else { return nil }
+        guard #available(macOS 27, *) else { throw DriverError("hanalima: board requires macOS 27 or later") }
+        guard !disposable else { throw DriverError("hanalima: board can't be used with disposable mode") }
+        do {
+            return try BoardDefinition.load(instanceDir: dir, id: board)
+        } catch {
+            throw DriverError("hanalima: \(error)")
+        }
     }
 
     /// Only a YAML boolean, default false: "true" or 1 would mean one thing here and another in

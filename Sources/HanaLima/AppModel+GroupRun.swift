@@ -91,7 +91,7 @@ extension AppModel {
                 refusal: refusal,
                 deletedNetworks: deletedNetworkSockets(of: inst).map(Self.networkName(ofSocket:)),
                 networkConflict: conflict, inOtherRun: others.contains(id), disposable: isDisposable(name),
-                faultDiskID: inst.faultDiskID)
+                faultDiskID: inst.faultDiskID, hasBoard: inst.hasBoard)
         }
     }
 

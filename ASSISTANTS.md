@@ -35,7 +35,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 
 ## 3. 取り違えやすい言葉
 
-- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、障害を入れられるディスク（macOS 27 以降）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます。QEMU の VM は切り替えられません。
+- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、障害を入れられるディスク（macOS 27 以降）、仮想 I2C・GPIO（macOS 27 以降）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます。QEMU の VM は切り替えられません。
 - VM の「設定」タブ（VM ごとの CPU・メモリ・ネットワークなど）と、アプリの設定（メニューの「設定…」、⌘,）は別物です。
 - 一時停止はメモリを保ったまま止めること、休止はメモリの中身を Mac のファイルに書いて止めることです。
 - 複製は VM が増えること、スナップショットは同じ VM の過去の状態に戻すことです。
@@ -67,6 +67,8 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | 使い捨てにする | 使い捨てモード | DisposableSection |
 | ディスクの故障（I/O エラー、応答の停止、遅延、電源断、フラッシュに成功と答えて保存しないディスク、壊れたセクタ。ゲストのファイルから選ぶ。障害を順に流すシナリオ）を試す | 障害を入れられるディスク（詳しくは `docs/27-fault-disk-design.md`） | FaultDiskSection、FaultTab |
 | 電源断で失われたブロックを記録する、比べる、同じ条件で再試験する、電源断直後のディスクを残す、ファイル内の位置で判定する（制御ソケットだけ） | 電源断の記録と再試験（詳しくは `docs/28-fault-disk-replay-design.md`） | FaultTab、FaultCutSection、FaultImageSection |
+| I2C のセンサーや GPIO を使うプログラムを、ハードウェアなしで試す（模擬の温度センサー、線の値、通信の一覧と波形、記録と再生、障害） | 仮想 I2C・GPIO（詳しくは `docs/30-virtual-i2c-gpio-design.md`） | BoardSection、BoardEditorSheet、BoardTab、BoardFaultSection、BoardTapeSection |
+| 実物の I2C・GPIO を VM につなぐ（RP2040-Zero に HanaLima のファームウェアを書き込む。USB 機器を VM に渡す機能とは別） | 仮想 I2C・GPIO（配線とファームウェアは `docs/30-virtual-i2c-gpio-design.md` の 4 章と 5 章） | BoardSection |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
 | 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |

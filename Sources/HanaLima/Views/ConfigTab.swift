@@ -29,6 +29,8 @@ struct ConfigTab: View {
     @State private var yamlOriginal = ""
     @State private var yamlDraft = ""
     @State private var loadError: String?
+    /// How often the settings were read.
+    @State private var loads = 0
 
     private var isDirty: Bool {
         switch mode {
@@ -60,7 +62,7 @@ struct ConfigTab: View {
                     if let draftBinding = Binding($draft), let original {
                         // Locked per section, not on the Form: a disabled Form can't even scroll.
                         ConfigForm(config: draftBinding, original: original, detachedFaultDisks: detachedFaultDisks, vmType: instance.vmType,
-                                   isLocked: isLocked, instance: instance)
+                                   isLocked: isLocked, loads: loads, instance: instance)
                     }
                 case .yaml:
                     CodeEditor(text: $yamlDraft, isEditable: !isLocked)
@@ -133,6 +135,7 @@ struct ConfigTab: View {
 
     private func load() {
         guard let client = model.client else { return }
+        loads += 1
         // After a save, `instance` is the value from before it; the model has already refreshed.
         let current = model.instance(named: instance.name) ?? instance
         do {
@@ -175,6 +178,10 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: conflict.reason)
                 return
             }
+            if model.instance(named: instance.name)?.hasBoard == true, let conflict = BoardRefusal.conflict(vmType: proposed.vmType, disposable: proposed.disposable) {
+                model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: conflict.reason)
+                return
+            }
             model.edit(instance.name, set: pendingExpressions, completion: done)
         case .yaml: model.replaceConfig(instance.name, yaml: yamlDraft, completion: done)
         }
@@ -212,6 +219,7 @@ private struct ConfigForm: View {
     let vmType: String?
     /// Read-only while the VM runs: the controls are disabled, but the form still scrolls.
     var isLocked = false
+    let loads: Int
     let instance: LimaInstance
 
     var body: some View {
@@ -228,6 +236,7 @@ private struct ConfigForm: View {
             }
             if #available(macOS 27, *), instance.usesHanaLimaDriver {
                 FaultDiskSection(instance: instance, detached: detachedFaultDisks, isDirty: config != original)
+                BoardSection(instance: instance, isDirty: config != original, loads: loads)
             }
             // Acts right away (not part of the draft), and handles its own lock.
             DiskLocationSection(instance: instance)
@@ -274,7 +283,8 @@ private struct HardwareSection: View {
                      : "起動すると仮想マシンの画面ウィンドウが開きます（QEMU ではサムネイルは表示できません）。")
             }
             if isVZ, AppModel.hasDriver || config.vmType?.lowercased() == "hanalima" {
-                let blocked = FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID)
+                let reasons = [FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID) ? FaultDiskPolicy.switchDriver.reason : nil,
+                               original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil].compactMap(\.self)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
                                                        config.vmType = $0
@@ -284,9 +294,9 @@ private struct HardwareSection: View {
                     Text("HanaLima のドライバー（VZ）").tag("hanalima")
                     Text("VZ（Lima）").tag("vz")
                 }
-                .disabled(blocked)
-                if blocked {
-                    Text(FaultDiskPolicy.switchDriver.reason).font(.caption).foregroundStyle(.secondary)
+                .disabled(!reasons.isEmpty)
+                ForEach(reasons, id: \.self) {
+                    Text($0).font(.caption).foregroundStyle(.secondary)
                 }
                 Text("どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、ターミナルの limactl からも使えます（HanaLima がドライバーを Lima の置き場所に写します）。HanaLima を入れていない Mac では起動できなくなります。")
                     .font(.caption).foregroundStyle(.secondary)

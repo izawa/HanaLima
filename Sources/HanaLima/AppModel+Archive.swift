@@ -11,6 +11,7 @@ extension AppModel {
         case .unsupportedType: return String(localized: "書き出せるのは、HanaLima のドライバーか Lima の vz で動く仮想マシンだけです。")
         case .unsupportedArch, .unsupportedOS: return String(localized: "書き出せるのは、Apple シリコン用の Linux のゲストだけです。")
         case .faultDisk: return FaultDiskPolicy.export.reason
+        case .board: return BoardRefusal.export.reason
         case .additionalDisks: return String(localized: "追加ディスクをつないだ仮想マシンは書き出せません。追加ディスクを外すと書き出せます。")
         default: break
         }
@@ -157,6 +158,7 @@ extension AppModel {
         case .unsupportedType, .unsupportedArch, .unsupportedOS, .additionalDisks:
             return String(localized: "この仮想マシンの構成は書き出せません。")
         case .faultDisk: return FaultDiskPolicy.export.reason
+        case .board: return BoardRefusal.export.reason
         case .noGuestUser: return String(localized: "ゲストのユーザーの設定を読めませんでした。")
         case .diskMissing: return String(localized: "ディスクのファイルが見つかりません。")
         case .neverStarted: return String(localized: "一度起動して停止すると書き出せます。")

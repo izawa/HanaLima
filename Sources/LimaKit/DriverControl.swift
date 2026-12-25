@@ -43,6 +43,11 @@ public enum DriverControl {
         case faultSectors, faultEditSectors
         /// Run faults in order (docs/27 chapter 11). Cancel with faultClear and its scenarioID.
         case faultScenarioStart
+        /// The virtual board (docs/30, chapter 8). All answer `board`; boardTrace also what
+        /// happened after event `boardAfter`, from the start if `boardRun` isn't this run.
+        /// boardTape records or replays; its errors are the names of `BoardTape.Refusal`.
+        /// boardArm puts a fault in and boardClear takes it out; theirs are `BoardFault.Refusal`'s.
+        case boardStatus, boardSet, boardTrace, boardTape, boardArm, boardClear
     }
 
     /// The pid file of a hosted boot (`lima-driver-hanalima --hosted`: the rescue boot and the
@@ -95,9 +100,25 @@ public enum DriverControl {
         public var faultClear: FaultDiskClear?
         public var faultEditSectors: FaultSectorsEdit?
         public var faultScenario: FaultScenarioStart?
+        /// The run (`BoardStatus.runID`) a change or `boardAfter` is about.
+        public var boardRun: UUID?
+        public var boardChange: BoardChange?
+        public var boardAfter: UInt64?
+        public var boardTape: BoardTapeCommand?
+        public var boardFault: BoardFault?
+        /// The fault to clear.
+        public var boardFaultID: UUID?
         public init(op: Op, usbDevice: String? = nil, usbRevision: String? = nil,
                     faultArm: FaultDiskArm? = nil, faultClear: FaultDiskClear? = nil,
-                    faultEditSectors: FaultSectorsEdit? = nil, faultScenario: FaultScenarioStart? = nil) {
+                    faultEditSectors: FaultSectorsEdit? = nil, faultScenario: FaultScenarioStart? = nil,
+                    boardRun: UUID? = nil, boardChange: BoardChange? = nil, boardAfter: UInt64? = nil, boardTape: BoardTapeCommand? = nil,
+                    boardFault: BoardFault? = nil, boardFaultID: UUID? = nil) {
+            self.boardFault = boardFault
+            self.boardFaultID = boardFaultID
+            self.boardTape = boardTape
+            self.boardRun = boardRun
+            self.boardChange = boardChange
+            self.boardAfter = boardAfter
             self.op = op; self.usbDevice = usbDevice; self.usbRevision = usbRevision
             self.faultArm = faultArm
             self.faultClear = faultClear
@@ -126,10 +147,15 @@ public enum DriverControl {
         public var faultStatus: FaultDiskStatus?
         /// faultSectors and faultEditSectors: the table after the request, with the run it belongs to.
         public var badSectors: BadSectorTable?
+        public var board: BoardStatus?
+        public var boardEvents: [BoardEvent]?
 
         public init(ok: Bool, error: String? = nil, state: String? = nil, display: Bool? = nil,
                     screenShown: Bool? = nil, png: Data? = nil, usbRouting: USBRoutingStatus? = nil,
-                    faultDisk: Bool? = nil, faultStatus: FaultDiskStatus? = nil, badSectors: BadSectorTable? = nil) {
+                    faultDisk: Bool? = nil, faultStatus: FaultDiskStatus? = nil, badSectors: BadSectorTable? = nil,
+                    board: BoardStatus? = nil, boardEvents: [BoardEvent]? = nil) {
+            self.board = board
+            self.boardEvents = boardEvents
             self.badSectors = badSectors
             self.ok = ok
             self.error = error

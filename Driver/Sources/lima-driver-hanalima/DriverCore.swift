@@ -17,6 +17,7 @@ actor DriverCore {
         var machine: VZMachine?
         /// VZ keeps both custom Virtio delegates weakly.
         var faultDisk: (any FaultDiskSession)?
+        var board: (any BoardSession)?
         var exposedLocal: String?
         /// The sockets of the NICs on a usernet (NIC 0, `lima:user-v2`), kept for the VM's lifetime.
         var handovers: [DatagramHandover] = []
@@ -131,6 +132,7 @@ actor DriverCore {
     func validate() throws {
         let spec = try requireSpec()
         try spec.validateFaultDisk()
+        _ = try spec.loadBoard()
         guard spec.os == "Linux" else { throw DriverError("hanalima: only Linux guests are supported, got \(spec.os)") }
         guard spec.arch == "aarch64" else { throw DriverError("hanalima: only aarch64 guests are supported, got \(spec.arch)") }
         guard spec.mounts.isEmpty || spec.mountType == "virtiofs" else {
@@ -182,6 +184,7 @@ actor DriverCore {
         var spec = try requireSpec()
         guard run == nil, !busy else { throw DriverError("already started") }
         try spec.validateFaultDisk()
+        let board = try spec.loadBoard()
         busy = true
         defer { busy = false }
         // Before anything touches the disks: a hibernated state either matches them or Start fails.
@@ -250,8 +253,15 @@ actor DriverCore {
                     Task { await self?.forceStop(generation: gen, powerCut: true) }
                 }
             }
+            if #available(macOS 27, *), let board {
+                let serial = Self.usbBoard(of: spec)
+                if serial != nil {
+                    log("board: a guest program that waits for real I2C parts must not be ended by a signal: Linux without b707db9a2cb2 corrupts the guest's memory then")
+                }
+                current.board = VirtualBoard(board, instanceDir: spec.dir, serial: serial)
+            }
             let vm = try VZMachine(spec: spec, networkHandles: handles, serial: serial.guestHandle,
-                                   usbController: current.xhci, faultDisk: current.faultDisk) { error in
+                                   usbController: current.xhci, faultDisk: current.faultDisk, board: current.board) { error in
                 Task { await self.guestStopped(generation: gen, error: error) }
             }
             current.machine = vm
@@ -585,6 +595,7 @@ actor DriverCore {
         await Task.detached {
             if let window = run.window { await MainActor.run { window.dismiss() } }
             run.sshBridge?.close()
+            run.board?.close()
             run.serial?.close()
             run.guestAgentBridge?.close()
             for handover in run.handovers { handover.close() }
@@ -655,6 +666,10 @@ actor DriverCore {
                 refusal = "the VM is paused"
             }
             return disk.control(request, editRefusal: refusal, afterSend: &afterSend)
+        case .boardStatus, .boardSet, .boardTrace, .boardTape, .boardArm, .boardClear:
+            guard let board = run?.board else { return .failure("the VM has no virtual board") }
+            guard [.boardStatus, .boardTrace].contains(request.op) || (!busy && run?.stopping == false) else { return .failure("the VM is starting or stopping") }
+            return await board.control(request)
         case .usbReattach:
             guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
             guard !busy, !current.stopping, current.hibernating != true else { return .failure("the VM is starting or stopping") }
@@ -678,11 +693,26 @@ actor DriverCore {
     /// so a pause mid-boot could fail `limactl start`) and not while stopping. Connections to the
     /// guest agent are cut and new ones closed until the resume: the host agent's calls to the
     /// guest agent have no deadline, and one hanging on a paused guest blocks `limactl stop`.
+    /// The serial number of the USB board the person gave this VM. Without the table there is none:
+    /// transfers to real parts fail, and nothing takes their place.
+    private static func usbBoard(of spec: InstanceSpec) -> String? {
+        do {
+            // The tests keep to a table of their own.
+            let folder = ProcessInfo.processInfo.environment["HANALIMA_BOARD_ROUTES"].map { URL(filePath: $0) }
+            let routes = try BoardRoutes.load(support: folder ?? NetworkPaths.supportDirectory)
+            return USBTarget(instanceDir: spec.dir).flatMap(routes.serial)
+        } catch {
+            log("board: no USB board: \(error)")
+            return nil
+        }
+    }
+
     private func pause() async -> DriverControl.Response {
         guard let current = run, let vm = current.machine else { return .failure("the VM is not running") }
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running else { return .failure("the VM is \(vm.stateName)") }
+        guard current.board?.hasHardware != true else { return .failure("a VM with a USB board can't be paused: its parts would go on") }
         busy = true
         defer { busy = false }
         do {
@@ -745,6 +775,7 @@ actor DriverCore {
     private func hibernate() async -> DriverControl.Response {
         guard let spec, let current = run, let vm = current.machine else { return .failure("the VM is not running") }
         guard current.faultDisk == nil else { return .failure("a VM with a fault disk can't be hibernated") }
+        guard current.board == nil else { return .failure("a VM with a virtual board can't be hibernated") }
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running || vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }
@@ -844,6 +875,7 @@ actor DriverCore {
         if xhci { configuration.append(Self.xhciLine) }
         if spec.sharesClipboard { configuration.append("clipboard=true") }
         if let disk = spec.faultDisk { configuration.append("faultDisk=\(disk.id.uuidString)") }
+        if let board = spec.board { configuration.append("board=\(board.uuidString)") }
         let urls = [spec.diskURL, spec.efiURL] + spec.disks.map(\.image)
         let files = try urls.map { url in
             guard let stamp = SavedState.FileStamp(url: url, instanceDir: spec.dir) else { throw DriverError("\(url.lastPathComponent) is missing") }

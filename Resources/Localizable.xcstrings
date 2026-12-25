@@ -254,6 +254,22 @@
         }
       }
     },
+    "%@ から %lld バイト読む": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read from %1$@ (length %2$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ から %lld バイト読む"
+          }
+        }
+      }
+    },
     "%@ から取り外し中": {
       "localizations": {
         "en": {
@@ -298,6 +314,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ とアドレス範囲が重なっています。"
+          }
+        }
+      }
+    },
+    "%@ に %lld バイト書く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write to %1$@ (length %2$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に %lld バイト書く"
           }
         }
       }
@@ -526,6 +558,54 @@
         }
       }
     },
+    "%@ の値を %lld にする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set %1$@ to %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の値を %2$lld にする"
+          }
+        }
+      }
+    },
+    "%@ の値を読む": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the value of %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の値を読む"
+          }
+        }
+      }
+    },
+    "%@ の割り込みの条件を「%@」にする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the interrupt condition of %1$@ to “%2$@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の割り込みの条件を「%2$@」にする"
+          }
+        }
+      }
+    },
     "%@ の壊れたセクタの変更を確認できませんでした": {
       "localizations": {
         "en": {
@@ -542,6 +622,38 @@
         }
       }
     },
+    "%@ の方向を「%@」にする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the direction of %1$@ to “%2$@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の方向を「%2$@」にする"
+          }
+        }
+      }
+    },
+    "%@ の方向を読む": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the direction of %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の方向を読む"
+          }
+        }
+      }
+    },
     "%@ の書き出しに失敗しました": {
       "localizations": {
         "en": {
@@ -554,6 +666,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ の書き出しに失敗しました"
+          }
+        }
+      }
+    },
+    "%@ の温度には、%lld〜%lld の数を入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a number from %2$lld to %3$lld as the temperature of %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の温度には、%2$lld〜%3$lld の数を入力してください。"
           }
         }
       }
@@ -1119,6 +1247,22 @@
         }
       }
     },
+    "%@（「%@」が使用）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (used by “%2$@”)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（「%2$@」が使用）"
+          }
+        }
+      }
+    },
     "%@（この Mac と同じ）": {
       "localizations": {
         "en": {
@@ -1179,6 +1323,22 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@（ブリッジ %2$@）"
+          }
+        }
+      }
+    },
+    "%@（入力のみ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Input Only)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（入力のみ）"
           }
         }
       }
@@ -1343,6 +1503,22 @@
         }
       }
     },
+    "%@（部品は %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (the part has %@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@（部品は %2$@）"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "ja": {
@@ -1401,6 +1577,22 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld / %lld 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld / %2$lld 件"
           }
         }
       }
@@ -1578,6 +1770,38 @@
         }
       }
     },
+    "%lld 件なし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld missed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件なし"
+          }
+        }
+      }
+    },
+    "%lld 件を取りこぼしました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missed events: %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件を取りこぼしました"
+          }
+        }
+      }
+    },
     "%lld 個": {
       "localizations": {
         "en": {
@@ -1746,6 +1970,102 @@
         }
       }
     },
+    "%lld 回のうち、%lld 回起きました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Struck %2$lld of %1$lld times."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 回のうち、%2$lld 回起きました。"
+          }
+        }
+      }
+    },
+    "%lld 回目の通信から始まります。いま %lld 回です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts with transfer %lld. %lld so far."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 回目の通信から始まります。いま %2$lld 回です。"
+          }
+        }
+      }
+    },
+    "%lld 回起きて、終わりました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended. Times struck: %lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回起きて、終わりました。"
+          }
+        }
+      }
+    },
+    "%lld 回起きました。解除するまで続きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times struck: %lld. Goes on until you clear it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 回起きました。解除するまで続きます。"
+          }
+        }
+      }
+    },
+    "%lld 番目のメッセージが違います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message %lld is different."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 番目のメッセージが違います。"
+          }
+        }
+      }
+    },
+    "%lld 番目のメッセージの、%lld バイト目から違います。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message %1$lld differs from byte %2$lld on."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 番目のメッセージの、%2$lld バイト目から違います。"
+          }
+        }
+      }
+    },
     "%lld 秒": {
       "localizations": {
         "en": {
@@ -1890,6 +2210,54 @@
         }
       }
     },
+    "0 → 1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 → 1"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 → 1"
+          }
+        }
+      }
+    },
+    "0 のあいだ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While 0"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 のあいだ"
+          }
+        }
+      }
+    },
+    "1 → 0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 → 0"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 → 0"
+          }
+        }
+      }
+    },
     "1 つずつ送ってください": {
       "localizations": {
         "en": {
@@ -1902,6 +2270,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 つずつ送ってください"
+          }
+        }
+      }
+    },
+    "1 のあいだ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While 1"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 のあいだ"
+          }
+        }
+      }
+    },
+    "1 バイトか 2 バイトを、「0C 80」のように入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter one or two bytes, such as “0C 80”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 バイトか 2 バイトを、「0C 80」のように入力してください。"
+          }
+        }
+      }
+    },
+    "1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。"
           }
         }
       }
@@ -2028,6 +2444,22 @@
         }
       }
     },
+    "2 つの出来事を選ぶと、時間の差が出ます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select two events to see the time between them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 つの出来事を選ぶと、時間の差が出ます。"
+          }
+        }
+      }
+    },
     "2 件を選ぶと比較できます。詳細には、書き込みのあった場所と保存判定だけが入り、データの中身は入りません。仮想マシンを削除すると、詳細も消えます。": {
       "localizations": {
         "en": {
@@ -2040,6 +2472,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "2 件を選ぶと比較できます。詳細には、書き込みのあった場所と保存判定だけが入り、データの中身は入りません。仮想マシンを削除すると、詳細も消えます。"
+          }
+        }
+      }
+    },
+    "2 本の線が %@ につながっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two lines are connected to %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 本の線が %@ につながっています。"
           }
         }
       }
@@ -2921,6 +3369,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finder で表示"
+          }
+        }
+      }
+    },
+    "GPIO の値（VCD）…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPIO Levels (VCD)…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPIO の値（VCD）…"
+          }
+        }
+      }
+    },
+    "GPIO の線": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPIO Lines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPIO の線"
+          }
+        }
+      }
+    },
+    "GPIO の線は 1〜%lld 本です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There must be 1 to %lld GPIO lines."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPIO の線は 1〜%lld 本です。"
           }
         }
       }
@@ -3819,6 +4315,22 @@
         }
       }
     },
+    "Lima の _config/default.yaml か _config/override.yaml が、仮想 I2C・GPIO の設定を決めています。HanaLima からは変更できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lima’s _config/default.yaml or _config/override.yaml sets the virtual I2C and GPIO. HanaLima can’t change that."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lima の _config/default.yaml か _config/override.yaml が、仮想 I2C・GPIO の設定を決めています。HanaLima からは変更できません。"
+          }
+        }
+      }
+    },
     "Lima の host ネットワーク": {
       "localizations": {
         "en": {
@@ -4039,6 +4551,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Linux のインストーラー（arm64）の ISO から、空のディスクに OS を入れます。作成したあと、インストーラーの画面が開きます。インストールが終わると、ほかの仮想マシンと同じように使えます。Ubuntu Server 26.04 で確認済みです。"
+          }
+        }
+      }
+    },
+    "Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。"
+          }
+        }
+      }
+    },
+    "Linux の標準のドライバーで使える、模擬の温度センサーと GPIO の線を付けます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds simulated temperature sensors and GPIO lines that Linux’s standard drivers can use."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linux の標準のドライバーで使える、模擬の温度センサーと GPIO の線を付けます。"
           }
         }
       }
@@ -5062,6 +5606,102 @@
         }
       }
     },
+    "USB の基板": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB Board"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB の基板"
+          }
+        }
+      }
+    },
+    "USB の基板の割り当てを保存できませんでした（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save the choice of USB board (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB の基板の割り当てを保存できませんでした（%@）。"
+          }
+        }
+      }
+    },
+    "USB の基板の端子": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pins of the USB Board"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB の基板の端子"
+          }
+        }
+      }
+    },
+    "USB の基板の端子なので、ここからは変えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This line is a pin of the USB board, so it can’t be changed here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB の基板の端子なので、ここからは変えられません。"
+          }
+        }
+      }
+    },
+    "USB の基板を使う仮想マシンは一時停止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine that uses a USB board can’t be paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB の基板を使う仮想マシンは一時停止できません。"
+          }
+        }
+      }
+    },
+    "USB の基板を変更できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Change the USB Board"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB の基板を変更できませんでした"
+          }
+        }
+      }
+    },
     "USB 機器": {
       "localizations": {
         "en": {
@@ -5172,6 +5812,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ubuntu（開発中）"
+          }
+        }
+      }
+    },
+    "VCD に保存…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as VCD…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VCD に保存…"
           }
         }
       }
@@ -6327,6 +6983,22 @@
         }
       }
     },
+    "…（全 %lld バイト）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "… (%lld bytes in all)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…（全 %lld バイト）"
+          }
+        }
+      }
+    },
     "「%@」": {
       "localizations": {
         "en": {
@@ -6371,6 +7043,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」から %2$@ へ取り出します"
+          }
+        }
+      }
+    },
+    "「%@」から仮想 I2C・GPIO を外しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the virtual I2C and GPIO from “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」から仮想 I2C・GPIO を外しますか？"
           }
         }
       }
@@ -6567,6 +7255,22 @@
         }
       }
     },
+    "「%@」という名前の線が 2 本あります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two lines are named “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」という名前の線が 2 本あります。"
+          }
+        }
+      }
+    },
     "「%@」として複製": {
       "localizations": {
         "en": {
@@ -6611,6 +7315,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」とディスクを共有しているため起動できません。"
+          }
+        }
+      }
+    },
+    "「%@」に 2 つの配線があります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has two wires."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」に 2 つの配線があります。"
           }
         }
       }
@@ -7735,6 +8455,22 @@
         }
       }
     },
+    "いまの起動では使えません。この HanaLima から仮想マシンを再起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available since the last start. Restart the virtual machine from this version of HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの起動では使えません。この HanaLima から仮想マシンを再起動してください。"
+          }
+        }
+      }
+    },
     "いまは USB 機器を受け取っていません。起動の途中でなければ、USB のコントローラーの無い構成で休止から再開したか、古いバージョンの HanaLima で起動したためです。止めて起動し直すと受け取ります。": {
       "extractionState": "stale",
       "localizations": {
@@ -7849,6 +8585,22 @@
         }
       }
     },
+    "ここから記録を再生": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay begins"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから記録を再生"
+          }
+        }
+      }
+    },
     "ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（Lima のユーザーモードネットワーク。インターネットと名前解決は Lima で起動したときと同じ）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。": {
       "localizations": {
         "en": {
@@ -7878,6 +8630,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（VZ の NAT。インターネットには届きますが、名前解決は Lima のネットワークに固定されているため通らないことがあります）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。ウインドウを閉じると電源が切れます（強制停止）。"
+          }
+        }
+      }
+    },
+    "この HanaLima では使えない定義です（version %lld）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This HanaLima can’t use this definition (version %lld)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この HanaLima では使えない定義です（version %lld）。"
+          }
+        }
+      }
+    },
+    "この HanaLima では読めない形式の記録です（バージョン %lld）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of HanaLima can’t read this recording (format version %lld)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この HanaLima では読めない形式の記録です（バージョン %lld）。"
           }
         }
       }
@@ -8700,6 +9484,38 @@
         }
       }
     },
+    "この基板は、いま Mac につながっていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This board isn’t connected to the Mac now."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この基板は、いま Mac につながっていません。"
+          }
+        }
+      }
+    },
+    "この基板は、ほかの仮想マシンに割り当てられています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This board is assigned to another virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この基板は、ほかの仮想マシンに割り当てられています。"
+          }
+        }
+      }
+    },
     "この場所には書き込めません。": {
       "localizations": {
         "en": {
@@ -8892,6 +9708,22 @@
         }
       }
     },
+    "この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。"
+          }
+        }
+      }
+    },
     "この規則に当たる機器がほかにもつながっています。見分け方を変えてください。": {
       "localizations": {
         "en": {
@@ -8940,6 +9772,22 @@
         }
       }
     },
+    "この記録は、線の名前か順序、配線、実物の端子につなぐ線、その線を出力にできるかどうか、I2C バスの有無が違うボードのものです。設定タブで同じ構成にすると再生できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording is from a board that differs in the names or order of its lines, its wiring, the lines connected to real pins, whether those can be outputs, or whether it has an I2C bus. To play it, set up the same configuration in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この記録は、線の名前か順序、配線、実物の端子につなぐ線、その線を出力にできるかどうか、I2C バスの有無が違うボードのものです。設定タブで同じ構成にすると再生できます。"
+          }
+        }
+      }
+    },
     "この記録は別のディスクのものです。番号が同じでも、同じデータとは限りません。電源断を起こすディスクは %@（%@）です。": {
       "localizations": {
         "en": {
@@ -8984,6 +9832,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "この起動で実際に同期したフラッシュはありません。"
+          }
+        }
+      }
+    },
+    "この部品からちょうど %lld バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affects transfers that successfully read a block of this many bytes from the part: %lld. The register doesn’t matter. "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この部品からちょうど %lld バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。"
+          }
+        }
+      }
+    },
+    "この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers to this part fail without reaching it. Reads and writes earlier in the same transfer are carried out."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。"
           }
         }
       }
@@ -9068,6 +9948,38 @@
         }
       }
     },
+    "すでに障害が入っています。先に解除してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is a fault already. Clear it first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに障害が入っています。先に解除してください。"
+          }
+        }
+      }
+    },
+    "すべて": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて"
+          }
+        }
+      }
+    },
     "すべての仮想マシンの通信を、両方向とも止めます。拒否の応答は返さず、黙って捨てます。": {
       "localizations": {
         "en": {
@@ -9096,6 +10008,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべての仮想マシンへ届くフレームにかかります。行きも帰りも遅れるので、ping の往復は遅延の 2 倍延びます。"
+          }
+        }
+      }
+    },
+    "すべての出来事（JSON Lines）…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Events (JSON Lines)…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての出来事（JSON Lines）…"
           }
         }
       }
@@ -9308,6 +10236,22 @@
         }
       }
     },
+    "その障害は、もう入っていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That fault isn’t there any more."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その障害は、もう入っていません。"
+          }
+        }
+      }
+    },
     "ただし、%@ の記録（ID %@）で書き戻したブロックの書き込みは残します（候補 %lld ブロック、書き戻し %lld ブロック、破棄 %lld ブロック）。電源断が起きるのは、記録と同じブロックの同じセクタに更新があるときだけです。違いがあれば電源断を見送り、仮想マシンは動き続けます。仮想マシンとディスクの内容は、記録したときの状態には戻りません。": {
       "localizations": {
         "en": {
@@ -9432,6 +10376,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "できあがるパス"
+          }
+        }
+      }
+    },
+    "できませんでした。仮想マシンの状態が変わっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn’t work. The virtual machine’s state has changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "できませんでした。仮想マシンの状態が変わっています。"
           }
         }
       }
@@ -9648,6 +10608,22 @@
         }
       }
     },
+    "ほか %lld 件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %lld 件"
+          }
+        }
+      }
+    },
     "ほか %lld 個": {
       "localizations": {
         "en": {
@@ -9808,6 +10784,22 @@
         }
       }
     },
+    "まだ何も記録していません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing has been recorded yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ何も記録していません。"
+          }
+        }
+      }
+    },
     "まだ作成中です。": {
       "localizations": {
         "en": {
@@ -9948,6 +10940,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "アドレス"
+          }
+        }
+      }
+    },
+    "アドレス %@ の温度センサーが 2 台あります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two temperature sensors have the address %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレス %@ の温度センサーが 2 台あります。"
           }
         }
       }
@@ -10416,6 +11424,22 @@
         }
       }
     },
+    "クリックすると、いちばん近い出来事を選びます。Shift を押しながらもう 1 つ選ぶと、時間の差が出ます。ピンチか ⌘ とスクロールで拡大します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to select the nearest event. Shift-click another one to see the time between them. Pinch, or scroll with ⌘, to zoom."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックすると、いちばん近い出来事を選びます。Shift を押しながらもう 1 つ選ぶと、時間の差が出ます。ピンチか ⌘ とスクロールで拡大します。"
+          }
+        }
+      }
+    },
     "グループ": {
       "localizations": {
         "en": {
@@ -10704,6 +11728,22 @@
         }
       }
     },
+    "ゲストがこの線を入力にすると始まります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts when the guest makes this line an input."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストがこの線を入力にすると始まります。"
+          }
+        }
+      }
+    },
     "ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。": {
       "localizations": {
         "en": {
@@ -10716,6 +11756,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストがフラッシュを使わないため、電源断とフラッシュ回数の条件は選べません。"
+          }
+        }
+      }
+    },
+    "ゲストがリセット": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset by the guest"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストがリセット"
+          }
+        }
+      }
+    },
+    "ゲストが再起動したので、記録か再生を中止しました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest restarted, which ended the recording or replay."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストが再起動したので、記録か再生を中止しました。"
+          }
+        }
+      }
+    },
+    "ゲストが書いた補正値 %@ を足して、%@ と読めます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the offset of %@ the guest wrote, it reads %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "ゲストが書いた補正値 %1$@ を足して、%2$@ と読めます。"
+          }
+        }
+      }
+    },
+    "ゲストが読み書きした値がそのまま入ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file contains the values the guest read and wrote."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストが読み書きした値がそのまま入ります。"
           }
         }
       }
@@ -10764,6 +11868,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。"
+          }
+        }
+      }
+    },
+    "ゲストで記録のときと同じ試験を実行してください。センサーの値と外からの値は記録のとおりになり、ここからは変えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the same test in the guest as when you recorded. Sensor readings and outside values follow the recording and can’t be changed here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストで記録のときと同じ試験を実行してください。センサーの値と外からの値は記録のとおりになり、ここからは変えられません。"
+          }
+        }
+      }
+    },
+    "ゲストで試験を実行し、終わったら保存してください。仮想マシンを再起動するか停止すると、記録は失われます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run your test in the guest, then save. Restarting or stopping the virtual machine loses the recording."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストで試験を実行し、終わったら保存してください。仮想マシンを再起動するか停止すると、記録は失われます。"
+          }
+        }
+      }
+    },
+    "ゲストとのやり取りをすべて記録し、あとで部品の代わりに同じ応答を返します。始める前に、線を使っているゲストのプログラムを終えてください。記録には、ゲストが読み書きした値がそのまま入ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records everything that passes between the guest and the board, to give the same answers later in place of the parts. Before you start, quit the programs in the guest that use the lines. A recording contains the values the guest reads and writes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストとのやり取りをすべて記録し、あとで部品の代わりに同じ応答を返します。始める前に、線を使っているゲストのプログラムを終えてください。記録には、ゲストが読み書きした値がそのまま入ります。"
           }
         }
       }
@@ -10832,6 +11984,22 @@
         }
       }
     },
+    "ゲストに届く値だけを変えます。部品の中の値と、配線の相手の値は変わりません。仮想マシンを停止すると消えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes only what the guest gets. The values in the part and at the other end of the wire stay as they are. Stopping the virtual machine clears the fault."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに届く値だけを変えます。部品の中の値と、配線の相手の値は変わりません。仮想マシンを停止すると消えます。"
+          }
+        }
+      }
+    },
     "ゲストに終了を要求します。応答しないときは「強制停止」を使ってください。": {
       "localizations": {
         "en": {
@@ -10844,6 +12012,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストに終了を要求します。応答しないときは「強制停止」を使ってください。"
+          }
+        }
+      }
+    },
+    "ゲストに見せる値（16 進）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value the guest gets (hex)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストに見せる値（16 進）"
           }
         }
       }
@@ -11024,6 +12208,22 @@
         }
       }
     },
+    "ゲストのプログラムが線を使っているか、I2C の通信の途中です。gpiomon などを終えてから、もう一度試してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A program in the guest is using a line, or an I2C transfer is under way. Quit programs such as gpiomon and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストのプログラムが線を使っているか、I2C の通信の途中です。gpiomon などを終えてから、もう一度試してください。"
+          }
+        }
+      }
+    },
     "ゲストのユーザー": {
       "localizations": {
         "en": {
@@ -11165,6 +12365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストの再起動で終わりました"
+          }
+        }
+      }
+    },
+    "ゲストの操作": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの操作"
           }
         }
       }
@@ -12707,6 +13923,38 @@
         }
       }
     },
+    "センサーを削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Sensor"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "センサーを削除"
+          }
+        }
+      }
+    },
+    "センサーを追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Sensor"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "センサーを追加"
+          }
+        }
+      }
+    },
     "ソケット": {
       "localizations": {
         "en": {
@@ -13908,6 +15156,22 @@
         }
       }
     },
+    "データなし": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no data"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データなし"
+          }
+        }
+      }
+    },
     "ドライバー": {
       "localizations": {
         "en": {
@@ -13920,6 +15184,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ドライバー"
+          }
+        }
+      }
+    },
+    "ドライバーから応答がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The driver isn’t answering."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライバーから応答がありません。"
           }
         }
       }
@@ -16263,6 +17543,22 @@
         }
       }
     },
+    "レジスター不明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown register"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レジスター不明"
+          }
+        }
+      }
+    },
     "ログ": {
       "localizations": {
         "en": {
@@ -16617,6 +17913,22 @@
         }
       }
     },
+    "一時停止中は値を変えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values can’t be changed while the virtual machine is paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中は値を変えられません。"
+          }
+        }
+      }
+    },
     "一時停止中は削除だけできます。追加するには仮想マシンを再開してください。": {
       "localizations": {
         "en": {
@@ -16729,6 +18041,22 @@
         }
       }
     },
+    "一覧の表示だけを止めます。通信は記録され続けます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops only the list. Events are still collected."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一覧の表示だけを止めます。通信は記録され続けます。"
+          }
+        }
+      }
+    },
     "一部を残す": {
       "localizations": {
         "en": {
@@ -16741,6 +18069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一部を残す"
+          }
+        }
+      }
+    },
+    "上へ移動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上へ移動"
           }
         }
       }
@@ -16761,6 +18105,54 @@
         }
       }
     },
+    "上限 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High limit %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限 %@"
+          }
+        }
+      }
+    },
+    "下へ移動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下へ移動"
+          }
+        }
+      }
+    },
+    "下限 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low limit %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下限 %@"
+          }
+        }
+      }
+    },
     "不明": {
       "localizations": {
         "en": {
@@ -16773,6 +18165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不明"
+          }
+        }
+      }
+    },
+    "両方の変化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both edges"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両方の変化"
           }
         }
       }
@@ -17113,6 +18521,22 @@
         }
       }
     },
+    "今回の要求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Request"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回の要求"
+          }
+        }
+      }
+    },
     "今回の起動ではディスクが付いていません。": {
       "localizations": {
         "en": {
@@ -17238,6 +18662,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想 CPU"
+          }
+        }
+      }
+    },
+    "仮想 I2C・GPIO": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virtual I2C and GPIO"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想 I2C・GPIO"
+          }
+        }
+      }
+    },
+    "仮想 I2C・GPIO の編集": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Virtual I2C and GPIO"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想 I2C・GPIO の編集"
+          }
+        }
+      }
+    },
+    "仮想 I2C・GPIO の追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Virtual I2C and GPIO"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想 I2C・GPIO の追加"
+          }
+        }
+      }
+    },
+    "仮想 I2C・GPIO は、使い捨てモードと併用できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virtual I2C and GPIO can’t be used with disposable mode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想 I2C・GPIO は、使い捨てモードと併用できません。"
+          }
+        }
+      }
+    },
+    "仮想 I2C・GPIO を付けた仮想マシンは休止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine with virtual I2C and GPIO can’t be hibernated."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想 I2C・GPIO を付けた仮想マシンは休止できません。"
+          }
+        }
+      }
+    },
+    "仮想 I2C・GPIO を外すと、仮想マシンを書き出せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To export the virtual machine, remove its virtual I2C and GPIO."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想 I2C・GPIO を外すと、仮想マシンを書き出せます。"
           }
         }
       }
@@ -17851,6 +19371,22 @@
         }
       }
     },
+    "仮想マシンを一度起動すると、USB の基板を選べます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the virtual machine once to choose a USB board."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを一度起動すると、USB の基板を選べます。"
+          }
+        }
+      }
+    },
     "仮想マシンを停止するとディスクを変更できます。": {
       "localizations": {
         "en": {
@@ -17863,6 +19399,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンを停止するとディスクを変更できます。"
+          }
+        }
+      }
+    },
+    "仮想マシンを停止すると変更できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the virtual machine to change this."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを停止すると変更できます。"
           }
         }
       }
@@ -18012,6 +19564,22 @@
         }
       }
     },
+    "仮想マシンを起動すると、値を変えたり通信を見たりできます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the virtual machine to change values and watch the communication."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンを起動すると、値を変えたり通信を見たりできます。"
+          }
+        }
+      }
+    },
     "仮想化方式": {
       "localizations": {
         "en": {
@@ -18024,6 +19592,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想化方式"
+          }
+        }
+      }
+    },
+    "仮想化方式を変更するには、仮想 I2C・GPIO を外してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To change the virtualization type, remove the virtual I2C and GPIO."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想化方式を変更するには、仮想 I2C・GPIO を外してください。"
           }
         }
       }
@@ -18296,6 +19880,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "休止中は名前を変更できません。起動して再開するか、保存した状態を捨ててください。"
+          }
+        }
+      }
+    },
+    "休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。"
           }
         }
       }
@@ -18764,6 +20364,38 @@
         }
       }
     },
+    "使えません（この HanaLima が対応していない種類の基板）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unusable (this version of HanaLima doesn’t support this kind of board)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使えません（この HanaLima が対応していない種類の基板）"
+          }
+        }
+      }
+    },
+    "使えません（ほかのプログラムが使用中か、応答なし）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unusable (in use by another program, or not answering)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使えません（ほかのプログラムが使用中か、応答なし）"
+          }
+        }
+      }
+    },
     "使えるテンプレート変数: {{.Home}}  {{.Name}}  {{.Hostname}}  {{.UID}}  {{.User}}  {{.Param.キー}}": {
       "localizations": {
         "en": {
@@ -19068,6 +20700,22 @@
         }
       }
     },
+    "保存した記録": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Recording"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した記録"
+          }
+        }
+      }
+    },
     "保存するか元に戻してから切り替えてください": {
       "localizations": {
         "en": {
@@ -19112,6 +20760,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存せずに、実行中の仮想マシンで一度だけ実行します。"
+          }
+        }
+      }
+    },
+    "保存できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The File Couldn’t Be Saved"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存できませんでした"
           }
         }
       }
@@ -19453,6 +21117,22 @@
         }
       }
     },
+    "値": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値"
+          }
+        }
+      }
+    },
     "停止": {
       "localizations": {
         "en": {
@@ -19725,6 +21405,54 @@
         }
       }
     },
+    "元の値 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actual %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の値 %lld"
+          }
+        }
+      }
+    },
+    "元の値は %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual value %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の値は %lld"
+          }
+        }
+      }
+    },
+    "入っていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入っていません。"
+          }
+        }
+      }
+    },
     "入れたときだけ、NIC 0・vzNAT とルーターの後ろから、このアドレスに ping します。HanaLima が外の宛先を決めることはしません。": {
       "localizations": {
         "en": {
@@ -19741,6 +21469,22 @@
         }
       }
     },
+    "入れる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入れる"
+          }
+        }
+      }
+    },
     "入れ替える前に、次のものを止めるか終わらせてください。": {
       "localizations": {
         "en": {
@@ -19753,6 +21497,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "入れ替える前に、次のものを止めるか終わらせてください。"
+          }
+        }
+      }
+    },
+    "入力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力"
+          }
+        }
+      }
+    },
+    "入力を %lld に固定する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input stuck at %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を %lld に固定する"
+          }
+        }
+      }
+    },
+    "入力を反転する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input inverted"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を反転する"
+          }
+        }
+      }
+    },
+    "入力を固定する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input stuck"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を固定する"
           }
         }
       }
@@ -19929,6 +21737,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "再接続"
+          }
+        }
+      }
+    },
+    "再生する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生する"
+          }
+        }
+      }
+    },
+    "再生に使う記録を選んでください。この仮想マシンの前の記録は置き換わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a recording to replay. It replaces this virtual machine’s previous one."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生に使う記録を選んでください。この仮想マシンの前の記録は置き換わります。"
+          }
+        }
+      }
+    },
+    "再生の終わり": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay ends"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生の終わり"
+          }
+        }
+      }
+    },
+    "再生を終える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Replay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生を終える"
+          }
+        }
+      }
+    },
+    "再生中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaying"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生中"
+          }
+        }
+      }
+    },
+    "再生中は値を変えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values can’t be changed during a replay."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生中は値を変えられません。"
+          }
+        }
+      }
+    },
+    "再生用の記録のファイルではありません。通信の一覧を保存したファイルは、再生に使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn’t a recording for replay. A saved list of events can’t be replayed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生用の記録のファイルではありません。通信の一覧を保存したファイルは、再生に使えません。"
           }
         }
       }
@@ -20285,6 +22205,22 @@
         }
       }
     },
+    "処理中は変更できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be changed while an operation is in progress."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "処理中は変更できません。"
+          }
+        }
+      }
+    },
     "処理中は実行できません。": {
       "localizations": {
         "en": {
@@ -20345,6 +22281,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "処理中は障害を予約したり発動したりできません。"
+          }
+        }
+      }
+    },
+    "出力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力"
+          }
+        }
+      }
+    },
+    "出力がぶつかっています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two outputs disagree"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力がぶつかっています"
+          }
+        }
+      }
+    },
+    "出力が値を決めているので、外からは変えられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An output sets the value, so it can’t be changed from outside."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力が値を決めているので、外からは変えられません。"
           }
         }
       }
@@ -21009,6 +22993,22 @@
         }
       }
     },
+    "前の記録を置き換えますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace the Previous Recording?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の記録を置き換えますか？"
+          }
+        }
+      }
+    },
     "前回: %@ · 中止": {
       "localizations": {
         "en": {
@@ -21053,6 +23053,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "前回: %@ · 成功"
+          }
+        }
+      }
+    },
+    "割り込みの条件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "割り込みの条件"
+          }
+        }
+      }
+    },
+    "割り込みの条件: %@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupt: %@ → %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "割り込みの条件: %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "割り込みを通知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupt delivered"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "割り込みを通知"
           }
         }
       }
@@ -21117,6 +23165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "参加している"
+          }
+        }
+      }
+    },
+    "反転するビット（16 進）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bits to flip (hex)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反転するビット（16 進）"
           }
         }
       }
@@ -21861,6 +23925,22 @@
         }
       }
     },
+    "回数を限る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit how often"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回数を限る"
+          }
+        }
+      }
+    },
     "固定 IP はありません": {
       "localizations": {
         "en": {
@@ -21985,6 +24065,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "基本ツール一式"
+          }
+        }
+      }
+    },
+    "基板": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基板"
+          }
+        }
+      }
+    },
+    "基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。"
+          }
+        }
+      }
+    },
+    "基板の状態を確認しています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the board…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基板の状態を確認しています…"
           }
         }
       }
@@ -22278,6 +24406,38 @@
         }
       }
     },
+    "変化のたびに %lld 往復する（%lld ms 間隔）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each change bounces %lld times (every %lld ms)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "変化のたびに %1$lld 往復する（%2$lld ms 間隔）"
+          }
+        }
+      }
+    },
+    "変化のたびに行き来する（チャタリング）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each change bounces (contact chatter)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変化のたびに行き来する（チャタリング）"
+          }
+        }
+      }
+    },
     "変更": {
       "localizations": {
         "en": {
@@ -22310,6 +24470,22 @@
         }
       }
     },
+    "変更が届いたか確かめられませんでした。いまの値を見てください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s not clear whether the change arrived. Check the current value."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更が届いたか確かめられませんでした。いまの値を見てください。"
+          }
+        }
+      }
+    },
     "変更する": {
       "localizations": {
         "en": {
@@ -22326,6 +24502,22 @@
         }
       }
     },
+    "変更できませんでした。仮想マシンか線の状態が変わっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The value couldn’t be changed. The state of the virtual machine or the line has changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更できませんでした。仮想マシンか線の状態が変わっています。"
+          }
+        }
+      }
+    },
     "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。": {
       "localizations": {
         "en": {
@@ -22338,6 +24530,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "変更後の設定を確認できませんでした。ディスクのファイルは残しました。再読み込みして設定を確認してください。"
+          }
+        }
+      }
+    },
+    "変更後の設定を確認できませんでした。定義のファイルは残しました。再読み込みして設定を確認してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changed settings couldn’t be confirmed. The definition file was kept. Reload and check the settings."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更後の設定を確認できませんでした。定義のファイルは残しました。再読み込みして設定を確認してください。"
+          }
+        }
+      }
+    },
+    "外からの値": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Outside"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外からの値"
           }
         }
       }
@@ -22485,6 +24709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "外す"
+          }
+        }
+      }
+    },
+    "外す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外す…"
           }
         }
       }
@@ -22713,6 +24953,22 @@
         }
       }
     },
+    "失敗した通信": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed Transfers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗した通信"
+          }
+        }
+      }
+    },
     "失敗（終了コード %d）": {
       "localizations": {
         "en": {
@@ -22729,6 +24985,22 @@
         }
       }
     },
+    "始める通信（回目）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First transfer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始める通信（回目）"
+          }
+        }
+      }
+    },
     "完了": {
       "localizations": {
         "en": {
@@ -22741,6 +25013,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "完了"
+          }
+        }
+      }
+    },
+    "定義のファイルがありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The definition file is missing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義のファイルがありません。"
+          }
+        }
+      }
+    },
+    "定義のファイルに、この HanaLima では編集できない内容があります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The definition file has contents that this HanaLima can’t edit."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義のファイルに、この HanaLima では編集できない内容があります。"
+          }
+        }
+      }
+    },
+    "定義のファイルを読み取れません（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The definition file can’t be read (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義のファイルを読み取れません（%@）。"
+          }
+        }
+      }
+    },
+    "実物の I2C・GPIO（USB の基板）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real I2C and GPIO (USB Board)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物の I2C・GPIO（USB の基板）"
+          }
+        }
+      }
+    },
+    "実物のバスなら、見えている区間の %@ 以上を使用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A real bus would be busy at least %@ of the time in view"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物のバスなら、見えている区間の %@ 以上を使用"
+          }
+        }
+      }
+    },
+    "実物のバスの速さ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed of a Real Bus"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物のバスの速さ"
+          }
+        }
+      }
+    },
+    "実物の部品 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real Part %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物の部品 %@"
+          }
+        }
+      }
+    },
+    "実物の部品には、仮想マシンから一度通信すると障害を入れられます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fault can be about a real part once the virtual machine has communicated with it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物の部品には、仮想マシンから一度通信すると障害を入れられます。"
           }
         }
       }
@@ -23097,6 +25497,22 @@
         }
       }
     },
+    "往復の回数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bounces"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往復の回数"
+          }
+        }
+      }
+    },
     "待たせている要求": {
       "localizations": {
         "en": {
@@ -23237,6 +25653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "性能"
+          }
+        }
+      }
+    },
+    "意味": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meaning"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意味"
           }
         }
       }
@@ -23481,6 +25913,38 @@
         }
       }
     },
+    "押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As with the contacts of a push button, each change goes back and forth before it settles."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。"
+          }
+        }
+      }
+    },
+    "拡大": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom In"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡大"
+          }
+        }
+      }
+    },
     "拡張のみ可能です。ゲスト側のファイルシステムは次回起動時に Lima が拡張します。": {
       "localizations": {
         "en": {
@@ -23509,6 +25973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "指定"
+          }
+        }
+      }
+    },
+    "指定が、この仮想マシンの部品か線に合いません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This doesn’t fit the parts or lines of this virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定が、この仮想マシンの部品か線に合いません。"
           }
         }
       }
@@ -23749,6 +26229,22 @@
         }
       }
     },
+    "接続中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続中"
+          }
+        }
+      }
+    },
     "接続中のディスクは削除できません": {
       "localizations": {
         "en": {
@@ -23809,6 +26305,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "損失（パーセント、0〜100）"
+          }
+        }
+      }
+    },
+    "操作が届いたか確かめられませんでした。いまの状態を見てください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t confirm that the command arrived. Check the current state."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作が届いたか確かめられませんでした。いまの状態を見てください。"
           }
         }
       }
@@ -24112,6 +26624,22 @@
         }
       }
     },
+    "新しい記録を保存すると、前の記録は消えます。残すには、先に書き出してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving a new recording deletes the previous one. To keep it, export it first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい記録を保存すると、前の記録は消えます。残すには、先に書き出してください。"
+          }
+        }
+      }
+    },
     "新規グループ": {
       "localizations": {
         "en": {
@@ -24240,6 +26768,38 @@
         }
       }
     },
+    "方向": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向"
+          }
+        }
+      }
+    },
+    "方向: %@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction: %@ → %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "方向: %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "既定": {
       "localizations": {
         "en": {
@@ -24336,6 +26896,22 @@
         }
       }
     },
+    "時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。"
+          }
+        }
+      }
+    },
     "時間の上限": {
       "localizations": {
         "en": {
@@ -24396,6 +26972,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "書いても残らない"
+          }
+        }
+      }
+    },
+    "書き %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き %@"
           }
         }
       }
@@ -25027,6 +27619,22 @@
         }
       }
     },
+    "最新へ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Latest"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新へ"
+          }
+        }
+      }
+    },
     "有効": {
       "localizations": {
         "en": {
@@ -25235,6 +27843,22 @@
         }
       }
     },
+    "構成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "構成"
+          }
+        }
+      }
+    },
     "構成図": {
       "localizations": {
         "en": {
@@ -25295,6 +27919,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "標準（%@）"
+          }
+        }
+      }
+    },
+    "模擬の部品が長さを理由に断ったので、対応する信号がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The simulated part refused the length, for which there is no signal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬の部品が長さを理由に断ったので、対応する信号がありません。"
           }
         }
       }
@@ -25428,6 +28068,22 @@
         }
       }
     },
+    "止める": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "止める"
+          }
+        }
+      }
+    },
     "残す割合": {
       "localizations": {
         "en": {
@@ -25524,6 +28180,54 @@
         }
       }
     },
+    "波形は描けません。%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no waveform. %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波形は描けません。%@"
+          }
+        }
+      }
+    },
+    "消す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消す"
+          }
+        }
+      }
+    },
+    "消去": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消去"
+          }
+        }
+      }
+    },
     "渡す前に確かめること": {
       "localizations": {
         "en": {
@@ -25536,6 +28240,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "渡す前に確かめること"
+          }
+        }
+      }
+    },
+    "温度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度"
+          }
+        }
+      }
+    },
+    "温度 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度 %@"
+          }
+        }
+      }
+    },
+    "温度は起動したときの値です。実行中は「基板」タブで変えられます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度は起動したときの値です。実行中は「基板」タブで変えられます。"
+          }
+        }
+      }
+    },
+    "温度を読むプログラムには、%@ と見えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A program that reads the temperature sees %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度を読むプログラムには、%@ と見えます。"
+          }
+        }
+      }
+    },
+    "温度センサー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature Sensors"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度センサー"
+          }
+        }
+      }
+    },
+    "温度センサーか GPIO の線を 1 つ以上追加してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add at least one temperature sensor or GPIO line."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度センサーか GPIO の線を 1 つ以上追加してください。"
+          }
+        }
+      }
+    },
+    "温度センサーと GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The definitions of the temperature sensors and GPIO lines, and the recording for replay, are deleted too. This can’t be undone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度センサーと GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。"
+          }
+        }
+      }
+    },
+    "温度センサーのアドレスには %@ を使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A temperature sensor can’t have the address %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度センサーのアドレスには %@ を使えません。"
+          }
+        }
+      }
+    },
+    "温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers to addresses without a temperature sensor go to the real parts on the board. A virtual machine that uses a board can’t be paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"
+          }
+        }
+      }
+    },
+    "温度センサー（TMP117）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature Sensors (TMP117)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度センサー（TMP117）"
+          }
+        }
+      }
+    },
+    "温度センサー：%lld、GPIO の線：%lld、配線：%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature sensors: %lld, GPIO lines: %lld, wires: %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "温度センサー：%1$lld、GPIO の線：%2$lld、配線：%3$lld"
+          }
+        }
+      }
+    },
+    "測った信号ではありません。実物なら %@ 以上かかります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a measured signal. A real bus would take at least %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測った信号ではありません。実物なら %@ 以上かかります。"
           }
         }
       }
@@ -25600,6 +28496,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "現在のサイズ"
+          }
+        }
+      }
+    },
+    "理解できない要求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malformed request"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "理解できない要求"
+          }
+        }
+      }
+    },
+    "理解できない要求を含みます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It contains a request that can’t be understood."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "理解できない要求を含みます。"
           }
         }
       }
@@ -25880,6 +28808,22 @@
         }
       }
     },
+    "番号 %lld の線の名前を、半角の英数字と記号で 1〜31 文字にしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name line %lld with 1 to 31 ASCII letters, digits and symbols."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "番号 %lld の線の名前を、半角の英数字と記号で 31 文字までにしてください。"
+          }
+        }
+      }
+    },
     "異常": {
       "localizations": {
         "en": {
@@ -26036,6 +28980,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "直近の結果"
+          }
+        }
+      }
+    },
+    "破棄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄"
           }
         }
       }
@@ -26580,6 +29540,22 @@
         }
       }
     },
+    "終えて保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop and Save"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終えて保存"
+          }
+        }
+      }
+    },
     "終わった時点の手順": {
       "localizations": {
         "en": {
@@ -26740,6 +29716,54 @@
         }
       }
     },
+    "線": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線"
+          }
+        }
+      }
+    },
+    "線を削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線を削除"
+          }
+        }
+      }
+    },
+    "線を追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線を追加"
+          }
+        }
+      }
+    },
     "編集": {
       "localizations": {
         "en": {
@@ -26801,6 +29825,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "縦の線がネットワークで、点のある所でつながっています。設定とリースから描いた図で、通信が届くかは確かめていません。"
+          }
+        }
+      }
+    },
+    "縮小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Out"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮小"
           }
         }
       }
@@ -27159,6 +30199,38 @@
         }
       }
     },
+    "表示する通信": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events to Show"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示する通信"
+          }
+        }
+      }
+    },
+    "補正値 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offset %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補正値 %@"
+          }
+        }
+      }
+    },
     "複製": {
       "localizations": {
         "en": {
@@ -27496,6 +30568,22 @@
         }
       }
     },
+    "解除するまで続きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes on until you clear it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除するまで続きます。"
+          }
+        }
+      }
+    },
     "計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。": {
       "localizations": {
         "en": {
@@ -27544,6 +30632,38 @@
         }
       }
     },
+    "計算した波形": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computed Waveform"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計算した波形"
+          }
+        }
+      }
+    },
+    "計算に使う速さです。ゲストの通信の速さは変わりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used for the calculation only. The guest’s transfers don’t become faster or slower."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計算に使う速さです。ゲストの通信の速さは変わりません。"
+          }
+        }
+      }
+    },
     "記録": {
       "localizations": {
         "en": {
@@ -27576,6 +30696,102 @@
         }
       }
     },
+    "記録か再生のあいだは、障害を入れられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t add a fault while recording or replaying."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録か再生のあいだは、障害を入れられません。"
+          }
+        }
+      }
+    },
+    "記録か再生のあいだは、障害を入れられません。先に終えてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t add a fault while recording or replaying. End that first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録か再生のあいだは、障害を入れられません。先に終えてください。"
+          }
+        }
+      }
+    },
+    "記録か再生の状態が変わっています。いまの状態を見てください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording or replay is in another state now. Check the current state."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録か再生の状態が変わっています。いまの状態を見てください。"
+          }
+        }
+      }
+    },
+    "記録が上限（10 万件か 16 MB）を超えたので、中止しました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording exceeded the limit (100,000 entries or 16 MB) and was discarded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録が上限（10 万件か 16 MB）を超えたので、中止しました。"
+          }
+        }
+      }
+    },
+    "記録では、この要求より先に、配線の相手への要求と外からの変化がありました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the recording, a request to the other end of the wire and a change from outside came before this request."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録では、この要求より先に、配線の相手への要求と外からの変化がありました。"
+          }
+        }
+      }
+    },
+    "記録と再生": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record and Replay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録と再生"
+          }
+        }
+      }
+    },
     "記録にあって今回ない更新が %lld セクタ、記録になくて今回ある更新が %lld セクタありました。": {
       "localizations": {
         "en": {
@@ -27588,6 +30804,38 @@
           "stringUnit": {
             "state": "new",
             "value": "記録にあって今回ない更新が %1$lld セクタ、記録になくて今回ある更新が %2$lld セクタありました。"
+          }
+        }
+      }
+    },
+    "記録に無い要求が来たので、再生を止めました。このあとの要求は断ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The replay stopped because of a request that isn’t in the recording. Further requests are refused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録に無い要求が来たので、再生を止めました。このあとの要求は断ります。"
+          }
+        }
+      }
+    },
+    "記録の %lld 件目と違う要求が来たので、再生を止めました。このあとの要求は断ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The replay stopped because a request differed from entry %lld of the recording. Further requests are refused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録の %lld 件目と違う要求が来たので、再生を止めました。このあとの要求は断ります。"
           }
         }
       }
@@ -27608,6 +30856,54 @@
         }
       }
     },
+    "記録のファイルがありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no recording file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録のファイルがありません。"
+          }
+        }
+      }
+    },
+    "記録のファイルが途中で切れているか、壊れています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording file is cut short or damaged."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録のファイルが途中で切れているか、壊れています。"
+          }
+        }
+      }
+    },
+    "記録のファイルを読めません。壊れているか、この HanaLima では読めない形式です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording file can’t be read. It is damaged or in a format this version of HanaLima doesn’t know."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録のファイルを読めません。壊れているか、この HanaLima では読めない形式です。"
+          }
+        }
+      }
+    },
     "記録の最初から、Wireshark に流します。": {
       "localizations": {
         "en": {
@@ -27624,6 +30920,54 @@
         }
       }
     },
+    "記録の最後まで、同じ要求が来ました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every request matched, up to the end of the recording."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録の最後まで、同じ要求が来ました。"
+          }
+        }
+      }
+    },
+    "記録の要求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded Request"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録の要求"
+          }
+        }
+      }
+    },
+    "記録を保存しています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving the recording…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を保存しています…"
+          }
+        }
+      }
+    },
     "記録を保存できませんでした": {
       "localizations": {
         "en": {
@@ -27636,6 +30980,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "記録を保存できませんでした"
+          }
+        }
+      }
+    },
+    "記録を保存できませんでした。Mac の空き容量を確かめてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording couldn’t be saved. Check the free space on your Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を保存できませんでした。Mac の空き容量を確かめてください。"
           }
         }
       }
@@ -27672,6 +31032,22 @@
         }
       }
     },
+    "記録を読み込めませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Import the Recording"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を読み込めませんでした"
+          }
+        }
+      }
+    },
     "記録中": {
       "localizations": {
         "en": {
@@ -27700,6 +31076,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定"
+          }
+        }
+      }
+    },
+    "設定 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 %@"
           }
         }
       }
@@ -27748,6 +31140,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定を保存するか、元に戻してからディスクを変更してください。"
+          }
+        }
+      }
+    },
+    "設定を保存するか、元に戻してから変更してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or revert the settings before changing this."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を保存するか、元に戻してから変更してください。"
           }
         }
       }
@@ -27976,6 +31384,86 @@
         }
       }
     },
+    "読み %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み %@"
+          }
+        }
+      }
+    },
+    "読み取り値のビットを反転する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bits of read values flipped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り値のビットを反転する"
+          }
+        }
+      }
+    },
+    "読み取り値のビットを反転する（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bits of read values flipped (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り値のビットを反転する（%@）"
+          }
+        }
+      }
+    },
+    "読み取り値を %@ に置き換える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read values replaced with %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り値を %@ に置き換える"
+          }
+        }
+      }
+    },
+    "読み取り値を置き換える": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read values replaced"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り値を置き換える"
+          }
+        }
+      }
+    },
     "読み込み": {
       "localizations": {
         "en": {
@@ -28072,6 +31560,22 @@
         }
       }
     },
+    "読み込む…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込む…"
+          }
+        }
+      }
+    },
     "読み込む前に確かめること": {
       "localizations": {
         "en": {
@@ -28132,6 +31636,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "調べる"
+          }
+        }
+      }
+    },
+    "起こす回数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起こす回数"
           }
         }
       }
@@ -28771,6 +32291,38 @@
         }
       }
     },
+    "通信の続きが来ませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rest of the transfer never came."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通信の続きが来ませんでした。"
+          }
+        }
+      }
+    },
+    "通信を失敗させる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers fail"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通信を失敗させる"
+          }
+        }
+      }
+    },
     "速さ": {
       "localizations": {
         "en": {
@@ -28943,6 +32495,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "違いはありません。"
+          }
+        }
+      }
+    },
+    "選んだ 2 点の差: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Between the two selected: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ 2 点の差: %@"
           }
         }
       }
@@ -29120,6 +32688,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "選択…"
+          }
+        }
+      }
+    },
+    "部品": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品"
+          }
+        }
+      }
+    },
+    "部品の ID %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device ID %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品の ID %@"
+          }
+        }
+      }
+    },
+    "部品・線": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part or Line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品・線"
+          }
+        }
+      }
+    },
+    "配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。"
+          }
+        }
+      }
+    },
+    "配線には両端の線の名前が要ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wire needs the names of the lines at both ends."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配線には両端の線の名前が要ります。"
+          }
+        }
+      }
+    },
+    "配線の相手": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wired To"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配線の相手"
+          }
+        }
+      }
+    },
+    "配線の相手の「%@」という線がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no line “%@” for a wire to connect to."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配線の相手の「%@」という線がありません。"
+          }
+        }
+      }
+    },
+    "配線の相手の変化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配線の相手の変化"
+          }
+        }
+      }
+    },
+    "長いので、一部を省いて記録しました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was too long to be recorded in full."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長いので、一部を省いて記録しました。"
+          }
+        }
+      }
+    },
+    "長さ 0 の読み取りは、実物の信号では表せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A read of no bytes can’t be expressed on a real bus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長さ 0 の読み取りは、実物の信号では表せません。"
           }
         }
       }
@@ -29316,6 +33044,22 @@
         }
       }
     },
+    "間隔（ms）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interval (ms)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "間隔（ms）"
+          }
+        }
+      }
+    },
     "隔離": {
       "localizations": {
         "en": {
@@ -29444,6 +33188,54 @@
         }
       }
     },
+    "障害が入っているあいだは、記録も再生も始められません。先に障害を解除してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can’t record or replay while there is a fault. Clear it first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害が入っているあいだは、記録も再生も始められません。先に障害を解除してください。"
+          }
+        }
+      }
+    },
+    "障害が変えたもの": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed by Faults"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害が変えたもの"
+          }
+        }
+      }
+    },
+    "障害が無いときの値": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "without the fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害が無いときの値"
+          }
+        }
+      }
+    },
     "障害なし": {
       "localizations": {
         "en": {
@@ -29456,6 +33248,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害なし"
+          }
+        }
+      }
+    },
+    "障害による変化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害による変化"
           }
         }
       }
@@ -29504,6 +33312,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。"
+          }
+        }
+      }
+    },
+    "障害を入れた: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault added: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れた: %@"
+          }
+        }
+      }
+    },
+    "障害を入れてから数えます。書いてから読む、のようなひとまとまりの通信を 1 回と数えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted from when you add the fault. A combined transfer, such as a write followed by a read, counts as one."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を入れてから数えます。書いてから読む、のようなひとまとまりの通信を 1 回と数えます。"
           }
         }
       }
@@ -29728,6 +33568,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を終わらせる"
+          }
+        }
+      }
+    },
+    "障害を解除: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault cleared: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害を解除: %@"
           }
         }
       }
@@ -30212,6 +34068,86 @@
         }
       }
     },
+    "（信号線が 0 のまま）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (a line stayed at 0)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（信号線が 0 のまま）"
+          }
+        }
+      }
+    },
+    "（基板が未接続）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (board not connected)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（基板が未接続）"
+          }
+        }
+      }
+    },
+    "（基板で扱えない通信）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (not possible on the board)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（基板で扱えない通信）"
+          }
+        }
+      }
+    },
+    "（失敗）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (failed)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（失敗）"
+          }
+        }
+      }
+    },
+    "（実行せず）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (not carried out)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（実行せず）"
+          }
+        }
+      }
+    },
     "（応答なし）": {
       "localizations": {
         "en": {
@@ -30256,6 +34192,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "（空のスクリプト）"
+          }
+        }
+      }
+    },
+    "（結果は不明）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (result unknown)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（結果は不明）"
+          }
+        }
+      }
+    },
+    "（続きが来ない）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (no end)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（続きが来ない）"
+          }
+        }
+      }
+    },
+    "（部品がクロックを止めたまま）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (the part held the clock)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（部品がクロックを止めたまま）"
+          }
+        }
+      }
+    },
+    "（障害で失敗）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (failed by a fault)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（障害で失敗）"
           }
         }
       }

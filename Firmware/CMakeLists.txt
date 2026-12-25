@@ -1,0 +1,70 @@
+cmake_minimum_required(VERSION 3.21)
+
+# The firmware of the boards that connect a VM's virtual I2C and GPIO to real parts (docs/30).
+# Built by scripts/build-firmware.sh, each board in a folder of its own; the Mac app doesn't need it.
+if(NOT PICO_SDK_PATH)
+    message(FATAL_ERROR "Pass the Pico SDK 2.3.1 with -DPICO_SDK_PATH=<folder>")
+endif()
+set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
+if(NOT EXISTS ${PICO_BOARD_HEADER_DIRS}/${PICO_BOARD}.h)
+    message(FATAL_ERROR "Pass one of the boards in Firmware/boards with -DPICO_BOARD=<name>")
+endif()
+
+include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)
+project(hanalima_board C CXX ASM)
+set(CMAKE_C_STANDARD 11)
+pico_sdk_init()
+
+add_executable(${PICO_BOARD}
+    src/frame.c
+    src/i2c.c
+    src/i2c_pins.c
+    src/inputs.c
+    src/led.c
+    src/led_display.c
+    src/line_pins.c
+    src/main.c
+    src/protocol.c
+    src/status.c
+    src/usb.c
+)
+target_compile_definitions(${PICO_BOARD} PRIVATE USB_PRODUCT_NAME="HanaLima Board")
+target_include_directories(${PICO_BOARD} PRIVATE src)
+target_compile_options(${PICO_BOARD} PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(${PICO_BOARD} PRIVATE
+    hardware_clocks
+    hardware_watchdog
+    pico_bootrom
+    pico_multicore
+    pico_stdlib
+    pico_unique_id
+    tinyusb_device
+)
+# All of it runs from RAM. From the flash, the two cores share the little that is cached of it:
+# with a busy second core, a transfer took a fifth longer.
+pico_set_binary_type(${PICO_BOARD} copy_to_ram)
+# The USB port speaks the protocol and nothing else.
+pico_enable_stdio_usb(${PICO_BOARD} 0)
+pico_enable_stdio_uart(${PICO_BOARD} 0)
+pico_add_extra_outputs(${PICO_BOARD})
+
+# A second RP2040-Zero as the part at the other end of the bus, for the tests only (docs/30,
+# chapter 4). The app doesn't take it for a board: it has another product name.
+if(PICO_BOARD STREQUAL hanalima_zero)
+    add_executable(hanalima_test_part part/main.c part/part.c src/usb.c)
+    target_compile_definitions(hanalima_test_part PRIVATE USB_PRODUCT_NAME="HanaLima Test Part")
+    target_include_directories(hanalima_test_part PRIVATE src)
+    target_compile_options(hanalima_test_part PRIVATE -Wall -Wextra -Werror)
+    target_link_libraries(hanalima_test_part PRIVATE
+        hardware_watchdog
+        pico_bootrom
+        pico_multicore
+        pico_stdlib
+        pico_unique_id
+        tinyusb_device
+    )
+    pico_set_binary_type(hanalima_test_part copy_to_ram)
+    pico_enable_stdio_usb(hanalima_test_part 0)
+    pico_enable_stdio_uart(hanalima_test_part 0)
+    pico_add_extra_outputs(hanalima_test_part)
+endif()

@@ -13,6 +13,7 @@ extension AppModel {
         if !instance.usesHanaLimaDriver { return String(localized: "一時停止できるのは、HanaLima のドライバーで動く仮想マシンだけです。") }
         if !isReady(name) { return String(localized: "起動の完了を待っています。") }
         if isBusy(name) { return String(localized: "処理中は一時停止できません。") }
+        if usbBoards[name] != nil { return String(localized: "USB の基板を使う仮想マシンは一時停止できません。") }
         return nil
     }
 

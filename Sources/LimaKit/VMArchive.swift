@@ -83,7 +83,7 @@ public enum VMArchive {
 
     public enum Problem: Error, Equatable, Sendable {
         /// Export: what the first version doesn't carry.
-        case unsupportedType, unsupportedArch, unsupportedOS, additionalDisks, faultDisk, noGuestUser, unsupportedDisk, neverStarted
+        case unsupportedType, unsupportedArch, unsupportedOS, additionalDisks, faultDisk, board, noGuestUser, unsupportedDisk, neverStarted
         case diskMissing, changedWhileExporting, destinationExists
         /// Import.
         case notAnArchive, newerFormat(Int), badManifest(String), wrongContents(String)
@@ -97,6 +97,7 @@ public enum VMArchive {
         guard instance.arch == "aarch64" else { return .unsupportedArch }
         guard instance.isLinuxGuest else { return .unsupportedOS }
         if FaultDiskPolicy.export.refused(with: instance.faultDiskID) { return .faultDisk }
+        guard !instance.hasBoard else { return .board }
         guard (instance.additionalDisks ?? []).isEmpty else { return .additionalDisks }
         return nil
     }

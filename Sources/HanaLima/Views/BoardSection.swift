@@ -1,0 +1,293 @@
+import LimaKit
+import SwiftUI
+
+/// The Settings section for a VM's virtual board (docs/30). Like the fault disk, it changes the
+/// saved configuration at once, so never on top of a draft.
+@available(macOS 27, *)
+struct BoardSection: View {
+    @Environment(AppModel.self) private var model
+    let instance: LimaInstance
+    let isDirty: Bool
+    /// Changes when the tab reads the settings again; the definition is read along with them.
+    let loads: Int
+    /// Nil without a board.
+    @State private var file: Result<(definition: BoardDefinition, isComplete: Bool), any Error>?
+    @State private var editing: Editing?
+    @State private var confirmsRemoval = false
+    /// The serial numbers of the boards on this Mac.
+    @State private var connected: [String] = []
+
+    private struct Editing: Identifiable {
+        let id = UUID()
+        let instance: LimaInstance
+        let draft: BoardDraft
+        let isNew: Bool
+    }
+
+    var body: some View {
+        let blocker = isDirty ? String(localized: "設定を保存するか、元に戻してから変更してください。") : model.boardChangeBlocker(instance.name)
+        Section("仮想 I2C・GPIO") {
+            if instance.hasBoard {
+                switch file {
+                case .success(let (definition, isComplete)):
+                    LabeledContent("構成", value: Self.summary(definition))
+                    if !isComplete {
+                        note(Text("定義のファイルに、この HanaLima では編集できない内容があります。"))
+                    }
+                case .failure(let error): Label(AppModel.boardMessage(error), systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                case nil: EmptyView()
+                }
+                hardware(blocker)
+                HStack {
+                    Button("編集…") {
+                        load()
+                        if case .success(let (definition, true)) = file { editing = Editing(instance: instance, draft: BoardDraft(definition), isNew: false) }
+                    }
+                    .disabled(!isEditable)
+                    Button("外す…", role: .destructive) { confirmsRemoval = true }
+                }
+                .disabled(blocker != nil)
+            } else {
+                note(Text("Linux の標準のドライバーで使える、模擬の温度センサーと GPIO の線を付けます。"))
+                Button("追加…") { editing = Editing(instance: instance, draft: .first, isNew: true) }
+                    .disabled(blocker != nil)
+            }
+            if let blocker { note(Text(blocker)) }
+        }
+        .onAppear {
+            load()
+            #if DEBUG
+            if DebugSnapshot.env["HANALIMA_SNAPSHOT_BOARD"] == "1" {
+                editing = Editing(instance: instance, draft: (try? file?.get()).map { BoardDraft($0.definition) } ?? .first, isNew: !instance.hasBoard)
+            }
+            #endif
+        }
+        .onChange(of: loads) { load() }
+        .task(id: instance.hasBoard) {
+            while instance.hasBoard, !Task.isCancelled {
+                let found = await Self.findBoards()
+                if found != connected { connected = found }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        .sheet(item: $editing) { BoardEditorSheet(instance: $0.instance, draft: $0.draft, isNew: $0.isNew) }
+        .alert("「\(instance.name)」から仮想 I2C・GPIO を外しますか？", isPresented: $confirmsRemoval) {
+            Button("キャンセル", role: .cancel) {}
+            Button("外す", role: .destructive) {
+                Task { await model.changeBoard(of: instance, .remove) }  // The tab's banner shows a failure.
+            }
+            .disabled(blocker != nil)
+        } message: {
+            Text("温度センサーと GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。")
+        }
+    }
+
+    @concurrent private nonisolated static func findBoards() async -> [String] { USBBoard.connected().keys.sorted() }
+
+    @ViewBuilder private func hardware(_ blocker: String?) -> some View {
+        let chosen = model.usbBoards[instance.name]
+        let hasStarted = USBTarget(instanceDir: instance.instanceDir) != nil
+        LabeledContent("実物の I2C・GPIO（USB の基板）") {
+            Menu {
+                Button("なし") { choose(nil) }
+                Divider()
+                ForEach(connected, id: \.self) { serial in
+                    let user = model.usbBoards.first { $0.value == serial && $0.key != instance.name }?.key
+                    Button { choose(serial) } label: {
+                        if let user { Text("\(serial)（「\(user)」が使用）") } else { Text(verbatim: serial) }
+                    }
+                    .disabled(user != nil)
+                }
+            } label: {
+                if let chosen { Text(verbatim: chosen) } else { Text("なし") }
+            }
+            .fixedSize()
+            .disabled(blocker != nil || !hasStarted)
+        }
+        if let chosen {
+            if !connected.contains(chosen) {
+                Label("この基板は、いま Mac につながっていません。", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+            }
+            note(Text("温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
+            Label("Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。",
+                  systemImage: "exclamationmark.triangle")
+                .font(.caption).foregroundStyle(.orange)
+        } else if !hasStarted {
+            note(Text("仮想マシンを一度起動すると、USB の基板を選べます。"))
+        }
+    }
+
+    private func choose(_ serial: String?) {
+        guard !isDirty, model.boardChangeBlocker(instance.name) == nil else { return }
+        if let failure = model.assignUSBBoard(serial, to: instance) {
+            model.alert = AppModel.AlertMessage(title: String(localized: "USB の基板を変更できませんでした"), message: failure)
+        }
+    }
+
+    private var isEditable: Bool {
+        if case .success(let (_, isComplete)) = file { isComplete } else { false }
+    }
+
+    private func load() {
+        guard instance.hasBoard else { file = nil; return }
+        file = Result {
+            guard let id = instance.boardID else { throw BoardDefinition.Problem.missing }
+            return try BoardDefinition.read(instanceDir: instance.instanceDir, id: id)
+        }
+    }
+
+    private func note(_ text: Text) -> some View { text.font(.caption).foregroundStyle(.secondary) }
+
+    private static func summary(_ definition: BoardDefinition) -> String {
+        let sensors = definition.i2c?.count ?? 0, lines = definition.gpio?.lines.count ?? 0, wires = definition.gpio?.wires?.count ?? 0
+        return String(localized: "温度センサー：\(sensors)、GPIO の線：\(lines)、配線：\(wires)")
+    }
+}
+
+private struct BoardEditorSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let instance: LimaInstance
+    @State var draft: BoardDraft
+    let isNew: Bool
+    @State private var isSaving = false
+    @State private var failure: String?
+
+    var body: some View {
+        let result = Result { () throws(BoardDefinition.Problem) in try draft.definition() }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(isNew ? "仮想 I2C・GPIO の追加" : "仮想 I2C・GPIO の編集").font(.headline)
+                .padding([.top, .horizontal], 20)
+            Form {
+                Section {
+                    ForEach($draft.sensors) { $sensor in SensorEditorRow(draft: $draft, sensor: $sensor) }
+                    Button("センサーを追加", systemImage: "plus") { draft.addSensor() }
+                        .disabled(draft.freeAddress == nil)
+                } header: {
+                    Text("温度センサー（TMP117）")
+                } footer: {
+                    Text("温度は起動したときの値です。実行中は「基板」タブで変えられます。")
+                }
+                Section {
+                    ForEach(Array(draft.lines.enumerated()), id: \.element.id) { LineEditorRow(draft: $draft, number: $0, line: $1) }
+                    Button("線を追加", systemImage: "plus") { draft.addLine() }
+                        .disabled(draft.lines.count >= BoardDefinition.maxLines)
+                } header: {
+                    Text("GPIO の線")
+                } footer: {
+                    Text("配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。")
+                }
+            }
+            .formStyle(.grouped)
+            .disabled(isSaving)
+            HStack {
+                if let message = failure ?? problem(in: result) {
+                    Label(message, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                if isSaving { ProgressView().controlSize(.small) }
+                Button("キャンセル", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(isSaving)
+                Button(isNew ? "追加" : "保存") {
+                    if case .success(let definition) = result { save(definition) }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(isSaving || problem(in: result) != nil)
+            }
+            .padding([.bottom, .horizontal], 20)
+        }
+        .frame(width: 600, height: 600)
+        .onChange(of: draft) { failure = nil }
+        .interactiveDismissDisabled(isSaving)
+    }
+
+    private func problem(in result: Result<BoardDefinition, BoardDefinition.Problem>) -> String? {
+        if case .failure(let problem) = result { problem.message } else { nil }
+    }
+
+    private func save(_ definition: BoardDefinition) {
+        isSaving = true
+        Task {
+            failure = await model.changeBoard(of: instance, isNew ? .attach(definition) : .replace(definition))
+            isSaving = false
+            if failure == nil { dismiss() }
+        }
+    }
+}
+
+private struct SensorEditorRow: View {
+    @Binding var draft: BoardDraft
+    @Binding var sensor: BoardDraft.Sensor
+
+    var body: some View {
+        HStack {
+            Text("アドレス")
+            Picker("アドレス", selection: $sensor.address) {
+                ForEach(BoardDefinition.sensorAddresses.filter { address in
+                    address == sensor.address || !draft.sensors.contains { $0.address == address }
+                }, id: \.self) { Text(verbatim: BoardRowText.hex($0)).tag($0) }
+            }
+            .labelsHidden()
+            .fixedSize()
+            Spacer()
+            Text("温度")
+            TextField("温度", text: $sensor.celsius)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 72)
+            Text(verbatim: "°C").fixedSize()
+            Button("センサーを削除", systemImage: "minus.circle") { draft.sensors.removeAll { $0.id == sensor.id } }
+                .labelStyle(.iconOnly).buttonStyle(.borderless)
+        }
+    }
+}
+
+private struct LineEditorRow: View {
+    @Binding var draft: BoardDraft
+    let number: Int
+    let line: BoardDraft.Line
+
+    var body: some View {
+        HStack {
+            Text(verbatim: "\(number)").monospacedDigit().foregroundStyle(.secondary).frame(width: 24, alignment: .trailing)
+            TextField("名前", text: Binding(get: { line.name }, set: { draft.rename(line.id, to: $0) }))
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
+            Text("配線の相手").foregroundStyle(.secondary)
+            Menu {
+                Button("なし") { draft.connect(line.id, to: nil) }
+                Divider()
+                ForEach(draft.lines.filter { $0.id != line.id && ($0.peer == nil && $0.pin == nil || $0.id == line.peer) }) { other in
+                    Button { draft.connect(line.id, to: other.id) } label: { Text(verbatim: other.name) }
+                }
+                Section("USB の基板の端子") {
+                    ForEach(BoardDefinition.Pin.allCases, id: \.self) { pin in
+                        Button { draft.connect(line.id, to: pin) } label: {
+                            if pin.canBeOutput { Text(verbatim: pin.label) } else { Text("\(pin.label)（入力のみ）") }
+                        }
+                        .disabled(draft.lines.contains { $0.pin == pin && $0.id != line.id })
+                    }
+                }
+            } label: {
+                if let peer = draft.lines.first(where: { $0.id == line.peer }) {
+                    Text(verbatim: peer.name)
+                } else if let pin = line.pin {
+                    Text(verbatim: pin.label)
+                } else {
+                    Text("なし")
+                }
+            }
+            .frame(width: 130)
+            .accessibilityLabel("配線の相手")
+            Group {
+                Button("上へ移動", systemImage: "chevron.up") { draft.move(line.id, by: -1) }.disabled(number == 0)
+                Button("下へ移動", systemImage: "chevron.down") { draft.move(line.id, by: 1) }.disabled(number == draft.lines.count - 1)
+                Button("線を削除", systemImage: "minus.circle") { draft.removeLine(line.id) }
+            }
+            .labelStyle(.iconOnly).buttonStyle(.borderless)
+        }
+    }
+}

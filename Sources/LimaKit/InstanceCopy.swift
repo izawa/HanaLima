@@ -34,6 +34,7 @@ public enum InstanceCopy {
         }
         try FaultCutStore.removeAll(instanceDir: copyDir)
         try FaultCutImage.removeAll(instanceDir: copyDir)
+        try BoardRecording.remove(instanceDir: copyDir)
         if ExternalDisk.owner(sharingWith: copyDir) != nil {
             try await ExternalDisk.separate(instanceDir: copyDir, name: name, progress: progress)
         }
