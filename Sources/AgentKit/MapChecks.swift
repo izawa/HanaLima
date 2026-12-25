@@ -1,4 +1,6 @@
 import Foundation
+import LimaKit
+import NetworkKit
 
 /// Reachability checks for the network map (docs/16 §5): pings from inside each guest, bound to
 /// the NIC (found by its MAC) and sent to numeric addresses, so a reply can't come back through
@@ -155,9 +157,9 @@ public enum MapChecks {
             #"hladdr() { i=$(hlif "$1") || return 0; ip -4 -o addr show dev "$i" 2>/dev/null | while read -r _ _ _ a _; do printf 'HLADDR %s %s\n' "$1" "${a%/*}"; done; }"#,
             #"hlprobe() { if ! i=$(hlif "$2"); then printf 'HLCHECK %s fail %s\n' "$1" 'no NIC with this MAC'; elif ping -I "$i" -c 2 -W 2 "$3" >/dev/null 2>&1; then printf 'HLCHECK %s ok\n' "$1"; else printf 'HLCHECK %s fail %s\n' "$1" 'no reply'; fi; }"#,
         ]
-        for mac in macs { lines.append("hladdr \(TopologyVerification.quote(mac))") }
+        for mac in macs { lines.append("hladdr \(ShellWord.quoted(mac))") }
         for probe in probes {
-            lines.append("hlprobe \(probe.id) \(TopologyVerification.quote(probe.mac)) \(TopologyVerification.quote(probe.target.ip))")
+            lines.append("hlprobe \(probe.id) \(ShellWord.quoted(probe.mac)) \(ShellWord.quoted(probe.target.ip))")
         }
         return lines.joined(separator: "\n") + "\n"
     }
@@ -173,8 +175,9 @@ public enum MapChecks {
         if runError == nil {
             for line in output.split(whereSeparator: \.isNewline) {
                 let f = line.split(separator: " ")
-                guard f.count == 3, f[0] == "HLADDR" else { continue }
-                observed[String(f[1]), default: []].append(String(f[2]))
+                // The guest can print anything here, and the address is passed on to other VMs' scripts.
+                guard f.count == 3, f[0] == "HLADDR", let ip = IPv4(String(f[2])) else { continue }
+                observed[String(f[1]), default: []].append(ip.description)
             }
         }
         return MapCheckRecord(probes: probes, outcomes: outcomes, observed: observed, at: at)

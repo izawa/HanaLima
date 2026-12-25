@@ -36,7 +36,7 @@ public enum InstallerAutoinstall {
               match:
                 path: /dev/vda
           late-commands:
-            - \(yaml("curtin in-target --target=/target -- sh -c \(shell(fixup))"))
+            - \(yaml("curtin in-target --target=/target -- sh -c \(ShellWord.quoted(fixup))"))
             - \(yaml("echo HANALIMA-LATE-DONE"))
           shutdown: poweroff
 
@@ -48,11 +48,6 @@ public enum InstallerAutoinstall {
     /// A double-quoted YAML scalar.
     static func yaml(_ s: String) -> String {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
-    }
-
-    /// A single-quoted shell word.
-    static func shell(_ s: String) -> String {
-        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     /// Writes the seed ISO (`user-data`, `meta-data`) with `hdiutil makehybrid`.

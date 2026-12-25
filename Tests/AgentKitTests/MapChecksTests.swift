@@ -144,4 +144,35 @@ struct MapChecksTests {
         let failed = MapChecks.record(probes: probes, output: text, runError: "timed out", at: .now)
         #expect(failed.outcomes.values.allSatisfy { !$0.reached } && failed.observed.isEmpty)
     }
+
+    /// What one guest reports must not run in, or be passed on to, another VM.
+    @Test(arguments: ["'\u{301};touch${IFS}pwned;'\u{301}", "';touch${IFS}pwned;'", "$(touch${IFS}pwned)",
+                      "-f", "example.com", "10.9.0.2\tx", "10.9.0", "fe80::1"])
+    func anAddressThatIsNotIPv4IsIgnored(reported: String) throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let bench = NetworkMap.Bus(id: "bench", name: "bench", kind: .guestOnlyL2, subnet: nil, gateway: nil, macOnSegment: false)
+        let map = NetworkMap(buses: [bench], mac: self.map.mac,
+                             rows: [row("a", [port("bench", "02:00:00:00:00:11", [])]), row("b", [port("bench", "02:00:00:00:00:12", [])])])
+        let hostile = MapChecks.record(probes: [], output: "HLADDR 02:00:00:00:00:12 \(reported)\n", runError: nil, at: .now)
+        let probes = MapChecks.plan(map, vms: ["a"], outside: nil, observed: ["b": hostile.observed]) { _ in nil }["a"] ?? []
+
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", MapChecks.script(probes: probes, macs: [])]
+        p.currentDirectoryURL = dir
+        p.environment = ["PATH": "/usr/bin:/bin", "HLSYS": dir.path]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        p.waitUntilExit()
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("pwned").path))
+        #expect(hostile.observed.isEmpty && probes.isEmpty)
+    }
+
+    @Test func aReportedAddressIsKeptInItsPlainForm() {
+        let record = MapChecks.record(probes: [], output: "HLADDR 02:00:00:00:00:12 010.9.0.+2\n", runError: nil, at: .now)
+        #expect(record.observed == ["02:00:00:00:00:12": ["10.9.0.2"]])
+    }
 }

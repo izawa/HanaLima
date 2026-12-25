@@ -23,7 +23,7 @@ public enum ProvisionScripts {
     static func sequence(_ entries: [ProvisionConfig], instanceName: String) -> String {
         var s = """
         set -e
-        HL_USER=$(id -un); HL_HOME=$HOME; HL_UID=$(id -u); HL_NAME=\(quote(instanceName)); HL_HOST=$(hostname)
+        HL_USER=$(id -un); HL_HOME=$HOME; HL_UID=$(id -u); HL_NAME=\(ShellWord.quoted(instanceName)); HL_HOST=$(hostname)
         hl_expand() { sed -e "s|{{\\.User}}|$HL_USER|g" -e "s|{{\\.Home}}|$HL_HOME|g" -e "s|{{\\.UID}}|$HL_UID|g" -e "s|{{\\.Name}}|$HL_NAME|g" -e "s|{{\\.Hostname}}|$HL_HOST|g"; }
         hl_run() { HL_SH=$(sed -n '1s/^#![[:space:]]*//p' "$1"); ${2:-} ${HL_SH:-sh} "$1"; }
         hl_mkdir() { [ -d "$1" ] && return 0; hl_mkdir "$(dirname "$1")" "$2"; sudo -- mkdir "$1"; [ -n "$2" ] && sudo -- chown "$2" "$1"; }
@@ -32,7 +32,7 @@ public enum ProvisionScripts {
         """
         for (i, entry) in entries.enumerated() {
             let heading = "### \(i + 1)/\(entries.count) [\(entry.mode.rawValue)] \(entry.summary)"
-            s += "echo \(quote(heading))\n"
+            s += "echo \(ShellWord.quoted(heading))\n"
             guard entry.isEditable else {
                 s += "echo '(skipped: only Lima can run this entry)'\n"
                 continue
@@ -53,15 +53,15 @@ public enum ProvisionScripts {
     /// it as root at the expanded path, with owner and mode as Lima would.
     static func writeFile(_ entry: ProvisionConfig) -> String {
         var s = heredoc(entry.content, into: "$HL_TMP/data")
-        s += "HL_PATH=$(printf %s \(quote(entry.path)) | hl_expand)\n"
+        s += "HL_PATH=$(printf %s \(ShellWord.quoted(entry.path)) | hl_expand)\n"
         // Missing parent folders get the file's owner (cloud-init would leave them to root).
-        let owner = entry.extraString("owner").map { "\"$(printf %s \(quote($0)) | hl_expand)\"" } ?? "''"
+        let owner = entry.extraString("owner").map { "\"$(printf %s \(ShellWord.quoted($0)) | hl_expand)\"" } ?? "''"
         s += "HL_OWNER=\(owner)\n"
         s += "hl_mkdir \"$(dirname \"$HL_PATH\")\" \"$HL_OWNER\"\n"
         s += "sudo -- cp \"$HL_TMP/data\" \"$HL_PATH\"\n"
         s += "[ -n \"$HL_OWNER\" ] && sudo -- chown \"$HL_OWNER\" \"$HL_PATH\"\n"
         if let permissions = entry.extraString("permissions") {
-            s += "sudo -- chmod \(quote(permissions)) \"$HL_PATH\"\n"
+            s += "sudo -- chmod \(ShellWord.quoted(permissions)) \"$HL_PATH\"\n"
         }
         s += "echo \"wrote $HL_PATH\"\n"
         return s
@@ -78,9 +78,5 @@ public enum ProvisionScripts {
         var tag = "HANALIMA_EOF"
         while body.contains(tag) { tag += "_" }
         return tag
-    }
-
-    static func quote(_ s: String) -> String {
-        "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }

@@ -56,7 +56,7 @@ public struct GuestFileExtents: Equatable, Sendable {
         return """
         LC_ALL=C; export LC_ALL
         PATH="$PATH:/usr/sbin:/sbin"
-        p=\(FileTransfer.singleQuoted(path)); serial=\(FileTransfer.singleQuoted(serial))
+        p=\(ShellWord.quoted(path)); serial=\(ShellWord.quoted(serial))
         fail() { echo "error=$1"; exit 0; }
         case "$p" in /*) ;; *) fail relativePath ;; esac
         [ -e "$p" ] || fail notFound

@@ -1,4 +1,5 @@
 import Foundation
+import LimaKit
 import NetworkKit
 
 public struct TrafficCheck: Equatable, Sendable {
@@ -32,9 +33,9 @@ public enum TopologyVerification {
         func probe(_ vm: String, _ id: String, _ description: String, command: String, reason: String) {
             append(vm, id, description, """
             if \(command) >/dev/null 2>&1; then
-                printf '%s\\n' \(quote("HLCHECK \(id) ok"))
+                printf '%s\\n' \(ShellWord.quoted("HLCHECK \(id) ok"))
             else
-                printf '%s\\n' \(quote("HLCHECK \(id) fail \(reason)"))
+                printf '%s\\n' \(ShellWord.quoted("HLCHECK \(id) fail \(reason)"))
             fi
             """)
         }
@@ -55,23 +56,23 @@ public enum TopologyVerification {
                     routes=$(ip route show default 2>/dev/null)
                     routes=$(echo $routes)
                     case " $routes " in
-                        *\(quote(" via \(network.router) "))*) printf '%s\\n' 'HLCHECK route ok' ;;
+                        *\(ShellWord.quoted(" via \(network.router) "))*) printf '%s\\n' 'HLCHECK route ok' ;;
                         *) printf 'HLCHECK route fail %s\\n' "${routes:-no default route}" ;;
                     esac
                     """)
                     probe(vm, "router", "\(vm) → router \(network.router)",
-                          command: "ping -c 2 -W 2 \(quote(network.router))", reason: "no reply")
+                          command: "ping -c 2 -W 2 \(ShellWord.quoted(network.router))", reason: "no reply")
                 }
                 if clients.count > 1 {
                     let peer = clients[(index + 1) % clients.count].name
                     probe(vm, "peer:\(peer)", "\(vm) → lima-\(peer)",
-                          command: "ping -c 2 -W 2 \(quote("lima-" + peer))", reason: "no reply")
+                          command: "ping -c 2 -W 2 \(ShellWord.quoted("lima-" + peer))", reason: "no reply")
                 }
             }
             if routed, let host = plan.verifyOutside {
                 for vm in members where scripts[vm.name]?.checks.contains(where: { $0.id == "outside" }) != true {
                     probe(vm.name, "outside", "\(vm.name) → \(host)",
-                          command: "wget -q -T 5 -O /dev/null \(quote("http://" + host))", reason: "wget failed")
+                          command: "wget -q -T 5 -O /dev/null \(ShellWord.quoted("http://" + host))", reason: "wget failed")
                 }
             }
         }
@@ -106,10 +107,6 @@ public enum TopologyVerification {
         }
         if !outsideGiven { lines.append("unverified\t-\toutside\tno verifyOutside given") }
         return lines.joined(separator: "\n")
-    }
-
-    static func quote(_ value: String) -> String {
-        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     private static func cell(_ value: String) -> String {

@@ -108,7 +108,7 @@ public enum FileTransfer {
     /// the sent item's name; nil probes a fetch's source.
     static func probeScript(path: String, itemName: String?) -> String {
         let head = """
-        p=\(singleQuoted(path))
+        p=\(ShellWord.quoted(path))
         case "$p" in "~") p="$HOME" ;; "~/"*) p="$HOME/${p#"~/"}" ;; esac
 
         """
@@ -120,7 +120,7 @@ public enum FileTransfer {
         }
         return head + """
         [ -d "$p" ] || { echo folderMissing; exit 0; }
-        t="$p/"\(singleQuoted(itemName))
+        t="$p/"\(ShellWord.quoted(itemName))
         if [ -L "$t" ]; then s=link; elif [ -e "$t" ]; then s=exists; else s=free; fi
         echo "$s"; readlink -f "$p" || exit 1
         """
@@ -135,16 +135,6 @@ public enum FileTransfer {
         }
         guard lines.count == 2, lines[1].hasPrefix("/") else { return nil }
         return GuestProbe(state: state, realPath: lines[1])
-    }
-
-    /// Escaped by scalar: a quote followed by a combining mark is one Character to Swift (and
-    /// so missed by `replacingOccurrences`) but still ends the quoting for sh.
-    static func singleQuoted(_ s: String) -> String {
-        var out = String.UnicodeScalarView()
-        for scalar in s.unicodeScalars {
-            if scalar == "'" { out.append(contentsOf: "'\\''".unicodeScalars) } else { out.append(scalar) }
-        }
-        return "'" + String(out) + "'"
     }
 
     /// Whether something (a dangling link included) is at `url` on the Mac.
