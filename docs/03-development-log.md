@@ -258,6 +258,19 @@ Homebrew の Lima を 2.3.0 から 2.3.1 に上げた（`lima-additional-guestag
 
 確かめていないのは、外付けドライブの空き容量と抜き差しの通知（ドライブをつないでいない）と、`Prototypes/vmnet-bridge100-repro` での vmnet の不具合の再現（Mac 本体の IPv4 が消えるので行わなかった）である。
 
+## 40. Lima 2.3.2 への更新（2026-12-25）
+
+Homebrew の Lima を 2.3.1 から 2.3.2 に上げた（`lima-additional-guestagents` も同じバージョン。依存の qemu は 11.1.4 から 11.2.0 になった）。リリースノートとソースの差分を読み、HanaLima のコードの変更は要らないと判断した。
+
+- 変わっていないもの: ドライバーの gRPC（`driver.proto`）、`limactl` のコマンドと JSON 出力、設定の型。
+- `alpine` テンプレートが 3.24 から 3.25 に変わった。新しく作る VM だけに関わり、既存の VM は 3.24 のままである。カーネル（linux-virt）は 6.18 から 7.3 になり、OpenRC、OpenSSH、dnsmasq、nftables も新しくなった（パッケージの一覧を比べた。リリースノートは取得できず、読んでいない）。
+- `ssh.config` は、一時ファイルに書いてから置き換えられるようになった。場所と名前は同じなので、Ansible のインベントリと休止からの再開はそのまま動く。
+- nerdctl が 2.4.5 になった。containerd を使う VM は、次の起動で新しいアーカイブを取得し、入れ直すことがある。
+- HanaLima のドライバーに関わらない変更: vz ドライバーの vsock のログの直し、usernet が SSH のポートを 100 ミリ秒ごとに確かめる変更（ドライバーはこの機能を使わない）、QEMU の virtiofsd の `--readonly`、`passwordlessSudo` を切った Alpine でパスワードをロックしない変更。
+- 更新のあと、`/opt/homebrew/lib/lima/lima-driver-hanalima` のリンクはそのまま残り、`limactl info` に `hanalima` と `alpine-3.25` が出た。
+- E2E: 0.29.1 のビルド 494 で 48 スイートを流し、すべて通った。Alpine は 3.25.1 である。プロビジョニングの例は Alpine と Ubuntu LTS の両方で流した。流していないのは、en0 のブリッジ（ネットワークの部分が変わっていないため）と ISO からのインストール（ISO のファイルが手元に無いため）である。
+- E2E を別々のターミナルで同時に `swift test` しても、並行には動かない。SwiftPM が同じ `.build` を 1 つのプロセスにしか使わせず、ほかは待つためである。並行に流すときは、`swiftpm-testing-helper` で試験の本体を直接起動する。ネットワークの E2E は、`networks.json` を書き換えるので、この方法でも 1 つずつ流す。
+
 ## 2026-10-09 時点の状態（`e105f0c`）
 - テスト: 単体 66 件。E2E は 7 スイート（`HANALIMA_E2E=1`）。
 - 試験用の資源: VM `hanalima-dev`（Alpine。NIC は `demo` のみ、固定 IP 192.168.200.10）、仮想ネットワーク `demo`（192.168.200.0/24）、追加ディスク `hanalima-demo`、socket_vmnet 1.2.2 インストール済み。
