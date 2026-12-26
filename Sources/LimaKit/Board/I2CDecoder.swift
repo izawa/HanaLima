@@ -32,8 +32,8 @@ public struct I2CDecoder: Sendable {
 
     /// `fromStart`: every event since the VM started will come.
     public init(_ board: BoardDefinition, fromStart: Bool) {
-        sensors = Dictionary(uniqueKeysWithValues: (board.i2c ?? []).map { ($0.address, fromStart ? .temperature : nil) })
-        parts = Dictionary(uniqueKeysWithValues: (board.parts ?? []).map { ($0.address, ($0, fromStart ? 0 : nil)) })
+        sensors = Dictionary(uniqueKeysWithValues: board.simulatedSensors.map { ($0.address, fromStart ? .temperature : nil) })
+        parts = Dictionary(uniqueKeysWithValues: board.simulatedParts.map { ($0.address, ($0, fromStart ? 0 : nil)) })
     }
 
     /// Some events are missing.

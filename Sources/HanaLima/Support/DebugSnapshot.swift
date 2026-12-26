@@ -20,6 +20,7 @@ import LimaKit
 /// that provisioning example in the selected, ready instance and show the output sheet),
 /// `HANALIMA_SNAPSHOT_BOARD=1` (open the virtual board's edit sheet; use with `_SELECT=<instance>` and `_TAB=設定`),
 /// `HANALIMA_SNAPSHOT_BOARD_IMPORT=<YAML file>` (import a defined part into that sheet),
+/// `HANALIMA_SNAPSHOT_BOARD_COMPARE=1` (compare the saved recording with the defined parts; use with `_TAB=基板`),
 /// `HANALIMA_SNAPSHOT_SCROLL=bottom` (scroll every window to the end before capturing, for long forms).
 /// `HANALIMA_SNAPSHOT_ANSIBLE_RUN=1` (run the selected, ready instance's recorded playbook; Settings tab).
 /// `HANALIMA_SNAPSHOT_RESCUE=<instance>` (open the rescue window for it; without `HANALIMA_SNAPSHOT` the app

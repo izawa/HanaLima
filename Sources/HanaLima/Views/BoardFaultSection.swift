@@ -212,7 +212,7 @@ private struct BoardFaultSheet: View {
 
     private func bytesField(_ title: LocalizedStringKey, _ text: Binding<String>) -> some View {
         LabeledContent(title) {
-            TextField(title, text: text).labelsHidden().monospaced().multilineTextAlignment(.trailing).frame(width: 120)
+            TextField(title, text: text).labelsHidden().monospaced().multilineTextAlignment(.trailing).frame(width: 200)
         }
     }
 
@@ -238,7 +238,7 @@ private struct BoardFaultSheet: View {
         case .invert: .gpio(line: line, .invert)
         case .chatter: Int(times).flatMap { times in Int(milliseconds).map { .gpio(line: line, .chatter(times: times, milliseconds: $0)) } }
         }
-        return target.flatMap { BoardFault($0).fits(parts: status.faultableParts, lineCount: status.lines.count) ? $0 : nil }
+        return target.flatMap { BoardFault($0).fits(parts: status.faultableParts, sensors: status.sensors.map(\.address), lineCount: status.lines.count) ? $0 : nil }
     }
 
     /// Simulated: its bytes are a TMP117's.
@@ -249,8 +249,9 @@ private struct BoardFaultSheet: View {
     private var explanation: String {
         switch kind {
         case .replace, .xor:
-            guard let bytes, (1...BoardFault.maxBytes).contains(bytes.count) else {
-                return String(localized: "1 バイトか 2 バイトを、「0C 80」のように入力してください。")
+            let limit = BoardFault.maxBytes(isSensor: isSensor(address))
+            guard let bytes, (1...limit).contains(bytes.count) else {
+                return String(localized: "1〜\(limit) バイトを、「0C 80」のように入力してください。")
             }
             let scope = String(localized: "この部品からちょうど \(bytes.count) バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。")
             guard kind == .replace, isSensor(address), let celsius = BoardFault.celsius(bytes) else { return scope }

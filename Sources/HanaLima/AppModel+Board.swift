@@ -163,6 +163,7 @@ extension BoardDefinition.Problem {
         case .badTemperature(let address):
             String(localized: "\(BoardRowText.hex(address)) の温度には、\(Int(range.lowerBound))〜\(Int(range.upperBound)) の数を入力してください。")
         case .part(let name, let problem): String(localized: "部品「\(name)」: \(problem.message)")
+        case .badReal: String(localized: "「実物を使う」のアドレスが、定義の部品と合いません。")
         case .lineCount: String(localized: "GPIO の線は 1〜\(BoardDefinition.maxLines) 本です。")
         case .badName(let line): String(localized: "番号 \(line) の線の名前を、半角の英数字と記号で 1〜31 文字にしてください。")
         case .duplicateName(let name): String(localized: "「\(name)」という名前の線が 2 本あります。")

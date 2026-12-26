@@ -90,6 +90,77 @@ struct DriverUSBBoardEndToEndTests {
         return Set((try? FileManager.default.contentsOfDirectory(atPath: reports.path))?.filter { $0.hasPrefix("lima-driver-hanalima") } ?? [])
     }
 
+    /// The definition stays with a part that is marked, and the USB board's answers (docs/33).
+    @Test(.timeLimit(.minutes(10)))
+    func aMarkedPartIsTheRealOne() async throws {
+        let vm = "hanalima-e2e-marked-\(BoardGuest.template)"
+        let fake = try FakeUSBBoard(), folder = Self.folder()
+        defer {
+            BoardGuest.delete(vm)
+            try? FileManager.default.removeItem(at: folder)
+            fake.close()
+        }
+        func board(real: [UInt8]?) throws -> BoardDefinition {
+            BoardDefinition(i2c: [.init(address: 0x48, celsius: 25), .init(address: 0x49, celsius: 25)], parts: [try BME280.definition()], real: real)
+        }
+        let lab = try await Lab(vm, serial: FakeUSBBoard.serial, board: board(real: [0x49, 0x76]), routes: folder, environment: ["HANALIMA_BOARD_PORT": fake.path])
+        #expect(try lab.status().sensors.map(\.address) == [0x48] && lab.status().parts == [])
+        #expect(try await lab.transfer("w1@0x48 0x0f r2") == "0x01 0x17")
+        #expect(try await lab.transfer("w1@0x49 0x0f r2") == "0x05 0x05")
+        #expect(try await lab.transfer("w1@0x76 0xd0 r1") == "0x05")
+        #expect(try lab.status().faultableParts == [0x48, 0x49, 0x76])
+
+        try await lab.guest.stop()
+        try lab.guest.write(board(real: nil))
+        try await lab.guest.start()
+        _ = try await lab.guest.findBus()  // Loads i2c-dev again.
+        let simulated = [try await lab.transfer("w1@0x49 0x0f r2"), try await lab.transfer("w1@0x76 0xd0 r1")]
+        #expect(simulated == ["0x01 0x17", "0x60"])
+    }
+
+    /// A real BME280 at the RP2040-Zero with the serial number `HANALIMA_ZERO_BME280` (docs/31, chapter 3), then its
+    /// definition, read by the same driver. Alpine has no such driver.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HANALIMA_ZERO_BME280"] != nil && BoardGuest.template != "alpine"), .timeLimit(.minutes(10)))
+    func switchesFromARealBME280() async throws {
+        let serial = try #require(ProcessInfo.processInfo.environment["HANALIMA_ZERO_BME280"])
+        let vm = "hanalima-e2e-realpart-\(BoardGuest.template)", folder = Self.folder()
+        defer {
+            BoardGuest.delete(vm)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        func board(real: [UInt8]?) throws -> BoardDefinition { BoardDefinition(i2c: [], parts: [try BME280.definition()], real: real) }
+        let lab = try await Lab(vm, serial: serial, board: board(real: [0x76]), routes: folder)
+        /// °C, hPa and % as the driver computes them.
+        func read() async throws -> [Double] {
+            let text = try await lab.guest.sh("""
+                modprobe bmp280-i2c
+                echo bme280 0x76 > /sys/bus/i2c/devices/i2c-\(lab.bus)/new_device
+                udevadm settle; sleep 1
+                cd /sys/bus/i2c/devices/\(lab.bus)-0076/iio:device*; cat in_temp_input in_pressure_input in_humidityrelative_input
+                """)
+            let numbers = text.split(separator: "\n").compactMap { Double($0) }
+            try #require(numbers.count == 3, "\(text)")
+            return [numbers[0] / 1000, numbers[1] * 10, numbers[2] / 1000]
+        }
+        #expect(try lab.status().parts == [])
+        _ = try lab.ask(.boardTape, tape: .record)
+        let real = try await read()
+        _ = try lab.ask(.boardTape, tape: .save)
+        let recording = try BoardRecording.load(BoardRecording.url(instanceDir: lab.guest.dir))
+        let compared = try #require(recording.comparisons(with: board(real: nil)).first)
+        print("real: \(real)\ncompared \(compared.compared) of \(compared.messages), expected \(compared.expected), other \(compared.rows)")
+        #expect(real != [25, 1013, 50] && (0...50).contains(real[0]) && (850...1100).contains(real[1]) && (0...100).contains(real[2]))
+        #expect(compared.compared == compared.messages && compared.rows.isEmpty)
+
+        try await lab.guest.stop()
+        try lab.guest.write(board(real: nil))
+        try await lab.guest.start()
+        #expect(try await lab.guest.findBus() == lab.bus)
+        let simulated = try await read()
+        print("simulated: \(simulated)")
+        #expect(zip(simulated, [25, 1013, 50]).allSatisfy { abs($0 - $1) <= 0.02 })
+    }
+
     /// The board passes every address on: a fault can be about a part that has answered the
     /// guest, and ends when the board was away.
     @Test(.timeLimit(.minutes(10)))

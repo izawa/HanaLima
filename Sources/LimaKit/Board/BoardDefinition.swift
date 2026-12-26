@@ -32,6 +32,8 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         /// `line` is the number of the line.
         case lineCount, badName(line: Int), duplicateName(String)
         case part(name: String, I2CPartDefinition.Problem)
+        /// `real` must name parts of the definition, each once.
+        case badReal
         case wireEnds, twoWires(String), unknownLine(String), sharedPin(Pin)
 
         public var description: String {
@@ -43,6 +45,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
             case .duplicateAddress(let address): "two parts have the address \(address)"
             case .badTemperature(let address): "the temperature of the sensor at \(address) is outside a tmp117's range"
             case .part(let name, let problem): "the part \(name.debugDescription): \(problem)"
+            case .badReal: "real must be a list of addresses of parts, each once"
             case .lineCount: "there must be 1 to \(BoardDefinition.maxLines) gpio lines"
             case .badName(let line): "gpio line \(line) needs a name of 1 to 31 printable ASCII characters"
             case .duplicateName(let name): "two gpio lines have the name \(name.debugDescription)"
@@ -102,26 +105,34 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         }
     }
 
-    /// 2 with parts, so that a driver that doesn't know of them refuses the board: it would send
-    /// what is for them to a real part.
+    /// 2 with parts or `real`, so that a driver that doesn't know of them refuses the board: it
+    /// would mix up what is for a simulated part and what is for a real one.
     public let version: Int
     /// Without sensors, parts and an empty list of sensors, the guest gets no bus.
     public var i2c: [Sensor]?
     /// Not empty.
     public let parts: [I2CPartDefinition]?
+    /// Not empty. The addresses of the sensors and parts that aren't simulated for now: what is
+    /// for them goes to the USB board, and fails without one.
+    public let real: [UInt8]?
     /// Without it, the guest gets no lines.
     public var gpio: GPIO?
 
-    public init(i2c: [Sensor]? = nil, parts: [I2CPartDefinition]? = nil, gpio: GPIO? = nil) {
-        version = parts == nil ? 1 : 2
+    public init(i2c: [Sensor]? = nil, parts: [I2CPartDefinition]? = nil, real: [UInt8]? = nil, gpio: GPIO? = nil) {
+        version = Self.version(parts, real)
         self.parts = parts
+        self.real = real
         self.i2c = i2c
         self.gpio = gpio
     }
 
+    private static func version(_ parts: [I2CPartDefinition]?, _ real: [UInt8]?) -> Int { parts == nil && real == nil ? 1 : 2 }
+
     public var hasBus: Bool { i2c != nil || parts != nil }
+    public var simulatedSensors: [Sensor] { (i2c ?? []).filter { real?.contains($0.address) != true } }
+    public var simulatedParts: [I2CPartDefinition] { (parts ?? []).filter { real?.contains($0.address) != true } }
     /// Of the simulated parts.
-    var addresses: [UInt8] { (i2c ?? []).map(\.address) + (parts ?? []).map(\.address) }
+    var addresses: [UInt8] { simulatedSensors.map(\.address) + simulatedParts.map(\.address) }
 
     private static let maxFileSize = 1 << 20
 
@@ -158,7 +169,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
     }
 
     func validate() throws(Problem) {
-        guard version == (parts == nil ? 1 : 2) else { throw .version(version) }
+        guard version == Self.version(parts, real) else { throw .version(version) }
         guard hasBus || gpio != nil, parts?.isEmpty != true else { throw .empty }
         try gpio?.validate()
         var addresses: Set<UInt8> = []
@@ -170,6 +181,9 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         for part in parts ?? [] {
             do { try part.validate() } catch { throw .part(name: part.name, error) }
             guard addresses.insert(part.address).inserted else { throw .duplicateAddress(part.address) }
+        }
+        if let real {
+            guard !real.isEmpty, Set(real).count == real.count, addresses.isSuperset(of: real) else { throw .badReal }
         }
     }
 }

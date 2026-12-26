@@ -120,14 +120,28 @@ public struct I2CPartDifference: Equatable, Sendable {
     /// Of the recording, counted from 1, and the message in it, from 0.
     public let entry: Int
     public let message: Int
+    /// The register that the message is about, or the first one that it reads.
+    public let start: UInt8
     public let kind: Kind
 }
 
 extension BoardRecording {
     /// Asks the simulated part, right after power-up, what the guest asked the part at its address.
     public func differences(from definition: I2CPartDefinition) throws -> [I2CPartDifference] {
+        var found: [I2CPartDifference] = []
+        _ = try compare(with: definition) { found.append($0) }
+        return found
+    }
+
+    /// `messages` are those for the part, and `compared` those that it is known to have answered
+    /// and that the simulation was asked too. One at a time: there can be millions of differences.
+    func compare(with definition: I2CPartDefinition, report: (I2CPartDifference) -> Void) throws -> (messages: Int, compared: Int) {
         try definition.validate()
-        var part = DefinedI2CPart(definition), found: [I2CPartDifference] = []
+        var part = DefinedI2CPart(definition), compared = 0
+        let varies = (0...UInt8.max).map { definition.register(at: $0)?.varies == true }
+        let count = entries.reduce(0) { sum, entry in
+            if case .i2c(let messages, _) = entry.item { sum + messages.count { $0.address == definition.address } } else { sum }
+        }
         for (index, entry) in entries.enumerated() {
             guard case .i2c(let messages, let answers) = entry.item else { continue }
             for (message, (request, real)) in zip(messages, answers).enumerated() where request.address == definition.address {
@@ -135,24 +149,26 @@ extension BoardRecording {
                 case .skipped, .failed: continue  // The part got nothing, or nobody knows.
                 case .ok, .altered, .refused, .struck: break
                 }
-                let start = part.pointer
+                compared += 1
+                var start = part.pointer
+                if case .write(let bytes) = request.direction, let number = bytes.first { start = number }
                 let simulated = switch request.direction {
                 case .write(let bytes): part.write(bytes)
                 case .read(let count): part.read(count)
                 }
                 guard let expected = real.bytes, let got = simulated.bytes else {
                     if (real.bytes == nil) != (simulated.bytes == nil) {
-                        found.append(.init(entry: index + 1, message: message, kind: .outcome(realSucceeded: real.bytes != nil)))
+                        report(.init(entry: index + 1, message: message, start: start, kind: .outcome(realSucceeded: real.bytes != nil)))
                     }
                     break  // On the bus, the rest of the transfer isn't carried out.
                 }
                 for (offset, pair) in zip(expected, got).enumerated() where pair.0 != pair.1 {
                     let number = start &+ UInt8(truncatingIfNeeded: offset)
-                    let isExpected = part.isResult(number) || definition.register(at: number)?.varies == true
-                    found.append(.init(entry: index + 1, message: message, kind: .byte(register: number, real: pair.0, simulated: pair.1, isExpected: isExpected)))
+                    let isExpected = part.isResult(number) || varies[Int(number)]
+                    report(.init(entry: index + 1, message: message, start: start, kind: .byte(register: number, real: pair.0, simulated: pair.1, isExpected: isExpected)))
                 }
             }
         }
-        return found
+        return (count, compared)
     }
 }

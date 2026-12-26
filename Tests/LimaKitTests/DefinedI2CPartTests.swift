@@ -402,4 +402,101 @@ struct DefinedI2CPartTests {
         draft.parts = []
         #expect(try draft.definition() == BoardDefinition(i2c: []))
     }
+
+    /// It answers for no part that is marked, and an older driver doesn't take the board.
+    @Test func aRealPartIsNotSimulated() throws {
+        let sensors = [BoardDefinition.Sensor(address: 0x48, celsius: 25), .init(address: 0x49, celsius: 30)]
+        let board = BoardDefinition(i2c: sensors, parts: [try BME280.definition()], real: [0x49, 0x76])
+        try board.validate()
+        #expect(board.version == 2 && board.addresses == [0x48] && BoardDefinition(i2c: sensors, real: [0x48]).version == 2)
+        var bus = SimulatedI2CBus(board)
+        #expect(!bus.hasPart(at: 0x49) && bus.transfer([I2CMessage(address: 0x76, .write([0xD0]))]) == [.failed(.noBoard)])
+        #expect(bus.transfer([I2CMessage(address: 0x50, .write([0xD0]))]) == [.refused(byte: 0)])
+        // Not even the part of it that is for the simulated sensor, which would add 2 °C.
+        let before = bus.sensors
+        #expect(bus.transfer([I2CMessage(address: 0x48, .write([7, 1, 0])), I2CMessage(address: 0x49, .read(2))]) == [.failed(.unsupported), .skipped])
+        #expect(bus.sensors == before)
+        #expect(throws: BoardFault.Refusal.invalid) { try BoardFaults().arm(BoardFault(.i2c(address: 0x76, .fail, from: 1, count: nil)), on: board) }
+        try BoardFaults().arm(BoardFault(.i2c(address: 0x76, .fail, from: 1, count: nil)), on: board, realParts: [0x76])
+        for real in [[], [0x48, 0x48], [0x50]] as [[UInt8]] {
+            #expect(throws: BoardDefinition.Problem.badReal) { try BoardDefinition(i2c: sensors, real: real).validate() }
+        }
+        // The mark goes with the part when its address changes, and the definition stays.
+        var draft = BoardDraft(board)
+        #expect(try draft.definition() == board)
+        draft.parts[0].address = "0x77"
+        draft.sensors[1].isReal = false
+        #expect(try draft.definition().real == [0x77] && draft.definition().parts?.count == 1)
+        draft.parts[0].isReal = false
+        #expect(try draft.definition().real == nil)
+    }
+
+    @Test func aPartGoesToAFileAndBack() throws {
+        var part = try BME280.definition()
+        #expect(try I2CPartDefinition.parse(yaml: part.yaml()) == part)
+        part.notes = "a & b * c: \"d\" \\ # e\n改行、👨‍👩‍👧 \u{2028}é - "
+        part.name = "- true: 1"
+        part.registers[0].name = "null"
+        part.registers[1].varies = false
+        part.values?[0].unit = ""
+        part.values?[0].offset = 1048576.0000001
+        part.values?[1].scale = 1e-7
+        part.values?[1].offset = 262144
+        #expect(try I2CPartDefinition.parse(yaml: part.yaml()) == part)
+        part.values = []
+        #expect(try I2CPartDefinition.parse(yaml: part.yaml()) == part)
+        // What is in the sheet, not what was read in.
+        var draft = BoardDraft(BoardDefinition(parts: [try BME280.definition()]))
+        draft.parts[0].address = "0x77"
+        draft.parts[0].initials[1] = "30"
+        let written = try I2CPartDefinition.parse(yaml: draft.parts[0].yaml())
+        #expect(written.address == 0x77 && written.values?[1].initial == 30)
+        draft.parts[0].initials[1] = "warm"
+        #expect(throws: (any Error).self) { try draft.parts[0].yaml() }
+    }
+
+    @Test func aFaultCanBeAsLongAsAReadOfAllValues() throws {
+        let board = BoardDefinition(parts: [try BME280.definition()]), faults = BoardFaults()
+        #expect(throws: BoardFault.Refusal.invalid) { try faults.arm(BoardFault(.i2c(address: 0x76, .replace(Data(count: 9)), from: 1, count: nil)), on: board) }
+        try faults.arm(BoardFault(.i2c(address: 0x76, .xor(Data([0, 0, 0, 0, 0, 0, 0, 1])), from: 1, count: nil)), on: board)
+        var bus = SimulatedI2CBus([], parts: board.simulatedParts)
+        let answers = faults.transfer([I2CMessage(address: 0x76, .write([0xF7])), I2CMessage(address: 0x76, .read(8))]) { bus.transfer($0) }
+        #expect(answers.last == .altered([0x80, 0, 0, 0x80, 0, 0, 0x80, 1], original: [0x80, 0, 0, 0x80, 0, 0, 0x80, 0]))
+    }
+
+    @Test func comparesARecordingWithTheBoard() throws {
+        let part = try BME280.definition()
+        // Marked as real: that is how it was recorded.
+        let driver = try BME280.recording("bme280-recording").comparisons(with: BoardDefinition(parts: [part], real: [0x76]))
+        #expect(driver.count == 1 && driver[0].rows.isEmpty && driver[0].messages == driver[0].compared && driver[0].expected == ["calib00", "calib26", "data"])
+        let direct = try #require(BME280.recording("bme280-registers").comparisons(with: BoardDefinition(parts: [part])).first)
+        let byte = try #require(direct.rows.first { $0.first.start == 0xF4 && $0.register == "ctrl_meas" })
+        #expect(byte.count == 1 && byte.first.kind == .byte(register: 0xF4, real: 0x25, simulated: 0x24, isExpected: false))
+        let other24 = try #require(direct.rows.first { $0.first.kind == .byte(register: 0xF4, real: 0x28, simulated: 0x24, isExpected: false) })
+        #expect(other24.count == 2 && direct.compared < direct.messages)
+        let refused = try #require(direct.rows.first { $0.first.start == 0x10 })
+        #expect(refused.register == nil && refused.first.kind == .outcome(realSucceeded: true))
+        #expect(Set(direct.rows.map(\.id)).count == direct.rows.count)
+        // Without the USB board nobody knows what the part would have said.
+        var away = BoardRecording(hasBus: true, gpio: nil, outside: [])
+        away.entries = [.init(time: 0, item: .i2c([I2CMessage(address: 0x76, .write([0xD0])), I2CMessage(address: 0x76, .read(1))], [.failed(.noBoard), .skipped]))]
+        let none = try #require(away.comparisons(with: BoardDefinition(parts: [part])).first)
+        #expect(none.messages == 2 && none.compared == 0 && none.rows.isEmpty)
+        // Asking for the part without data is about no register, wherever the last read ended.
+        var asked = away
+        let ask = BoardRecording.Entry(time: 0, item: .i2c([I2CMessage(address: 0x76, .write([]))], [.refused(byte: 0)]))
+        asked.entries = [ask, .init(time: 0, item: .i2c([I2CMessage(address: 0x76, .write([0xD0]))], [.ok([])])), ask]
+        #expect(try asked.comparisons(with: BoardDefinition(parts: [part])).first?.rows.map(\.count) == [2])
+        var many = away
+        many.entries = (0..<20).map { value in
+            .init(time: 0, item: .i2c([I2CMessage(address: 0x76, .write([0])), I2CMessage(address: 0x76, .read(256))], [.ok([]), .ok(Array(repeating: UInt8(value + 1), count: 256))]))
+        }
+        var whole = part
+        (whole.registers, whole.values) = ([.init(at: 0, name: "all", bytes: Array(repeating: 0, count: 256))], nil)
+        let limited = try #require(many.comparisons(with: BoardDefinition(parts: [whole])).first)
+        #expect(limited.rows.count == I2CPartComparison.maxRows && limited.omitted == 20 * 256 - limited.rows.count)
+        var other = part
+        other.address = 0x77
+        #expect(try BME280.recording("bme280-registers").comparisons(with: BoardDefinition(i2c: [.init(address: 0x48, celsius: 1)], parts: [other])).isEmpty)
+    }
 }

@@ -15,7 +15,7 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     init(_ definition: BoardDefinition, board: USBBoard?, queue: DispatchQueue, trace: BoardTrace, tape: BoardTape, faults: BoardFaults) {
         self.board = board
         self.faults = faults
-        bus = SimulatedI2CBus(definition.i2c ?? [], parts: definition.parts ?? [])
+        bus = SimulatedI2CBus(definition)
         transfer = VirtioI2CTransfer(record: trace.record)
         super.init(queue: queue, trace: trace, tape: tape)
     }
@@ -74,6 +74,8 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     /// Nil when the answers come from the USB board, later.
     private func execute(_ messages: [I2CMessage]) -> [I2CAnswer]? {
         clearLostFault()
+        // Before a fault can let a part of it through.
+        if board == nil, !tape.isReplaying, let reason = bus.refusal(of: messages) { return refuse(messages, reason) }
         guard let board, !tape.isReplaying, !messages.allSatisfy({ bus.hasPart(at: $0.address) }) else {
             return tape.transfer(messages) { faults.transfer($0) { bus.transfer($0) } }
         }

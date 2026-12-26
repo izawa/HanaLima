@@ -46,7 +46,7 @@ public struct BoardFault: Codable, Equatable, Sendable, Identifiable {
         case tapeInUse
     }
 
-    public static let maxBytes = 2
+    public static func maxBytes(isSensor: Bool) -> Int { isSensor ? 2 : 8 }  // A TMP117 has no longer reads.
     public static let chatterTimes = 1...20, chatterMilliseconds = 1...200
 
     /// The person's action: what `boardClear` names.
@@ -80,12 +80,13 @@ public struct BoardFault: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// `parts` are the addresses that an I2C fault can be about: `BoardStatus.faultableParts`.
-    public func fits(parts: [UInt8], lineCount: Int) -> Bool {
+    /// `sensors` are the simulated TMP117s among them.
+    public func fits(parts: [UInt8], sensors: [UInt8], lineCount: Int) -> Bool {
         switch target {
         case .i2c(let address, let kind, let from, let count):
             guard parts.contains(address), from >= 1, count.map({ $0 >= 1 }) ?? true else { return false }
             if case .xor(let mask) = kind, mask.allSatisfy({ $0 == 0 }) { return false }
-            return kind.bytes.map { (1...Self.maxBytes).contains($0.count) } ?? true
+            return kind.bytes.map { (1...Self.maxBytes(isSensor: sensors.contains(address))).contains($0.count) } ?? true
         case .gpio(let line, let kind):
             guard (0..<lineCount).contains(line) else { return false }
             guard case .chatter(let times, let milliseconds) = kind else { return true }
@@ -123,7 +124,7 @@ public final class BoardFaults {
     /// `realParts` are the addresses of the USB board's parts.
     public func arm(_ fault: BoardFault, on board: BoardDefinition, realParts: [UInt8] = []) throws(BoardFault.Refusal) {
         let parts = board.addresses + realParts
-        guard fault.fits(parts: parts, lineCount: board.gpio?.lines.count ?? 0),
+        guard fault.fits(parts: parts, sensors: board.simulatedSensors.map(\.address), lineCount: board.gpio?.lines.count ?? 0),
               !status.contains(where: { $0.fault.id == fault.id }) else { throw .invalid }
         let bus: ReferenceWritableKeyPath<BoardFaults, BoardFaultStatus?> = fault.isI2C ? \.i2c : \.gpio
         guard self[keyPath: bus]?.isFinished ?? true else { throw .armed }

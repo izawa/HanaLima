@@ -86,6 +86,7 @@ struct BoardSection: View {
 
     @ViewBuilder private func hardware(_ blocker: String?) -> some View {
         let chosen = model.usbBoards[instance.name]
+        let real = (try? file?.get())?.definition.real ?? []
         let hasStarted = USBTarget(instanceDir: instance.instanceDir) != nil
         LabeledContent("実物の I2C・GPIO（USB の基板）") {
             Menu {
@@ -117,11 +118,15 @@ struct BoardSection: View {
             if !connected.contains(chosen) {
                 Label("この基板は、いま Mac につながっていません。", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
             }
-            note(Text("模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
+            note(Text("「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
             Label("Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。",
                   systemImage: "exclamationmark.triangle")
                 .font(.caption).foregroundStyle(.orange)
-        } else if !hasStarted {
+        } else if !real.isEmpty {
+            Label("「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。", systemImage: "exclamationmark.triangle")
+                .font(.caption).foregroundStyle(.orange)
+        }
+        if !hasStarted {
             note(Text("仮想マシンを一度起動すると、USB の基板を選べます。"))
         }
     }
@@ -179,7 +184,7 @@ private struct BoardEditorSheet: View {
                     Text("温度は起動したときの値です。実行中は「基板」タブで変えられます。")
                 }
                 Section {
-                    ForEach($draft.parts) { $part in PartEditorRows(draft: $draft, part: $part) }
+                    ForEach($draft.parts) { $part in PartEditorRows(draft: $draft, part: $part) { export(part) } }
                     Menu("部品を追加") {
                         ForEach(Self.bundled, id: \.self) { url in
                             Button { add(url) } label: { Text(verbatim: url.deletingPathExtension().lastPathComponent) }
@@ -191,7 +196,7 @@ private struct BoardEditorSheet: View {
                 } header: {
                     Text("定義した部品")
                 } footer: {
-                    Text("レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。")
+                    Text("レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。")
                 }
                 Section {
                     ForEach(Array(draft.lines.enumerated()), id: \.element.id) { LineEditorRow(draft: $draft, number: $0, line: $1) }
@@ -250,6 +255,22 @@ private struct BoardEditorSheet: View {
         }
     }
 
+    /// With the address and the values that are in the sheet now.
+    private func export(_ part: BoardDraft.Part) {
+        do {
+            let yaml = try part.yaml()
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = part.definition.name.replacing("/", with: "-") + ".yaml"
+            panel.allowedContentTypes = [.yaml]
+            panel.canCreateDirectories = true
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            try Data(yaml.utf8).write(to: url, options: .atomic)
+        } catch {
+            let message = (error as? BoardDefinition.Problem)?.message ?? (error as? I2CPartDefinition.Problem)?.message ?? error.localizedDescription
+            failure = String(localized: "「\(part.definition.name)」を書き出せません。\(message)")
+        }
+    }
+
     private func problem(in result: Result<BoardDefinition, BoardDefinition.Problem>) -> String? {
         if case .failure(let problem) = result { problem.message } else { nil }
     }
@@ -278,6 +299,7 @@ private struct SensorEditorRow: View {
             }
             .labelsHidden()
             .fixedSize()
+            Toggle("実物を使う", isOn: $sensor.isReal).toggleStyle(.checkbox).padding(.leading, 12)
             Spacer()
             Text("温度")
             TextField("温度", text: $sensor.celsius)
@@ -295,6 +317,7 @@ private struct SensorEditorRow: View {
 private struct PartEditorRows: View {
     @Binding var draft: BoardDraft
     @Binding var part: BoardDraft.Part
+    let export: () -> Void
 
     private struct Row: Identifiable {
         let id: String
@@ -318,6 +341,11 @@ private struct PartEditorRows: View {
                 .frame(width: 64)
             Button("部品を削除", systemImage: "minus.circle") { draft.parts.removeAll { $0.id == part.id } }
                 .labelStyle(.iconOnly).buttonStyle(.borderless)
+        }
+        HStack {
+            Toggle("実物を使う", isOn: $part.isReal).toggleStyle(.checkbox).padding(.leading, 12)
+            Spacer()
+            Button("YAML に書き出す…", action: export)
         }
         // The form takes the rows of all parts together: with IDs that two parts share, it mixes them up.
         ForEach((part.definition.values ?? []).enumerated().map { Row(id: "\(part.id) \($0)", index: $0, value: $1) }) { row in

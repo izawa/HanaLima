@@ -83,11 +83,18 @@ enum SimulatedI2CPart: Sendable {
 /// with their own power would.
 public struct SimulatedI2CBus: Sendable {
     private var all: [UInt8: SimulatedI2CPart]
+    /// Parts that aren't simulated: they are on the USB board, and nothing gets here with one.
+    private var real: Set<UInt8> = []
 
     /// From a validated definition (`BoardDefinition.load`).
     public init(_ sensors: [BoardDefinition.Sensor], parts: [I2CPartDefinition] = []) {
         all = Dictionary(uniqueKeysWithValues: sensors.map { ($0.address, .tmp117(TMP117(celsius: $0.celsius))) }
                          + parts.map { ($0.address, .defined(DefinedI2CPart($0))) })
+    }
+
+    public init(_ board: BoardDefinition) {
+        self.init(board.simulatedSensors, parts: board.simulatedParts)
+        real = Set(board.real ?? [])
     }
 
     public func hasPart(at address: UInt8) -> Bool { all[address] != nil }
@@ -114,8 +121,16 @@ public struct SimulatedI2CBus: Sendable {
         all[address] = .defined(part)
     }
 
+    /// Why nothing of a transfer to a real part can be carried out here. As with a USB board, a
+    /// transfer to both kinds of parts isn't.
+    public func refusal(of messages: [I2CMessage]) -> I2CAnswer.Failure? {
+        guard messages.contains(where: { real.contains($0.address) }) else { return nil }
+        return messages.contains { hasPart(at: $0.address) } ? .unsupported : .noBoard
+    }
+
     /// One answer per message. What the messages before a refused one changed stays.
     public mutating func transfer(_ messages: [I2CMessage]) -> [I2CAnswer] {
+        if let reason = refusal(of: messages) { return messages.indices.map { $0 == 0 ? .failed(reason) : .skipped } }
         var failed = false
         return messages.map { message in
             let answer = failed ? .skipped : perform(message)

@@ -858,12 +858,12 @@
   - 191　文　障害を入れてから数えます。書いてから読む、のようなひとまとまりの通信を 1 回と数えます。 ／ Counted from when you add the fault. A combined transfer, such as a write followed by a read, counts as one.
   - 198　ボタン　キャンセル ／ Cancel
   - 199　ボタン　入れる ／ Add
-- 253　文字列　1 バイトか 2 バイトを、「0C 80」のように入力してください。 ／ Enter one or two bytes, such as “0C 80”.
-- 255　文字列　この部品からちょうど … バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。 ／ Affects transfers that successfully read a block of this many bytes from the part: …. The register doesn’t matter. 
-- 257　文字列　温度を読むプログラムには、… と見えます。 ／ A program that reads the temperature sees ….
-- 258　文字列　この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。 ／ Transfers to this part fail without reaching it. Reads and writes earlier in the same transfer are carried out.
-- 259　文字列　この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。 ／ Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt.
-- 260　文字列　押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。 ／ As with the contacts of a push button, each change goes back and forth before it settles.
+- 254　文字列　1〜… バイトを、「0C 80」のように入力してください。 ／ Enter 1 to … bytes, such as “0C 80”.
+- 256　文字列　この部品からちょうど … バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。 ／ Affects transfers that successfully read a block of this many bytes from the part: …. The register doesn’t matter. 
+- 258　文字列　温度を読むプログラムには、… と見えます。 ／ A program that reads the temperature sees ….
+- 259　文字列　この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。 ／ Transfers to this part fail without reaching it. Reads and writes earlier in the same transfer are carried out.
+- 260　文字列　この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。 ／ Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt.
+- 261　文字列　押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。 ／ As with the contacts of a push button, each change goes back and forth before it settles.
 
 ## SensorRow（Sources/HanaLima/Views/BoardTab.swift:103）
 元: BoardTab
@@ -934,60 +934,85 @@
 
 
 ## BoardTapeSection（Sources/HanaLima/Views/BoardTapeSection.swift:6）
-中: BoardMismatchView ／ 元: BoardTab
+中: BoardComparisonSheet、BoardMismatchView ／ 元: BoardTab
 
 - `body`
-  - 22　項目　保存した記録 ／ Saved Recording
-  - 23　文　なし ／ None
-  - 26　ボタン　記録を始める ／ Start Recording
-  - 27　ボタン　再生する ／ Replay
-  - 29　ボタン　書き出す… ／ Export…
-  - 30　ボタン　読み込む… ／ Import…
-  - 33　項目　記録中 ／ Recording
-  - 33　文　… 件 ／ …
-  - 35　ボタン　終えて保存 ／ Stop and Save
-  - 36　ボタン　破棄 ／ Discard
-  - 39　文字列　記録を保存しています… ／ Saving the recording…
-  - 41　項目　再生中 ／ Replaying
-  - 41　文　… / … 件 ／ … / …
-  - 45　ラベル　記録の最後まで、同じ要求が来ました。 ／ Every request matched, up to the end of the recording.
-  - 47　ボタン　再生を終える ／ End Replay
-  - 53　区画　記録と再生 ／ Record and Replay
-  - 56　文　ゲストとのやり取りをすべて記録し、あとで部品の代わりに同じ応答を返します。始める前に、線を使っているゲストのプログラムを終えてください。記録には、ゲストが読み書きした値がそのまま入ります。 ／ Records everything that passes between the guest and the board, to give the same answers later in place of the parts. Before you start, quit the programs in the guest that use the lines. A recording contains the values the guest reads and writes.
-  - 57　文　ゲストで試験を実行し、終わったら保存してください。仮想マシンを再起動するか停止すると、記録は失われます。 ／ Run your test in the guest, then save. Restarting or stopping the virtual machine loses the recording.
-  - 59　文　ゲストで記録のときと同じ試験を実行してください。センサーの値と外からの値は記録のとおりになり、ここからは変えられません。 ／ Run the same test in the guest as when you recorded. Sensor readings and outside values follow the recording and can’t be changed here.
-  - 66　確認　前の記録を置き換えますか？ ／ Replace the Previous Recording?
-  - 67　ボタン　記録を始める ／ Start Recording
-  - 69　文　新しい記録を保存すると、前の記録は消えます。残すには、先に書き出してください。 ／ Saving a new recording deletes the previous one. To keep it, export it first.
+  - 23　項目　保存した記録 ／ Saved Recording
+  - 24　文　なし ／ None
+  - 27　ボタン　記録を始める ／ Start Recording
+  - 28　ボタン　再生する ／ Replay
+  - 30　ボタン　模擬と比べる… ／ Compare with Simulation…
+  - 31　ボタン　書き出す… ／ Export…
+  - 32　ボタン　読み込む… ／ Import…
+  - 35　項目　記録中 ／ Recording
+  - 35　文　… 件 ／ …
+  - 37　ボタン　終えて保存 ／ Stop and Save
+  - 38　ボタン　破棄 ／ Discard
+  - 41　文字列　記録を保存しています… ／ Saving the recording…
+  - 43　項目　再生中 ／ Replaying
+  - 43　文　… / … 件 ／ … / …
+  - 47　ラベル　記録の最後まで、同じ要求が来ました。 ／ Every request matched, up to the end of the recording.
+  - 49　ボタン　再生を終える ／ End Replay
+  - 55　区画　記録と再生 ／ Record and Replay
+  - 58　文　ゲストとのやり取りをすべて記録し、あとで部品の代わりに同じ応答を返します。始める前に、線を使っているゲストのプログラムを終えてください。記録には、ゲストが読み書きした値がそのまま入ります。 ／ Records everything that passes between the guest and the board, to give the same answers later in place of the parts. Before you start, quit the programs in the guest that use the lines. A recording contains the values the guest reads and writes.
+  - 59　文　ゲストで試験を実行し、終わったら保存してください。仮想マシンを再起動するか停止すると、記録は失われます。 ／ Run your test in the guest, then save. Restarting or stopping the virtual machine loses the recording.
+  - 61　文　ゲストで記録のときと同じ試験を実行してください。センサーの値と外からの値は記録のとおりになり、ここからは変えられません。 ／ Run the same test in the guest as when you recorded. Sensor readings and outside values follow the recording and can’t be changed here.
+  - 72　確認　前の記録を置き換えますか？ ／ Replace the Previous Recording?
+  - 73　ボタン　記録を始める ／ Start Recording
+  - 75　文　新しい記録を保存すると、前の記録は消えます。残すには、先に書き出してください。 ／ Saving a new recording deletes the previous one. To keep it, export it first.
 
-## BoardTapeStatus（Sources/HanaLima/Views/BoardTapeSection.swift:146）
+## BoardTapeStatus（Sources/HanaLima/Views/BoardTapeSection.swift:152）
 
-- 149　文字列　ゲストが再起動したので、記録か再生を中止しました。 ／ The guest restarted, which ended the recording or replay.
-- 150　文字列　記録が上限（10 万件か 16 MB）を超えたので、中止しました。 ／ The recording exceeded the limit (100,000 entries or 16 MB) and was discarded.
+- 155　文字列　ゲストが再起動したので、記録か再生を中止しました。 ／ The guest restarted, which ended the recording or replay.
+- 156　文字列　記録が上限（10 万件か 16 MB）を超えたので、中止しました。 ／ The recording exceeded the limit (100,000 entries or 16 MB) and was discarded.
 
-## BoardMismatchView（Sources/HanaLima/Views/BoardTapeSection.swift:77）
+## BoardComparisonSheet（Sources/HanaLima/Views/BoardComparisonSheet.swift:5）
 元: BoardTapeSection
 
 - `body`
-  - 84　文　記録の … 件目と違う要求が来たので、再生を止めました。このあとの要求は断ります。 ／ The replay stopped because a request differed from entry … of the recording. Further requests are refused.
-  - 86　文　記録に無い要求が来たので、再生を止めました。このあとの要求は断ります。 ／ The replay stopped because of a request that isn’t in the recording. Further requests are refused.
-  - 94　文字列　記録の要求 ／ Recorded Request
-  - 95　文字列　今回の要求 ／ This Request
-  - 97　文　… 番目のメッセージの、… バイト目から違います。 ／ Message … differs from byte … on.
-  - 99　文　… 番目のメッセージが違います。 ／ Message … is different.
-  - 102　文字列　記録の要求 ／ Recorded Request
-  - 103　文字列　今回の要求 ／ This Request
-  - 105　文字列　今回の要求 ／ This Request
-  - 106　文　記録では、この要求より先に、配線の相手への要求と外からの変化がありました。 ／ In the recording, a request to the other end of the wire and a change from outside came before this request.
+  - 13　文　記録と模擬の部品の比較 ／ Recording and Simulated Parts
+  - 14　文　記録にある要求を、電源を入れた直後の模擬の部品に順に送り、応答を比べます。実物の部品の電源を入れた直後から記録したものを使ってください。 ／ Sends the requests in the recording, in order, to simulated parts that have just been powered on, and compares the answers. Use a recording that begins right after the real part was powered on.
+  - 21　ボタン　閉じる ／ Close
+- `content`
+  - 35　文　記録に、「定義した部品」のアドレスへの通信がありません。 ／ The recording has no transfers to the address of a defined part.
+- `section`
+  - 43　ラベル　この部品の応答が記録に無いので、… 件の読み書きを比べられません。 ／ The recording has no answers from this part, so its reads and writes can’t be compared: ….
+  - 45　ラベル　… 件の読み書きを比べました。定義を直す必要のある違いはありません。 ／ Reads and writes compared: …. Nothing in the definition needs to change.
+  - 52　文　… 回。最初は記録の … 件目 ／ Times: …. First at entry … of the recording
+  - 55　文　ほかにも違いがあります（… 回）。 ／ There are more differences (times: …).
+  - 57　文　ほかの … 件は、部品が応答したか分からないか、直前の要求で応答が違ったので、比べていません。 ／ Not compared: …. It isn’t known whether the part answered, or the answers already differed at the request before.
+  - 60　文　部品ごとに違ってよい値の違い: … ／ Differences where parts may vary: …
+- 76　文字列　… から … バイト読む ／ Read from … (length …)
+- 77　文字列　データを送らずに、アドレスへの応答を確かめる ／ Check for an answer at the address, without data
+- 79　文字列　… を読み書きの位置にする ／ Set the position to …
+- 80　文字列　… に … バイト書く ／ Write to … (length …)
+- 86　文字列　記録は …、模擬は … ／ Recorded: …, simulated: …
+- 87　文字列　記録は成功、模擬は失敗 ／ Succeeded in the recording, failed in the simulation
+- 88　文字列　記録は失敗、模擬は成功 ／ Failed in the recording, succeeded in the simulation
+
+## BoardMismatchView（Sources/HanaLima/Views/BoardTapeSection.swift:83）
+元: BoardTapeSection
+
+- `body`
+  - 90　文　記録の … 件目と違う要求が来たので、再生を止めました。このあとの要求は断ります。 ／ The replay stopped because a request differed from entry … of the recording. Further requests are refused.
+  - 92　文　記録に無い要求が来たので、再生を止めました。このあとの要求は断ります。 ／ The replay stopped because of a request that isn’t in the recording. Further requests are refused.
+  - 100　文字列　記録の要求 ／ Recorded Request
+  - 101　文字列　今回の要求 ／ This Request
+  - 103　文　… 番目のメッセージの、… バイト目から違います。 ／ Message … differs from byte … on.
+  - 105　文　… 番目のメッセージが違います。 ／ Message … is different.
+  - 108　文字列　記録の要求 ／ Recorded Request
+  - 109　文字列　今回の要求 ／ This Request
+  - 111　文字列　今回の要求 ／ This Request
+  - 112　文　記録では、この要求より先に、配線の相手への要求と外からの変化がありました。 ／ In the recording, a request to the other end of the wire and a change from outside came before this request.
 - `row`
-  - 111　文字列　なし ／ None
-- 117　文字列　… から … バイト読む ／ Read from … (length …)
-- 118　文字列　… に … バイト書く ／ Write to … (length …)
-- 136　文字列　… の方向を読む ／ Read the direction of …
-- 137　文字列　… の方向を「…」にする ／ Set the direction of … to “…”
-- 138　文字列　… の値を読む ／ Read the value of …
-- 139　文字列　… の値を … にする ／ Set … to …
-- 140　文字列　… の割り込みの条件を「…」にする ／ Set the interrupt condition of … to “…”
+  - 117　文字列　なし ／ None
+- 123　文字列　… から … バイト読む ／ Read from … (length …)
+- 124　文字列　… に … バイト書く ／ Write to … (length …)
+- 142　文字列　… の方向を読む ／ Read the direction of …
+- 143　文字列　… の方向を「…」にする ／ Set the direction of … to “…”
+- 144　文字列　… の値を読む ／ Read the value of …
+- 145　文字列　… の値を … にする ／ Set … to …
+- 146　文字列　… の割り込みの条件を「…」にする ／ Set the interrupt condition of … to “…”
 
 ## BoardTimeline（Sources/HanaLima/Views/BoardTimeline.swift）
 中: Canvas ／ 元: BoardTab
@@ -1088,73 +1113,78 @@
   - 76　ボタン　外す ／ Remove
   - 81　文　部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。 ／ The definitions of the parts and GPIO lines and the recording for replay are deleted too. This can’t be undone.
 - `hardware`
-  - 90　項目　実物の I2C・GPIO（USB の基板） ／ Real I2C and GPIO (USB Board)
-  - 92　ボタン　なし ／ None
-  - 97　文　…（「…」が使用） ／ … (used by “…”)
-  - 102　文　なし ／ None
-  - 107　項目　基板（RP2040-Zero）のファームウェア ／ Board Firmware (RP2040-Zero)
-  - 108　ボタン　Finder で表示 ／ Show in Finder
-  - 114　文　RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。 ／ Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears.
-  - 118　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
-  - 120　文　模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to addresses without a simulated part go to the real parts on the board. A virtual machine that uses a board can’t be paused.
-  - 121　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
-  - 125　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
-- 132　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
-- 152　文字列　I2C の部品：…、GPIO の線：…、配線：… ／ I2C parts: …, GPIO lines: …, wires: …
+  - 91　項目　実物の I2C・GPIO（USB の基板） ／ Real I2C and GPIO (USB Board)
+  - 93　ボタン　なし ／ None
+  - 98　文　…（「…」が使用） ／ … (used by “…”)
+  - 103　文　なし ／ None
+  - 108　項目　基板（RP2040-Zero）のファームウェア ／ Board Firmware (RP2040-Zero)
+  - 109　ボタン　Finder で表示 ／ Show in Finder
+  - 115　文　RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。 ／ Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears.
+  - 119　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
+  - 121　文　「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to parts set to “Use Real Part”, and to addresses without a part here, go to the real parts on the board. A virtual machine that uses a board can’t be paused.
+  - 122　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
+  - 126　ラベル　「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。 ／ Some parts are set to “Use Real Part”. Transfers to them fail until you choose a USB board.
+  - 130　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
+- 137　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
+- 157　文字列　I2C の部品：…、GPIO の線：…、配線：… ／ I2C parts: …, GPIO lines: …, wires: …
 
-## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:156）
+## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:161）
 中: LineEditorRow、PartEditorRows、SensorEditorRow ／ 元: BoardSection
 
 - `body`
-  - 169　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
-  - 169　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
-  - 174　ボタン　センサーを追加 ／ Add Sensor
-  - 177　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
-  - 179　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
-  - 183　メニュー　部品を追加 ／ Add Part
-  - 188　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
-  - 192　区画　定義した部品 ／ Defined Parts
-  - 194　文　レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。 ／ Parts whose registers and measured values are written in a YAML file. The contents are copied, so import the file again after changing it.
-  - 198　ボタン　線を追加 ／ Add Line
-  - 201　区画　GPIO の線 ／ GPIO Lines
-  - 203　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
-  - 215　ボタン　キャンセル ／ Cancel
-  - 218　文字列　追加 ／ Add
-  - 218　文字列　保存 ／ Save
-- 249　文字列　「…」を読み込めません。… ／ “…” can’t be imported. …
+  - 174　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
+  - 174　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
+  - 179　ボタン　センサーを追加 ／ Add Sensor
+  - 182　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
+  - 184　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
+  - 188　メニュー　部品を追加 ／ Add Part
+  - 193　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
+  - 197　区画　定義した部品 ／ Defined Parts
+  - 199　文　レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。 ／ Parts whose registers and values are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board.
+  - 203　ボタン　線を追加 ／ Add Line
+  - 206　区画　GPIO の線 ／ GPIO Lines
+  - 208　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
+  - 220　ボタン　キャンセル ／ Cancel
+  - 223　文字列　追加 ／ Add
+  - 223　文字列　保存 ／ Save
+- 254　文字列　「…」を読み込めません。… ／ “…” can’t be imported. …
+- 270　文字列　「…」を書き出せません。… ／ “…” can’t be exported. …
 
-## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:267）
+## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:288）
 元: BoardEditorSheet
 
 - `body`
-  - 273　文　アドレス ／ Address
-  - 274　選択　アドレス ／ Address
-  - 282　文　温度 ／ Temperature
-  - 283　入力欄　温度 ／ Temperature
-  - 289　ボタン　センサーを削除 ／ Delete Sensor
+  - 294　文　アドレス ／ Address
+  - 295　選択　アドレス ／ Address
+  - 302　スイッチ　実物を使う ／ Use Real Part
+  - 304　文　温度 ／ Temperature
+  - 305　入力欄　温度 ／ Temperature
+  - 311　ボタン　センサーを削除 ／ Delete Sensor
 
-## PartEditorRows（Sources/HanaLima/Views/BoardSection.swift:295）
+## PartEditorRows（Sources/HanaLima/Views/BoardSection.swift:317）
 元: BoardEditorSheet
 
 - `body`
-  - 314　文　アドレス ／ Address
-  - 315　入力欄　アドレス ／ Address
-  - 319　ボタン　部品を削除 ／ Remove Part
+  - 337　文　アドレス ／ Address
+  - 338　入力欄　アドレス ／ Address
+  - 342　ボタン　部品を削除 ／ Remove Part
+  - 346　スイッチ　実物を使う ／ Use Real Part
+  - 348　ボタン　YAML に書き出す… ／ Export as YAML…
 
-## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:339）
+## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:367）
 元: BoardEditorSheet
 
 - `body`
-  - 347　入力欄　名前 ／ Name
-  - 350　文　配線の相手 ／ Wired To
-  - 352　ボタン　なし ／ None
-  - 357　区画　USB の基板の端子 ／ Pins of the USB Board
-  - 360　文　…（入力のみ） ／ … (Input Only)
-  - 371　文　なし ／ None
-  - 375　文字列　配線の相手 ／ Wired To
-  - 377　ボタン　上へ移動 ／ Move Up
-  - 378　ボタン　下へ移動 ／ Move Down
-  - 379　ボタン　線を削除 ／ Delete Line
+  - 375　入力欄　名前 ／ Name
+  - 378　文　配線の相手 ／ Wired To
+  - 380　ボタン　なし ／ None
+  - 385　区画　USB の基板の端子 ／ Pins of the USB Board
+  - 388　文　…（入力のみ） ／ … (Input Only)
+  - 399　文　なし ／ None
+  - 403　文字列　配線の相手 ／ Wired To
+  - 405　ボタン　上へ移動 ／ Move Up
+  - 406　ボタン　下へ移動 ／ Move Down
+  - 407　ボタン　線を削除 ／ Delete Line
 
 ## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:259）
 元: ConfigForm

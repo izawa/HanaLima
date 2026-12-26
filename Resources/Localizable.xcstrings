@@ -878,6 +878,22 @@
         }
       }
     },
+    "%@ を読み書きの位置にする": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the position to %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を読み書きの位置にする"
+          }
+        }
+      }
+    },
     "%@ シリアル番号 …%@": {
       "localizations": {
         "en": {
@@ -1786,6 +1802,22 @@
         }
       }
     },
+    "%lld 件の読み書きを比べました。定義を直す必要のある違いはありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads and writes compared: %lld. Nothing in the definition needs to change."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の読み書きを比べました。定義を直す必要のある違いはありません。"
+          }
+        }
+      }
+    },
     "%lld 件を取りこぼしました": {
       "localizations": {
         "en": {
@@ -1966,6 +1998,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 回"
+          }
+        }
+      }
+    },
+    "%lld 回。最初は記録の %lld 件目": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times: %1$lld. First at entry %2$lld of the recording"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 回。最初は記録の %2$lld 件目"
           }
         }
       }
@@ -2307,6 +2355,7 @@
       }
     },
     "1 バイトか 2 バイトを、「0C 80」のように入力してください。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2440,6 +2489,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "192.168.5.0/24・全 VM に常に存在・ホストからゲスト IP へは届かない"
+          }
+        }
+      }
+    },
+    "1〜%lld バイトを、「0C 80」のように入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter 1 to %lld bytes, such as “0C 80”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1〜%lld バイトを、「0C 80」のように入力してください。"
           }
         }
       }
@@ -6180,6 +6245,22 @@
         }
       }
     },
+    "YAML に書き出す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export as YAML…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YAML に書き出す…"
+          }
+        }
+      }
+    },
     "YAML のファイルから読み込む…": {
       "localizations": {
         "en": {
@@ -8344,6 +8425,22 @@
         }
       }
     },
+    "「%@」を書き出せません。%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” can’t be exported. %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」を書き出せません。%2$@"
+          }
+        }
+      }
+    },
     "「%@」を複製": {
       "localizations": {
         "en": {
@@ -8500,6 +8597,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "「今すぐ実行」は、保存せずにその項目を実行中の仮想マシンで一度だけ実行し、出力を表示します。起動のたびに実行したいものは保存してください。"
+          }
+        }
+      }
+    },
+    "「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some parts are set to “Use Real Part”. Transfers to them fail until you choose a USB board."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。"
+          }
+        }
+      }
+    },
+    "「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers to parts set to “Use Real Part”, and to addresses without a part here, go to the real parts on the board. A virtual machine that uses a board can’t be paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"
+          }
+        }
+      }
+    },
+    "「実物を使う」のアドレスが、定義の部品と合いません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The addresses for “Use Real Part” don’t match the parts in the definition."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「実物を使う」のアドレスが、定義の部品と合いません。"
           }
         }
       }
@@ -9997,6 +10142,22 @@
         }
       }
     },
+    "この部品の応答が記録に無いので、%lld 件の読み書きを比べられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording has no answers from this part, so its reads and writes can’t be compared: %lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この部品の応答が記録に無いので、%lld 件の読み書きを比べられません。"
+          }
+        }
+      }
+    },
     "この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。": {
       "localizations": {
         "en": {
@@ -10829,6 +10990,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ほかに %lld 個"
+          }
+        }
+      }
+    },
+    "ほかにも違いがあります（%lld 回）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are more differences (times: %lld)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかにも違いがあります（%lld 回）。"
+          }
+        }
+      }
+    },
+    "ほかの %lld 件は、部品が応答したか分からないか、直前の要求で応答が違ったので、比べていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not compared: %lld. It isn’t known whether the part answered, or the answers already differed at the request before."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの %lld 件は、部品が応答したか分からないか、直前の要求で応答が違ったので、比べていません。"
           }
         }
       }
@@ -15399,6 +15592,22 @@
         }
       }
     },
+    "データを送らずに、アドレスへの応答を確かめる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for an answer at the address, without data"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データを送らずに、アドレスへの応答を確かめる"
+          }
+        }
+      }
+    },
     "ドライバー": {
       "localizations": {
         "en": {
@@ -17771,6 +17980,7 @@
       }
     },
     "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -17782,6 +17992,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。"
+          }
+        }
+      }
+    },
+    "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parts whose registers and values are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。"
           }
         }
       }
@@ -25468,6 +25694,22 @@
         }
       }
     },
+    "実物を使う": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Real Part"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物を使う"
+          }
+        }
+      }
+    },
     "実行": {
       "localizations": {
         "en": {
@@ -28310,6 +28552,22 @@
         }
       }
     },
+    "模擬と比べる…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare with Simulation…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬と比べる…"
+          }
+        }
+      }
+    },
     "模擬の部品が長さを理由に断ったので、対応する信号がありません。": {
       "localizations": {
         "en": {
@@ -28327,6 +28585,7 @@
       }
     },
     "模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -31247,6 +31506,38 @@
         }
       }
     },
+    "記録と模擬の部品の比較": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording and Simulated Parts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録と模擬の部品の比較"
+          }
+        }
+      }
+    },
+    "記録に、「定義した部品」のアドレスへの通信がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording has no transfers to the address of a defined part."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録に、「定義した部品」のアドレスへの通信がありません。"
+          }
+        }
+      }
+    },
     "記録にあって今回ない更新が %lld セクタ、記録になくて今回ある更新が %lld セクタありました。": {
       "localizations": {
         "en": {
@@ -31259,6 +31550,22 @@
           "stringUnit": {
             "state": "new",
             "value": "記録にあって今回ない更新が %1$lld セクタ、記録になくて今回ある更新が %2$lld セクタありました。"
+          }
+        }
+      }
+    },
+    "記録にある要求を、電源を入れた直後の模擬の部品に順に送り、応答を比べます。実物の部品の電源を入れた直後から記録したものを使ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends the requests in the recording, in order, to simulated parts that have just been powered on, and compares the answers. Use a recording that begins right after the real part was powered on."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録にある要求を、電源を入れた直後の模擬の部品に順に送り、応答を比べます。実物の部品の電源を入れた直後から記録したものを使ってください。"
           }
         }
       }
@@ -31403,6 +31710,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "記録の要求"
+          }
+        }
+      }
+    },
+    "記録は %@、模擬は %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "記録は %1$@、模擬は %2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded: %1$@, simulated: %2$@"
+          }
+        }
+      }
+    },
+    "記録は失敗、模擬は成功": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録は失敗、模擬は成功"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed in the recording, succeeded in the simulation"
+          }
+        }
+      }
+    },
+    "記録は成功、模擬は失敗": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録は成功、模擬は失敗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Succeeded in the recording, failed in the simulation"
           }
         }
       }
@@ -33191,6 +33546,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "部品「%@」: %@"
+          }
+        }
+      }
+    },
+    "部品ごとに違ってよい値の違い: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Differences where parts may vary: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品ごとに違ってよい値の違い: %@"
           }
         }
       }

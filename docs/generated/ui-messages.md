@@ -82,48 +82,49 @@
 - 162　文字列　アドレス … の部品が 2 つあります。 ／ Two parts have the address ….
 - 164　文字列　… の温度には、…〜… の数を入力してください。 ／ Enter a number from … to … as the temperature of ….
 - 165　文字列　部品「…」: … ／ Part “…”: …
-- 166　文字列　GPIO の線は 1〜… 本です。 ／ There must be 1 to … GPIO lines.
-- 167　文字列　番号 … の線の名前を、半角の英数字と記号で 31 文字までにしてください。 ／ Name line … with 1 to 31 ASCII letters, digits and symbols.
-- 168　文字列　「…」という名前の線が 2 本あります。 ／ Two lines are named “…”.
-- 169　文字列　配線には両端の線の名前が要ります。 ／ A wire needs the names of the lines at both ends.
-- 170　文字列　「…」に 2 つの配線があります。 ／ “…” has two wires.
-- 171　文字列　2 本の線が … につながっています。 ／ Two lines are connected to ….
-- 172　文字列　配線の相手の「…」という線がありません。 ／ There is no line “…” for a wire to connect to.
+- 166　文字列　「実物を使う」のアドレスが、定義の部品と合いません。 ／ The addresses for “Use Real Part” don’t match the parts in the definition.
+- 167　文字列　GPIO の線は 1〜… 本です。 ／ There must be 1 to … GPIO lines.
+- 168　文字列　番号 … の線の名前を、半角の英数字と記号で 31 文字までにしてください。 ／ Name line … with 1 to 31 ASCII letters, digits and symbols.
+- 169　文字列　「…」という名前の線が 2 本あります。 ／ Two lines are named “…”.
+- 170　文字列　配線には両端の線の名前が要ります。 ／ A wire needs the names of the lines at both ends.
+- 171　文字列　「…」に 2 つの配線があります。 ／ “…” has two wires.
+- 172　文字列　2 本の線が … につながっています。 ／ Two lines are connected to ….
+- 173　文字列　配線の相手の「…」という線がありません。 ／ There is no line “…” for a wire to connect to.
 
-## BoardRecording（Sources/HanaLima/AppModel+Board.swift:177）
+## BoardRecording（Sources/HanaLima/AppModel+Board.swift:178）
 
-- 180　文字列　記録のファイルがありません。 ／ There is no recording file.
-- 181　文字列　再生用の記録のファイルではありません。通信の一覧を保存したファイルは、再生に使えません。 ／ This isn’t a recording for replay. A saved list of events can’t be replayed.
-- 182　文字列　この HanaLima では読めない形式の記録です（バージョン …）。 ／ This version of HanaLima can’t read this recording (format version …).
-- 183　文字列　記録のファイルが途中で切れているか、壊れています。 ／ The recording file is cut short or damaged.
+- 181　文字列　記録のファイルがありません。 ／ There is no recording file.
+- 182　文字列　再生用の記録のファイルではありません。通信の一覧を保存したファイルは、再生に使えません。 ／ This isn’t a recording for replay. A saved list of events can’t be replayed.
+- 183　文字列　この HanaLima では読めない形式の記録です（バージョン …）。 ／ This version of HanaLima can’t read this recording (format version …).
+- 184　文字列　記録のファイルが途中で切れているか、壊れています。 ／ The recording file is cut short or damaged.
 
-## BoardTape（Sources/HanaLima/AppModel+Board.swift:188）
+## BoardTape（Sources/HanaLima/AppModel+Board.swift:189）
 
-- 191　文字列　記録か再生の状態が変わっています。いまの状態を見てください。 ／ The recording or replay is in another state now. Check the current state.
-- 192　文字列　ゲストのプログラムが線を使っているか、I2C の通信の途中です。gpiomon などを終えてから、もう一度試してください。 ／ A program in the guest is using a line, or an I2C transfer is under way. Quit programs such as gpiomon and try again.
-- 193　文字列　この記録は、線の名前か順序、配線、実物の端子につなぐ線、その線を出力にできるかどうか、I2C バスの有無が違うボードのものです。設定タブで同じ構成にすると再生できます。 ／ This recording is from a board that differs in the names or order of its lines, its wiring, the lines connected to real pins, whether those can be outputs, or whether it has an I2C bus. To play it, set up the same configuration in the Settings tab.
-- 194　文字列　再生中は値を変えられません。 ／ Values can’t be changed during a replay.
-- 195　文字列　障害が入っているあいだは、記録も再生も始められません。先に障害を解除してください。 ／ You can’t record or replay while there is a fault. Clear it first.
-- 196　文字列　まだ何も記録していません。 ／ Nothing has been recorded yet.
-- 198　文字列　記録のファイルを読めません。壊れているか、この HanaLima では読めない形式です。 ／ The recording file can’t be read. It is damaged or in a format this version of HanaLima doesn’t know.
-- 199　文字列　記録を保存できませんでした。Mac の空き容量を確かめてください。 ／ The recording couldn’t be saved. Check the free space on your Mac.
+- 192　文字列　記録か再生の状態が変わっています。いまの状態を見てください。 ／ The recording or replay is in another state now. Check the current state.
+- 193　文字列　ゲストのプログラムが線を使っているか、I2C の通信の途中です。gpiomon などを終えてから、もう一度試してください。 ／ A program in the guest is using a line, or an I2C transfer is under way. Quit programs such as gpiomon and try again.
+- 194　文字列　この記録は、線の名前か順序、配線、実物の端子につなぐ線、その線を出力にできるかどうか、I2C バスの有無が違うボードのものです。設定タブで同じ構成にすると再生できます。 ／ This recording is from a board that differs in the names or order of its lines, its wiring, the lines connected to real pins, whether those can be outputs, or whether it has an I2C bus. To play it, set up the same configuration in the Settings tab.
+- 195　文字列　再生中は値を変えられません。 ／ Values can’t be changed during a replay.
+- 196　文字列　障害が入っているあいだは、記録も再生も始められません。先に障害を解除してください。 ／ You can’t record or replay while there is a fault. Clear it first.
+- 197　文字列　まだ何も記録していません。 ／ Nothing has been recorded yet.
+- 199　文字列　記録のファイルを読めません。壊れているか、この HanaLima では読めない形式です。 ／ The recording file can’t be read. It is damaged or in a format this version of HanaLima doesn’t know.
+- 200　文字列　記録を保存できませんでした。Mac の空き容量を確かめてください。 ／ The recording couldn’t be saved. Check the free space on your Mac.
 
-## I2CPartDefinition（Sources/HanaLima/AppModel+Board.swift:209）
+## I2CPartDefinition（Sources/HanaLima/AppModel+Board.swift:210）
 
-- 213　文字列　読み取れません（…）。 ／ can’t be read (…).
-- 214　文字列　書かれていません。 ／ this is missing.
-- 215　文字列　この項目はありません。 ／ there is no such key.
-- 216　文字列　0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。 ／ write one byte in hexadecimal with 0x, such as 0x20.
-- 217　文字列　数を書いてください。 ／ write a number.
-- 218　文字列　この HanaLima で使えるのは 1 だけです。 ／ this version of HanaLima supports only 1.
-- 219　文字列　空か、長すぎるか、使えない文字を含んでいます。 ／ this is empty, too long, or has characters that can’t be used.
-- 220　文字列　アドレスは 0x08〜0x77 です。 ／ the address must be 0x08 to 0x77.
-- 221　文字列　数が合いません。 ／ the number of entries is wrong.
-- 222　文字列　使える範囲の外です。 ／ this is out of range.
-- 223　文字列　ほかと重なっています。 ／ this overlaps with another one.
-- 224　文字列　レジスターの定義がありません。 ／ no register is defined there.
-- 225　文字列　書き込めるレジスターには置けません。 ／ this can’t be in a writable register.
-- 226　文字列　測定の命令の条件に合いません。 ／ this doesn’t fit the rules for the command to measure.
+- 214　文字列　読み取れません（…）。 ／ can’t be read (…).
+- 215　文字列　書かれていません。 ／ this is missing.
+- 216　文字列　この項目はありません。 ／ there is no such key.
+- 217　文字列　0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。 ／ write one byte in hexadecimal with 0x, such as 0x20.
+- 218　文字列　数を書いてください。 ／ write a number.
+- 219　文字列　この HanaLima で使えるのは 1 だけです。 ／ this version of HanaLima supports only 1.
+- 220　文字列　空か、長すぎるか、使えない文字を含んでいます。 ／ this is empty, too long, or has characters that can’t be used.
+- 221　文字列　アドレスは 0x08〜0x77 です。 ／ the address must be 0x08 to 0x77.
+- 222　文字列　数が合いません。 ／ the number of entries is wrong.
+- 223　文字列　使える範囲の外です。 ／ this is out of range.
+- 224　文字列　ほかと重なっています。 ／ this overlaps with another one.
+- 225　文字列　レジスターの定義がありません。 ／ no register is defined there.
+- 226　文字列　書き込めるレジスターには置けません。 ／ this can’t be in a writable register.
+- 227　文字列　測定の命令の条件に合いません。 ／ this doesn’t fit the rules for the command to measure.
 
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:5）
 

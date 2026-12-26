@@ -12,6 +12,7 @@ struct BoardTapeSection: View {
     @State private var recorded: Date?
     @State private var imports = 0
     @State private var confirmsReplacing = false
+    @State private var isComparing = false
 
     var body: some View {
         let tape = isLive ? monitor.status?.tape : nil
@@ -26,6 +27,7 @@ struct BoardTapeSection: View {
                     Button("記録を始める") { if recorded == nil { monitor.send(.record) } else { confirmsReplacing = true } }.disabled(!canSend)
                     Button("再生する") { monitor.send(.replay) }.disabled(!canSend || recorded == nil)
                     Spacer()
+                    Button("模擬と比べる…") { isComparing = true }.disabled(recorded == nil)
                     Button("書き出す…") { model.exportBoardRecording(of: instance) }.disabled(recorded == nil)
                     Button("読み込む…") { Task { if await model.importBoardRecording(to: instance) { imports += 1 } } }.disabled(model.isBusy(instance.name))
                 }
@@ -63,6 +65,10 @@ struct BoardTapeSection: View {
             let url = BoardRecording.url(instanceDir: instance.instanceDir)
             recorded = try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
         }
+        .sheet(isPresented: $isComparing) { BoardComparisonSheet(instance: instance) }
+        #if DEBUG
+        .onAppear { if DebugSnapshot.env["HANALIMA_SNAPSHOT_BOARD_COMPARE"] == "1" { isComparing = true } }
+        #endif
         .confirmationDialog("前の記録を置き換えますか？", isPresented: $confirmsReplacing) {
             Button("記録を始める") { monitor.send(.record) }
         } message: {

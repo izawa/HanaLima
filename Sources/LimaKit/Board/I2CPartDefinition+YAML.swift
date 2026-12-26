@@ -55,6 +55,65 @@ extension I2CPartDefinition {
     }
 }
 
+extension I2CPartDefinition {
+    /// A file that `parse` makes the same definition of. Throws when there is none: a definition
+    /// written into a board by hand can be longer than a file may be.
+    public func yaml() throws(Problem) -> String {
+        var lines = ["version: 1", "name: \(quoted(name))", "address: \(hex(address))"]
+        if let notes { lines.append("notes: \(quoted(notes))") }
+        lines += ["", "registers:"]
+        for register in registers {
+            var keys = ["at: \(hex(register.at))", "name: \(quoted(register.name))", "bytes: \(list(register.bytes))"]
+            if let writable = register.writable { keys.append("writable: \(list(writable))") }
+            if let reset = register.resetOn { keys.append("resetOn: \(hex(reset))") }
+            if let measure = register.measure {
+                var inner = ["mask: \(hex(measure.mask))"]
+                if let once = measure.once { inner.append("once: \(list(once))") }
+                if let always = measure.always { inner.append("always: \(list(always))") }
+                keys.append("measure: { \(inner.joined(separator: ", ")) }")
+            }
+            if let varies = register.varies { keys.append("varies: \(varies)") }
+            lines += item(keys)
+        }
+        if let values {
+            lines += ["", values.isEmpty ? "values: []" : "values:"]
+            for value in values {
+                var keys = ["name: \(quoted(value.name))", "unit: \(quoted(value.unit))", "at: \(hex(value.at))", "format: \(value.format.rawValue)"]
+                if let shift = value.shift { keys.append("shift: \(shift)") }
+                keys += [("min", value.min), ("max", value.max), ("initial", value.initial), ("scale", value.scale), ("offset", value.offset)]
+                    .map { "\($0): \(BoardDraft.text($1))" }
+                if let enable = value.enabledBy { keys.append("enabledBy: { at: \(hex(enable.at)), mask: \(hex(enable.mask)) }") }
+                lines += item(keys)
+            }
+        }
+        let text = lines.joined(separator: "\n") + "\n"
+        guard try Self.parse(yaml: text) == self else { throw Problem(place: "YAML", reason: .syntax("it doesn't read back the same")) }
+        return text
+    }
+
+    private func item(_ keys: [String]) -> [String] { keys.enumerated().map { ($0 == 0 ? "  - " : "    ") + $1 } }
+
+    private func hex(_ byte: UInt8) -> String { String(format: "0x%02X", byte) }
+
+    /// Eight in a line.
+    private func list(_ bytes: [UInt8]) -> String {
+        let rows = stride(from: 0, to: bytes.count, by: 8).map { bytes[$0..<min($0 + 8, bytes.count)].map(hex).joined(separator: ", ") }
+        return rows.count < 2 ? "[\(rows.first ?? "")]" : "[\n      \(rows.joined(separator: ",\n      "))]"
+    }
+
+    /// Without what `parse` refuses in a file (& and *), and what YAML would change or not take.
+    private func quoted(_ text: String) -> String {
+        if text.wholeMatch(of: /[A-Za-z][A-Za-z0-9_]*/) != nil { return text }
+        return "\"" + text.unicodeScalars.map { scalar in
+            switch scalar.properties.generalCategory {
+            case _ where "\"\\&*".unicodeScalars.contains(scalar): String(format: "\\x%02X", scalar.value)
+            case .control, .format, .lineSeparator, .paragraphSeparator, .privateUse, .unassigned, .surrogate: String(format: "\\U%08X", scalar.value)
+            default: String(scalar)
+            }
+        }.joined() + "\""
+    }
+}
+
 /// A YAML mapping with known keys only, and where it is.
 private struct YAMLMap {
     typealias Problem = I2CPartDefinition.Problem

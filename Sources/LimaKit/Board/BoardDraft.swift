@@ -8,6 +8,8 @@ public struct BoardDraft: Equatable, Sendable {
         public var address: UInt8
         /// As typed.
         public var celsius: String
+        /// The part on the USB board answers instead.
+        public var isReal = false
     }
 
     /// A part from a person's definition, of which only these can be changed here.
@@ -18,9 +20,12 @@ public struct BoardDraft: Equatable, Sendable {
         public var address: String
         /// As typed, in the order of the definition's values.
         public var initials: [String]
+        /// The part on the USB board answers instead.
+        public var isReal: Bool
 
-        init(_ definition: I2CPartDefinition) {
+        init(_ definition: I2CPartDefinition, isReal: Bool = false) {
             self.definition = definition
+            self.isReal = isReal
             address = "0x" + String(definition.address, radix: 16, uppercase: true)
             initials = (definition.values ?? []).map { BoardDraft.text($0.initial) }
         }
@@ -39,6 +44,9 @@ public struct BoardDraft: Equatable, Sendable {
             for (index, text) in initials.enumerated() { part.values?[index].initial = BoardDraft.number(text) }
             return part
         }
+
+        /// As it is edited now, for a file. Throws `BoardDefinition.Problem` or `I2CPartDefinition.Problem`.
+        public func yaml() throws -> String { try edited().yaml() }
     }
 
     public struct Line: Identifiable, Equatable, Sendable {
@@ -57,8 +65,8 @@ public struct BoardDraft: Equatable, Sendable {
     private let hasEmptyBus: Bool
 
     public init(_ definition: BoardDefinition) {
-        sensors = (definition.i2c ?? []).map { Sensor(address: $0.address, celsius: Self.text($0.celsius)) }
-        parts = (definition.parts ?? []).map(Part.init)
+        sensors = (definition.i2c ?? []).map { Sensor(address: $0.address, celsius: Self.text($0.celsius), isReal: definition.real?.contains($0.address) == true) }
+        parts = (definition.parts ?? []).map { Part($0, isReal: definition.real?.contains($0.address) == true) }
         hasEmptyBus = definition.i2c?.isEmpty == true
         lines = (definition.gpio?.lines ?? []).map { Line(name: $0, pin: definition.gpio?.pins?[$0]) }
         for wire in definition.gpio?.wires ?? [] {
@@ -81,9 +89,10 @@ public struct BoardDraft: Equatable, Sendable {
         let pins = Dictionary(lines.compactMap { line in line.pin.map { (line.name, $0) } }) { first, _ in first }
         var defined: [I2CPartDefinition] = []
         for part in parts { defined.append(try part.edited()) }
+        let real = sensors.filter(\.isReal).map(\.address) + zip(parts, defined).filter(\.0.isReal).map(\.1.address)
         let definition = BoardDefinition(
             i2c: sensors.isEmpty && !hasEmptyBus && !(lines.isEmpty && parts.isEmpty) ? nil : sensors.map { .init(address: $0.address, celsius: Self.number($0.celsius)) },
-            parts: defined.isEmpty ? nil : defined,
+            parts: defined.isEmpty ? nil : defined, real: real.isEmpty ? nil : real,
             gpio: lines.isEmpty ? nil : .init(lines: lines.map(\.name), wires: wires.isEmpty ? nil : wires, pins: pins.isEmpty ? nil : pins))
         try definition.validate()
         return definition
@@ -143,7 +152,7 @@ public struct BoardDraft: Equatable, Sendable {
         if let index = lines.firstIndex(where: { $0.id == line }) { change(&lines[index]) }
     }
 
-    private static func text(_ value: Double) -> String { Int(exactly: value).map(String.init) ?? String(value) }
+    static func text(_ value: Double) -> String { Int(exactly: value).map(String.init) ?? String(value) }
 
     /// Not a number unless all of it is one.
     private static func number(_ text: String) -> Double {

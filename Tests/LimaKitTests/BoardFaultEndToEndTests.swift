@@ -71,7 +71,7 @@ struct BoardFaultEndToEndTests {
     func faultsReachTheGuestOnly() async throws {
         let vm = "hanalima-e2e-boardfault-\(BoardGuest.template)"
         defer { BoardGuest.delete(vm) }
-        let board = BoardDefinition(i2c: [.init(address: 0x48, celsius: 25), .init(address: 0x49, celsius: 26)],
+        let board = BoardDefinition(i2c: [.init(address: 0x48, celsius: 25), .init(address: 0x49, celsius: 26), .init(address: 0x4A, celsius: 27)], real: [0x4A],
                                     gpio: .init(lines: ["LED", "SENSE", "BUTTON"], wires: [["LED", "SENSE"]]))
         let guest = try await BoardGuest(vm, board: board)
         try await guest.install(command: "gpioinfo", apk: "libgpiod", apt: "gpiod")
@@ -111,6 +111,9 @@ struct BoardFaultEndToEndTests {
         #expect(try lab.status().sensors.map(\.offset) == [1, 0])
         #expect(try await lab.i2c(read) == ["0x0d 0x00"])
         #expect(try lab.status().faults.map(\.struck) == [3])
+        // Also about a real part, without a USB board: refused before the fault, and nothing is written.
+        #expect(try await lab.i2c("w3@0x48 0x07 0x01 0x00 r2@0x49 r2@0x4a") == ["failed"])
+        #expect(try lab.status().faults.map(\.struck) == [3] && lab.status().sensors.map(\.offset) == [1, 0])
         try lab.clear(failing)
         #expect(try await lab.i2c("w1@0x49 0x00 r2") == ["0x0d 0x00"])
 
