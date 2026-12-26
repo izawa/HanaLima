@@ -64,7 +64,7 @@
   <div class="wrap hero-grid">
     <div>
       <img class="hero-icon" src="assets/img/icon-512.png" width="96" height="96" alt="HanaLima icon">
-      <span class="eyebrow">● v0.29.2 · macOS 26+ · Lima 2.3+ · MIT</span>
+      <span class="eyebrow">● v0.30.0 · macOS 26+ · Lima 2.3+ · MIT</span>
       <h1>
         <span class="en">VMs and networks,<br>point and click.<br><span class="grad">Bridges without sudo.</span></span>
         <span class="ja"><span class="nb">VM と</span><span class="nb">ネットワークを</span><br><span class="nb">GUI で</span><span class="nb">管理できます。</span><br><span class="grad"><span class="nb">ブリッジにも</span><span class="nb">sudo は要りません。</span></span></span>
@@ -674,12 +674,12 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">The same cut for a rewritten file</span><span class="ja">書き直したファイルにも同じ電源断</span></h3>
         <p><span class="en">Write the same file again and it can land elsewhere on the disk, so the same seed used to drop different parts of it. Now you can list the file's 4 KiB blocks, and HanaLima decides them by their place in the file: a rewritten file loses its writes in the same places. If a block you listed isn't waiting in the cache or was only partly written, the cut is called off, and the VM and its writes stay. This is for scripted experiments, set through the driver's control socket; you find the block numbers in the guest. Needs macOS 27, ext4 with 4 KiB blocks, and a VM started with the driver of v0.29 or later. Rewriting a file was verified on Alpine.</span><span class="ja">同じファイルを書き直すと、ディスク上の置き場所が変わることがあります。これまでは、seed値が同じでも、ファイルの別の部分が失われました。ファイルの 4 KiB のブロックを指定すると、ファイル内の位置で判定され、書き直しても同じ位置の書き込みが失われます。指定したブロックに、キャッシュに無いものか一部だけ更新されたものがあれば電源断を見送り、VM は動き続け、書き込みも残ります。スクリプトで実験する人向けの機能で、ドライバーの制御ソケットから指定します。ブロックの番号はゲストで調べます。macOS 27、ブロック長が 4 KiB の ext4、v0.29 以降のドライバーで起動した VM が要ります。ファイルの書き直しは Alpine で確かめました。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.30</span>
+      <div class="card reveal wide"><span class="status done">v0.30</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4v5h4V7h4v5h4V7h2"/><path d="M3 18h7v-2h4v2h7"/></svg></div>
         <h3><span class="en">Sensors and GPIO without the hardware</span><span class="ja">ハードウェアなしでセンサーと GPIO を試す</span></h3>
         <p><span class="en">Write a program for an I2C sensor before the sensor arrives. HanaLima gives a VM simulated temperature sensors (TMP117) and GPIO lines, and Linux uses them with its own drivers. While the VM runs, move a slider to change the temperature, flip an input, and see the traffic in a list and on a timeline. Pick an I2C transfer to see its SDA and SCL waveforms (calculated, not measured). Record the traffic and replay it to get the same answers again. Make transfers fail, change the values that are read, or let a line bounce, to see how your program copes. Needs macOS 27 and a VM on HanaLima's driver. Verified on Alpine and Ubuntu LTS.</span><span class="ja">I2C のセンサーが届く前に、それを使うプログラムを書いて試せます。VM に模擬の温度センサー（TMP117）と GPIO の線を付けると、Linux の標準のドライバーで使えます。VM を動かしたまま、スライダーで温度を変え、入力の線を切り替えられます。通信は 1 件ずつ、一覧と時間の図に出ます。I2C の通信を選ぶと、SDA と SCL の波形も見られます（計算で描いたもので、実測ではありません）。通信を記録して再生すると、同じ応答が返ります。通信を失敗させる、読んだ値を変える、線をチャタリングさせるといった障害を入れて、プログラムの動きを確かめられます。macOS 27 と、HanaLima のドライバーの VM が要ります。Alpine と Ubuntu LTS で確認済み。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.30</span>
+      <div class="card reveal wide"><span class="status done">v0.30</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="5" width="10" height="14" rx="2"/><path d="M10 5V2h4v3M4 9h3M4 13h3M4 17h3M17 9h3M17 13h3M17 17h3"/></svg></div>
         <h3><span class="en">Wire real parts to a VM</span><span class="ja">実物の部品を VM につなぐ</span></h3>
         <p><span class="en">When the real parts are there, connect them through a Waveshare RP2040-Zero. Its firmware comes with HanaLima: hold BOOT while you plug the bare board in, and copy one file to it. Then unplug it, wire the parts, plug it in again and choose the board in the VM's settings. The same program now talks to the real part. Simulated sensors can stay on the same bus, at other addresses. The board has I2C and four GPIO lines, two of them inputs only. If the Mac goes silent for a second, the board stops driving its pins. The RP2040-Zero is the only board supported. Verified with a second RP2040-Zero acting as the sensor.</span><span class="ja">実物の部品がそろったら、Waveshare の RP2040-Zero を通してつなぎます。ファームウェアは HanaLima に入っています。何も配線していない基板を、BOOT ボタンを押しながら Mac に挿し、ファイルを 1 つコピーすれば書き込めます。基板を外して部品を配線し、挿し直して、VM の設定で基板を選びます。これで、同じプログラムが実物の部品と通信します。アドレスが違えば、模擬のセンサーも同じバスに残せます。使えるのは I2C と GPIO の線 4 本で、うち 2 本は入力だけです。Mac からの知らせが 1 秒途切れると、基板は端子の出力をやめます。対応している基板は RP2040-Zero だけです。2 枚目の RP2040-Zero にセンサーの役をさせて確認しました。</span></p>
@@ -937,7 +937,7 @@ scripts/make-app.sh --install --open</pre>
         <ul><li><span class="en">Record and replay a power cut</span><span class="ja">電源断の記録と再試験</span></li><li><span class="en">Test disks from the moment of the cut</span><span class="ja">電源断直後のディスクから試験用ディスクを作成</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3>v0.29</h3>
         <ul><li><span class="en">Power cuts decided by the place in a file</span><span class="ja">ファイル内の位置で判定する電源断</span></li></ul></div>
-      <div class="milestone next"><div class="bar"></div><h3>v0.30</h3>
+      <div class="milestone done"><div class="bar"></div><h3>v0.30</h3>
         <ul><li><span class="en">Virtual I2C and GPIO with simulated parts</span><span class="ja">模擬の部品で使える仮想 I2C・GPIO</span></li><li><span class="en">Real parts through an RP2040-Zero</span><span class="ja">RP2040-Zero で実物の部品を接続</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3><span class="en">Tried on hardware</span><span class="ja">実機で確認した構成</span></h3>
         <ul><li><span class="en">A USB Ethernet adapter straight into a VM</span><span class="ja">USB の有線 LAN アダプターを VM に直結</span></li><li><span class="en">A USB Wi-Fi adapter turning a VM into an access point</span><span class="ja">USB の Wi-Fi アダプターで VM を AP として動作</span></li><li><span class="en">A wired LAN bridged to a guest-only network</span><span class="ja">有線 LAN とゲスト専用ネットワークのブリッジ</span></li></ul></div>
