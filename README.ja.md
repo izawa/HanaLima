@@ -69,7 +69,7 @@ HanaLima でしたいことがあるときは、使っている AI アシスタ�
 
     実物の部品もつなげます。Waveshare の RP2040-Zero に、アプリに入っているファームウェアを書き込み、I2C の部品や GPIO の線を配線して、USB で Mac につなぎます。アドレスが違えば、1 本のバスで模擬のセンサーと実物の部品を一緒に使えます。用意するものと手順は [docs/31](docs/31-usb-board-guide.md) にあります。対応している基板は RP2040-Zero だけです。
 
-    仮想 I2C・GPIO を付けた VM では、休止、書き出し、使い捨てモードを使えません。基板を使う VM は一時停止もできません。実物の部品の応答を待っているプログラムを Ctrl-C や kill で止めると、Linux のバージョンによってはゲストのメモリが壊れることがあります。Alpine と Ubuntu LTS で確認済み。実物の側は、2 枚目の RP2040-Zero にセンサーの役をさせて確認しました。
+    仮想 I2C・GPIO を付けた VM では、休止、書き出し、使い捨てモードを使えません。基板を使う VM は一時停止もできません。実物の部品の応答を待っているプログラムを Ctrl-C や kill で止めると、Linux のバージョンによってはゲストのメモリが壊れることがあります。Alpine と Ubuntu LTS で確認済み。実物の側は、センサーの役をさせた 2 枚目の RP2040-Zero（Alpine と Ubuntu LTS）と、温度・湿度・気圧センサーの BME280（Ubuntu LTS）で確認しました。
   - **Lima と同じに使えるもの**: Rosetta は Mac に入っていなければ共有なしで起動し、ログに案内を出します。自動では入れません。`lima:` ネットワークは socket_vmnet の shared・host・bridged と、NIC 0 としての user-v2 に対応。`limactl snapshot`（create・apply・delete・list）はアプリと同じ APFS クローンを使います。停止中のみで、タグは 1 語です。
   - **ターミナルの `limactl` からも使える**: HanaLima の起動時に毎回、Lima がドライバーを探す場所にドライバーへのリンクを置きます。Homebrew なら `/opt/homebrew/lib/lima/` です。HanaLima を「アプリケーション」フォルダに入れているときだけ置きます。`LIMA_DRIVERS_PATH` も sudo も不要。VM がなくなり、ドライバーを起動した Lima のプロセスも終了すると、ドライバーは自分で終了します。
   - HanaLima のない Mac では起動できません。別の Mac に移すなら、先に VZ に戻しておきます。Alpine・Ubuntu LTS・Fedora・Debian で E2E 確認済み。
