@@ -64,6 +64,10 @@ final class BoardMonitor {
         changes.reversed().lazy.compactMap { if case .value(.temperature(sensor.address, let celsius)) = $0.change { celsius } else { nil } }.first ?? sensor.celsius
     }
 
+    func value(_ value: BoardStatus.Part.Value, of address: UInt8) -> Double {
+        changes.reversed().lazy.compactMap { if case .value(.value(address, value.name, let new)) = $0.change { new } else { nil } }.first ?? value.value
+    }
+
     func isOutsideHigh(_ line: Int) -> Bool {
         if let high = changes.reversed().lazy.compactMap({ if case .value(.outside(line, let high)) = $0.change { high } else { nil } }).first { return high }
         // A control may be asked once more after the board has got fewer lines.
@@ -75,6 +79,11 @@ final class BoardMonitor {
     func setTemperature(_ celsius: Double, at address: UInt8) {
         if changes.count > 1, case .value(.temperature(address, _)) = changes.last?.change { changes.removeLast() }
         add(.value(.temperature(address: address, celsius: celsius)))
+    }
+
+    func setValue(_ value: Double, of name: String, at address: UInt8) {
+        if changes.count > 1, case .value(.value(address, name, _)) = changes.last?.change { changes.removeLast() }
+        add(.value(.value(address: address, name: name, value)))
     }
 
     /// Every one is sent, even if the next undoes it: the guest waits for edges.
@@ -124,10 +133,10 @@ final class BoardMonitor {
     // MARK: - The driver
 
     /// One request at a time, so that an old answer can't undo what a later one said.
-    func follow(_ instanceDir: URL) async {
+    func follow(_ instanceDir: URL, board: UUID?) async {
         while !Task.isCancelled {
             await sendChanges(instanceDir)
-            if await !readMore(instanceDir) { try? await Task.sleep(for: .milliseconds(100)) }
+            if await !readMore(instanceDir, board: board) { try? await Task.sleep(for: .milliseconds(100)) }
         }
         // Made just before the tab was closed.
         await sendChanges(instanceDir)
@@ -166,14 +175,16 @@ final class BoardMonitor {
     }
 
     /// Whether there is more to read right away.
-    private func readMore(_ dir: URL) async -> Bool {
+    private func readMore(_ dir: URL, board id: UUID?) async -> Bool {
         do {
             let answer = try await Self.ask(.init(op: .boardTrace, boardRun: status?.runID, boardAfter: log.last), dir)
             guard !Task.isCancelled, let board = answer.board, let events = answer.boardEvents else { return false }
             if board.runID != status?.runID {
+                // It can't be changed while the VM runs. Without it only the meanings are missing.
+                let definition = await Self.definition(dir, id)
                 selection = nil
                 let revision = log.revision
-                log = BoardLog(after: revision)
+                log = BoardLog(after: revision, board: definition ?? .init())
                 log.isFrozen = isFrozen
                 changeError = nil
                 tapeError = nil
@@ -189,6 +200,10 @@ final class BoardMonitor {
             problem = (error as? DriverControl.Failure)?.isRefusal == true ? .notInThisRun : .noAnswer
             return false
         }
+    }
+
+    @concurrent private nonisolated static func definition(_ dir: URL, _ id: UUID?) async -> BoardDefinition? {
+        id.flatMap { try? BoardDefinition.load(instanceDir: dir, id: $0) }
     }
 
     @concurrent private nonisolated static func ask(_ request: DriverControl.Request, _ dir: URL, timeout: TimeInterval = 2) async throws -> DriverControl.Response {

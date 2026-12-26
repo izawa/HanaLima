@@ -39,7 +39,7 @@ struct BoardLogTests {
 
     /// What a replay does to the register pointers isn't done to the sensors, nor the other way round.
     @Test(arguments: [true, false]) func aReplayMakesForgetTheRegisters(replay: Bool) {
-        var log = BoardLog()
+        var log = BoardLog(board: BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)]))
         let pointer = I2CRecord.Message(address: 0x48, isRead: false, length: 1, data: Data([0]), outcome: .ok)
         let known = BoardEvent(sequence: 1, time: 100, kind: .i2c(I2CRecord(messages: [pointer], messageCount: 1, duration: 0)))
         log.add([known, Self.reading(2, time: 200), BoardEvent(sequence: 3, time: 300, kind: .replay(replay)), Self.reading(4, time: 400)], status: Self.status(4))

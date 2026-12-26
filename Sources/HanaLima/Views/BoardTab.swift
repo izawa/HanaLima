@@ -47,6 +47,16 @@ struct BoardTab: View {
                         }
                         .disabled(model.isPaused(instance.name))
                     }
+                    if let parts = status.parts, !parts.isEmpty, status.tape.state != .replaying {
+                        Section {
+                            ForEach(parts, id: \.address) { PartRows(monitor: monitor, part: $0) }
+                        } header: {
+                            Text("定義した部品")
+                        } footer: {
+                            Text("測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。")
+                        }
+                        .disabled(model.isPaused(instance.name))
+                    }
                     if !status.lines.isEmpty {
                         Section("GPIO の線") { LineGrid(monitor: monitor, status: status) }
                             .disabled(model.isPaused(instance.name) || status.tape.state == .replaying)
@@ -78,7 +88,7 @@ struct BoardTab: View {
             }
         }
         .task(id: instance.isRunning) {
-            if instance.isRunning { await monitor.follow(instance.instanceDir) }
+            if instance.isRunning { await monitor.follow(instance.instanceDir, board: instance.boardID) }
         }
         .onChange(of: monitor.revision) {
             let rows = monitor.log.rows
@@ -113,6 +123,36 @@ private struct SensorRow: View {
             Text(verbatim: "TMP117 \(BoardRowText.hex(sensor.address))")
             if sensor.offset != 0 {
                 Text("ゲストが書いた補正値 \(sensor.offset.celsius) を足して、\(sensor.reading.celsius) と読めます。")
+            }
+        }
+    }
+}
+
+/// A part from a person's definition, with a slider for each value.
+private struct PartRows: View {
+    let monitor: BoardMonitor
+    let part: BoardStatus.Part
+
+    var body: some View {
+        LabeledContent { EmptyView() } label: { Text(verbatim: "\(part.name) \(BoardRowText.hex(part.address))") }
+        ForEach(part.values, id: \.name) { value in
+            let binding = Binding(get: { monitor.value(value, of: part.address) },
+                                  set: { monitor.setValue(min(max($0, value.min), value.max), of: value.name, at: part.address) })
+            // One digit of about a hundredth of the range.
+            let step = pow(10, ((log10(value.max - value.min)) - 2).rounded(.down))
+            let coarse = Binding(get: { binding.wrappedValue }, set: { binding.wrappedValue = ($0 / step).rounded() * step })
+            LabeledContent {
+                HStack {
+                    Slider(value: coarse, in: value.min...value.max).accessibilityLabel(Text(verbatim: value.name))
+                    TextField(value: binding, format: .number.precision(.fractionLength(0...I2CDecoder.fractionDigits(value.min...value.max)))) { Text(verbatim: value.name) }
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .frame(width: 72)
+                    Text(verbatim: value.unit).frame(width: 40, alignment: .leading)
+                }
+            } label: {
+                Text(verbatim: value.name).padding(.leading, 12)
             }
         }
     }
@@ -177,7 +217,7 @@ private struct BoardEventBar: View {
                 Text("失敗した通信").tag(BoardLog.Filter.failures)
                 Text("障害が変えたもの").tag(BoardLog.Filter.faults)
                 if let status = monitor.status {
-                    ForEach(status.sensors, id: \.address) { Text(verbatim: BoardRowText.hex($0.address)).tag(BoardLog.Filter.sensor($0.address)) }
+                    ForEach(status.sensors.map(\.address) + (status.parts ?? []).map(\.address), id: \.self) { Text(verbatim: BoardRowText.hex($0)).tag(BoardLog.Filter.sensor($0)) }
                     ForEach(status.lines.indices, id: \.self) { Text(verbatim: status.lines[$0].name).tag(BoardLog.Filter.line($0)) }
                 }
             }

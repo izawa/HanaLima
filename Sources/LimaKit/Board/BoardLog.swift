@@ -4,9 +4,9 @@ public struct BoardLog: Sendable {
     public struct Entry: Sendable {
         public let event: BoardEvent
         /// What the bytes of an I2C transfer mean, for each message.
-        public let meanings: [TMP117Decoder.Meaning?]
+        public let meanings: [I2CDecoder.Meaning?]
         /// And what those would have meant that a fault altered.
-        public let originals: [TMP117Decoder.Meaning?]
+        public let originals: [I2CDecoder.Meaning?]
         /// How long the transfer would take on a real bus, at least; nil if that can't be said.
         public let clocks: Int?
     }
@@ -88,7 +88,7 @@ public struct BoardLog: Sendable {
     /// What came before the first answer isn't missed.
     private var hasRead = false
     private var lastTime: UInt64 = 0
-    private var decoder = TMP117Decoder(fromStart: true)
+    private var decoder: I2CDecoder
     /// The levels of all lines right after an event, the latest for each stretch without a gap.
     private var known: [(sequence: UInt64, levels: [Bool])] = []
     /// The line with a fault and what it would read without it, right after an event. The earliest
@@ -98,7 +98,11 @@ public struct BoardLog: Sendable {
     private var stretch: UInt64 = 0
 
     /// `after`: the revision of the log this one takes the place of.
-    public init(after revision: Int = 0) { self.revision = revision + 1 }
+    /// `board`: whose parts the transfers are to.
+    public init(after revision: Int = 0, board: BoardDefinition = .init()) {
+        self.revision = revision + 1
+        decoder = I2CDecoder(board, fromStart: true)
+    }
 
     /// `status` was taken together with the events, which may not reach up to it.
     public mutating func add(_ events: [BoardEvent], status: BoardStatus) {
@@ -107,11 +111,16 @@ public struct BoardLog: Sendable {
         for event in events where event.sequence > last {
             if event.sequence != last + 1 {
                 if hasRead { new.append(.missed(count: event.sequence - last - 1, last: event.sequence - 1, from: lastTime, to: event.time)) }
-                decoder = TMP117Decoder(fromStart: false)
+                decoder.loseTrack()
+                // Whether one began or ended meanwhile isn't known: as it is now.
+                decoder.isReplaying = status.tape.state == .replaying
                 stretch = event.sequence
             }
             // What a replay does to the register pointers isn't done to the sensors.
-            if case .replay = event.kind { decoder = TMP117Decoder(fromStart: false) }
+            if case .replay(let begins) = event.kind {
+                decoder.loseTrack()
+                decoder.isReplaying = begins
+            }
             (last, lastTime) = (event.sequence, event.time)
             if case .i2c(let transfer) = event.kind {
                 let decoded = decoder.decodeWithOriginals(transfer)
@@ -147,7 +156,7 @@ public struct BoardLog: Sendable {
         if sequence > last {
             last = sequence
             hasRead = false
-            decoder = TMP117Decoder(fromStart: false)
+            decoder.loseTrack()
         }
         showRows()
     }

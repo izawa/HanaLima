@@ -48,7 +48,7 @@ struct BoardSection: View {
                 }
                 .disabled(blocker != nil)
             } else {
-                note(Text("Linux の標準のドライバーで使える、模擬の温度センサーと GPIO の線を付けます。"))
+                note(Text("Linux の標準のドライバーで使える、模擬の I2C の部品と GPIO の線を付けます。"))
                 Button("追加…") { editing = Editing(instance: instance, draft: .first, isNew: true) }
                     .disabled(blocker != nil)
             }
@@ -78,7 +78,7 @@ struct BoardSection: View {
             }
             .disabled(blocker != nil)
         } message: {
-            Text("温度センサーと GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。")
+            Text("部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。")
         }
     }
 
@@ -117,7 +117,7 @@ struct BoardSection: View {
             if !connected.contains(chosen) {
                 Label("この基板は、いま Mac につながっていません。", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
             }
-            note(Text("温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
+            note(Text("模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
             Label("Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。",
                   systemImage: "exclamationmark.triangle")
                 .font(.caption).foregroundStyle(.orange)
@@ -148,8 +148,8 @@ struct BoardSection: View {
     private func note(_ text: Text) -> some View { text.font(.caption).foregroundStyle(.secondary) }
 
     private static func summary(_ definition: BoardDefinition) -> String {
-        let sensors = definition.i2c?.count ?? 0, lines = definition.gpio?.lines.count ?? 0, wires = definition.gpio?.wires?.count ?? 0
-        return String(localized: "温度センサー：\(sensors)、GPIO の線：\(lines)、配線：\(wires)")
+        let parts = (definition.i2c?.count ?? 0) + (definition.parts?.count ?? 0), lines = definition.gpio?.lines.count ?? 0, wires = definition.gpio?.wires?.count ?? 0
+        return String(localized: "I2C の部品：\(parts)、GPIO の線：\(lines)、配線：\(wires)")
     }
 }
 
@@ -161,6 +161,7 @@ private struct BoardEditorSheet: View {
     let isNew: Bool
     @State private var isSaving = false
     @State private var failure: String?
+    @State private var isImporting = false
 
     var body: some View {
         let result = Result { () throws(BoardDefinition.Problem) in try draft.definition() }
@@ -176,6 +177,21 @@ private struct BoardEditorSheet: View {
                     Text("温度センサー（TMP117）")
                 } footer: {
                     Text("温度は起動したときの値です。実行中は「基板」タブで変えられます。")
+                }
+                Section {
+                    ForEach($draft.parts) { $part in PartEditorRows(draft: $draft, part: $part) }
+                    Menu("部品を追加") {
+                        ForEach(Self.bundled, id: \.self) { url in
+                            Button { add(url) } label: { Text(verbatim: url.deletingPathExtension().lastPathComponent) }
+                        }
+                        Divider()
+                        Button("YAML のファイルから読み込む…") { isImporting = true }
+                    }
+                    .fixedSize()
+                } header: {
+                    Text("定義した部品")
+                } footer: {
+                    Text("レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。")
                 }
                 Section {
                     ForEach(Array(draft.lines.enumerated()), id: \.element.id) { LineEditorRow(draft: $draft, number: $0, line: $1) }
@@ -210,6 +226,28 @@ private struct BoardEditorSheet: View {
         .frame(width: 600, height: 600)
         .onChange(of: draft) { failure = nil }
         .interactiveDismissDisabled(isSaving)
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.yaml, .plainText]) {
+            switch $0 {
+            case .success(let url): add(url)
+            case .failure(let error): failure = error.localizedDescription
+            }
+        }
+        #if DEBUG
+        .task { if let path = DebugSnapshot.env["HANALIMA_SNAPSHOT_BOARD_IMPORT"] { add(URL(filePath: path)) } }
+        #endif
+    }
+
+    private static let bundled = Bundle.main.urls(forResourcesWithExtension: "yaml", subdirectory: "I2CParts") ?? []
+
+    private func add(_ url: URL) {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            draft.add(try I2CPartDefinition.load(url))
+        } catch {
+            // Here, because an alert of the window would wait for the sheet to close.
+            failure = String(localized: "「\(url.lastPathComponent)」を読み込めません。\((error as? I2CPartDefinition.Problem)?.message ?? error.localizedDescription)")
+        }
     }
 
     private func problem(in result: Result<BoardDefinition, BoardDefinition.Problem>) -> String? {
@@ -235,7 +273,7 @@ private struct SensorEditorRow: View {
             Text("アドレス")
             Picker("アドレス", selection: $sensor.address) {
                 ForEach(BoardDefinition.sensorAddresses.filter { address in
-                    address == sensor.address || !draft.sensors.contains { $0.address == address }
+                    address == sensor.address || !draft.isTaken(address)
                 }, id: \.self) { Text(verbatim: BoardRowText.hex($0)).tag($0) }
             }
             .labelsHidden()
@@ -250,6 +288,42 @@ private struct SensorEditorRow: View {
             Text(verbatim: "°C").fixedSize()
             Button("センサーを削除", systemImage: "minus.circle") { draft.sensors.removeAll { $0.id == sensor.id } }
                 .labelStyle(.iconOnly).buttonStyle(.borderless)
+        }
+    }
+}
+
+private struct PartEditorRows: View {
+    @Binding var draft: BoardDraft
+    @Binding var part: BoardDraft.Part
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(verbatim: part.definition.name)
+                if let notes = part.definition.notes {
+                    Text(verbatim: notes).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer()
+            Text("アドレス")
+            TextField("アドレス", text: $part.address)
+                .labelsHidden()
+                .monospacedDigit()
+                .frame(width: 64)
+            Button("部品を削除", systemImage: "minus.circle") { draft.parts.removeAll { $0.id == part.id } }
+                .labelStyle(.iconOnly).buttonStyle(.borderless)
+        }
+        ForEach(Array((part.definition.values ?? []).enumerated()), id: \.offset) { index, value in
+            HStack {
+                Text(verbatim: value.name).padding(.leading, 12)
+                Spacer()
+                TextField(text: $part.initials[index]) { Text(verbatim: value.name) }
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(width: 72)
+                Text(verbatim: value.unit).frame(width: 40, alignment: .leading)
+            }
         }
     }
 }

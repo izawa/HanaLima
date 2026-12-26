@@ -160,7 +160,7 @@ struct BoardI2CFaultTests {
         let record = I2CRecord([(Self.point, .ok([])), (Self.read, .altered([0x2D, 0], original: [0x0C, 0x80]))], duration: 0)
         #expect(record.succeeded && record.isInjected)
         #expect(record.messages[1].data == Data([0x2D, 0]) && record.messages[1].injected == .bytes(original: Data([0x0C, 0x80])))
-        var decoder = TMP117Decoder(fromStart: true)
+        var decoder = I2CDecoder(BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)]), fromStart: true)
         let meanings = decoder.decodeWithOriginals(record)
         #expect(meanings[1].meaning == .temperature(90) && meanings[1].original == .temperature(25))
         // Also when it is too far back to be kept.

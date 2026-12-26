@@ -41,6 +41,8 @@ cp "$ROOT/Resources/AppIcon/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 # The firmware for the board that connects real parts (docs/30), with the notices of what is in it.
 cp -R "$ROOT/Resources/Firmware" "$APP/Contents/Resources/Firmware"
+# The simulated I2C parts that come with the app.
+cp -R "$ROOT/Resources/I2CParts" "$APP/Contents/Resources/I2CParts"
 
 # SwiftPM resource bundles (e.g. from dependencies) are looked up next to the executable's bundle.
 for bundle in "$BIN_DIR"/*.bundle; do

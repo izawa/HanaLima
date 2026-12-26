@@ -31,7 +31,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         case badAddress(UInt8), duplicateAddress(UInt8), badTemperature(address: UInt8)
         /// `line` is the number of the line.
         case lineCount, badName(line: Int), duplicateName(String)
-        case part(address: UInt8, I2CPartDefinition.Problem)
+        case part(name: String, I2CPartDefinition.Problem)
         case wireEnds, twoWires(String), unknownLine(String), sharedPin(Pin)
 
         public var description: String {
@@ -42,7 +42,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
             case .badAddress(let address): "a tmp117 can't be at address \(address)"
             case .duplicateAddress(let address): "two parts have the address \(address)"
             case .badTemperature(let address): "the temperature of the sensor at \(address) is outside a tmp117's range"
-            case .part(let address, let problem): "the part at address \(address): \(problem)"
+            case .part(let name, let problem): "the part \(name.debugDescription): \(problem)"
             case .lineCount: "there must be 1 to \(BoardDefinition.maxLines) gpio lines"
             case .badName(let line): "gpio line \(line) needs a name of 1 to 31 printable ASCII characters"
             case .duplicateName(let name): "two gpio lines have the name \(name.debugDescription)"
@@ -133,8 +133,8 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         try read(instanceDir: instanceDir, id: id).definition
     }
 
-    /// Also whether the app's editor would keep everything the file says: it knows nothing of parts,
-    /// and a file written by hand can have keys that this version doesn't know.
+    /// Also whether saving `definition` again would keep everything the file says: one written by
+    /// hand can have keys that this version doesn't know.
     public static func read(instanceDir: URL, id: UUID) throws -> (definition: BoardDefinition, isComplete: Bool) {
         let file = url(instanceDir: instanceDir, id: id)
         do {
@@ -142,7 +142,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
             let definition = try JSONDecoder().decode(BoardDefinition.self, from: data)
             try definition.validate()
             func json(_ data: Data) throws -> JSONValue { try JSONDecoder().decode(JSONValue.self, from: data) }
-            return (definition, try definition.parts == nil && json(data) == json(JSONEncoder().encode(definition)))
+            return (definition, try json(data) == json(JSONEncoder().encode(definition)))
         } catch {
             throw Failure("\(file.lastPathComponent): \(error)", problem: error as? Problem)
         }
@@ -168,7 +168,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
             guard Self.sensorCelsius.contains(sensor.celsius) else { throw .badTemperature(address: sensor.address) }
         }
         for part in parts ?? [] {
-            do { try part.validate() } catch { throw .part(address: part.address, error) }
+            do { try part.validate() } catch { throw .part(name: part.name, error) }
             guard addresses.insert(part.address).inserted else { throw .duplicateAddress(part.address) }
         }
     }

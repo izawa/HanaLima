@@ -227,7 +227,7 @@ struct BoardRowText {
         return parts.joined(separator: " → ")
     }
 
-    private static func text(_ meaning: TMP117Decoder.Meaning) -> String {
+    private static func text(_ meaning: I2CDecoder.Meaning) -> String {
         switch meaning {
         case .temperature(let celsius): String(localized: "温度 \(celsius.celsius)")
         case .offset(let celsius): String(localized: "補正値 \(celsius.celsius)")
@@ -235,6 +235,10 @@ struct BoardRowText {
         case .lowLimit(let celsius): String(localized: "下限 \(celsius.celsius)")
         case .configuration(let value): String(localized: "設定 \(String(format: "%04X", value))")
         case .deviceID(let value): String(localized: "部品の ID \(String(format: "%04X", value))")
+        case .registers(let names, let values):
+            (names + values.map { "\($0.name) \($0.value.formatted(.number.precision(.fractionLength(0...$0.fractionDigits)))) \($0.unit)" }).joined(separator: ", ")
+        case .undefinedRegister(let number): String(localized: "定義に無いレジスター \(hex(number))")
+        case .severalBytes: String(localized: "2 バイト以上の書き込みには対応していません")
         case .unknownRegister: String(localized: "レジスター不明")
         }
     }

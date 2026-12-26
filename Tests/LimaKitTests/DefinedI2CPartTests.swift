@@ -7,7 +7,10 @@ enum BME280 {
     static func text(_ name: String, _ suffix: String) throws -> String {
         try String(contentsOf: #require(Bundle.module.url(forResource: name, withExtension: suffix, subdirectory: "Fixtures")), encoding: .utf8)
     }
-    static func definition() throws -> I2CPartDefinition { try .parse(yaml: text("BME280", "yaml")) }
+    /// The one that comes with the app.
+    static let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/I2CParts/BME280.yaml").standardizedFileURL
+    static func yaml() throws -> String { try String(contentsOf: file, encoding: .utf8) }
+    static func definition() throws -> I2CPartDefinition { try .load(file) }
     static func recording(_ name: String) throws -> BoardRecording { try BoardRecording(Data(text(name, "jsonl").utf8)) }
 
     /// What the data sheet (4.2.3) makes of the calibration and the three results: °C, hPa, %.
@@ -189,7 +192,7 @@ struct DefinedI2CPartTests {
     }
 
     @Test func canMeasureFromTheStart() throws {
-        let text = try BME280.text("BME280", "yaml").replacingOccurrences(of: "ctrl_meas, bytes: [0x00]", with: "ctrl_meas, bytes: [0x23]")
+        let text = try BME280.yaml().replacingOccurrences(of: "ctrl_meas, bytes: [0x00]", with: "ctrl_meas, bytes: [0x23]")
         var part = DefinedI2CPart(try .parse(yaml: text))
         let before = try #require(transfer(&part, [0xFA], read: 3))
         try part.set(30, of: "temperature")
@@ -228,7 +231,7 @@ struct DefinedI2CPartTests {
         ("notes:", "notes: &a", "YAML: syntax"), ("notes:", "[1, 2]:", "YAML: syntax"), ("notes:", "name: x\nnotes:", "YAML: syntax"),
     ])
     func refusesWhatItCannotFollow(old: String, new: String, problem: String) throws {
-        let text = try BME280.text("BME280", "yaml")
+        let text = try BME280.yaml()
         #expect(text.contains(old))
         let error = #expect(throws: I2CPartDefinition.Problem.self) {
             try I2CPartDefinition.parse(yaml: text.replacingOccurrences(of: old, with: new, range: text.range(of: old)))
@@ -257,7 +260,7 @@ struct DefinedI2CPartTests {
         try board.save(instanceDir: dir, id: id, replacing: false)
         let read = try BoardDefinition.read(instanceDir: dir, id: id)
         #expect(read.definition == board && board.version == 2)
-        #expect(!read.isComplete, "the app's editor would lose the part")
+        #expect(read.isComplete)
         #expect(BoardDefinition(parts: [part]).hasBus)
         #expect(BoardDefinition(i2c: []).version == 1)
 
@@ -265,7 +268,7 @@ struct DefinedI2CPartTests {
         #expect(throws: BoardDefinition.Problem.duplicateAddress(0x76)) { try BoardDefinition(parts: [part, part]).validate() }
         var broken = part
         broken.registers[1].bytes = []
-        #expect(throws: BoardDefinition.Problem.part(address: 0x76, .init(place: "registers[1].bytes", reason: .badCount))) {
+        #expect(throws: BoardDefinition.Problem.part(name: "BME280", .init(place: "registers[1].bytes", reason: .badCount))) {
             try BoardDefinition(parts: [broken]).validate()
         }
         #expect(throws: I2CPartDefinition.Problem.self) { try BoardRecording(hasBus: true, gpio: nil, outside: []).differences(from: broken) }
@@ -283,5 +286,120 @@ struct DefinedI2CPartTests {
         #expect(throws: BoardDefinition.Problem.version(1)) {
             try JSONDecoder().decode(BoardDefinition.self, from: Data(text.replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 1").utf8)).validate()
         }
+    }
+
+    @Test func theLogNamesRegistersAndValues() throws {
+        let part = try BME280.definition()
+        var bus = SimulatedI2CBus([], parts: [part]), decoder = I2CDecoder(BoardDefinition(parts: [part]), fromStart: true)
+        func decode(_ bytes: [UInt8], read count: Int? = nil) -> [I2CDecoder.Meaning?] {
+            let messages = [I2CMessage(address: 0x76, .write(bytes))] + (count.map { [I2CMessage(address: 0x76, .read($0))] } ?? [])
+            return decoder.decode(I2CRecord(zip(messages, bus.transfer(messages)).map { ($0, $1) }, duration: 0))
+        }
+        #expect(decode([0xD0], read: 1) == [nil, .registers(["id"], [])])
+        guard case .registers(_, let before) = decode([0xF7], read: 8)[1] else { Issue.record(); return }
+        #expect(before.isEmpty, "nothing is measured yet: \(before)")
+        #expect(decode([0xF2, 1]) == [.registers(["ctrl_hum"], [])])
+        #expect(decode([0xF4, 0x25]) == [.registers(["ctrl_meas"], [])])
+        guard case .registers(let names, let values) = decode([0xF7], read: 8)[1] else { Issue.record(); return }
+        #expect(names.isEmpty && values.map(\.name) == ["pressure", "temperature", "humidity"])
+        #expect(zip(values, [1013, 25, 50]).allSatisfy { abs($0.value - $1) < 0.02 }, "\(values)")
+        #expect(decode([0xF5], read: 5)[1] == .undefinedRegister(0xF6))
+        // Refused by the definition, and the pointer is where it was.
+        #expect(decode([0x10]) == [.undefinedRegister(0x10)])
+        #expect(decode([0xF2, 1, 0xF4]) == [.severalBytes])
+        #expect(decode([0xD0], read: 2)[1] == .undefinedRegister(0xD1))
+        decoder.loseTrack()
+        let read = I2CMessage(address: 0x76, .read(1))
+        #expect(decoder.decode(I2CRecord(zip([read], bus.transfer([read])).map { ($0, $1) }, duration: 0)) == [.unknownRegister])
+    }
+
+    @Test func theLogDoesNotGuess() throws {
+        let part = try I2CPartDefinition.parse(yaml: """
+            version: 1
+            name: Counter
+            address: 0x48
+            registers: [{ at: 0x00, name: count, bytes: [0x00] }, { at: 0x01, name: mode, bytes: [0x00], writable: [0xFF] }]
+            values: [{ name: count, unit: "", at: 0x00, format: u8, min: 0, max: 100, initial: 100, scale: 1, offset: 0 }]
+            """)
+        var decoder = I2CDecoder(BoardDefinition(parts: [part]), fromStart: true)
+        let read = I2CMessage(address: 0x48, .read(1)), point = I2CMessage(address: 0x48, .write([0]))
+        func record(_ pairs: [(I2CMessage, I2CAnswer)]) -> I2CRecord { I2CRecord(pairs.map { ($0, $1) }, duration: 0) }
+        #expect(decoder.decode(record([(point, .ok([])), (read, .ok([100]))]))[1] == .registers([], [.init(name: "count", value: 100, unit: "", fractionDigits: 2)]))
+        // Read together with another register.
+        let two = I2CMessage(address: 0x48, .read(2))
+        #expect(decoder.decode(record([(point, .ok([])), (two, .ok([7, 0]))]))[1] == .registers(["mode"], [.init(name: "count", value: 7, unit: "", fractionDigits: 2)]))
+        #expect(decoder.decode(record([(point, .ok([])), (read, .ok([101]))]))[1] == .registers(["count"], []), "it can't have measured that")
+        #expect(decoder.decode(record([(I2CMessage(address: 0x48, .write([9])), .failed(.unsupported))])) == [nil])
+        // Refused as a whole, by a replay for example.
+        #expect(decoder.decode(record([(I2CMessage(address: 0x48, .write([1, 2])), .refused(byte: nil))])) == [nil])
+        // No room was left for the register number.
+        let long = Array(repeating: (I2CMessage(address: 0x50, .read(64)), I2CAnswer.ok(Array(repeating: 0, count: 64))), count: 4)
+        #expect(decoder.decode(record(long + [(point, .ok([])), (read, .ok([7]))])).suffix(2) == [nil, .unknownRegister])
+
+        var draft = BoardDraft(BoardDefinition(parts: [part]))
+        #expect(draft.freeAddress == 0x49)
+        draft.addSensor()
+        #expect(draft.sensors.map(\.address) == [0x49])
+        // Of 65 messages the last one is kept, but not the one before it that set the pointer.
+        let empty = Array(repeating: (I2CMessage(address: 0x48, .write([])), I2CAnswer.ok([])), count: 63)
+        let cut = record(empty + [(I2CMessage(address: 0x48, .write([1])), .ok([])), (I2CMessage(address: 0x48, .read(2)), .refused(byte: nil))])
+        #expect(cut.messages.count == 64 && decoder.decode(cut).last == .some(.unknownRegister))
+        // What isn't in a recording never came to the part.
+        decoder.isReplaying = true
+        #expect(decoder.decode(record([(I2CMessage(address: 0x48, .write([9])), .refused(byte: nil))])) == [nil])
+
+        // Bits that the part never sets, and bytes from before it has measured.
+        let shifted = try I2CPartDefinition.parse(yaml: """
+            version: 1
+            name: Light
+            address: 0x20
+            registers: [{ at: 0x00, name: go, bytes: [0x00], writable: [0x01], measure: { mask: 0x01, once: [0x01] } }, { at: 0x01, name: light, bytes: [0x00] }]
+            values: [{ name: light, unit: lx, at: 0x01, format: u8, shift: 1, min: 0, max: 100, initial: 25, scale: 1, offset: 0 }]
+            """)
+        #expect(shifted.values?[0].value([0x32]) == 25 && shifted.values?[0].value([0x33]) == nil)
+        var other = I2CDecoder(BoardDefinition(parts: [shifted]), fromStart: true)
+        let light = (I2CMessage(address: 0x20, .write([1])), I2CMessage(address: 0x20, .read(1)))
+        #expect(other.decode(record([(light.0, .ok([])), (light.1, .ok([0]))]))[1] == .registers(["light"], []))
+        #expect(other.decode(record([(light.0, .ok([])), (light.1, .ok([0x32]))]))[1] == .registers([], [.init(name: "light", value: 25, unit: "lx", fractionDigits: 2)]))
+        #expect(throws: I2CPartDefinition.Problem(place: "YAML", reason: .syntax("longer than 64 KiB"))) {
+            let file = FileManager.default.temporaryDirectory.appending(path: "hanalima-long-\(UUID().uuidString).yaml")
+            defer { try? FileManager.default.removeItem(at: file) }
+            try Data(repeating: 0x20, count: 65_537).write(to: file)
+            _ = try I2CPartDefinition.load(file)
+        }
+
+        var huge = part
+        huge.values?[0].initial = 1e20
+        #expect(BoardDraft(BoardDefinition(parts: [huge])).parts[0].initials == ["1e+20"])
+    }
+
+    /// A real part at an address where a TMP117 could be isn't taken for one.
+    @Test func theLogKnowsOnlyTheSimulatedParts() {
+        var decoder = I2CDecoder(BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)]), fromStart: true)
+        let messages = [I2CMessage(address: 0x49, .write([0])), I2CMessage(address: 0x49, .read(2))]
+        #expect(decoder.decode(I2CRecord([(messages[0], .ok([])), (messages[1], .ok([1, 2]))], duration: 0)) == [nil, nil])
+    }
+
+    @Test func theEditorKeepsTheDefinition() throws {
+        let part = try BME280.definition(), board = BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)], parts: [part])
+        var draft = BoardDraft(board)
+        #expect(try draft.definition() == board)
+        draft.sensors = []
+        draft.parts[0].address = "0x77"
+        draft.parts[0].initials[1] = " 21,5"
+        let edited = try draft.definition()
+        #expect(edited.i2c == nil && edited.version == 2 && edited.parts?[0].address == 0x77 && edited.parts?[0].values?[1].initial == 21.5)
+        #expect(edited.parts?[0].registers == part.registers)
+        draft.add(part)
+        #expect(try draft.definition().parts?.map(\.address) == [0x77, 0x76])
+        draft.parts[1].address = "77"
+        #expect(throws: BoardDefinition.Problem.part(name: "BME280", .init(place: "address", reason: .notHexadecimal))) { try draft.definition() }
+        draft.parts[1].address = "0x77"
+        #expect(throws: BoardDefinition.Problem.duplicateAddress(0x77)) { try draft.definition() }
+        draft.parts[1].address = "0x76"
+        draft.parts[1].initials[0] = "warm"
+        #expect(throws: BoardDefinition.Problem.self) { try draft.definition() }
+        draft.parts = []
+        #expect(try draft.definition() == BoardDefinition(i2c: []))
     }
 }

@@ -4,11 +4,20 @@ import Yams
 extension I2CPartDefinition {
     static let maxFileSize = 64 << 10
 
+    public static func load(_ url: URL) throws -> I2CPartDefinition {
+        let data = try FileHandle(forReadingFrom: url).read(upToCount: maxFileSize + 1) ?? Data()
+        guard data.count <= maxFileSize else { throw tooLong }
+        guard let yaml = String(data: data, encoding: .utf8) else { throw Problem(place: "YAML", reason: .syntax("not UTF-8")) }
+        return try parse(yaml: yaml)
+    }
+
+    private static let tooLong = Problem(place: "YAML", reason: .syntax("longer than \(maxFileSize >> 10) KiB"))
+
     /// Reads the text of the scalars itself. Yams would make the same number of 0x14 and 20, and
     /// it traps on some numbers (see `FaultScenarioDraft`).
     public static func parse(yaml: String) throws(Problem) -> I2CPartDefinition {
         func syntax(_ message: String) -> Problem { Problem(place: "YAML", reason: .syntax(message)) }
-        guard yaml.utf8.count <= maxFileSize else { throw syntax("longer than 64 KiB") }
+        guard yaml.utf8.count <= maxFileSize else { throw tooLong }
         // Nested aliases multiply what Yams has to walk before anything here sees them.
         guard !yaml.contains(where: { $0 == "&" || $0 == "*" }) else { throw syntax("& and * are not allowed") }
         let root: Node?

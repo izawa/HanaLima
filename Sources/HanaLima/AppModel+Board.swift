@@ -157,13 +157,12 @@ extension BoardDefinition.Problem {
         return switch self {
         case .missing: String(localized: "定義のファイルがありません。")
         case .version(let version): String(localized: "この HanaLima では使えない定義です（version \(version)）。")
-        case .empty: String(localized: "温度センサーか GPIO の線を 1 つ以上追加してください。")
+        case .empty: String(localized: "I2C の部品か GPIO の線を 1 つ以上追加してください。")
         case .badAddress(let address): String(localized: "温度センサーのアドレスには \(BoardRowText.hex(address)) を使えません。")
         case .duplicateAddress(let address): String(localized: "アドレス \(BoardRowText.hex(address)) の部品が 2 つあります。")
         case .badTemperature(let address):
             String(localized: "\(BoardRowText.hex(address)) の温度には、\(Int(range.lowerBound))〜\(Int(range.upperBound)) の数を入力してください。")
-        case .part(let address, let problem):
-            String(localized: "アドレス \(BoardRowText.hex(address)) の部品の定義に誤りがあります（\(problem.place)）。")
+        case .part(let name, let problem): String(localized: "部品「\(name)」: \(problem.message)")
         case .lineCount: String(localized: "GPIO の線は 1〜\(BoardDefinition.maxLines) 本です。")
         case .badName(let line): String(localized: "番号 \(line) の線の名前を、半角の英数字と記号で 1〜31 文字にしてください。")
         case .duplicateName(let name): String(localized: "「\(name)」という名前の線が 2 本あります。")
@@ -205,4 +204,27 @@ extension BoardTape.Refusal {
 extension BoardDefinition.Pin {
     /// As the data sheets have it.
     var label: String { rawValue.uppercased() }
+}
+
+extension I2CPartDefinition.Problem {
+    /// The place is as in the YAML, where the person finds it: `registers[2].bytes`.
+    var message: String {
+        let reason = switch reason {
+        case .syntax(let detail): String(localized: "読み取れません（\(detail)）。")
+        case .missing: String(localized: "書かれていません。")
+        case .unknownKey: String(localized: "この項目はありません。")
+        case .notHexadecimal: String(localized: "0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。")
+        case .notANumber: String(localized: "数を書いてください。")
+        case .version: String(localized: "この HanaLima で使えるのは 1 だけです。")
+        case .badText: String(localized: "空か、長すぎるか、使えない文字を含んでいます。")
+        case .badAddress: String(localized: "アドレスは 0x08〜0x77 です。")
+        case .badCount: String(localized: "数が合いません。")
+        case .outOfRange: String(localized: "使える範囲の外です。")
+        case .duplicate: String(localized: "ほかと重なっています。")
+        case .noSuchRegister: String(localized: "レジスターの定義がありません。")
+        case .writableRegister: String(localized: "書き込めるレジスターには置けません。")
+        case .badMeasure: String(localized: "測定の命令の条件に合いません。")
+        }
+        return "\(place): \(reason)"
+    }
 }

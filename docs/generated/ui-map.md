@@ -687,7 +687,7 @@
 - 24　文字列　ログ ／ Log
 
 ## BoardTab（Sources/HanaLima/Views/BoardTab.swift:6）
-中: BoardEventBar、BoardEventTable、BoardFaultSection、BoardTapeSection、BoardTimeBar、BoardTimeline、BoardWaveformPane、LineGrid、SensorRow ／ 元: InstanceDetailView
+中: BoardEventBar、BoardEventTable、BoardFaultSection、BoardTapeSection、BoardTimeBar、BoardTimeline、BoardWaveformPane、LineGrid、PartRows、SensorRow ／ 元: InstanceDetailView
 
 - `body`
   - 19　文　仮想マシンを起動すると、値を変えたり通信を見たりできます。 ／ Start the virtual machine to change values and watch the communication.
@@ -697,23 +697,25 @@
   - 31　文　一時停止中は値を変えられません。 ／ Values can’t be changed while the virtual machine is paused.
   - 37　区画　USB の基板 ／ USB Board
   - 45　区画　温度センサー ／ Temperature Sensors
-  - 51　区画　GPIO の線 ／ GPIO Lines
+  - 54　区画　定義した部品 ／ Defined Parts
+  - 56　文　測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。 ／ If a part has a command to measure, the guest reads a new value after it measures again.
+  - 61　区画　GPIO の線 ／ GPIO Lines
 
-## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:289）
+## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:329）
 
-- 292　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
-- 293　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
-- 294　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
-- 295　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
-- 296　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
-- 297　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
+- 332　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
+- 333　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
+- 334　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
+- 335　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
+- 336　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
+- 337　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
 
-## USBBoard（Sources/HanaLima/Views/BoardTab.swift:302）
+## USBBoard（Sources/HanaLima/Views/BoardTab.swift:342）
 
-- 305　文字列　接続中 ／ Connected
-- 306　文字列　見つかりません ／ Not found
-- 307　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
-- 308　文字列　使えません（この HanaLima が対応していない種類の基板） ／ Unusable (this version of HanaLima doesn’t support this kind of board)
+- 345　文字列　接続中 ／ Connected
+- 346　文字列　見つかりません ／ Not found
+- 347　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
+- 348　文字列　使えません（この HanaLima が対応していない種類の基板） ／ Unusable (this version of HanaLima doesn’t support this kind of board)
 
 ## BoardEventTable（Sources/HanaLima/Views/BoardEventTable.swift）
 中: Coordinator ／ 元: BoardTab
@@ -758,37 +760,39 @@
 - 235　文字列　下限 … ／ Low limit …
 - 236　文字列　設定 … ／ Configuration …
 - 237　文字列　部品の ID … ／ Device ID …
-- 238　文字列　レジスター不明 ／ Unknown register
+- 240　文字列　定義に無いレジスター … ／ Register … isn’t in the definition
+- 241　文字列　2 バイト以上の書き込みには対応していません ／ Writing more than one byte isn’t supported
+- 242　文字列　レジスター不明 ／ Unknown register
 
-## I2CAnswer（Sources/HanaLima/Views/BoardEventTable.swift:248）
+## I2CAnswer（Sources/HanaLima/Views/BoardEventTable.swift:252）
 
-- 251　文字列　（基板が未接続） ／  (board not connected)
-- 252　文字列　（基板で扱えない通信） ／  (not possible on the board)
-- 253　文字列　（部品がクロックを止めたまま） ／  (the part held the clock)
-- 254　文字列　（信号線が 0 のまま） ／  (a line stayed at 0)
-- 255　文字列　（結果は不明） ／  (result unknown)
+- 255　文字列　（基板が未接続） ／  (board not connected)
+- 256　文字列　（基板で扱えない通信） ／  (not possible on the board)
+- 257　文字列　（部品がクロックを止めたまま） ／  (the part held the clock)
+- 258　文字列　（信号線が 0 のまま） ／  (a line stayed at 0)
+- 259　文字列　（結果は不明） ／  (result unknown)
 
-## BoardEvent（Sources/HanaLima/Views/BoardEventTable.swift:260）
+## BoardEvent（Sources/HanaLima/Views/BoardEventTable.swift:264）
 
-- 263　文字列　ゲストの操作 ／ Guest
-- 264　文字列　配線の相手の変化 ／ Wire
-- 265　文字列　外からの値 ／ From Outside
-- 266　文字列　障害による変化 ／ Fault
+- 267　文字列　ゲストの操作 ／ Guest
+- 268　文字列　配線の相手の変化 ／ Wire
+- 269　文字列　外からの値 ／ From Outside
+- 270　文字列　障害による変化 ／ Fault
 
-## GPIODirection（Sources/HanaLima/Views/BoardEventTable.swift:271）
+## GPIODirection（Sources/HanaLima/Views/BoardEventTable.swift:275）
 
-- 274　文字列　未使用 ／ Unused
-- 275　文字列　出力 ／ Output
-- 276　文字列　入力 ／ Input
+- 278　文字列　未使用 ／ Unused
+- 279　文字列　出力 ／ Output
+- 280　文字列　入力 ／ Input
 
-## GPIOTrigger（Sources/HanaLima/Views/BoardEventTable.swift:281）
+## GPIOTrigger（Sources/HanaLima/Views/BoardEventTable.swift:285）
 
-- 284　文字列　なし ／ None
-- 285　文字列　0 → 1
-- 286　文字列　1 → 0
-- 287　文字列　両方の変化 ／ Both edges
-- 288　文字列　1 のあいだ ／ While 1
-- 289　文字列　0 のあいだ ／ While 0
+- 288　文字列　なし ／ None
+- 289　文字列　0 → 1
+- 290　文字列　1 → 0
+- 291　文字列　両方の変化 ／ Both edges
+- 292　文字列　1 のあいだ ／ While 1
+- 293　文字列　0 のあいだ ／ While 0
 
 ## BoardFaultSection（Sources/HanaLima/Views/BoardFaultSection.swift:51）
 中: BoardFaultSheet ／ 元: BoardTab
@@ -861,69 +865,69 @@
 - 259　文字列　この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。 ／ Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt.
 - 260　文字列　押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。 ／ As with the contacts of a push button, each change goes back and forth before it settles.
 
-## SensorRow（Sources/HanaLima/Views/BoardTab.swift:93）
+## SensorRow（Sources/HanaLima/Views/BoardTab.swift:103）
 元: BoardTab
 
 - `body`
-  - 104　文字列　温度 ／ Temperature
-  - 105　入力欄　温度 ／ Temperature
-  - 115　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
+  - 114　文字列　温度 ／ Temperature
+  - 115　入力欄　温度 ／ Temperature
+  - 125　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
 
-## LineGrid（Sources/HanaLima/Views/BoardTab.swift:121）
+## LineGrid（Sources/HanaLima/Views/BoardTab.swift:161）
 元: BoardTab
 
 - `body`
-  - 128　文　名前 ／ Name
-  - 129　文　方向 ／ Direction
-  - 130　文　値 ／ Value
-  - 131　文　外からの値 ／ From Outside
-  - 132　文　割り込みの条件 ／ Interrupt
-  - 133　文　配線の相手 ／ Wired To
-  - 143　文　元の値 … ／ actual …
-  - 145　スイッチ　外からの値 ／ From Outside
-  - 150　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
-  - 151　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
-  - 157　ラベル　出力がぶつかっています ／ Two outputs disagree
+  - 168　文　名前 ／ Name
+  - 169　文　方向 ／ Direction
+  - 170　文　値 ／ Value
+  - 171　文　外からの値 ／ From Outside
+  - 172　文　割り込みの条件 ／ Interrupt
+  - 173　文　配線の相手 ／ Wired To
+  - 183　文　元の値 … ／ actual …
+  - 185　スイッチ　外からの値 ／ From Outside
+  - 190　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
+  - 191　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
+  - 197　ラベル　出力がぶつかっています ／ Two outputs disagree
 
-## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:167）
+## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:207）
 元: BoardTab
 
 - `body`
-  - 175　選択　表示する通信 ／ Events to Show
-  - 176　選択　すべて ／ All
-  - 177　文　失敗した通信 ／ Failed Transfers
-  - 178　文　障害が変えたもの ／ Changed by Faults
-  - 186　文　… 件 ／ …
-  - 188　スイッチ　止める ／ Freeze
-  - 190　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
-  - 191　ボタン　最新へ ／ Go to Latest
-  - 192　ボタン　消去 ／ Clear
-  - 193　メニュー　保存 ／ Save
-  - 194　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
-  - 195　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
-  - 205　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
+  - 215　選択　表示する通信 ／ Events to Show
+  - 216　選択　すべて ／ All
+  - 217　文　失敗した通信 ／ Failed Transfers
+  - 218　文　障害が変えたもの ／ Changed by Faults
+  - 226　文　… 件 ／ …
+  - 228　スイッチ　止める ／ Freeze
+  - 230　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
+  - 231　ボタン　最新へ ／ Go to Latest
+  - 232　ボタン　消去 ／ Clear
+  - 233　メニュー　保存 ／ Save
+  - 234　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
+  - 235　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
+  - 245　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
 
-## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:221）
+## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:261）
 元: BoardTab
 
 - `body`
-  - 229　文　選んだ 2 点の差: … ／ Between the two selected: …
-  - 231　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
-  - 235　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
-  - 238　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
-  - 240　選択　実物のバスの速さ ／ Speed of a Real Bus
-  - 245　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
-  - 246　ボタン　縮小 ／ Zoom Out
-  - 247　ボタン　拡大 ／ Zoom In
+  - 269　文　選んだ 2 点の差: … ／ Between the two selected: …
+  - 271　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
+  - 275　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
+  - 278　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
+  - 280　選択　実物のバスの速さ ／ Speed of a Real Bus
+  - 285　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
+  - 286　ボタン　縮小 ／ Zoom Out
+  - 287　ボタン　拡大 ／ Zoom In
 
-## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:259）
+## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:299）
 中: BoardWaveform ／ 元: BoardTab
 
 - `body`
-  - 270　文　計算した波形 ／ Computed Waveform
-  - 271　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
-  - 273　ボタン　VCD に保存… ／ Save as VCD…
-  - 284　文　波形は描けません。… ／ There is no waveform. …
+  - 310　文　計算した波形 ／ Computed Waveform
+  - 311　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
+  - 313　ボタン　VCD に保存… ／ Save as VCD…
+  - 324　文　波形は描けません。… ／ There is no waveform. …
 
 ## BoardWaveform（Sources/HanaLima/Views/BoardWaveform.swift）
 中: Canvas ／ 元: BoardWaveformPane
@@ -1077,12 +1081,12 @@
   - 35　文　定義のファイルに、この HanaLima では編集できない内容があります。 ／ The definition file has contents that this HanaLima can’t edit.
   - 42　ボタン　編集… ／ Edit…
   - 47　ボタン　外す… ／ Remove…
-  - 51　文　Linux の標準のドライバーで使える、模擬の温度センサーと GPIO の線を付けます。 ／ Adds simulated temperature sensors and GPIO lines that Linux’s standard drivers can use.
+  - 51　文　Linux の標準のドライバーで使える、模擬の I2C の部品と GPIO の線を付けます。 ／ Adds simulated I2C parts and GPIO lines that work with the standard Linux drivers.
   - 52　ボタン　追加… ／ Add…
   - 74　アラート　「…」から仮想 I2C・GPIO を外しますか？ ／ Remove the virtual I2C and GPIO from “…”?
   - 75　ボタン　キャンセル ／ Cancel
   - 76　ボタン　外す ／ Remove
-  - 81　文　温度センサーと GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。 ／ The definitions of the temperature sensors and GPIO lines, and the recording for replay, are deleted too. This can’t be undone.
+  - 81　文　部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。 ／ The definitions of the parts and GPIO lines and the recording for replay are deleted too. This can’t be undone.
 - `hardware`
   - 90　項目　実物の I2C・GPIO（USB の基板） ／ Real I2C and GPIO (USB Board)
   - 92　ボタン　なし ／ None
@@ -1092,52 +1096,65 @@
   - 108　ボタン　Finder で表示 ／ Show in Finder
   - 114　文　RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。 ／ Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears.
   - 118　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
-  - 120　文　温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to addresses without a temperature sensor go to the real parts on the board. A virtual machine that uses a board can’t be paused.
+  - 120　文　模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to addresses without a simulated part go to the real parts on the board. A virtual machine that uses a board can’t be paused.
   - 121　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
   - 125　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
 - 132　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
-- 152　文字列　温度センサー：…、GPIO の線：…、配線：… ／ Temperature sensors: …, GPIO lines: …, wires: …
+- 152　文字列　I2C の部品：…、GPIO の線：…、配線：… ／ I2C parts: …, GPIO lines: …, wires: …
 
 ## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:156）
-中: LineEditorRow、SensorEditorRow ／ 元: BoardSection
+中: LineEditorRow、PartEditorRows、SensorEditorRow ／ 元: BoardSection
 
 - `body`
-  - 168　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
-  - 168　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
-  - 173　ボタン　センサーを追加 ／ Add Sensor
-  - 176　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
-  - 178　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
-  - 182　ボタン　線を追加 ／ Add Line
-  - 185　区画　GPIO の線 ／ GPIO Lines
-  - 187　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
-  - 199　ボタン　キャンセル ／ Cancel
-  - 202　文字列　追加 ／ Add
-  - 202　文字列　保存 ／ Save
+  - 169　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
+  - 169　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
+  - 174　ボタン　センサーを追加 ／ Add Sensor
+  - 177　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
+  - 179　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
+  - 183　メニュー　部品を追加 ／ Add Part
+  - 188　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
+  - 192　区画　定義した部品 ／ Defined Parts
+  - 194　文　レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。 ／ Parts whose registers and measured values are written in a YAML file. The contents are copied, so import the file again after changing it.
+  - 198　ボタン　線を追加 ／ Add Line
+  - 201　区画　GPIO の線 ／ GPIO Lines
+  - 203　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
+  - 215　ボタン　キャンセル ／ Cancel
+  - 218　文字列　追加 ／ Add
+  - 218　文字列　保存 ／ Save
+- 249　文字列　「…」を読み込めません。… ／ “…” can’t be imported. …
 
-## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:229）
+## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:267）
 元: BoardEditorSheet
 
 - `body`
-  - 235　文　アドレス ／ Address
-  - 236　選択　アドレス ／ Address
-  - 244　文　温度 ／ Temperature
-  - 245　入力欄　温度 ／ Temperature
-  - 251　ボタン　センサーを削除 ／ Delete Sensor
+  - 273　文　アドレス ／ Address
+  - 274　選択　アドレス ／ Address
+  - 282　文　温度 ／ Temperature
+  - 283　入力欄　温度 ／ Temperature
+  - 289　ボタン　センサーを削除 ／ Delete Sensor
 
-## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:257）
+## PartEditorRows（Sources/HanaLima/Views/BoardSection.swift:295）
 元: BoardEditorSheet
 
 - `body`
-  - 265　入力欄　名前 ／ Name
-  - 268　文　配線の相手 ／ Wired To
-  - 270　ボタン　なし ／ None
-  - 275　区画　USB の基板の端子 ／ Pins of the USB Board
-  - 278　文　…（入力のみ） ／ … (Input Only)
-  - 289　文　なし ／ None
-  - 293　文字列　配線の相手 ／ Wired To
-  - 295　ボタン　上へ移動 ／ Move Up
-  - 296　ボタン　下へ移動 ／ Move Down
-  - 297　ボタン　線を削除 ／ Delete Line
+  - 308　文　アドレス ／ Address
+  - 309　入力欄　アドレス ／ Address
+  - 313　ボタン　部品を削除 ／ Remove Part
+
+## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:331）
+元: BoardEditorSheet
+
+- `body`
+  - 339　入力欄　名前 ／ Name
+  - 342　文　配線の相手 ／ Wired To
+  - 344　ボタン　なし ／ None
+  - 349　区画　USB の基板の端子 ／ Pins of the USB Board
+  - 352　文　…（入力のみ） ／ … (Input Only)
+  - 363　文　なし ／ None
+  - 367　文字列　配線の相手 ／ Wired To
+  - 369　ボタン　上へ移動 ／ Move Up
+  - 370　ボタン　下へ移動 ／ Move Down
+  - 371　ボタン　線を削除 ／ Delete Line
 
 ## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:259）
 元: ConfigForm

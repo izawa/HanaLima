@@ -1,7 +1,7 @@
 version: 1
 name: BME280
 address: 0x76
-notes: フィルターと測定時間は再現しない。
+notes: 測定はすぐに終わる。フィルターは再現しない。 / Measuring takes no time, and the filter does nothing.
 
 registers:
   - { at: 0x88, name: calib00, bytes: [0x00, 0x40, 0xFF, 0x7F, 0x00, 0x00, 0x60, 0x6D,

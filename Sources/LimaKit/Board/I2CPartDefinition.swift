@@ -52,13 +52,27 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
         public var offset: Double
         public var enabledBy: Enable?
 
+        /// What the part counts for a value, before the shift.
+        private func count(_ value: Double) -> Double { (value * scale + offset).rounded() }
+
         /// Nil when it doesn't fit.
         func bytes(_ value: Double) -> [UInt8]? {
             let size = format.size, bits = size * 8
-            let raw = ((value * scale + offset).rounded() * Double(1 << (shift ?? 0)))
+            let raw = count(value) * Double(1 << (shift ?? 0))
             guard raw >= (format.isSigned ? -Double(1 << (bits - 1)) : 0), raw < Double(1 << (format.isSigned ? bits - 1 : bits)) else { return nil }
             let bigEndian = (0..<size).reversed().map { UInt8(truncatingIfNeeded: Int(raw) >> ($0 * 8)) }
             return format.isLittleEndian ? bigEndian.reversed() : bigEndian
+        }
+
+        /// What the bytes say. Nil when the part can't have measured it: a fault changed them, or there is no value there yet.
+        func value(_ bytes: [UInt8]) -> Double? {
+            guard bytes.count == format.size else { return nil }
+            let raw = (format.isLittleEndian ? bytes.reversed() : bytes).reduce(0) { $0 << 8 | Int($1) }
+            let signed = format.isSigned && raw >> (bytes.count * 8 - 1) == 1 ? raw - (1 << (bytes.count * 8)) : raw
+            guard signed & ((1 << (shift ?? 0)) - 1) == 0 else { return nil }
+            let counted = Double(signed >> (shift ?? 0)), ends = [count(min), count(max)].sorted()
+            guard (ends[0]...ends[1]).contains(counted) else { return nil }
+            return Swift.min(Swift.max((counted - offset) / scale, min), max)
         }
     }
 
@@ -69,6 +83,10 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
     public var notes: String?
     public var registers: [Register]
     public var values: [Value]?
+
+    func register(at number: UInt8) -> Register? {
+        registers.first { $0.at <= number && Int(number) < Int($0.at) + $0.bytes.count }
+    }
 
     /// What is wrong, and where: `registers[2].bytes`.
     public struct Problem: Error, Equatable, Sendable, CustomStringConvertible {

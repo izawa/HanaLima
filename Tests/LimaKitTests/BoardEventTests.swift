@@ -185,8 +185,8 @@ struct OutsideValueTests {
     }
 }
 
-struct TMP117DecoderTests {
-    private typealias Meaning = TMP117Decoder.Meaning
+struct I2CDecoderTests {
+    private typealias Meaning = I2CDecoder.Meaning
 
     private func record(_ messages: [I2CMessage], _ bus: inout SimulatedI2CBus) -> I2CRecord {
         I2CRecord(zip(messages, bus.transfer(messages)).map { ($0, $1) }, duration: 0)
@@ -197,7 +197,7 @@ struct TMP117DecoderTests {
         var random = SystemRandomNumberGenerator()
         var bus = SimulatedI2CBus([.init(address: 0x48, celsius: 25), .init(address: 0x49, celsius: -25)])
         var shadow: [UInt8: TMP117] = [0x48: TMP117(celsius: 25), 0x49: TMP117(celsius: -25)]
-        var decoder = TMP117Decoder(fromStart: true)
+        var decoder = I2CDecoder(BoardDefinition(i2c: [.init(address: 0x48, celsius: 25), .init(address: 0x49, celsius: -25)]), fromStart: true)
         for _ in 0..<5000 {
             let address = UInt8.random(in: 0x48...0x49, using: &random)
             let register = ([0, 1, 2, 3, 7, 0x0F, 5] as [UInt8]).randomElement(using: &random)!
@@ -223,7 +223,7 @@ struct TMP117DecoderTests {
 
     @Test func saysSoWhenItMissedTheRegister() {
         var bus = SimulatedI2CBus([.init(address: 0x48, celsius: -10.5)])
-        var decoder = TMP117Decoder(fromStart: false)
+        var decoder = I2CDecoder(BoardDefinition(i2c: [.init(address: 0x48, celsius: -10.5)]), fromStart: false)
         let read = I2CMessage(address: 0x48, .read(2))
         #expect(decoder.decode(record([read], &bus)) == [.unknownRegister])
         #expect(decoder.decode(record([.init(address: 0x48, .write([0])), read], &bus)) == [nil, .temperature(-10.5)])

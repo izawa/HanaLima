@@ -66,7 +66,7 @@ struct DefinedI2CPart: Sendable {
     private func byte(at number: UInt8) -> UInt8? { results[number] ?? registers[Int(number)] }
 
     private mutating func store(_ byte: UInt8, in number: UInt8) {
-        guard let register = definition.registers.first(where: { $0.at <= number && Int(number) < Int($0.at) + $0.bytes.count }) else { return }
+        guard let register = definition.register(at: number) else { return }
         if byte == register.resetOn { return reset() }
         let mask = register.writable?[Int(number - register.at)] ?? 0
         registers[Int(number)] = registers[Int(number)]! & ~mask | byte & mask
@@ -148,7 +148,7 @@ extension BoardRecording {
                 }
                 for (offset, pair) in zip(expected, got).enumerated() where pair.0 != pair.1 {
                     let number = start &+ UInt8(truncatingIfNeeded: offset)
-                    let isExpected = part.isResult(number) || definition.registers.contains { $0.varies == true && $0.at <= number && Int(number) < Int($0.at) + $0.bytes.count }
+                    let isExpected = part.isResult(number) || definition.register(at: number)?.varies == true
                     found.append(.init(entry: index + 1, message: message, kind: .byte(register: number, real: pair.0, simulated: pair.1, isExpected: isExpected)))
                 }
             }

@@ -2242,6 +2242,22 @@
         }
       }
     },
+    "0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "write one byte in hexadecimal with 0x, such as 0x20."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。"
+          }
+        }
+      }
+    },
     "1 → 0": {
       "localizations": {
         "en": {
@@ -2456,6 +2472,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "2 つの出来事を選ぶと、時間の差が出ます。"
+          }
+        }
+      }
+    },
+    "2 バイト以上の書き込みには対応していません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing more than one byte isn’t supported"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 バイト以上の書き込みには対応していません"
           }
         }
       }
@@ -3929,6 +3961,38 @@
         }
       }
     },
+    "I2C の部品か GPIO の線を 1 つ以上追加してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add at least one I2C part or GPIO line."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I2C の部品か GPIO の線を 1 つ以上追加してください。"
+          }
+        }
+      }
+    },
+    "I2C の部品：%lld、GPIO の線：%lld、配線：%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I2C parts: %1$lld, GPIO lines: %2$lld, wires: %3$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I2C の部品：%lld、GPIO の線：%lld、配線：%lld"
+          }
+        }
+      }
+    },
     "ID は電源断の詳細と同じです。容量には、元のディスクと共有している分も入ります。ゲストのデータが入っています。仮想マシンを削除すると、これらも消えます。": {
       "localizations": {
         "en": {
@@ -4571,7 +4635,24 @@
         }
       }
     },
+    "Linux の標準のドライバーで使える、模擬の I2C の部品と GPIO の線を付けます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds simulated I2C parts and GPIO lines that work with the standard Linux drivers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linux の標準のドライバーで使える、模擬の I2C の部品と GPIO の線を付けます。"
+          }
+        }
+      }
+    },
     "Linux の標準のドライバーで使える、模擬の温度センサーと GPIO の線を付けます。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -6095,6 +6176,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "YAML で編集"
+          }
+        }
+      }
+    },
+    "YAML のファイルから読み込む…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from YAML File…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YAML のファイルから読み込む…"
           }
         }
       }
@@ -8279,6 +8376,22 @@
         }
       }
     },
+    "「%@」を読み込めません。%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” can’t be imported. %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を読み込めません。%@"
+          }
+        }
+      }
+    },
     "「%@」を送る": {
       "localizations": {
         "en": {
@@ -8678,6 +8791,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この HanaLima では読めない形式の記録です（バージョン %lld）。"
+          }
+        }
+      }
+    },
+    "この HanaLima で使えるのは 1 だけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this version of HanaLima supports only 1."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この HanaLima で使えるのは 1 だけです。"
           }
         }
       }
@@ -9900,6 +10029,22 @@
         }
       }
     },
+    "この項目はありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "there is no such key."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この項目はありません。"
+          }
+        }
+      }
+    },
     "この項目を今すぐ一度だけ実行し、出力を表示します（保存はしません）。": {
       "localizations": {
         "en": {
@@ -10656,6 +10801,22 @@
         }
       }
     },
+    "ほかと重なっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this overlaps with another one."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかと重なっています。"
+          }
+        }
+      }
+    },
     "ほかに %lld 個": {
       "localizations": {
         "en": {
@@ -10994,6 +11155,7 @@
       }
     },
     "アドレス %@ の部品の定義に誤りがあります（%@）。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -11005,6 +11167,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "アドレス %1$@ の部品の定義に誤りがあります（%2$@）。"
+          }
+        }
+      }
+    },
+    "アドレスは 0x08〜0x77 です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the address must be 0x08 to 0x77."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスは 0x08〜0x77 です。"
           }
         }
       }
@@ -17592,6 +17770,38 @@
         }
       }
     },
+    "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parts whose registers and measured values are written in a YAML file. The contents are copied, so import the file again after changing it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。"
+          }
+        }
+      }
+    },
+    "レジスターの定義がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no register is defined there."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レジスターの定義がありません。"
+          }
+        }
+      }
+    },
     "レジスター不明": {
       "localizations": {
         "en": {
@@ -20457,6 +20667,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使えるテンプレート変数: {{.Home}}  {{.Name}}  {{.Hostname}}  {{.UID}}  {{.User}}  {{.Param.キー}}"
+          }
+        }
+      }
+    },
+    "使える範囲の外です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this is out of range."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使える範囲の外です。"
           }
         }
       }
@@ -25082,6 +25308,38 @@
         }
       }
     },
+    "定義した部品": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defined Parts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義した部品"
+          }
+        }
+      }
+    },
+    "定義に無いレジスター %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Register %@ isn’t in the definition"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義に無いレジスター %@"
+          }
+        }
+      }
+    },
     "定義のファイルがありません。": {
       "localizations": {
         "en": {
@@ -26545,6 +26803,38 @@
         }
       }
     },
+    "数が合いません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the number of entries is wrong."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数が合いません。"
+          }
+        }
+      }
+    },
+    "数を書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "write a number."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数を書いてください。"
+          }
+        }
+      }
+    },
     "文面をコピー": {
       "localizations": {
         "en": {
@@ -27041,6 +27331,22 @@
         }
       }
     },
+    "書かれていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this is missing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書かれていません。"
+          }
+        }
+      }
+    },
     "書き %@": {
       "localizations": {
         "en": {
@@ -27519,6 +27825,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。"
+          }
+        }
+      }
+    },
+    "書き込めるレジスターには置けません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this can’t be in a writable register."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込めるレジスターには置けません。"
           }
         }
       }
@@ -28004,6 +28326,22 @@
         }
       }
     },
+    "模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers to addresses without a simulated part go to the real parts on the board. A virtual machine that uses a board can’t be paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬の部品の無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"
+          }
+        }
+      }
+    },
     "機器がつなぎ直されました。もう一度選んでください。": {
       "localizations": {
         "en": {
@@ -28390,6 +28728,7 @@
       }
     },
     "温度センサーか GPIO の線を 1 つ以上追加してください。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -28406,6 +28745,7 @@
       }
     },
     "温度センサーと GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -28438,6 +28778,7 @@
       }
     },
     "温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -28470,6 +28811,7 @@
       }
     },
     "温度センサー：%lld、GPIO の線：%lld、配線：%lld": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -28497,6 +28839,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "測った信号ではありません。実物なら %@ 以上かかります。"
+          }
+        }
+      }
+    },
+    "測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a part has a command to measure, the guest reads a new value after it measures again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。"
+          }
+        }
+      }
+    },
+    "測定の命令の条件に合いません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this doesn’t fit the rules for the command to measure."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定の命令の条件に合いません。"
           }
         }
       }
@@ -29504,6 +29878,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "稼働中（%lld 台接続）"
+          }
+        }
+      }
+    },
+    "空か、長すぎるか、使えない文字を含んでいます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this is empty, too long, or has characters that can’t be used."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空か、長すぎるか、使えない文字を含んでいます。"
           }
         }
       }
@@ -31529,6 +31919,22 @@
         }
       }
     },
+    "読み取れません（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "can’t be read (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取れません（%@）。"
+          }
+        }
+      }
+    },
     "読み込み": {
       "localizations": {
         "en": {
@@ -32773,6 +33179,38 @@
         }
       }
     },
+    "部品「%@」: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part “%1$@”: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品「%@」: %@"
+          }
+        }
+      }
+    },
+    "部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The definitions of the parts and GPIO lines and the recording for replay are deleted too. This can’t be undone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。"
+          }
+        }
+      }
+    },
     "部品の ID %@": {
       "localizations": {
         "en": {
@@ -32785,6 +33223,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "部品の ID %@"
+          }
+        }
+      }
+    },
+    "部品を削除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Part"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品を削除"
+          }
+        }
+      }
+    },
+    "部品を追加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Part"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部品を追加"
           }
         }
       }
