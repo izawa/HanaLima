@@ -89,7 +89,7 @@ This guide conforms to [the ASSISTANTS.md spec 1.1](https://github.com/izawa/ass
 
 ## Requirements
 
-- macOS 26 or later (developed on macOS 27 with Apple Silicon; Intel Macs are untested)
+- macOS 26 or later (developed on macOS 27). The released app is for Apple Silicon only
 - [Lima](https://lima-vm.io/) 2.3 or later, from Homebrew
 - To build: Xcode 26 or later, including the Metal Toolchain (required by [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm))
 

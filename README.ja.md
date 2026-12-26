@@ -89,7 +89,7 @@ HanaLima でしたいことがあるときは、使っている AI アシスタ�
 
 ## 動作環境
 
-- macOS 26 以降（macOS 27 / Apple Silicon で開発。Intel Mac は未確認）
+- macOS 26 以降（macOS 27 で開発）。配布しているアプリは Apple シリコン専用です
 - Homebrew の [Lima](https://lima-vm.io/) 2.3 以降
 - ビルドには Xcode 26 以降と Metal Toolchain が必要（[SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) が使います）
 
