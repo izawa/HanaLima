@@ -133,9 +133,16 @@ private struct PartRows: View {
     let monitor: BoardMonitor
     let part: BoardStatus.Part
 
+    private struct Row: Identifiable {
+        let id: String
+        let value: BoardStatus.Part.Value
+    }
+
     var body: some View {
         LabeledContent { EmptyView() } label: { Text(verbatim: "\(part.name) \(BoardRowText.hex(part.address))") }
-        ForEach(part.values, id: \.name) { value in
+        // The form takes the rows of all parts together: with IDs that two parts share, it mixes them up.
+        ForEach(part.values.map { Row(id: "\(part.address) \($0.name)", value: $0) }) { row in
+            let value = row.value
             let binding = Binding(get: { monitor.value(value, of: part.address) },
                                   set: { monitor.setValue(min(max($0, value.min), value.max), of: value.name, at: part.address) })
             // One digit of about a hundredth of the range.

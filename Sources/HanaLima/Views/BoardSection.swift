@@ -296,6 +296,12 @@ private struct PartEditorRows: View {
     @Binding var draft: BoardDraft
     @Binding var part: BoardDraft.Part
 
+    private struct Row: Identifiable {
+        let id: String
+        let index: Int
+        let value: I2CPartDefinition.Value
+    }
+
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
@@ -313,7 +319,9 @@ private struct PartEditorRows: View {
             Button("部品を削除", systemImage: "minus.circle") { draft.parts.removeAll { $0.id == part.id } }
                 .labelStyle(.iconOnly).buttonStyle(.borderless)
         }
-        ForEach(Array((part.definition.values ?? []).enumerated()), id: \.offset) { index, value in
+        // The form takes the rows of all parts together: with IDs that two parts share, it mixes them up.
+        ForEach((part.definition.values ?? []).enumerated().map { Row(id: "\(part.id) \($0)", index: $0, value: $1) }) { row in
+            let index = row.index, value = row.value
             HStack {
                 Text(verbatim: value.name).padding(.leading, 12)
                 Spacer()

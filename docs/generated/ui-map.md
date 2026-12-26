@@ -701,21 +701,21 @@
   - 56　文　測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。 ／ If a part has a command to measure, the guest reads a new value after it measures again.
   - 61　区画　GPIO の線 ／ GPIO Lines
 
-## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:329）
+## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:336）
 
-- 332　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
-- 333　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
-- 334　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
-- 335　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
-- 336　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
-- 337　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
+- 339　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
+- 340　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
+- 341　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
+- 342　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
+- 343　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
+- 344　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
 
-## USBBoard（Sources/HanaLima/Views/BoardTab.swift:342）
+## USBBoard（Sources/HanaLima/Views/BoardTab.swift:349）
 
-- 345　文字列　接続中 ／ Connected
-- 346　文字列　見つかりません ／ Not found
-- 347　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
-- 348　文字列　使えません（この HanaLima が対応していない種類の基板） ／ Unusable (this version of HanaLima doesn’t support this kind of board)
+- 352　文字列　接続中 ／ Connected
+- 353　文字列　見つかりません ／ Not found
+- 354　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
+- 355　文字列　使えません（この HanaLima が対応していない種類の基板） ／ Unusable (this version of HanaLima doesn’t support this kind of board)
 
 ## BoardEventTable（Sources/HanaLima/Views/BoardEventTable.swift）
 中: Coordinator ／ 元: BoardTab
@@ -873,61 +873,61 @@
   - 115　入力欄　温度 ／ Temperature
   - 125　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
 
-## LineGrid（Sources/HanaLima/Views/BoardTab.swift:161）
+## LineGrid（Sources/HanaLima/Views/BoardTab.swift:168）
 元: BoardTab
 
 - `body`
-  - 168　文　名前 ／ Name
-  - 169　文　方向 ／ Direction
-  - 170　文　値 ／ Value
-  - 171　文　外からの値 ／ From Outside
-  - 172　文　割り込みの条件 ／ Interrupt
-  - 173　文　配線の相手 ／ Wired To
-  - 183　文　元の値 … ／ actual …
-  - 185　スイッチ　外からの値 ／ From Outside
-  - 190　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
-  - 191　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
-  - 197　ラベル　出力がぶつかっています ／ Two outputs disagree
+  - 175　文　名前 ／ Name
+  - 176　文　方向 ／ Direction
+  - 177　文　値 ／ Value
+  - 178　文　外からの値 ／ From Outside
+  - 179　文　割り込みの条件 ／ Interrupt
+  - 180　文　配線の相手 ／ Wired To
+  - 190　文　元の値 … ／ actual …
+  - 192　スイッチ　外からの値 ／ From Outside
+  - 197　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
+  - 198　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
+  - 204　ラベル　出力がぶつかっています ／ Two outputs disagree
 
-## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:207）
+## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:214）
 元: BoardTab
 
 - `body`
-  - 215　選択　表示する通信 ／ Events to Show
-  - 216　選択　すべて ／ All
-  - 217　文　失敗した通信 ／ Failed Transfers
-  - 218　文　障害が変えたもの ／ Changed by Faults
-  - 226　文　… 件 ／ …
-  - 228　スイッチ　止める ／ Freeze
-  - 230　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
-  - 231　ボタン　最新へ ／ Go to Latest
-  - 232　ボタン　消去 ／ Clear
-  - 233　メニュー　保存 ／ Save
-  - 234　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
-  - 235　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
-  - 245　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
+  - 222　選択　表示する通信 ／ Events to Show
+  - 223　選択　すべて ／ All
+  - 224　文　失敗した通信 ／ Failed Transfers
+  - 225　文　障害が変えたもの ／ Changed by Faults
+  - 233　文　… 件 ／ …
+  - 235　スイッチ　止める ／ Freeze
+  - 237　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
+  - 238　ボタン　最新へ ／ Go to Latest
+  - 239　ボタン　消去 ／ Clear
+  - 240　メニュー　保存 ／ Save
+  - 241　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
+  - 242　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
+  - 252　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
 
-## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:261）
+## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:268）
 元: BoardTab
 
 - `body`
-  - 269　文　選んだ 2 点の差: … ／ Between the two selected: …
-  - 271　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
-  - 275　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
-  - 278　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
-  - 280　選択　実物のバスの速さ ／ Speed of a Real Bus
-  - 285　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
-  - 286　ボタン　縮小 ／ Zoom Out
-  - 287　ボタン　拡大 ／ Zoom In
+  - 276　文　選んだ 2 点の差: … ／ Between the two selected: …
+  - 278　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
+  - 282　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
+  - 285　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
+  - 287　選択　実物のバスの速さ ／ Speed of a Real Bus
+  - 292　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
+  - 293　ボタン　縮小 ／ Zoom Out
+  - 294　ボタン　拡大 ／ Zoom In
 
-## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:299）
+## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:306）
 中: BoardWaveform ／ 元: BoardTab
 
 - `body`
-  - 310　文　計算した波形 ／ Computed Waveform
-  - 311　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
-  - 313　ボタン　VCD に保存… ／ Save as VCD…
-  - 324　文　波形は描けません。… ／ There is no waveform. …
+  - 317　文　計算した波形 ／ Computed Waveform
+  - 318　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
+  - 320　ボタン　VCD に保存… ／ Save as VCD…
+  - 331　文　波形は描けません。… ／ There is no waveform. …
 
 ## BoardWaveform（Sources/HanaLima/Views/BoardWaveform.swift）
 中: Canvas ／ 元: BoardWaveformPane
@@ -1137,24 +1137,24 @@
 元: BoardEditorSheet
 
 - `body`
-  - 308　文　アドレス ／ Address
-  - 309　入力欄　アドレス ／ Address
-  - 313　ボタン　部品を削除 ／ Remove Part
+  - 314　文　アドレス ／ Address
+  - 315　入力欄　アドレス ／ Address
+  - 319　ボタン　部品を削除 ／ Remove Part
 
-## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:331）
+## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:339）
 元: BoardEditorSheet
 
 - `body`
-  - 339　入力欄　名前 ／ Name
-  - 342　文　配線の相手 ／ Wired To
-  - 344　ボタン　なし ／ None
-  - 349　区画　USB の基板の端子 ／ Pins of the USB Board
-  - 352　文　…（入力のみ） ／ … (Input Only)
-  - 363　文　なし ／ None
-  - 367　文字列　配線の相手 ／ Wired To
-  - 369　ボタン　上へ移動 ／ Move Up
-  - 370　ボタン　下へ移動 ／ Move Down
-  - 371　ボタン　線を削除 ／ Delete Line
+  - 347　入力欄　名前 ／ Name
+  - 350　文　配線の相手 ／ Wired To
+  - 352　ボタン　なし ／ None
+  - 357　区画　USB の基板の端子 ／ Pins of the USB Board
+  - 360　文　…（入力のみ） ／ … (Input Only)
+  - 371　文　なし ／ None
+  - 375　文字列　配線の相手 ／ Wired To
+  - 377　ボタン　上へ移動 ／ Move Up
+  - 378　ボタン　下へ移動 ／ Move Down
+  - 379　ボタン　線を削除 ／ Delete Line
 
 ## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:259）
 元: ConfigForm
