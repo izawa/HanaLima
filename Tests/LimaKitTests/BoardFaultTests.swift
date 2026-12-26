@@ -22,7 +22,7 @@ struct BoardI2CFaultTests {
         try arm(.fail)
         let answers = transfer([.init(address: 0x49, .write([7, 0, 0x80])), .init(address: 0x48, .write([7, 0, 0x80])), Self.read], &bus)
         #expect(answers == [.ok([]), .struck, .skipped])
-        #expect(bus.status.map(\.offset) == [0, 1], "what came before is done, the part didn't get its own")
+        #expect(bus.sensors.map(\.offset) == [0, 1], "what came before is done, the part didn't get its own")
         // A transfer that doesn't get to the part, or isn't about it, doesn't count.
         #expect(transfer([.init(address: 0x10, .write([])), Self.read, Self.read], &bus) == [.refused(byte: 0), .skipped, .skipped])
         #expect(transfer([.init(address: 0x49, .read(2))], &bus) == [.ok([0, 0x80])], "the register it wrote")

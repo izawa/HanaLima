@@ -840,26 +840,26 @@
 
 - `body`
   - 151　選択　部品 ／ Part
-  - 156　文　実物の部品 … ／ Real Part …
-  - 161　選択　線 ／ Line
-  - 165　選択　種類 ／ Type
-  - 169　文字列　ゲストに見せる値（16 進） ／ Value the guest gets (hex)
-  - 170　文字列　反転するビット（16 進） ／ Bits to flip (hex)
-  - 172　選択　値 ／ Value
-  - 178　文字列　往復の回数 ／ Bounces
-  - 179　文字列　間隔（ms） ／ Interval (ms)
-  - 185　文字列　始める通信（回目） ／ First transfer
-  - 186　スイッチ　回数を限る ／ Limit how often
-  - 187　文字列　起こす回数 ／ Times
-  - 189　文　障害を入れてから数えます。書いてから読む、のようなひとまとまりの通信を 1 回と数えます。 ／ Counted from when you add the fault. A combined transfer, such as a write followed by a read, counts as one.
-  - 196　ボタン　キャンセル ／ Cancel
-  - 197　ボタン　入れる ／ Add
-- 251　文字列　1 バイトか 2 バイトを、「0C 80」のように入力してください。 ／ Enter one or two bytes, such as “0C 80”.
-- 253　文字列　この部品からちょうど … バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。 ／ Affects transfers that successfully read a block of this many bytes from the part: …. The register doesn’t matter. 
-- 255　文字列　温度を読むプログラムには、… と見えます。 ／ A program that reads the temperature sees ….
-- 256　文字列　この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。 ／ Transfers to this part fail without reaching it. Reads and writes earlier in the same transfer are carried out.
-- 257　文字列　この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。 ／ Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt.
-- 258　文字列　押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。 ／ As with the contacts of a push button, each change goes back and forth before it settles.
+  - 158　文　実物の部品 … ／ Real Part …
+  - 163　選択　線 ／ Line
+  - 167　選択　種類 ／ Type
+  - 171　文字列　ゲストに見せる値（16 進） ／ Value the guest gets (hex)
+  - 172　文字列　反転するビット（16 進） ／ Bits to flip (hex)
+  - 174　選択　値 ／ Value
+  - 180　文字列　往復の回数 ／ Bounces
+  - 181　文字列　間隔（ms） ／ Interval (ms)
+  - 187　文字列　始める通信（回目） ／ First transfer
+  - 188　スイッチ　回数を限る ／ Limit how often
+  - 189　文字列　起こす回数 ／ Times
+  - 191　文　障害を入れてから数えます。書いてから読む、のようなひとまとまりの通信を 1 回と数えます。 ／ Counted from when you add the fault. A combined transfer, such as a write followed by a read, counts as one.
+  - 198　ボタン　キャンセル ／ Cancel
+  - 199　ボタン　入れる ／ Add
+- 253　文字列　1 バイトか 2 バイトを、「0C 80」のように入力してください。 ／ Enter one or two bytes, such as “0C 80”.
+- 255　文字列　この部品からちょうど … バイトを読んで成功した通信が対象です。どのレジスターを読んだかは区別しません。 ／ Affects transfers that successfully read a block of this many bytes from the part: …. The register doesn’t matter. 
+- 257　文字列　温度を読むプログラムには、… と見えます。 ／ A program that reads the temperature sees ….
+- 258　文字列　この部品への通信を、部品に届けずに失敗させます。同じ通信の中で、それより前の読み書きは実行します。 ／ Transfers to this part fail without reaching it. Reads and writes earlier in the same transfer are carried out.
+- 259　文字列　この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。 ／ Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt.
+- 260　文字列　押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。 ／ As with the contacts of a push button, each change goes back and forth before it settles.
 
 ## SensorRow（Sources/HanaLima/Views/BoardTab.swift:93）
 元: BoardTab

@@ -122,7 +122,7 @@ public final class BoardFaults {
 
     /// `realParts` are the addresses of the USB board's parts.
     public func arm(_ fault: BoardFault, on board: BoardDefinition, realParts: [UInt8] = []) throws(BoardFault.Refusal) {
-        let parts = (board.i2c?.map(\.address) ?? []) + realParts
+        let parts = board.addresses + realParts
         guard fault.fits(parts: parts, lineCount: board.gpio?.lines.count ?? 0),
               !status.contains(where: { $0.fault.id == fault.id }) else { throw .invalid }
         let bus: ReferenceWritableKeyPath<BoardFaults, BoardFaultStatus?> = fault.isI2C ? \.i2c : \.gpio

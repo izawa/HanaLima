@@ -79,33 +79,34 @@
 - 159　文字列　この HanaLima では使えない定義です（version …）。 ／ This HanaLima can’t use this definition (version …).
 - 160　文字列　温度センサーか GPIO の線を 1 つ以上追加してください。 ／ Add at least one temperature sensor or GPIO line.
 - 161　文字列　温度センサーのアドレスには … を使えません。 ／ A temperature sensor can’t have the address ….
-- 162　文字列　アドレス … の温度センサーが 2 台あります。 ／ Two temperature sensors have the address ….
+- 162　文字列　アドレス … の部品が 2 つあります。 ／ Two parts have the address ….
 - 164　文字列　… の温度には、…〜… の数を入力してください。 ／ Enter a number from … to … as the temperature of ….
-- 165　文字列　GPIO の線は 1〜… 本です。 ／ There must be 1 to … GPIO lines.
-- 166　文字列　番号 … の線の名前を、半角の英数字と記号で 31 文字までにしてください。 ／ Name line … with 1 to 31 ASCII letters, digits and symbols.
-- 167　文字列　「…」という名前の線が 2 本あります。 ／ Two lines are named “…”.
-- 168　文字列　配線には両端の線の名前が要ります。 ／ A wire needs the names of the lines at both ends.
-- 169　文字列　「…」に 2 つの配線があります。 ／ “…” has two wires.
-- 170　文字列　2 本の線が … につながっています。 ／ Two lines are connected to ….
-- 171　文字列　配線の相手の「…」という線がありません。 ／ There is no line “…” for a wire to connect to.
+- 166　文字列　アドレス … の部品の定義に誤りがあります（…）。 ／ The definition of the part at address … has a mistake (…).
+- 167　文字列　GPIO の線は 1〜… 本です。 ／ There must be 1 to … GPIO lines.
+- 168　文字列　番号 … の線の名前を、半角の英数字と記号で 31 文字までにしてください。 ／ Name line … with 1 to 31 ASCII letters, digits and symbols.
+- 169　文字列　「…」という名前の線が 2 本あります。 ／ Two lines are named “…”.
+- 170　文字列　配線には両端の線の名前が要ります。 ／ A wire needs the names of the lines at both ends.
+- 171　文字列　「…」に 2 つの配線があります。 ／ “…” has two wires.
+- 172　文字列　2 本の線が … につながっています。 ／ Two lines are connected to ….
+- 173　文字列　配線の相手の「…」という線がありません。 ／ There is no line “…” for a wire to connect to.
 
-## BoardRecording（Sources/HanaLima/AppModel+Board.swift:176）
+## BoardRecording（Sources/HanaLima/AppModel+Board.swift:178）
 
-- 179　文字列　記録のファイルがありません。 ／ There is no recording file.
-- 180　文字列　再生用の記録のファイルではありません。通信の一覧を保存したファイルは、再生に使えません。 ／ This isn’t a recording for replay. A saved list of events can’t be replayed.
-- 181　文字列　この HanaLima では読めない形式の記録です（バージョン …）。 ／ This version of HanaLima can’t read this recording (format version …).
-- 182　文字列　記録のファイルが途中で切れているか、壊れています。 ／ The recording file is cut short or damaged.
+- 181　文字列　記録のファイルがありません。 ／ There is no recording file.
+- 182　文字列　再生用の記録のファイルではありません。通信の一覧を保存したファイルは、再生に使えません。 ／ This isn’t a recording for replay. A saved list of events can’t be replayed.
+- 183　文字列　この HanaLima では読めない形式の記録です（バージョン …）。 ／ This version of HanaLima can’t read this recording (format version …).
+- 184　文字列　記録のファイルが途中で切れているか、壊れています。 ／ The recording file is cut short or damaged.
 
-## BoardTape（Sources/HanaLima/AppModel+Board.swift:187）
+## BoardTape（Sources/HanaLima/AppModel+Board.swift:189）
 
-- 190　文字列　記録か再生の状態が変わっています。いまの状態を見てください。 ／ The recording or replay is in another state now. Check the current state.
-- 191　文字列　ゲストのプログラムが線を使っているか、I2C の通信の途中です。gpiomon などを終えてから、もう一度試してください。 ／ A program in the guest is using a line, or an I2C transfer is under way. Quit programs such as gpiomon and try again.
-- 192　文字列　この記録は、線の名前か順序、配線、実物の端子につなぐ線、その線を出力にできるかどうか、I2C バスの有無が違うボードのものです。設定タブで同じ構成にすると再生できます。 ／ This recording is from a board that differs in the names or order of its lines, its wiring, the lines connected to real pins, whether those can be outputs, or whether it has an I2C bus. To play it, set up the same configuration in the Settings tab.
-- 193　文字列　再生中は値を変えられません。 ／ Values can’t be changed during a replay.
-- 194　文字列　障害が入っているあいだは、記録も再生も始められません。先に障害を解除してください。 ／ You can’t record or replay while there is a fault. Clear it first.
-- 195　文字列　まだ何も記録していません。 ／ Nothing has been recorded yet.
-- 197　文字列　記録のファイルを読めません。壊れているか、この HanaLima では読めない形式です。 ／ The recording file can’t be read. It is damaged or in a format this version of HanaLima doesn’t know.
-- 198　文字列　記録を保存できませんでした。Mac の空き容量を確かめてください。 ／ The recording couldn’t be saved. Check the free space on your Mac.
+- 192　文字列　記録か再生の状態が変わっています。いまの状態を見てください。 ／ The recording or replay is in another state now. Check the current state.
+- 193　文字列　ゲストのプログラムが線を使っているか、I2C の通信の途中です。gpiomon などを終えてから、もう一度試してください。 ／ A program in the guest is using a line, or an I2C transfer is under way. Quit programs such as gpiomon and try again.
+- 194　文字列　この記録は、線の名前か順序、配線、実物の端子につなぐ線、その線を出力にできるかどうか、I2C バスの有無が違うボードのものです。設定タブで同じ構成にすると再生できます。 ／ This recording is from a board that differs in the names or order of its lines, its wiring, the lines connected to real pins, whether those can be outputs, or whether it has an I2C bus. To play it, set up the same configuration in the Settings tab.
+- 195　文字列　再生中は値を変えられません。 ／ Values can’t be changed during a replay.
+- 196　文字列　障害が入っているあいだは、記録も再生も始められません。先に障害を解除してください。 ／ You can’t record or replay while there is a fault. Clear it first.
+- 197　文字列　まだ何も記録していません。 ／ Nothing has been recorded yet.
+- 199　文字列　記録のファイルを読めません。壊れているか、この HanaLima では読めない形式です。 ／ The recording file can’t be read. It is damaged or in a format this version of HanaLima doesn’t know.
+- 200　文字列　記録を保存できませんでした。Mac の空き容量を確かめてください。 ／ The recording couldn’t be saved. Check the free space on your Mac.
 
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:5）
 

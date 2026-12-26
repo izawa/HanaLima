@@ -1,0 +1,30 @@
+version: 1
+name: BME280
+address: 0x76
+notes: フィルターと測定時間は再現しない。
+
+registers:
+  - { at: 0x88, name: calib00, bytes: [0x00, 0x40, 0xFF, 0x7F, 0x00, 0x00, 0x60, 0x6D,
+                                       0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                       0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                       0x00, 0x00], varies: true }
+  - { at: 0xD0, name: id,        bytes: [0x60] }
+  - { at: 0xE0, name: reset,     bytes: [0x00], resetOn: 0xB6 }
+  - { at: 0xE1, name: calib26,   bytes: [0xCD, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00], varies: true }
+  - { at: 0xF2, name: ctrl_hum,  bytes: [0x00], writable: [0x07] }
+  - { at: 0xF3, name: status,    bytes: [0x00], varies: true }
+  - { at: 0xF4, name: ctrl_meas, bytes: [0x00], writable: [0xFF],
+      measure: { mask: 0x03, once: [0x01, 0x02], always: [0x03] } }
+  - { at: 0xF5, name: config,    bytes: [0x00], writable: [0xFD] }
+  - { at: 0xF7, name: data,      bytes: [0x80, 0x00, 0x00, 0x80, 0x00, 0x00, 0x80, 0x00] }
+
+values:
+  - { name: pressure,    unit: hPa, at: 0xF7, format: u24be, shift: 4,
+      min: 300, max: 1100, initial: 1013, scale: -448,     offset: 1048576,
+      enabledBy: { at: 0xF4, mask: 0x1C } }
+  - { name: temperature, unit: ℃,  at: 0xFA, format: u24be, shift: 4,
+      min: -40, max: 85,   initial: 25,   scale: 2560.078, offset: 262144,
+      enabledBy: { at: 0xF4, mask: 0xE0 } }
+  - { name: humidity,    unit: "%", at: 0xFD, format: u16be,
+      min: 0,   max: 100,  initial: 50,   scale: 319.688,  offset: 0,
+      enabledBy: { at: 0xF2, mask: 0x07 } }

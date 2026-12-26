@@ -12,6 +12,22 @@ public struct BoardStatus: Codable, Equatable, Sendable {
         public let reading: Double
     }
 
+    /// A part from a person's definition.
+    public struct Part: Codable, Equatable, Sendable {
+        public struct Value: Codable, Equatable, Sendable {
+            public let name: String
+            public let unit: String
+            public let min: Double
+            public let max: Double
+            /// What the part would measure now; the guest reads what it did measure.
+            public let value: Double
+        }
+
+        public let address: UInt8
+        public let name: String
+        public let values: [Value]
+    }
+
     public struct Line: Codable, Equatable, Sendable {
         public let name: String
         public let direction: GPIODirection
@@ -45,6 +61,8 @@ public struct BoardStatus: Codable, Equatable, Sendable {
     /// This run of the VM: events count from its start, and changes are for it only.
     public let runID: UUID
     public let sensors: [Sensor]
+    /// Nil from a driver that doesn't know of them.
+    public let parts: [Part]?
     public let lines: [Line]
     /// The number of the last event, 0 before the first.
     public let lastEvent: UInt64
@@ -53,13 +71,14 @@ public struct BoardStatus: Codable, Equatable, Sendable {
     /// Nil when the bus has simulated parts only.
     public let hardware: Hardware?
 
-    public init(runID: UUID, sensors: [Sensor], lines: [Line], lastEvent: UInt64, tape: BoardTapeStatus = .init(state: .idle), faults: [BoardFaultStatus] = [],
+    public init(runID: UUID, sensors: [Sensor], parts: [Part]? = nil, lines: [Line], lastEvent: UInt64, tape: BoardTapeStatus = .init(state: .idle), faults: [BoardFaultStatus] = [],
                 hardware: Hardware? = nil) {
         self.hardware = hardware
         self.faults = faults
         self.tape = tape
         self.runID = runID
         self.sensors = sensors
+        self.parts = parts
         self.lines = lines
         self.lastEvent = lastEvent
     }
@@ -72,10 +91,10 @@ public struct BoardStatus: Codable, Equatable, Sendable {
     /// It is a pin of the USB board, also while the board is away: not for a person to change.
     public func isReal(_ line: Int) -> Bool { hardware != nil && lines[line].pin != nil }
 
-    /// The addresses that an I2C fault can be about: the simulated sensors, then the real parts.
+    /// The addresses that an I2C fault can be about: the simulated parts, then the real ones.
     public var faultableParts: [UInt8] {
-        let sensors = sensors.map(\.address)
-        return sensors + (hardware?.partAddresses ?? []).filter { !sensors.contains($0) }
+        let simulated = sensors.map(\.address) + (parts ?? []).map(\.address)
+        return simulated + (hardware?.partAddresses ?? []).filter { !simulated.contains($0) }
     }
 
     /// Both ends are outputs, with different values.
@@ -88,5 +107,7 @@ public struct BoardStatus: Codable, Equatable, Sendable {
 /// What can be changed while the VM runs. It lasts until the VM stops, also when the guest restarts.
 public enum BoardChange: Codable, Equatable, Sendable {
     case temperature(address: UInt8, celsius: Double)
+    /// Of a part from a person's definition.
+    case value(address: UInt8, name: String, Double)
     case outside(line: Int, high: Bool)
 }

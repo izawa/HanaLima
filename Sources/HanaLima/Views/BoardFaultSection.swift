@@ -152,6 +152,8 @@ private struct BoardFaultSheet: View {
                             ForEach(status.faultableParts, id: \.self) { part in
                                 if isSensor(part) {
                                     Text(verbatim: "TMP117 \(BoardRowText.hex(part))").tag(part)
+                                } else if let defined = status.parts?.first(where: { $0.address == part }) {
+                                    Text(verbatim: "\(defined.name) \(BoardRowText.hex(part))").tag(part)
                                 } else {
                                     Text("実物の部品 \(BoardRowText.hex(part))").tag(part)
                                 }

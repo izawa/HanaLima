@@ -31,6 +31,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         case badAddress(UInt8), duplicateAddress(UInt8), badTemperature(address: UInt8)
         /// `line` is the number of the line.
         case lineCount, badName(line: Int), duplicateName(String)
+        case part(address: UInt8, I2CPartDefinition.Problem)
         case wireEnds, twoWires(String), unknownLine(String), sharedPin(Pin)
 
         public var description: String {
@@ -39,8 +40,9 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
             case .version(let version): "version \(version) is not supported"
             case .empty: "there is neither i2c nor gpio"
             case .badAddress(let address): "a tmp117 can't be at address \(address)"
-            case .duplicateAddress(let address): "two sensors have the address \(address)"
+            case .duplicateAddress(let address): "two parts have the address \(address)"
             case .badTemperature(let address): "the temperature of the sensor at \(address) is outside a tmp117's range"
+            case .part(let address, let problem): "the part at address \(address): \(problem)"
             case .lineCount: "there must be 1 to \(BoardDefinition.maxLines) gpio lines"
             case .badName(let line): "gpio line \(line) needs a name of 1 to 31 printable ASCII characters"
             case .duplicateName(let name): "two gpio lines have the name \(name.debugDescription)"
@@ -100,15 +102,28 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         }
     }
 
-    public var version = 1
-    /// Without one of these, the guest doesn't get that device.
+    /// 2 with parts, so that a driver that doesn't know of them refuses the board: it would send
+    /// what is for them to a real part.
+    public let version: Int
+    /// Without sensors, parts and an empty list of sensors, the guest gets no bus.
     public var i2c: [Sensor]?
+    /// Not empty.
+    public let parts: [I2CPartDefinition]?
+    /// Without it, the guest gets no lines.
     public var gpio: GPIO?
 
-    public init(i2c: [Sensor]? = nil, gpio: GPIO? = nil) {
+    public init(i2c: [Sensor]? = nil, parts: [I2CPartDefinition]? = nil, gpio: GPIO? = nil) {
+        version = parts == nil ? 1 : 2
+        self.parts = parts
         self.i2c = i2c
         self.gpio = gpio
     }
+
+    public var hasBus: Bool { i2c != nil || parts != nil }
+    /// Of the simulated parts.
+    var addresses: [UInt8] { (i2c ?? []).map(\.address) + (parts ?? []).map(\.address) }
+
+    private static let maxFileSize = 1 << 20
 
     public static func url(instanceDir: URL, id: UUID) -> URL {
         instanceDir.appending(path: "hanalima-board-\(id.uuidString.lowercased()).json")
@@ -118,16 +133,16 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         try read(instanceDir: instanceDir, id: id).definition
     }
 
-    /// Also whether saving `definition` again would keep everything the file says: one written by
-    /// hand can have keys that this version doesn't know.
+    /// Also whether the app's editor would keep everything the file says: it knows nothing of parts,
+    /// and a file written by hand can have keys that this version doesn't know.
     public static func read(instanceDir: URL, id: UUID) throws -> (definition: BoardDefinition, isComplete: Bool) {
         let file = url(instanceDir: instanceDir, id: id)
         do {
-            guard let data = try CheckedFile.read(file, limit: 1 << 20) else { throw Problem.missing }
+            guard let data = try CheckedFile.read(file, limit: maxFileSize) else { throw Problem.missing }
             let definition = try JSONDecoder().decode(BoardDefinition.self, from: data)
             try definition.validate()
             func json(_ data: Data) throws -> JSONValue { try JSONDecoder().decode(JSONValue.self, from: data) }
-            return (definition, try json(data) == json(JSONEncoder().encode(definition)))
+            return (definition, try definition.parts == nil && json(data) == json(JSONEncoder().encode(definition)))
         } catch {
             throw Failure("\(file.lastPathComponent): \(error)", problem: error as? Problem)
         }
@@ -137,18 +152,24 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         try validate()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try CheckedFile.write(encoder.encode(self), to: Self.url(instanceDir: instanceDir, id: id), replacing: replacing)
+        let data = try encoder.encode(self)
+        guard data.count <= Self.maxFileSize else { throw Failure("the definition is larger than 1 MiB") }
+        try CheckedFile.write(data, to: Self.url(instanceDir: instanceDir, id: id), replacing: replacing)
     }
 
     func validate() throws(Problem) {
-        guard version == 1 else { throw .version(version) }
-        guard i2c != nil || gpio != nil else { throw .empty }
+        guard version == (parts == nil ? 1 : 2) else { throw .version(version) }
+        guard hasBus || gpio != nil, parts?.isEmpty != true else { throw .empty }
         try gpio?.validate()
         var addresses: Set<UInt8> = []
         for sensor in i2c ?? [] {
             guard Self.sensorAddresses.contains(sensor.address) else { throw .badAddress(sensor.address) }
             guard addresses.insert(sensor.address).inserted else { throw .duplicateAddress(sensor.address) }
             guard Self.sensorCelsius.contains(sensor.celsius) else { throw .badTemperature(address: sensor.address) }
+        }
+        for part in parts ?? [] {
+            do { try part.validate() } catch { throw .part(address: part.address, error) }
+            guard addresses.insert(part.address).inserted else { throw .duplicateAddress(part.address) }
         }
     }
 }

@@ -159,9 +159,11 @@ extension BoardDefinition.Problem {
         case .version(let version): String(localized: "この HanaLima では使えない定義です（version \(version)）。")
         case .empty: String(localized: "温度センサーか GPIO の線を 1 つ以上追加してください。")
         case .badAddress(let address): String(localized: "温度センサーのアドレスには \(BoardRowText.hex(address)) を使えません。")
-        case .duplicateAddress(let address): String(localized: "アドレス \(BoardRowText.hex(address)) の温度センサーが 2 台あります。")
+        case .duplicateAddress(let address): String(localized: "アドレス \(BoardRowText.hex(address)) の部品が 2 つあります。")
         case .badTemperature(let address):
             String(localized: "\(BoardRowText.hex(address)) の温度には、\(Int(range.lowerBound))〜\(Int(range.upperBound)) の数を入力してください。")
+        case .part(let address, let problem):
+            String(localized: "アドレス \(BoardRowText.hex(address)) の部品の定義に誤りがあります（\(problem.place)）。")
         case .lineCount: String(localized: "GPIO の線は 1〜\(BoardDefinition.maxLines) 本です。")
         case .badName(let line): String(localized: "番号 \(line) の線の名前を、半角の英数字と記号で 1〜31 文字にしてください。")
         case .duplicateName(let name): String(localized: "「\(name)」という名前の線が 2 本あります。")

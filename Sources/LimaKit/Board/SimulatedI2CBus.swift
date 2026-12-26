@@ -56,26 +56,62 @@ public enum I2CAnswer: Equatable, Sendable {
     }
 }
 
-/// The sensors of a board definition. They keep their registers when the guest restarts, as parts
+/// A part that answers without there being one.
+enum SimulatedI2CPart: Sendable {
+    case tmp117(TMP117)
+    case defined(DefinedI2CPart)
+
+    mutating func perform(_ direction: I2CMessage.Direction) -> I2CAnswer {
+        switch self {
+        case .tmp117(var sensor):
+            defer { self = .tmp117(sensor) }
+            return switch direction {
+            case .write(let bytes): sensor.write(bytes)
+            case .read(let count): sensor.read(count)
+            }
+        case .defined(var part):
+            defer { self = .defined(part) }
+            return switch direction {
+            case .write(let bytes): part.write(bytes)
+            case .read(let count): part.read(count)
+            }
+        }
+    }
+}
+
+/// The simulated parts of a board definition. They keep their registers when the guest restarts, as parts
 /// with their own power would.
 public struct SimulatedI2CBus: Sendable {
-    private var sensors: [UInt8: TMP117]
+    private var all: [UInt8: SimulatedI2CPart]
 
     /// From a validated definition (`BoardDefinition.load`).
-    public init(_ definition: [BoardDefinition.Sensor]) {
-        sensors = Dictionary(uniqueKeysWithValues: definition.map { ($0.address, TMP117(celsius: $0.celsius)) })
+    public init(_ sensors: [BoardDefinition.Sensor], parts: [I2CPartDefinition] = []) {
+        all = Dictionary(uniqueKeysWithValues: sensors.map { ($0.address, .tmp117(TMP117(celsius: $0.celsius))) }
+                         + parts.map { ($0.address, .defined(DefinedI2CPart($0))) })
     }
 
-    public func hasSensor(at address: UInt8) -> Bool { sensors[address] != nil }
+    public func hasPart(at address: UInt8) -> Bool { all[address] != nil }
+    public var addresses: [UInt8] { all.keys.sorted() }
 
-    public var status: [BoardStatus.Sensor] {
-        sensors.sorted { $0.key < $1.key }.map { $0.value.status(address: $0.key) }
+    public var sensors: [BoardStatus.Sensor] {
+        addresses.compactMap { if case .tmp117(let sensor) = all[$0] { sensor.status(address: $0) } else { nil } }
+    }
+
+    public var parts: [BoardStatus.Part] {
+        addresses.compactMap { if case .defined(let part) = all[$0] { part.status() } else { nil } }
     }
 
     public mutating func setTemperature(_ celsius: Double, at address: UInt8) throws {
-        guard sensors[address] != nil else { throw BoardDefinition.Failure("there is no sensor at address \(address)") }
+        guard case .tmp117(var sensor) = all[address] else { throw BoardDefinition.Failure("there is no sensor at address \(address)") }
         guard TMP117.celsius.contains(celsius) else { throw BoardDefinition.Failure("\(celsius) °C is outside a tmp117's range") }
-        sensors[address]?.measure(celsius)
+        sensor.measure(celsius)
+        all[address] = .tmp117(sensor)
+    }
+
+    public mutating func setValue(_ value: Double, of name: String, at address: UInt8) throws {
+        guard case .defined(var part) = all[address] else { throw BoardDefinition.Failure("there is no defined part at address \(address)") }
+        try part.set(value, of: name)
+        all[address] = .defined(part)
     }
 
     /// One answer per message. What the messages before a refused one changed stays.
@@ -89,9 +125,6 @@ public struct SimulatedI2CBus: Sendable {
     }
 
     private mutating func perform(_ message: I2CMessage) -> I2CAnswer {
-        switch message.direction {
-        case .write(let bytes): sensors[message.address]?.write(bytes) ?? .refused(byte: 0)
-        case .read(let count): sensors[message.address]?.read(count) ?? .refused(byte: 0)
-        }
+        all[message.address]?.perform(message.direction) ?? .refused(byte: 0)
     }
 }

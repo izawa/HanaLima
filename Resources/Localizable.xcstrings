@@ -10961,6 +10961,7 @@
       }
     },
     "アドレス %@ の温度センサーが 2 台あります。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -10972,6 +10973,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "アドレス %@ の温度センサーが 2 台あります。"
+          }
+        }
+      }
+    },
+    "アドレス %@ の部品が 2 つあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two parts have the address %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレス %@ の部品が 2 つあります。"
+          }
+        }
+      }
+    },
+    "アドレス %@ の部品の定義に誤りがあります（%@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The definition of the part at address %1$@ has a mistake (%2$@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレス %1$@ の部品の定義に誤りがあります（%2$@）。"
           }
         }
       }

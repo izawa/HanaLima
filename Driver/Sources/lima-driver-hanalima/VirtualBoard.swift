@@ -53,9 +53,8 @@ final class VirtualBoard: BoardSession {
         }
         gpio?.board = usbBoard
         recordingURL = BoardRecording.url(instanceDir: instanceDir)
-        i2c = (definition.i2c ?? (serial == nil ? nil : [])).map { [queue, trace, tape, faults, usbBoard] in
-            VirtioI2CDevice($0, board: usbBoard, queue: queue, trace: trace, tape: tape, faults: faults)
-        }
+        i2c = definition.hasBus || serial != nil
+            ? VirtioI2CDevice(definition, board: usbBoard, queue: queue, trace: trace, tape: tape, faults: faults) : nil
     }
 
     var hasHardware: Bool { usbBoard != nil }
@@ -79,7 +78,7 @@ final class VirtualBoard: BoardSession {
                 default: break
                 }
                 let events = request.op == .boardTrace ? trace.events(after: request.boardRun == runID ? request.boardAfter ?? 0 : 0) : nil
-                let status = BoardStatus(runID: runID, sensors: i2c?.status ?? [], lines: gpio?.status ?? [], lastEvent: trace.last,
+                let status = BoardStatus(runID: runID, sensors: i2c?.sensors ?? [], parts: i2c?.parts ?? [], lines: gpio?.status ?? [], lastEvent: trace.last,
                                          tape: tape.status, faults: faults.status,
                                          hardware: serial.flatMap { serial in
                                              usbBoard.map { .init(serial: serial, state: $0.state, partAddresses: $0.partAddresses) }
@@ -154,6 +153,9 @@ final class VirtualBoard: BoardSession {
         case .temperature(let address, let celsius):
             guard let i2c else { throw DriverError("the board has no I2C bus") }
             try i2c.setTemperature(celsius, at: address)
+        case .value(let address, let name, let value):
+            guard let i2c else { throw DriverError("the board has no I2C bus") }
+            try i2c.setValue(value, of: name, at: address)
         case .outside(let line, let high):
             guard let gpio else { throw DriverError("the board has no GPIO lines") }
             try gpio.setOutside(high, of: line)

@@ -12,10 +12,10 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     private let faults: BoardFaults
     private let board: USBBoard?
 
-    init(_ definition: [BoardDefinition.Sensor], board: USBBoard?, queue: DispatchQueue, trace: BoardTrace, tape: BoardTape, faults: BoardFaults) {
+    init(_ definition: BoardDefinition, board: USBBoard?, queue: DispatchQueue, trace: BoardTrace, tape: BoardTape, faults: BoardFaults) {
         self.board = board
         self.faults = faults
-        bus = SimulatedI2CBus(definition)
+        bus = SimulatedI2CBus(definition.i2c ?? [], parts: definition.parts ?? [])
         transfer = VirtioI2CTransfer(record: trace.record)
         super.init(queue: queue, trace: trace, tape: tape)
     }
@@ -23,8 +23,10 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     override var kind: BoardEvent.Device { .i2c }
     override var isFree: Bool { !transfer.isWaiting && !transfer.isExecuting }
     override func canReceive(from queueIndex: UInt16) -> Bool { !transfer.isExecuting }
-    var status: [BoardStatus.Sensor] { bus.status }
+    var sensors: [BoardStatus.Sensor] { bus.sensors }
+    var parts: [BoardStatus.Part] { bus.parts }
     func setTemperature(_ celsius: Double, at address: UInt8) throws { try bus.setTemperature(celsius, at: address) }
+    func setValue(_ value: Double, of name: String, at address: UInt8) throws { try bus.setValue(value, of: name, at: address) }
 
     override func configuration() -> VZCustomVirtioDeviceConfiguration {
         let config = makeConfiguration(deviceID: 34, queues: 1)
@@ -66,17 +68,17 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     /// A fault for a real part doesn't outlive the part's connection.
     func clearLostFault() {
         guard let board else { return }
-        if let fault = faults.clearI2C(unlessAbout: bus.status.map(\.address) + board.partAddresses) { trace.record(.cleared(fault)) }
+        if let fault = faults.clearI2C(unlessAbout: bus.addresses + board.partAddresses) { trace.record(.cleared(fault)) }
     }
 
     /// Nil when the answers come from the USB board, later.
     private func execute(_ messages: [I2CMessage]) -> [I2CAnswer]? {
         clearLostFault()
-        guard let board, !tape.isReplaying, !messages.allSatisfy({ bus.hasSensor(at: $0.address) }) else {
+        guard let board, !tape.isReplaying, !messages.allSatisfy({ bus.hasPart(at: $0.address) }) else {
             return tape.transfer(messages) { faults.transfer($0) { bus.transfer($0) } }
         }
         // No bus has both kinds of parts, so nothing can carry it out as one transfer.
-        guard !messages.contains(where: { bus.hasSensor(at: $0.address) }) else { return refuse(messages, .unsupported) }
+        guard !messages.contains(where: { bus.hasPart(at: $0.address) }) else { return refuse(messages, .unsupported) }
         // Nor is a fault about what the board wouldn't pass on to its part.
         if let reason = board.refusal(of: messages) { return refuse(messages, reason) }
         let faulted = faults.begin(messages)
