@@ -3,8 +3,11 @@
 #
 #   PICO_SDK_PATH=<Pico SDK 2.3.1, with its lib/tinyusb> scripts/build-firmware.sh
 #   scripts/build-firmware.sh --test      only the tests; needs neither the SDK nor an Arm compiler
+#   scripts/build-firmware.sh --update    also put the firmware into Resources/Firmware, for the app
+#   scripts/build-firmware.sh --check     fail if the one in Resources/Firmware isn't what the sources give
 set -euo pipefail
 cd "${0:A:h}/.."
+case ${1:-} in ""|--test|--update|--check) ;; *) echo "Unknown option: $1" >&2; exit 2 ;; esac
 mkdir -p build/firmware
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I Firmware/src \
     Firmware/test/{bus,test}.c Firmware/src/{frame,i2c,inputs,led,protocol,status}.c -o build/firmware/test
@@ -16,7 +19,13 @@ build/firmware/part_test
 : ${PICO_SDK_PATH:?Set it to a Pico SDK 2.3.1}
 for header in Firmware/boards/*.h; do
     board=${header:t:r}
-    cmake -S Firmware -B build/firmware/$board -G Ninja -DCMAKE_BUILD_TYPE=Release -DPICO_BOARD=$board -DPICO_SDK_PATH="$PICO_SDK_PATH" > /dev/null
-    cmake --build build/firmware/$board
+    cmake --fresh -S Firmware -B build/firmware/$board -G Ninja -DCMAKE_BUILD_TYPE=Release -DPICO_BOARD=$board -DPICO_SDK_PATH="$PICO_SDK_PATH" > /dev/null
+    cmake --build build/firmware/$board --clean-first
 done
 ls -l build/firmware/*/*.uf2
+built=build/firmware/hanalima_zero/hanalima_zero.uf2
+shipped=Resources/Firmware/HanaLima-RP2040-Zero.uf2
+case ${1:-} in
+    --update) /bin/cp -f $built $shipped ;;
+    --check) cmp $built $shipped || { echo "$shipped is out of date. Run scripts/build-firmware.sh --update." >&2; exit 1 } ;;
+esac

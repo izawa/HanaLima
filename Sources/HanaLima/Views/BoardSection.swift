@@ -104,6 +104,15 @@ struct BoardSection: View {
             .fixedSize()
             .disabled(blocker != nil || !hasStarted)
         }
+        LabeledContent("基板（RP2040-Zero）のファームウェア") {
+            Button("Finder で表示") {
+                guard let file = Bundle.main.url(forResource: "HanaLima-RP2040-Zero", withExtension: "uf2", subdirectory: "Firmware") else { return }
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            }
+        }
+        if connected.isEmpty {
+            note(Text("RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。"))
+        }
         if let chosen {
             if !connected.contains(chosen) {
                 Label("この基板は、いま Mac につながっていません。", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)

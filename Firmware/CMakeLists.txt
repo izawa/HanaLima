@@ -1,7 +1,8 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.24)
 
 # The firmware of the boards that connect a VM's virtual I2C and GPIO to real parts (docs/30).
-# Built by scripts/build-firmware.sh, each board in a folder of its own; the Mac app doesn't need it.
+# Built by scripts/build-firmware.sh, each board in a folder of its own. The Mac app
+# carries the result from Resources/Firmware, so building the app doesn't need any of this.
 if(NOT PICO_SDK_PATH)
     message(FATAL_ERROR "Pass the Pico SDK 2.3.1 with -DPICO_SDK_PATH=<folder>")
 endif()
@@ -14,6 +15,9 @@ include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 project(hanalima_board C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 pico_sdk_init()
+
+# Without the date, the same sources and tools give the same bytes: the release compares them.
+add_compile_definitions(PICO_NO_BI_PROGRAM_BUILD_DATE=1)
 
 add_executable(${PICO_BOARD}
     src/frame.c

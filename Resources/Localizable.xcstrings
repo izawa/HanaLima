@@ -5486,6 +5486,22 @@
         }
       }
     },
+    "RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。"
+          }
+        }
+      }
+    },
     "Rosetta で x86_64 バイナリを実行": {
       "localizations": {
         "en": {
@@ -24113,6 +24129,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "基板の状態を確認しています…"
+          }
+        }
+      }
+    },
+    "基板（RP2040-Zero）のファームウェア": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board Firmware (RP2040-Zero)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基板（RP2040-Zero）のファームウェア"
           }
         }
       }

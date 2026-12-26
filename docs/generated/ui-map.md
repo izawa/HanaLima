@@ -1088,53 +1088,56 @@
   - 92　ボタン　なし ／ None
   - 97　文　…（「…」が使用） ／ … (used by “…”)
   - 102　文　なし ／ None
-  - 109　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
-  - 111　文　温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to addresses without a temperature sensor go to the real parts on the board. A virtual machine that uses a board can’t be paused.
-  - 112　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
-  - 116　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
-- 123　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
-- 143　文字列　温度センサー：…、GPIO の線：…、配線：… ／ Temperature sensors: …, GPIO lines: …, wires: …
+  - 107　項目　基板（RP2040-Zero）のファームウェア ／ Board Firmware (RP2040-Zero)
+  - 108　ボタン　Finder で表示 ／ Show in Finder
+  - 114　文　RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。 ／ Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears.
+  - 118　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
+  - 120　文　温度センサーの無いアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to addresses without a temperature sensor go to the real parts on the board. A virtual machine that uses a board can’t be paused.
+  - 121　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
+  - 125　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
+- 132　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
+- 152　文字列　温度センサー：…、GPIO の線：…、配線：… ／ Temperature sensors: …, GPIO lines: …, wires: …
 
-## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:147）
+## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:156）
 中: LineEditorRow、SensorEditorRow ／ 元: BoardSection
 
 - `body`
-  - 159　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
-  - 159　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
-  - 164　ボタン　センサーを追加 ／ Add Sensor
-  - 167　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
-  - 169　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
-  - 173　ボタン　線を追加 ／ Add Line
-  - 176　区画　GPIO の線 ／ GPIO Lines
-  - 178　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
-  - 190　ボタン　キャンセル ／ Cancel
-  - 193　文字列　追加 ／ Add
-  - 193　文字列　保存 ／ Save
+  - 168　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
+  - 168　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
+  - 173　ボタン　センサーを追加 ／ Add Sensor
+  - 176　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
+  - 178　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
+  - 182　ボタン　線を追加 ／ Add Line
+  - 185　区画　GPIO の線 ／ GPIO Lines
+  - 187　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
+  - 199　ボタン　キャンセル ／ Cancel
+  - 202　文字列　追加 ／ Add
+  - 202　文字列　保存 ／ Save
 
-## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:220）
+## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:229）
 元: BoardEditorSheet
 
 - `body`
-  - 226　文　アドレス ／ Address
-  - 227　選択　アドレス ／ Address
-  - 235　文　温度 ／ Temperature
-  - 236　入力欄　温度 ／ Temperature
-  - 242　ボタン　センサーを削除 ／ Delete Sensor
+  - 235　文　アドレス ／ Address
+  - 236　選択　アドレス ／ Address
+  - 244　文　温度 ／ Temperature
+  - 245　入力欄　温度 ／ Temperature
+  - 251　ボタン　センサーを削除 ／ Delete Sensor
 
-## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:248）
+## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:257）
 元: BoardEditorSheet
 
 - `body`
-  - 256　入力欄　名前 ／ Name
-  - 259　文　配線の相手 ／ Wired To
-  - 261　ボタン　なし ／ None
-  - 266　区画　USB の基板の端子 ／ Pins of the USB Board
-  - 269　文　…（入力のみ） ／ … (Input Only)
-  - 280　文　なし ／ None
-  - 284　文字列　配線の相手 ／ Wired To
-  - 286　ボタン　上へ移動 ／ Move Up
-  - 287　ボタン　下へ移動 ／ Move Down
-  - 288　ボタン　線を削除 ／ Delete Line
+  - 265　入力欄　名前 ／ Name
+  - 268　文　配線の相手 ／ Wired To
+  - 270　ボタン　なし ／ None
+  - 275　区画　USB の基板の端子 ／ Pins of the USB Board
+  - 278　文　…（入力のみ） ／ … (Input Only)
+  - 289　文　なし ／ None
+  - 293　文字列　配線の相手 ／ Wired To
+  - 295　ボタン　上へ移動 ／ Move Up
+  - 296　ボタン　下へ移動 ／ Move Down
+  - 297　ボタン　線を削除 ／ Delete Line
 
 ## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:259）
 元: ConfigForm
