@@ -520,9 +520,24 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         var air = Air(seed: 1)
         #expect(joins(1, nics[0], &air) && joins(2, nics[1], &air))
         pass(protectedBeacon(ax), from: 1, &air, at: 1e6)
+        // It may be in the middle of exchanging the keys.
+        pass(data(from: station, to: ap), from: 2, &air, at: 1.5e6)
         #expect(air.stations(at: 2e6).isEmpty)
         pass(protected(), from: 2, &air, at: 2e6)
         #expect(air.stations(at: 3e6).map(\.state) == [.connected] && air.stations(at: 3e6).first?.profile == nil)
+    }
+
+    /// Without a password there is no encryption to wait for, also when the station was quicker than the first beacon.
+    @Test func connectsToAnOpenNetwork() {
+        var air = Air(seed: 1)
+        #expect(joins(1, nics[0], &air) && joins(2, nics[1], &air))
+        pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 1e6)
+        pass(management(0xd0, from: ap, to: station), from: 1, &air, at: 1.2e6)
+        pass(response(status: 0), from: 1, &air, at: 1.4e6)
+        pass(beacon(ax), from: 1, &air, at: 1.6e6)
+        #expect(air.stations(at: 2e6).map(\.state) == [.joining])
+        pass(data(from: station, to: ap), from: 2, &air, at: 2e6)
+        #expect(air.stations(at: 2e7).map(\.state) == [.connected])
     }
 
     @Test func namesTheOlderStandards() {

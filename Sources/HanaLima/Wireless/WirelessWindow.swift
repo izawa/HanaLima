@@ -246,7 +246,7 @@ private struct StationRow: View {
             } minimumValueLabel: { Text("近い") } maximumValueLabel: { Text("遠い") }
                 .labelsHidden()
             ForEach(Set((up.traffic + down.traffic).map(\.frequency)).sorted(), id: \.self) { frequency in
-                Text("最後の送信速度（\(WirelessText.band(frequency))）: 上り \(rate(up, frequency))・下り \(rate(down, frequency))").font(.caption).foregroundStyle(.secondary)
+                Text("最後の送信速度（\("\(frequency) MHz")）: 上り \(rate(up, frequency))・下り \(rate(down, frequency))").font(.caption).foregroundStyle(.secondary)
             }
         }
     }

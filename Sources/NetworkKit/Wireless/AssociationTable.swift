@@ -64,17 +64,17 @@ struct AssociationTable: Sendable {
             // or to the same one after losing it.
             entries[station] = Entry(phase: .authenticating, accessPoint: ap, frequency: frequency, since: now)
         case .isLetIn(let station, let ap) where acknowledged:
-            entries[station] = Entry(phase: beacons[ap]?.isProtected == false ? .connected : .associated, accessPoint: ap, frequency: frequency, since: now)
+            entries[station] = Entry(phase: .associated, accessPoint: ap, frequency: frequency, since: now)
         case .leaves(let station, let ap):
             for address in station.map({ [$0] }) ?? Array(entries.keys) where entries[address]?.accessPoint == ap { entries[address]!.phase = .gone }
-        case .data(let station, let ap, let isUp, let isProtected) where acknowledged:
+        // Only now is it sure that the password was right: the keys are exchanged in plain data.
+        case .data(let station, let ap, let isUp, let isProtected) where acknowledged && (isProtected || beacons[ap]?.isProtected == false):
             guard let entry = entries[station] else {
                 // It connected before the helper started.
                 if isUp { entries[station] = Entry(phase: .connected, accessPoint: ap, frequency: frequency, since: now) }
                 return
             }
-            // Only now is it sure that the password was right.
-            if entry.phase == .associated, entry.accessPoint == ap, isProtected { entries[station]!.phase = .connected }
+            if entry.phase == .associated, entry.accessPoint == ap { entries[station]!.phase = .connected }
         default: break
         }
     }

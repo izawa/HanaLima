@@ -28925,7 +28925,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last rate sent at (%1$@): up %2$@, down %3$@"
+            "value": "Last rate (%1$@): %2$@ up, %3$@ down"
           }
         },
         "ja": {

@@ -3097,7 +3097,7 @@
   - 240　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
   - 246　文　近い ／ Near
   - 246　文　遠い ／ Far
-  - 249　文　最後の送信速度（…）: 上り …・下り … ／ Last rate sent at (…): up …, down …
+  - 249　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
 ## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:260）
 元: WirelessWindow

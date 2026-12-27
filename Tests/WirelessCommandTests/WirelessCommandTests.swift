@@ -121,6 +121,9 @@ struct WirelessCommandTests {
         #expect(report.contains("ap     access point  -             5180  802.11ax  80\n"))
         #expect(report.contains("phone  connected     ap            5180  802.11ax  80\n"))
         #expect(report.contains("phone  connected     ap            2412  unknown   -\n"))
+        // The access point is the VM that runs, not a copy of it.
+        let copied = Radios(of: network, among: [try vm("a-copy", a)] + radios.radios.map(\.vm))
+        #expect(try Report.text("cafe", network, WirelessBoard(WirelessNetwork(id: network, name: "cafe"), copied, now: response)).contains("connected     ap "))
     }
 
     @Test func reportsWhatIsNotSavedAndWhoIsMissing() throws {

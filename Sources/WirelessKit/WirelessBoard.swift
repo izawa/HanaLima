@@ -87,11 +87,12 @@ public struct WirelessBoard: Sendable {
         let connected = Dictionary((now?.connected ?? []).map { ($0.id, $0.addresses) }) { a, _ in a }
         let traffic = Dictionary(grouping: now?.links ?? [], by: \.link.direction)
             .mapValues { $0.map { Traffic(frequency: $0.link.frequency, statistics: $0.statistics) }.sorted { $0.frequency < $1.frequency } }
-        let names = Dictionary(radios.radios.map { ($0.nic, $0.vm.name) }) { a, _ in a }
+        // A stopped copy with the same NIC isn't the one on the air.
+        let running = Dictionary(grouping: radios.radios.filter(\.vm.isRunning), by: \.nic).mapValues { $0.map(\.vm.name) }
         var roles: [UUID: [Role]] = [:]
         for ap in now?.accessPoints ?? [] { roles[ap.nic, default: []].append(.accessPoint(Channel(frequency: ap.frequency, profile: ap.profile))) }
         for station in now?.stations ?? [] {
-            let name = station.accessPoint.flatMap { names[$0] }
+            let name = station.accessPoint.flatMap { running[$0] }.flatMap { $0.count == 1 ? $0[0] : nil }
             let role: Role = switch station.state {
             case .joining: .joining(accessPoint: name)
             case .connected: .connected(accessPoint: name, Channel(frequency: station.frequency, profile: station.profile))
