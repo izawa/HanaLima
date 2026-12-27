@@ -44,7 +44,7 @@ struct WirelessListSection: View {
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { target in
             Button("削除", role: .destructive) { Task { await model.deleteWirelessNetwork(target.id, name: target.name) } }
         } message: { _ in
-            Text("保存した減衰の値も削除されます。この操作は取り消せません。")
+            Text("保存した減衰の値と、シナリオの記録も削除されます。この操作は取り消せません。")
         }
         #if DEBUG
         .task {

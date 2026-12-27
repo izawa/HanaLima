@@ -1,4 +1,5 @@
 import Foundation
+import NetworkKit
 import WirelessKit
 
 /// The state of a network as text.
@@ -46,6 +47,18 @@ enum Report {
         }
         if !board.isSaved, board.scenario == nil { out += "* not saved: it goes back when the network's helper ends (\"save\" keeps it)\n" }
         return out
+    }
+
+    static func text(_ record: ScenarioRecord, number: Int, of count: Int) -> String {
+        let rows = record.connections.map { event in
+            [String(format: "%.1f", event.time), record.name(of: event.station), event.isConnected ? (event.time == 0 ? "was connected" : "connected") : "disconnected",
+             record.name(of: event.accessPoint), "\(event.frequency)", decimal(event.signal)]
+        }
+        let end = record.end.map { "\($0.wasStopped ? "stopped" : "completed") after \(decimal($0.time)) s" } ?? "no end recorded: it still runs, or its helper was cut off"
+        return "run \(number) of \(count), started \(record.start.date.formatted(.iso8601)), \(end)\n\n"
+            + (rows.isEmpty ? "No station got or lost a connection.\n" : table([["SECONDS", "VM", "EVENT", "ACCESS POINT", "MHz", "SIGNAL dBm"]] + rows))
+            + (record.end.map { $0.omitted > 0 ? "\($0.omitted) more changes were not recorded.\n" : "" } ?? "")
+            + "A station that hears nothing any more is noticed only when it tries to connect again.\n"
     }
 
     private static func cells(_ c: WirelessBoard.Channel) -> [String] { ["\(c.frequency)", c.profile?.standard ?? "unknown", c.profile.map { "\($0.width)" } ?? "-"] }

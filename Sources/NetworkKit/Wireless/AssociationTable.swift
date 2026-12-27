@@ -39,6 +39,31 @@ struct AssociationTable: Sendable {
     private var lastBeacon: [MACBytes: Double] = [:]
     /// Nothing for a station that hasn't shown what it is up to since the helper started.
     private var entries: [MACBytes: Entry] = [:]
+    private var changes: [Change] = []
+
+    /// A station has got a connection, or no longer has it.
+    struct Change: Equatable {
+        var isConnected: Bool
+        var station: MACBytes
+        var accessPoint: MACBytes
+        var frequency: UInt32
+    }
+
+    /// Those since the last call.
+    mutating func takeChanges() -> [Change] {
+        defer { changes = [] }
+        return changes
+    }
+
+    private mutating func set(_ station: MACBytes, _ new: Entry?) {
+        let old = entries[station].flatMap { $0.phase == .connected ? $0 : nil }, now = new.flatMap { $0.phase == .connected ? $0 : nil }
+        entries[station] = new
+        guard old?.accessPoint != now?.accessPoint else { return }
+        for (entry, isConnected) in [(old, false), (now, true)] {
+            guard let entry else { continue }
+            changes.append(Change(isConnected: isConnected, station: station, accessPoint: entry.accessPoint, frequency: entry.frequency))
+        }
+    }
 
     /// Reads what `sender` announces. True when that has changed.
     mutating func learn(_ frame: WiFiFrame, from sender: MACBytes, frequency: UInt32, at now: Double) -> Bool {
@@ -62,29 +87,35 @@ struct AssociationTable: Sendable {
         case .authenticates(let station, let ap):
             // Linux gives up the connection it has without a word when it turns to another access point,
             // or to the same one after losing it.
-            entries[station] = Entry(phase: .authenticating, accessPoint: ap, frequency: frequency, since: now)
+            set(station, Entry(phase: .authenticating, accessPoint: ap, frequency: frequency, since: now))
         case .isLetIn(let station, let ap) where acknowledged:
-            entries[station] = Entry(phase: .associated, accessPoint: ap, frequency: frequency, since: now)
+            set(station, Entry(phase: .associated, accessPoint: ap, frequency: frequency, since: now))
         case .leaves(let station, let ap):
-            for address in station.map({ [$0] }) ?? Array(entries.keys) where entries[address]?.accessPoint == ap { entries[address]!.phase = .gone }
+            for address in station.map({ [$0] }) ?? Array(entries.keys) {
+                guard var entry = entries[address], entry.accessPoint == ap else { continue }
+                entry.phase = .gone
+                set(address, entry)
+            }
         // Only now is it sure that the password was right: the keys are exchanged in plain data.
         case .data(let station, let ap, let isUp, let isProtected) where acknowledged && (isProtected || beacons[ap]?.isProtected == false):
-            guard let entry = entries[station] else {
+            guard var entry = entries[station] else {
                 // It connected before the helper started.
-                if isUp { entries[station] = Entry(phase: .connected, accessPoint: ap, frequency: frequency, since: now) }
+                if isUp { set(station, Entry(phase: .connected, accessPoint: ap, frequency: frequency, since: now)) }
                 return
             }
-            if entry.phase == .associated, entry.accessPoint == ap { entries[station]!.phase = .connected }
+            if entry.phase == .associated, entry.accessPoint == ap {
+                entry.phase = .connected
+                set(station, entry)
+            }
         default: break
         }
     }
 
     mutating func forget(_ address: MACBytes) {
+        for (station, entry) in entries where station == address || entry.accessPoint == address { set(station, nil) }
         beacons[address] = nil
         lastBeacon[address] = nil
         capabilities[address] = nil
-        entries[address] = nil
-        entries = entries.filter { $0.value.accessPoint != address }
     }
 
     /// The access points on the air now.

@@ -59,6 +59,7 @@ public struct WirelessNetworks: Sendable {
         try Radios.checkUnused(id, among: try await vms())
         agents.unregisterWireless(id)
         try FileManager.default.removeItem(at: definition)
+        try? FileManager.default.removeItem(at: ScenarioRecord.directory(of: id))
     }
 
     /// Changes the losses of the running network, or only asks. Starts its helper if need be.
@@ -68,12 +69,12 @@ public struct WirelessNetworks: Sendable {
         return try WirelessControl.send(.init(changes: changes), to: id)
     }
 
-    /// Starts a scenario in the running network; its helper takes it from there.
-    public func run(_ scenario: LossScenario, in id: UUID) async throws {
+    /// Starts a scenario in the running network; its helper takes it from there. `names` are for the record.
+    public func run(_ scenario: LossScenario, names: [String: String], in id: UUID) async throws {
         try await registerIfDefined(id)
         guard try WirelessControl.send(.init(), to: id).scenario == nil else { throw WirelessRefusal.scenarioRunning }
         // An older helper that is still running takes this for a question.
-        guard try WirelessControl.send(.init(scenario: scenario), to: id).scenario?.id == scenario.id else {
+        guard try WirelessControl.send(.init(scenario: scenario, names: names), to: id).scenario?.id == scenario.id else {
             throw WirelessRefusal.oldHelper
         }
     }

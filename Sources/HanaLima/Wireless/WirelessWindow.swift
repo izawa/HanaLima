@@ -79,6 +79,7 @@ struct WirelessWindow: View {
                 scenario(network, board)
                 details(board)
             }
+            WirelessRecordSection(id: id, running: board.scenario?.id)
         }
         .formStyle(.grouped)
         .safeAreaInset(edge: .bottom) { footer(board) }
@@ -160,7 +161,8 @@ struct WirelessWindow: View {
             // The reason is at the top of the window.
             guard await monitor.settle() else { return }
             alert = await model.wirelessFailure(String(localized: "シナリオを開始できませんでした")) { [id] in
-                try await $0.run(ScenarioDraft(yaml: yaml).resolved(Radios(of: id, among: try await client.list())), in: id)
+                let radios = Radios(of: id, among: try await client.list())
+                try await $0.run(ScenarioDraft(yaml: yaml).resolved(radios), names: radios.names, in: id)
             }
             await monitor.refresh()
         }

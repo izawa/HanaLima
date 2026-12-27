@@ -109,6 +109,7 @@ public struct Air: Sendable {
     /// Those set by hand. A scenario covers them while it runs, and leaves them as they are.
     public private(set) var losses: LossTable
     private var scenario: ScenarioRun?
+    private var record: [ScenarioRecord.Line] = []
     public private(set) var statistics: [Link: LinkStatistics] = [:]
     private var ports: [PortID: Port] = [:]
     private var owners: [MACBytes: Radio] = [:]
@@ -133,9 +134,11 @@ public struct Air: Sendable {
         return true
     }
 
-    public mutating func disconnect(_ port: PortID) {
-        guard let gone = ports.removeValue(forKey: port) else { return }
-        for address in gone.addresses where owners[address]?.port == port { forget(address) }
+    /// `advance` first, as for `change`.
+    public mutating func disconnect(_ port: PortID, at now: Double) {
+        guard let gone = ports[port] else { return }
+        for address in gone.addresses where owners[address]?.port == port { forget(address, at: now) }
+        ports[port] = nil
         for frequency in channels.keys {
             channels[frequency]!.waiting[port] = nil
             channels[frequency]!.turns.removeAll { $0 == port }
@@ -156,15 +159,49 @@ public struct Air: Sendable {
     public mutating func run(_ scenario: LossScenario, at now: Double) throws(ScenarioRunning) {
         guard self.scenario(at: now) == nil else { throw ScenarioRunning() }
         self.scenario = ScenarioRun(scenario, at: now)
+        for (station, connection) in associations.connections(at: now).sorted(by: { $0.key.description < $1.key.description }) where connection.state == .connected {
+            note(.init(isConnected: true, station: station, accessPoint: connection.accessPoint, frequency: connection.frequency), at: now, wasBefore: true)
+        }
     }
 
     /// `advance` first, as for `change`.
-    public mutating func stopScenario(at now: Double) { if let end = scenario?.end { scenario!.end = min(end, now) } }
+    public mutating func stopScenario(at now: Double) {
+        scenario?.stop(at: now)
+        noteEnd(at: now)
+    }
 
     public func scenario(at now: Double) -> ScenarioState? { scenario?.state(at: now) }
 
     /// When the scenario started last is over, or was.
     public var scenarioEnd: Double? { scenario?.end }
+
+    // MARK: - The record of a run
+
+    /// What there is to write since the last call.
+    public mutating func takeRecord() -> [ScenarioRecord.Line] {
+        defer { if !record.isEmpty { record = [] } }
+        return record
+    }
+
+    private mutating func note(_ change: AssociationTable.Change, at time: Double, wasBefore: Bool = false) {
+        guard let scenario, scenario.isRunning(at: time), let station = nic(of: change.station), let ap = nic(of: change.accessPoint) else { return }
+        record.append(.init(connection: .init(
+            time: wasBefore ? 0 : max(scenario.elapsed(at: time), 0.001), isConnected: change.isConnected, station: station, stationAddress: change.station.description,
+            accessPoint: ap, accessPointAddress: change.accessPoint.description, frequency: change.frequency,
+            signal: (signal(from: ap, to: station, frequency: change.frequency, at: time) * 10).rounded() / 10)))
+    }
+
+    private mutating func noteChanges(at time: Double) { for change in associations.takeChanges() { note(change, at: time) } }
+
+    private mutating func noteEnd(at now: Double) {
+        guard let run = scenario, !run.isRecorded, now >= run.end else { return }
+        scenario!.isRecorded = true
+        record.append(.init(end: .init(time: run.elapsed(at: run.end), wasStopped: run.wasStopped)))
+    }
+
+    private func nic(of address: MACBytes) -> UUID? { owners[address].flatMap { ports[$0.port]?.nic } }
+
+    // MARK: -
 
     /// The signal on a way for a frame that starts at `time`. Whatever makes it change belongs here.
     private func signal(from: UUID, to: UUID, frequency: UInt32, at time: Double) -> Double {
@@ -179,7 +216,7 @@ public struct Air: Sendable {
     /// The access points on the air, by frequency.
     public func accessPoints(at now: Double) -> [AccessPoint] {
         associations.accessPoints(at: now).compactMap { address, beacon in
-            guard let nic = owners[address].flatMap({ ports[$0.port]?.nic }), let band = WiFiBand(frequency: beacon.frequency) else { return nil }
+            guard let nic = nic(of: address), let band = WiFiBand(frequency: beacon.frequency) else { return nil }
             return AccessPoint(nic: nic, address: address.description, frequency: beacon.frequency,
                                profile: PHYProfile(station: beacon.elements, ap: beacon.elements, band: band))
         }.sorted { ($0.frequency, $0.address) < ($1.frequency, $1.address) }
@@ -188,7 +225,7 @@ public struct Air: Sendable {
     /// The radios that have tried to connect to an access point.
     public func stations(at now: Double) -> [Station] {
         associations.connections(at: now).compactMap { address, connection in
-            guard let nic = owners[address].flatMap({ ports[$0.port]?.nic }) else { return nil }
+            guard let nic = nic(of: address) else { return nil }
             let state: Station.State = switch connection.state { case .joining: .joining; case .connected: .connected; case .disconnected: .disconnected }
             var profile: PHYProfile?
             if let own = associations.capabilities[address], let beacon = associations.beacons[connection.accessPoint], let band = WiFiBand(frequency: beacon.frequency) {
@@ -232,6 +269,7 @@ public struct Air: Sendable {
             out += outputs(of: done)
             startNext(on: frequency, at: done.end)
         }
+        noteEnd(at: now)
         return out
     }
 
@@ -252,6 +290,7 @@ public struct Air: Sendable {
             // Not of an address that has been forgotten since: nothing would clear it away again.
             if let address = frame.transmitter, owners[address]?.port == sender {
                 associations.sent(frame, frequency: done.transmission.frequency, acknowledged: done.acknowledged, at: done.end)
+                noteChanges(at: done.end)
             }
             out.append(answer(done.transmission, to: sender, acknowledged: done.acknowledged, attempts: done.attempts, signal: done.acknowledgementSignal))
         }
@@ -402,15 +441,16 @@ public struct Air: Sendable {
             // A guest may change its address for every scan: forget the one unused for longest.
             if ports[port]!.addresses.count > Self.addressLimit {
                 let oldest = ports[port]!.addresses.removeFirst()
-                if owners[oldest]?.port == port { forget(oldest) }
+                if owners[oldest]?.port == port { forget(oldest, at: now) }
             }
         }
         if associations.learn(frame, from: sender, frequency: t.frequency, at: now) { choices = [:] }
     }
 
-    private mutating func forget(_ address: MACBytes) {
-        owners[address] = nil
+    private mutating func forget(_ address: MACBytes, at now: Double) {
         associations.forget(address)
+        noteChanges(at: now)
+        owners[address] = nil
         choices = choices.filter { $0.key.from != address && $0.key.to != address }
     }
 }

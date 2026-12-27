@@ -128,7 +128,10 @@ struct ScenarioRun: Sendable {
     let scenario: LossScenario
     let start: Double
     /// Earlier than planned when it has been stopped.
-    var end: Double
+    private(set) var end: Double
+    private(set) var wasStopped = false
+    /// Whether its end has been recorded.
+    var isRecorded = false
     private let tracks: [LossTable.Direction: LossScenario.Track]
 
     init(_ scenario: LossScenario, at start: Double) {
@@ -139,6 +142,15 @@ struct ScenarioRun: Sendable {
     }
 
     func isRunning(at time: Double) -> Bool { time >= start && time < end }
+
+    mutating func stop(at time: Double) {
+        guard isRunning(at: time) else { return }
+        end = time
+        wasStopped = true
+    }
+
+    /// Seconds since the start, to the millisecond.
+    func elapsed(at time: Double) -> Double { ((time - start) / 1e3).rounded() / 1e3 }
 
     /// Nil when the scenario has no say.
     func loss(_ direction: LossTable.Direction, at time: Double) -> Double? {

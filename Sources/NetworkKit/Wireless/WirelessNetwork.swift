@@ -220,10 +220,12 @@ public enum WirelessControl {
         public var changes: [LossTable.Change]?
         /// To run from now on. Refused while another one runs, as are changes.
         public var scenario: LossScenario?
+        /// For the scenario's record: the VMs by the UUIDs of their NICs.
+        public var names: [String: String]?
         /// The scenario to stop, if it still runs.
         public var stops: UUID?
-        public init(changes: [LossTable.Change]? = nil, scenario: LossScenario? = nil, stops: UUID? = nil) {
-            self.changes = changes; self.scenario = scenario; self.stops = stops
+        public init(changes: [LossTable.Change]? = nil, scenario: LossScenario? = nil, names: [String: String]? = nil, stops: UUID? = nil) {
+            self.changes = changes; self.scenario = scenario; self.names = names; self.stops = stops
         }
     }
 

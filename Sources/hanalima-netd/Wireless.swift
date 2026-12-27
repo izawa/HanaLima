@@ -13,7 +13,7 @@ func serveWireless(_ id: UUID, socket: String?, control: String?, idleTimeout: T
     }
     guard let listener = socket.map(bindSocket) ?? launchdSocket() else { fail("no launchd socket; pass --socket PATH to run standalone") }
     signal(SIGPIPE, SIG_IGN)
-    let hub = WirelessHub(air: Air(losses: losses, seed: .random(in: .min ... .max)))
+    let hub = WirelessHub(id, air: Air(losses: losses, seed: .random(in: .min ... .max)))
     log("wireless network \(network.name): ready")
     if let control = control.map(bindSocket) ?? (socket == nil ? launchdSocket("Control") : nil) {
         Thread.detachNewThread { serveControl(control, limit: WirelessControl.requestLimit) { hub.answer($0) } }
@@ -42,12 +42,16 @@ private final class WirelessHub: @unchecked Sendable {
     private static let steps = 100.0...500.0
 
     private let lock = NSCondition()
+    private let id: UUID
     private var air: Air
+    /// Of the scenario that runs or ran last.
+    private var recorder: ScenarioRecorder?
     private var clients: [Air.PortID: WirelessClient] = [:]
     private var lastPort = 0
     private var idleSince = WirelessHub.now
 
-    init(air: Air) {
+    init(_ id: UUID, air: Air) {
+        self.id = id
         self.air = air
         let clock = Thread { [self] in runClock() }
         clock.qualityOfService = .userInteractive
@@ -76,6 +80,8 @@ private final class WirelessHub: @unchecked Sendable {
     /// Only with the lock held, so that messages keep their order.
     private func pass(_ outputs: [Air.Output]) {
         for (port, some) in Dictionary(grouping: outputs, by: \.port) { clients[port]?.send(some.map(\.message)) }
+        let record = air.takeRecord()
+        if !record.isEmpty { recorder?.append(record) }
     }
 
     /// One VM, until it goes.
@@ -112,7 +118,11 @@ private final class WirelessHub: @unchecked Sendable {
             lock.unlock()
         }
         lock.withLock {
-            air.disconnect(port)
+            let now = Self.now
+            var outputs = air.advance(to: now)
+            air.disconnect(port, at: now)
+            outputs.removeAll { $0.port == port }
+            pass(outputs)
             clients[port] = nil
             if clients.isEmpty { idleSince = Self.now }
         }
@@ -126,9 +136,21 @@ private final class WirelessHub: @unchecked Sendable {
     func answer(_ line: Data) -> Data? {
         let response: WirelessControl.Response
         if let request = try? JSONDecoder().decode(WirelessControl.Request.self, from: line) {
+            // Before the lock: the air doesn't wait for the disk.
+            var recorder: ScenarioRecorder?
+            if let scenario = request.scenario {
+                do {
+                    recorder = try ScenarioRecorder(.init(date: .now, scenario: scenario, names: request.names ?? [:]), in: ScenarioRecord.directory(of: id)) {
+                        log("can't write the record of the scenario: \($0.localizedDescription)")
+                    }
+                } catch {
+                    return try? JSONEncoder().encode(WirelessControl.Response(error: "can't make the record of the scenario: \(error.localizedDescription)"))
+                }
+            }
             response = lock.withLock {
                 let now = Self.now
                 pass(air.advance(to: now))
+                defer { pass([]) }
                 do {
                     if let changes = request.changes { try air.change(changes, at: now) }
                     if let id = request.stops, air.scenario(at: now)?.id == id {
@@ -136,16 +158,24 @@ private final class WirelessHub: @unchecked Sendable {
                         log("scenario stopped")
                     }
                     if let scenario = request.scenario {
+                        // An end just now belongs to the record before.
+                        pass([])
                         try air.run(scenario, at: now)
+                        self.recorder = recorder
+                        recorder?.deleteOldest()
+                        // So that its end is written when it comes, also without a frame on the air.
+                        DispatchQueue.global().asyncAfter(deadline: .now() + scenario.duration) { [self] in lock.withLock { pass(air.advance(to: Self.now)) } }
                         log("scenario \(scenario.id) started, \(scenario.duration) s")
                     }
                     return .init(air, now: now)
-                } catch is Air.ScenarioRunning {
-                    return .init(error: "a scenario is running; stop it first")
                 } catch {
+                    recorder?.discard()
+                    if error is Air.ScenarioRunning { return .init(error: "a scenario is running; stop it first") }
                     return .init(error: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
                 }
             }
+            // Whoever stopped it may look at the record next.
+            if request.stops != nil { lock.withLock { self.recorder }?.flush() }
         } else {
             response = .init(error: "bad request")
         }

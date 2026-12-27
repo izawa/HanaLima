@@ -633,11 +633,11 @@
 - 168　文字列　同じ時刻に書ける点は 2 つまでです。 ／ There can be at most two points at the same time.
 - 169　文字列　0 秒より後の点を書いてください。 ／ Write a point later than 0 seconds.
 
-## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:268）
+## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:270）
 
-- 278　文字列　…・規格は不明 ／ …, standard unknown
-- 279　文字列　…・… ／ …, …
-- 283　文字列　…・… MHz 幅 ／ …, … MHz wide
+- 280　文字列　…・規格は不明 ／ …, standard unknown
+- 281　文字列　…・… ／ …, …
+- 285　文字列　…・… MHz 幅 ／ …, … MHz wide
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 

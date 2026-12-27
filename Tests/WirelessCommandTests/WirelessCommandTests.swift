@@ -39,6 +39,9 @@ struct WirelessCommandTests {
     @Test func readsScenarios() throws {
         #expect(try Command(["run", "cafe", "walk.yaml"]) == .run(network: "cafe", file: "walk.yaml"))
         #expect(try Command(["stop", "cafe"]) == .stop(network: "cafe"))
+        #expect(try Command(["record", "cafe"]) == .record(network: "cafe", number: 1, csv: false))
+        #expect(try Command(["record", "cafe", "2", "--csv"]) == .record(network: "cafe", number: 2, csv: true))
+        for bad in [["record", "cafe", "0"], ["record", "cafe", "x"], ["show", "cafe", "--csv"]] { #expect(throws: UsageError.self) { try Command(bad) } }
         // What the help shows.
         let example = try #require(Command.usage.range(of: "  tracks:")).lowerBound
         let draft = try ScenarioDraft(yaml: String(Command.usage[example...]))
@@ -82,6 +85,28 @@ struct WirelessCommandTests {
         let few = ScenarioCurve.thinned(jump.map { .init(tenths: $0.0, dB: $0.1) })
         #expect(few.contains(.init(tenths: 1000, dB: 50)) && few.contains(.init(tenths: 1000, dB: 130)) && few.count < jump.count)
         #expect(curves[1].points == [.init(tenths: 0, dB: 60), .init(tenths: 50, dB: 70), .init(tenths: 36000, dB: 70)])
+    }
+
+    @Test func writesARecordAsText() throws {
+        let ap = UUID(), phone = UUID(), gone = UUID()
+        let scenario = try LossScenario(tracks: [.init([.init(from: ap, to: phone)], [.init(tenths: 0, dB: 50), .init(tenths: 300, dB: 110)])])
+        let start = ScenarioRecord.Start(date: Date(timeIntervalSince1970: 0), scenario: scenario, names: [ap.uuidString: "ap", phone.uuidString: "phone"])
+        func line(_ time: Double, _ isConnected: Bool, _ station: UUID) -> ScenarioRecord.Line {
+            .init(connection: .init(time: time, isConnected: isConnected, station: station, stationAddress: "02:00:00:00:00:01", accessPoint: ap,
+                                    accessPointAddress: "02:00:00:00:00:02", frequency: 5180, signal: -83.2))
+        }
+        let lines: [ScenarioRecord.Line] = [.init(start: start), line(0, true, phone), line(27.348, false, phone), line(28, true, gone), .init(end: .init(time: 30, wasStopped: false))]
+        let record = try #require(ScenarioRecord(try lines.map { try JSONEncoder().encode($0) + [10] }.reduce(Data(), +)))
+        #expect(record.csv == """
+            seconds,vm,address,event,access_point,access_point_address,mhz,signal_dbm
+            0.0,phone,02:00:00:00:00:01,connected,ap,02:00:00:00:00:02,5180,-83.2
+            27.348,phone,02:00:00:00:00:01,disconnected,ap,02:00:00:00:00:02,5180,-83.2
+            28.0,\(gone.uuidString.lowercased()),02:00:00:00:00:01,connected,ap,02:00:00:00:00:02,5180,-83.2
+            30.0,,,completed,,,,
+
+            """)
+        let text = Report.text(record, number: 1, of: 3)
+        #expect(text.hasPrefix("run 1 of 3, started 1970-01-01T00:00:00Z, completed after 30 s\n") && text.contains("27.3     phone") && text.contains("was connected"), "\(text)")
     }
 
     @Test func showsTheLossesOfTheMoment() throws {

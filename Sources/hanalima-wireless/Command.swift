@@ -14,6 +14,8 @@ enum Command: Equatable {
     case loss(network: String, from: String, to: String, dB: Double?, oneWay: Bool)
     case run(network: String, file: String)
     case stop(network: String)
+    /// `number` counts from the newest run, which is 1.
+    case record(network: String, number: Int, csv: Bool)
     case save(network: String)
     case delete(network: String)
 
@@ -32,6 +34,9 @@ enum Command: Equatable {
           hanalima-wireless run NETWORK FILE        change the losses over time, as FILE says; they
                                                     go back when it is over
           hanalima-wireless stop NETWORK            end that early
+          hanalima-wireless record NETWORK [NUMBER] [--csv]
+                                                    who got or lost a connection in the last run,
+                                                    or in the one before with 2, and so on
           hanalima-wireless save NETWORK            keep the losses as they are now
           hanalima-wireless delete NETWORK
 
@@ -44,11 +49,12 @@ enum Command: Equatable {
         """
 
     init(_ arguments: [String]) throws(UsageError) {
-        var words = arguments.filter { $0 != "--one-way" }
-        let oneWay = words.count < arguments.count
+        var words = arguments.filter { $0 != "--one-way" && $0 != "--csv" }
+        let oneWay = arguments.contains("--one-way"), csv = arguments.contains("--csv")
         if let option = words.first(where: { $0.hasPrefix("--") && $0 != "--help" }) { throw UsageError(message: "unknown option \(option)") }
         if words.isEmpty || words.contains("--help") || words.contains("-h") { words = ["help"] }
         if oneWay, words[0] != "loss" { throw UsageError(message: "--one-way is only for loss") }
+        if csv, words[0] != "record" { throw UsageError(message: "--csv is only for record") }
         switch (words[0], words.count) {
         case ("help", _): self = .help
         case ("create", 2): self = .create(name: words[1])
@@ -62,9 +68,13 @@ enum Command: Equatable {
             self = .loss(network: words[1], from: words[2], to: words[3], dB: dB, oneWay: oneWay)
         case ("run", 3): self = .run(network: words[1], file: words[2])
         case ("stop", 2): self = .stop(network: words[1])
+        case ("record", 2): self = .record(network: words[1], number: 1, csv: csv)
+        case ("record", 3):
+            guard let number = Int(words[2]), number > 0 else { throw UsageError(message: "\(words[2]) is not the number of a run") }
+            self = .record(network: words[1], number: number, csv: csv)
         case ("save", 2): self = .save(network: words[1])
         case ("delete", 2): self = .delete(network: words[1])
-        case ("create", _), ("list", _), ("show", _), ("attach", _), ("detach", _), ("loss", _), ("run", _), ("stop", _), ("save", _), ("delete", _):
+        case ("create", _), ("list", _), ("show", _), ("attach", _), ("detach", _), ("loss", _), ("run", _), ("stop", _), ("record", _), ("save", _), ("delete", _):
             throw UsageError(message: "wrong number of arguments for \(words[0])")
         default: throw UsageError(message: "unknown command \(words[0])")
         }

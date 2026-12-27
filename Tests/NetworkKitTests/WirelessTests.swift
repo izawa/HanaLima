@@ -3,7 +3,7 @@ import Testing
 @testable import NetworkKit
 
 /// Elements as an AP or a station of each generation announces them.
-private enum Elements {
+enum Elements {
     static let ht40: [UInt8] = [45, 26, 0x62, 0x00, 0, 0xff, 0xff, 0xff, 0xff] + [UInt8](repeating: 0, count: 19)
     static let ht20: [UInt8] = [45, 26, 0x20, 0x00, 0, 0xff] + [UInt8](repeating: 0, count: 22)
     static let htOperation40: [UInt8] = [61, 22, 36, 0x05] + [UInt8](repeating: 0, count: 20)
@@ -416,7 +416,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         var air = network()
         #expect(!joins(4, nics[1], &air))
         for i in 0..<10 { _ = air.submit(sent(data(from: station, to: ap), cookie: UInt64(i)), from: 2, now: 2e6) }
-        air.disconnect(2)
+        air.disconnect(2, at: 0)
         var out: [Air.Output] = []
         while let due = air.nextDue { out += air.advance(to: due) }
         #expect(out.allSatisfy { $0.port != 2 })
@@ -457,7 +457,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     @Test(arguments: [1, 2]) func aNewNICGetsNothingOfTheOneBefore(gone: Int) {
         var air = network()
         _ = air.submit(sent(data(from: station, to: ap)), from: 2, now: 2e6)
-        air.disconnect(gone)
+        air.disconnect(gone, at: 0)
         #expect(joins(gone, UUID(), &air))
         #expect(air.advance(to: 3e6).allSatisfy { $0.port != gone })
     }
@@ -582,7 +582,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         pass(frame([0xc0, 0], to: everyone, from: other, bssid: other, body: []), from: 1, &air, at: 5e6)
         #expect(air.stations(at: 6e6).map(\.state) == [.connected])
         // The access point's VM stops.
-        air.disconnect(1)
+        air.disconnect(1, at: 6.5e6)
         #expect(air.stations(at: 7e6).isEmpty)
     }
 
@@ -599,6 +599,40 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         pass(response(status: 0), from: 1, &air, at: 20.2e6)
         pass(protected(), from: 2, &air, at: 20.4e6)
         #expect(air.stations(at: 21e6).map(\.state) == [.joining])
+    }
+
+    /// Who was connected, every change with its time, and one end; nothing before or after.
+    @Test func recordsWhatHappensInARun() throws {
+        func lines(_ air: inout Air) -> [String] {
+            air.takeRecord().map { line in
+                if let end = line.end { return "\(end.time) \(end.wasStopped ? "stopped" : "completed")" }
+                let c = line.connection!
+                #expect(c.station == nics[1] && c.accessPoint == nics[0] && c.stationAddress == station.description && c.frequency == 5180)
+                return "\((c.time * 10).rounded() / 10) \(c.isConnected ? "up" : "down") \(c.signal)"
+            }
+        }
+        let steps = try scenario([(0, 60), (100, 60), (200, 80)], 0, 1)
+        var air = connected()
+        #expect(air.takeRecord().isEmpty)
+        try air.run(steps, at: 5e6)
+        #expect(lines(&air) == ["0.0 up -46.6"])
+        // Seen when it tries anew, and up again only with encrypted data. All in one go, as when the helper is late.
+        for (port, f, at) in [(2, management(0xb0, from: station, to: ap), 10e6), (2, association(Elements.ht40), 11e6), (1, response(status: 0), 12e6), (2, protected(), 20e6)] {
+            _ = air.submit(sent(f, frequency: 5180), from: port, now: at)
+        }
+        _ = air.advance(to: 30e6)
+        #expect(lines(&air) == ["5.0 down -46.6", "15.0 up -56.6", "20.0 completed"])
+        pass(management(0xc0, from: station, to: ap), from: 2, &air, at: 31e6)
+        #expect(lines(&air).isEmpty)
+
+        // The access point's VM stops, then someone the scenario.
+        air = connected()
+        try air.run(steps, at: 5e6)
+        air.disconnect(1, at: 7e6)
+        air.stopScenario(at: 8e6)
+        air.stopScenario(at: 9e6)
+        _ = air.advance(to: 90e6)
+        #expect(lines(&air) == ["0.0 up -46.6", "2.0 down -46.6", "3.0 stopped"])
     }
 
     /// The helper has started again: the connection shows from its data, but not what the station can do.

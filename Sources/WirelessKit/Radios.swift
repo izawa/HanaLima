@@ -99,6 +99,11 @@ public struct Radios: Sendable {
         }.sorted { $0.vm.name < $1.vm.name }
     }
 
+    /// The VMs by the UUIDs of their NICs, but for copies that share one.
+    public var names: [String: String] {
+        Dictionary(grouping: radios, by: \.nic.uuidString).compactMapValues { $0.count == 1 ? $0[0].vm.name : nil }
+    }
+
     /// The NIC of a VM, unless a copy of the VM has the same.
     public func nic(of vm: String) throws(WirelessRefusal) -> UUID {
         guard let radio = radios.first(where: { $0.vm.name == vm }) else { throw .notInNetwork(vm) }

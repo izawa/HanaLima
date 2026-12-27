@@ -286,6 +286,38 @@
         }
       }
     },
+    "%@ が %@（%@）から切断（受信 %@ dBm）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ lost %2$@ (%3$@), receiving %4$@ dBm"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ が %2$@（%3$@）から切断（受信 %4$@ dBm）"
+          }
+        }
+      }
+    },
+    "%@ が %@（%@）に接続（受信 %@ dBm）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ connected to %2$@ (%3$@), receiving %4$@ dBm"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ が %2$@（%3$@）に接続（受信 %4$@ dBm）"
+          }
+        }
+      }
+    },
     "%@ で使用中": {
       "localizations": {
         "en": {
@@ -798,6 +830,22 @@
         }
       }
     },
+    "%@ は %@（%@）に接続済み（受信 %@ dBm）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was connected to %2$@ (%3$@), receiving %4$@ dBm"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ は %2$@（%3$@）に接続済み（受信 %4$@ dBm）"
+          }
+        }
+      }
+    },
     "%@ は空です。ゲストによっては、このコンソールに何も出力しません。": {
       "localizations": {
         "en": {
@@ -954,6 +1002,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 固定"
+          }
+        }
+      }
+    },
+    "%@ 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 秒"
           }
         }
       }
@@ -3312,6 +3376,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU・メモリ・ディスクを測る"
+          }
+        }
+      }
+    },
+    "CSV で書き出す…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export as CSV…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV で書き出す…"
           }
         }
       }
@@ -14182,6 +14262,22 @@
         }
       }
     },
+    "シナリオの中止": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario stopped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオの中止"
+          }
+        }
+      }
+    },
     "シナリオの実行中です。終わるのを待つか、シナリオを中止してください。": {
       "localizations": {
         "en": {
@@ -14246,6 +14342,22 @@
         }
       }
     },
+    "シナリオの記録": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records of Scenarios"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオの記録"
+          }
+        }
+      }
+    },
     "シナリオは、もう終わっています。": {
       "localizations": {
         "en": {
@@ -14290,6 +14402,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "シナリオを中止できませんでした"
+          }
+        }
+      }
+    },
+    "シナリオを実行すると、端末の接続と切断がここに残ります。直近 %lld 回まで残ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a scenario runs, the connections that clients get and lose are kept here, for the last %lld runs."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオを実行すると、端末の接続と切断がここに残ります。直近 %lld 回まで残ります。"
           }
         }
       }
@@ -21921,7 +22049,24 @@
         }
       }
     },
+    "保存した減衰の値と、シナリオの記録も削除されます。この操作は取り消せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved losses and the records of scenarios are deleted too. This can’t be undone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した減衰の値と、シナリオの記録も削除されます。この操作は取り消せません。"
+          }
+        }
+      }
+    },
     "保存した減衰の値も削除されます。この操作は取り消せません。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25959,6 +26104,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "壊れ方"
+          }
+        }
+      }
+    },
+    "変化が多いため、%lld 件を記録していません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more changes were not recorded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変化が多いため、%lld 件を記録していません。"
           }
         }
       }
@@ -31998,6 +32159,22 @@
         }
       }
     },
+    "終わりが記録されていません。無線 LAN のヘルパーが途中で止まったときなどに、こうなります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No end was recorded, as when the Wi-Fi network’s helper stops in the middle."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終わりが記録されていません。無線 LAN のヘルパーが途中で止まったときなどに、こうなります。"
+          }
+        }
+      }
+    },
     "終わりました": {
       "localizations": {
         "en": {
@@ -35662,6 +35839,22 @@
         }
       }
     },
+    "開始した日時": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始した日時"
+          }
+        }
+      }
+    },
     "開始できませんでした。": {
       "localizations": {
         "en": {
@@ -36346,6 +36539,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を開始"
+          }
+        }
+      }
+    },
+    "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A client that loses the signal counts as disconnected only when it starts to connect again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。"
           }
         }
       }

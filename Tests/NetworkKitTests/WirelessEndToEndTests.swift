@@ -77,7 +77,7 @@ struct WirelessEndToEndTests {
             iperf3 -s -D -p 5201; iperf3 -s -D -p 5202
             """)
         try await sh(wpa2, """
-            printf 'ctrl_interface=/run/wpa_supplicant\\nnetwork={\\n ssid="HanaLima"\\n psk="hanalima-wifi"\\n key_mgmt=WPA-PSK\\n ieee80211w=1\\n}\\n' > /root/sta.conf
+            printf 'ctrl_interface=/run/wpa_supplicant\\nnetwork={\\n ssid="HanaLima"\\n psk="hanalima-wifi"\\n key_mgmt=WPA-PSK\\n ieee80211w=1\\n freq_list=5180\\n}\\n' > /root/sta.conf
             ip link set wlan0 up
             wpa_supplicant -B -i wlan0 -c /root/sta.conf -f /var/log/wpa.log
             ip address add \(wpa2.ip)/24 dev wlan0
@@ -90,6 +90,10 @@ struct WirelessEndToEndTests {
         #expect(wpa3.ip.hasPrefix("10.77.0.1") && wpa3.ip.count == 11, "\(wpa3.ip)")
         // The Internet stays where it was.
         #expect(try await sh(wpa3, "ip route show default; resolvectl dns wlan0").contains("10.77.0") == false)
+
+        // The 5 GHz radio comes up later, and a station that looked before that stays at 2.4 GHz.
+        try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": "5"])
+        try await waitForLink(wpa3, up: true)
 
         // Near the access point: fast both ways, at an 802.11ax rate, with the signal the loss gives.
         #expect(try await sh(wpa3, "iw dev wlan0 link").contains("signal: -37 dBm"))
@@ -171,9 +175,15 @@ struct WirelessEndToEndTests {
         for _ in 0..<150 where try WirelessControl.send(.init(), to: network.id).scenario != nil { try await Task.sleep(for: .milliseconds(200)) }
         try await waitForLink(wpa3, up: true)
         #expect(try WirelessControl.send(.init(), to: network.id).losses.map(\.dB) == [55, 55])
+        // What the air saw of it, with the VMs' names. The first two were connected before.
+        let record = try wireless("record", name)
+        print(record)
+        #expect(record.contains("completed after 22 s") && record.components(separatedBy: "was connected").count == 3, "\(record)")
+        #expect(record.split(separator: "\n").contains { $0.contains("\(wpa3.vm)  disconnected") }, "\(record)")
         // Stopped early.
         try wireless("run", name, file.path)
         try wireless("stop", name)
+        #expect(try wireless("record", name).contains("run 1 of 2") && wireless("record", name).contains("stopped after"))
         #expect(try WirelessControl.send(.init(), to: network.id).scenario == nil)
         #expect(throws: (any Error).self) { try wireless("stop", name) }
         try await expect(wpa3, ax, 5180)

@@ -49,12 +49,19 @@ struct HanaLimaWireless {
             print("\(from) \(oneWay ? "->" : "<->") \(to): \(value) dB, until the network's helper ends (\"save\" keeps it)")
         case .run(let reference, let file):
             let network = try find(reference), draft = try ScenarioDraft(yaml: String(contentsOf: URL(filePath: file), encoding: .utf8))
-            let scenario = try draft.resolved(Radios(of: network.id, among: try await client().list()))
-            try await networks.run(scenario, in: network.id)
+            let radios = Radios(of: network.id, among: try await client().list()), scenario = try draft.resolved(radios)
+            try await networks.run(scenario, names: radios.names, in: network.id)
             print("Started, for \(Report.decimal(scenario.duration)) s. Then the losses go back to what they were (\"stop\" ends it early).")
         case .stop(let reference):
             try await networks.stopScenario(in: find(reference).id)
             print("Stopped. The losses are what they were before.")
+        case .record(let reference, let number, let csv):
+            let records = ScenarioRecord.all(of: try find(reference).id)
+            guard number <= records.count else {
+                throw NetdControl.Failure(message: records.isEmpty ? "no scenario has run here yet" : "only the last \(records.count) runs are kept")
+            }
+            let record = records[number - 1]
+            print(csv ? record.csv : Report.text(record, number: number, of: records.count), terminator: "")
         case .save(let reference):
             let network = try find(reference)
             try await networks.saveLosses(of: network.id) { try await client().list() }
