@@ -717,7 +717,9 @@ public enum ProvisionExamples {
         RestartSec=2
         END
         # No default route or DNS from here: the VM keeps its way to the Internet.
-        put 644 /etc/systemd/network/20-hanalima-wifi.network <<'END'
+        # In /run, so that nothing of it is left at a boot without the simulated NIC.
+        mkdir -p /run/systemd/network
+        put 644 /run/systemd/network/20-hanalima-wifi.network <<'END'
         [Match]
         Name=wlan0
         Driver=mac80211_hwsim

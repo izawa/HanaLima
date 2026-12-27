@@ -85,7 +85,8 @@ struct WirelessReceptionSection: View {
             row(name: reception?.accessPoint.name ?? board.accessPoints.first { $0.address == client.accessPoint }?.name ?? client.accessPoint,
                 channel: client.channel, signal: reception?.signal, isConnected: true)
         }
-        if connected.isEmpty { WirelessState(vm: vm, clients: board.clients) }
+        // Also when one of two connections has lost its access point.
+        if connected.isEmpty || connected.count < board.clients.count(where: { $0.nic == nic && $0.state == .connected }) { WirelessState(vm: vm, clients: board.clients) }
         let others = receptions.filter { other in !connected.contains { $0.accessPoint == other.accessPoint.address } }
         if !others.isEmpty {
             Text("ほかに届いている電波").font(.caption).foregroundStyle(.secondary)

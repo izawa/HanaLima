@@ -2215,10 +2215,10 @@
 - `body`
   - 70　区画　無線 LAN: … ／ Wi-Fi: …
 - `station`
-  - 91　文　ほかに届いている電波 ／ Other signals that reach it
+  - 92　文　ほかに届いている電波 ／ Other signals that reach it
 - `row`
-  - 100　文　受信 … dBm ／ Signal … dBm
-  - 104　文　接続中 ／ Connected
+  - 101　文　受信 … dBm ／ Signal … dBm
+  - 105　文　接続中 ／ Connected
 
 ## WirelessClientsSection（Sources/HanaLima/Wireless/WirelessViews.swift:6）
 元: WirelessReceptionSection、WirelessWindow
