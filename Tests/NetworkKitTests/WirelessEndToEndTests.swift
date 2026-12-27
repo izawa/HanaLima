@@ -40,15 +40,15 @@ struct WirelessEndToEndTests {
         try #require(FileManager.default.isExecutableFile(atPath: Self.command), "run scripts/build-app.sh first")
         let keep = ProcessInfo.processInfo.environment["HANALIMA_E2E_KEEP"] == "1"
         E2ECleanup.deleteInstances(guests.map(\.vm))
-        var created = false
+        // Of a run that was kept or interrupted.
+        _ = try? wireless("delete", name)
         defer {
             if !keep {
                 E2ECleanup.deleteInstances(guests.map(\.vm), environment: ["LIMA_DRIVERS_PATH": Self.drivers.path])
-                if created { _ = try? wireless("delete", name) }
+                _ = try? wireless("delete", name)
             }
         }
         try wireless("create", name)
-        created = true
         let network = try network
         // One after another by some seconds: three at once have failed to boot for other reasons.
         try await each { index, guest in

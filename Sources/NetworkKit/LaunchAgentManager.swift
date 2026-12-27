@@ -127,11 +127,11 @@ public struct LaunchAgentManager: Sendable {
         try? fm.removeItem(at: NetworkPaths.leases(for: name))
     }
 
-    /// Ends a simulated Wi-Fi network's registration. Its definition stays.
+    /// Ends a simulated Wi-Fi network's registration and removes its log. Its definition stays.
     public func unregisterWireless(_ id: UUID) {
         let agent = WirelessNetwork.agent(of: id)
         bootoutAndWait(label: agent.label)
-        for file in [agent.plist] + agent.sockets.values { try? FileManager.default.removeItem(at: file) }
+        for file in [agent.plist, agent.log] + agent.sockets.values { try? FileManager.default.removeItem(at: file) }
     }
 
     /// Stops the helper without unregistering; launchd starts it again on the next connection.
