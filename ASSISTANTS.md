@@ -28,7 +28,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 1. `docs/generated/ui-map.md`: 画面の地図（生成物）。画面の型ごとに、ボタン・スイッチ・メニュー・区画などの表示を、日本語と英語の両方で、ソースの行番号付きで並べています。「どこを押すか」はここで決めます。
 2. `docs/04-design.md` の「設計方針」の節: 機能ごとの条件、断る場合、扱わないこと。太字の 1 文が項目の見出しです。「対照設計で…を採った」「採らなかった」「ユーザー判断」「Codex のレビューで」などは決めた経緯で、機能の説明ではありません。「〜だけ」「〜に限る」は、その条件を満たすときだけできる、という意味です。「対象外」は、何の対象から外れるのかを前後の文で確かめてください（機能そのものが使えない場合と、確認や検査の対象から外れるだけの場合があります）。「扱わないこと」「次のことは扱わない」の後ろに並ぶのは、操作はできても、HanaLima が確かめや後始末をしない場合です。その場合は、できないとは答えず、結果が保証されていないことと、設計の記録に書かれた起こりうることを伝えてください。
 3. `docs/generated/ui-messages.md`: エラー、確認、断る理由の文面（生成物）。利用者が見た文面から原因を探すときに使います。
-4. ソース: 地図とドキュメントで決まらないとき（いつ表示されるか、いつ押せるか）は、地図の行番号からソースを読みます。画面は `Sources/HanaLima/Views/`、押せる条件と断る理由は `Sources/HanaLima/AppModel+*.swift`、`limactl` に渡すものは `Sources/LimaKit/`、ネットワークは `Sources/NetworkKit/`、HanaLima のドライバーは `Driver/` です。
+4. ソース: 地図とドキュメントで決まらないとき（いつ表示されるか、いつ押せるか）は、地図の行番号からソースを読みます。画面は `Sources/HanaLima/Views/`（無線 LAN は `Sources/HanaLima/Wireless/`）、押せる条件と断る理由は `Sources/HanaLima/AppModel+*.swift`、`limactl` に渡すものは `Sources/LimaKit/`、ネットワークは `Sources/NetworkKit/`、HanaLima のドライバーは `Driver/` です。
 5. `docs/NN-*.md`: 機能ごとの調査と設計の記録です。詳しい理由や実測が要るときだけ読みます。`docs/22-feature-ideas.md` はアイデアの一覧です（読み方は下の「作っていない機能」の段落）。`docs/03-development-log.md` は開発の記録です。
 
 資料どうしや、資料とソースが食い違うときは、利用者のバージョンのタグのソースを優先し、食い違った箇所を答えに書いてください。設計の記録は手で書いているので、古い記述が残ることがあります。ソースを読めないときは、資料を根拠に答え、ソースでは確かめていないと書いてください。ソースを読めず、読めた資料どうしが食い違って決まらないときは、食い違った箇所を示し、確かめられなかったと答えてください。
@@ -37,11 +37,12 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 
 ## 3. 取り違えやすい言葉
 
-- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、障害を入れられるディスク（macOS 27 以降）、仮想 I2C・GPIO（macOS 27 以降）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます。QEMU の VM は切り替えられません。
+- 仮想化方式は 3 つあります。HanaLima のドライバー（`vmType: hanalima`、新規作成の既定）、Lima の vz、QEMU です。一時停止、休止、使い捨てモード、USB 機器を渡す、クリップボードの共有、隔離（NIC 0 なし）、障害を入れられるディスク（macOS 27 以降）、仮想 I2C・GPIO（macOS 27 以降）、模擬の無線 LAN（macOS 27 以降）、画面を閉じても開き直せることは、HanaLima のドライバーの VM だけの機能です。方式は作成するときに選びます。HanaLima のドライバーと Lima の vz のあいだは、停止中に VM の「設定」タブの「仮想化方式」で切り替えられます（模擬の無線 LAN につないだ VM は、先に外します）。QEMU の VM は切り替えられません。
 - VM の「設定」タブ（VM ごとの CPU・メモリ・ネットワークなど）と、アプリの設定（メニューの「設定…」、⌘,）は別物です。
 - 一時停止はメモリを保ったまま止めること、休止はメモリの中身を Mac のファイルに書いて止めることです。
 - 複製は VM が増えること、スナップショットは同じ VM の過去の状態に戻すことです。
 - HanaLima のネットワーク（NAT・ホストオンリー・ブリッジ・ゲスト専用・ゲスト専用（L2））は、サイドバーの「ネットワーク」で作り、VM の「設定」タブの NIC でつなぎます。`lima:shared` などの Lima の従来方式は、HanaLima では導入しません。
+- 「無線 LAN（模擬）」は、VM のあいだだけの模擬の無線 LAN です。実物の Wi-Fi の電波は出ません（ただし、アクセスポイントの例の `UPLINK` にブリッジのネットワークの NIC を書くと、Mac の LAN につながります。書けるのはゲスト専用ネットワークの NIC だけだと案内してください）。Mac の Wi-Fi に VM をつなぐ機能（ブリッジ）とも、USB の Wi-Fi アダプターを VM に渡す機能とも別です。
 - AI からの操作（MCP）は、アプリの設定の「AI からの操作を受け付ける」をオンにしたときだけ使えます。道具の一覧は `Sources/MCPKit/ToolCatalog.swift` です。
 
 ## 4. 目的からの索引
@@ -71,6 +72,9 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | 電源断で失われたブロックを記録する、比べる、同じ条件で再試験する、電源断直後のディスクを残す、ファイル内の位置で判定する（制御ソケットだけ） | 電源断の記録と再試験（詳しくは `docs/28-fault-disk-replay-design.md`） | FaultTab、FaultCutSection、FaultImageSection |
 | I2C のセンサーや GPIO を使うプログラムを、ハードウェアなしで試す（模擬の温度センサー、線の値、通信の一覧と波形、記録と再生、障害） | 仮想 I2C・GPIO（詳しくは `docs/30-virtual-i2c-gpio-design.md`） | BoardSection、BoardEditorSheet、BoardTab、BoardFaultSection、BoardTapeSection |
 | 実物の I2C・GPIO を VM につなぐ（RP2040-Zero に HanaLima のファームウェアを書き込む。USB 機器を VM に渡す機能とは別） | 仮想 I2C・GPIO（手順は `docs/31-usb-board-guide.md`） | BoardSection |
+| 使いたい I2C の部品を YAML のファイルで定義して模擬する、実物の部品に切り替える、実物の記録と比べる | YAML で定義した I2C の部品（書き方は `docs/33-defined-i2c-parts-design.md`） | BoardEditorSheet、PartEditorRows、BoardComparisonSheet |
+| 弱い電波や混んだ電波を、無線の機器なしで試す（模擬の無線 LAN。規格と周波数帯、端末の一覧。コマンドは `hanalima-wireless`） | 模擬の無線 LAN（詳しくは `docs/35-wireless-design.md`） | WirelessListSection、WirelessSection、WirelessWindow、WirelessReceptionSection、ProvisionExamplesSheet |
+| 電波の強さを時間に沿って変える（シナリオ）、端末が別のアクセスポイントへ移る様子を試す（ローミング）、移るときの途切れの長さを見る | 模擬の無線 LAN（詳しくは `docs/35-wireless-design.md` の「時系列シナリオ」「複数のアクセスポイントとローミング」） | WirelessScenarioSection、WirelessRecordSection |
 | CPU・メモリ・ディスクの使われ方を見る | 性能のグラフ | PerformanceSection |
 | 別の Mac へ移す、ファイルにして渡す・保管する | VM の書き出しと読み込み | ExportInstanceSheet、ImportInstanceSheet |
 | 一時停止、休止 | 一時停止、休止 | InstanceDetailView、InstanceActionsMenu |
