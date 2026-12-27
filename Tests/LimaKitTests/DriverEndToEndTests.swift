@@ -133,6 +133,20 @@ struct DriverEndToEndTests {
             if command -v python3 >/dev/null; then nohup python3 -m http.server 18080 -d /tmp/www >/dev/null 2>&1 &
             else nohup sh -c "while true; do printf 'HTTP/1.0 200 OK\\r\\n\\r\\nhanalima' | nc -l -p 18080; done" >/dev/null 2>&1 & fi
             """)
+        // But not the DHCP server's port, which macOS needs for its own (bootpd).
+        for port in [67, 6767] {
+            _ = try await sh("""
+                if command -v python3 >/dev/null; then sudo nohup python3 -c 'import socket, time; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("", \(port))); time.sleep(600)' >/dev/null 2>&1 &
+                else sudo nohup nc -u -l -p \(port) >/dev/null 2>&1 & fi
+                """)
+        }
+        var log = ""
+        for _ in 0..<20 where !(log.contains(/orwarding UDP .*:67\b/) && log.contains(/orwarding UDP .*:6767\b/)) {
+            try await Task.sleep(for: .seconds(1))
+            log = try String(contentsOf: dir.appending(path: "ha.stderr.log"), encoding: .utf8)
+        }
+        #expect(log.contains(/Not forwarding UDP .*:67\b/) && !log.contains(/Forwarding UDP .*:67\b/))
+        #expect(log.contains(/Forwarding UDP .*:6767\b/))
         let session = URLSession(configuration: { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 3; return c }())
         var forwarded = ""
         for _ in 0..<20 {

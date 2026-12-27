@@ -119,6 +119,14 @@ actor DriverCore {
             vmOpts["vz"] = ["rosetta": ["enabled": false, "binfmt": false], "diskImageFormat": "raw"]
         }
         config["vmOpts"] = vmOpts
+        // Lima forwards every port that a guest listens on. With a DHCP server's, its hostagent
+        // takes the Mac's UDP port 67, macOS can't start bootpd, and the VMs on NAT and host-only
+        // networks get no address. Last, so that a rule of the user's comes first; all the fields,
+        // because Lima has filled in the defaults by now.
+        config["portForwards"] = (config["portForwards"] as? [Any] ?? []) + [[
+            "guestIP": "0.0.0.0", "guestIPMustBeZero": false, "guestPort": 67, "guestPortRange": [67, 67],
+            "hostIP": "127.0.0.1", "hostPortRange": [67, 67], "proto": "udp", "ignore": true,
+        ] as [String: Any]]
         inst["config"] = config
         spec = try InstanceSpec(json: inst)
         return try JSONSerialization.data(withJSONObject: inst)
