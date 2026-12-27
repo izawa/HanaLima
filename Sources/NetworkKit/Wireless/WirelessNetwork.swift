@@ -220,9 +220,10 @@ public enum WirelessControl {
         public var changes: [LossTable.Change]?
         /// To run from now on. Refused while another one runs, as are changes.
         public var scenario: LossScenario?
-        public var stopsScenario: Bool?
-        public init(changes: [LossTable.Change]? = nil, scenario: LossScenario? = nil, stopsScenario: Bool? = nil) {
-            self.changes = changes; self.scenario = scenario; self.stopsScenario = stopsScenario
+        /// The scenario to stop, if it still runs.
+        public var stops: UUID?
+        public init(changes: [LossTable.Change]? = nil, scenario: LossScenario? = nil, stops: UUID? = nil) {
+            self.changes = changes; self.scenario = scenario; self.stops = stops
         }
     }
 

@@ -3073,58 +3073,93 @@
   - 140　ラベル　受け付けを始められませんでした: … ／ Couldn’t start accepting operations: …
 
 ## WirelessWindow（Sources/HanaLima/Wireless/WirelessWindow.swift:7）
-中: LossField、StationRow、WirelessClientsSection、WirelessState ／ 元: HanaLimaApp
+中: LossField、StationRow、WirelessClientsSection、WirelessScenarioSection、WirelessScenarioStatus、WirelessState ／ 元: HanaLimaApp
 
 - `body`
-  - 23　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
+  - 28　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
 - `content`
-  - 50　ラベル　ヘルパーから応答がありません: … ／ The helper doesn’t respond: …
-  - 53　文　つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。 ／ No VMs are connected. Connect a VM in its Settings → Wi-Fi.
+  - 67　ラベル　ヘルパーから応答がありません: … ／ The helper doesn’t respond: …
+  - 70　文　つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。 ／ No VMs are connected. Connect a VM in its Settings → Wi-Fi.
 - `idle`
-  - 70　文字列　仮想マシン ／ Virtual Machines
-  - 70　文字列　つながっていない仮想マシン ／ VMs That Are Not Connected
-  - 75　文字列　起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。 ／ The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima.
-  - 78　文字列　無線の NIC が同じ仮想マシンがあります: …。片方を無線 LAN から外して、つなぎ直してください。 ／ These VMs have the same Wi-Fi NIC: …. Disconnect one of them from the Wi-Fi network and connect it again.
+  - 91　文字列　仮想マシン ／ Virtual Machines
+  - 91　文字列　つながっていない仮想マシン ／ VMs That Are Not Connected
+  - 96　文字列　起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。 ／ The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima.
+  - 99　文字列　無線の NIC が同じ仮想マシンがあります: …。片方を無線 LAN から外して、つなぎ直してください。 ／ These VMs have the same Wi-Fi NIC: …. Disconnect one of them from the Wi-Fi network and connect it again.
 - `stations`
-  - 88　区画　アクセスポイントとの電波 ／ Signal to the Access Point
-  - 89　選択　アクセスポイントの仮想マシン ／ Access point VM
-  - 90　選択　選んでください ／ Choose…
-  - 94　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
-  - 97　文字列　減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。 ／ The loss is the one at 2.4 GHz. At 5 GHz, the signal arrives about 7 dB weaker with the same loss.
-- 102　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
+  - 109　区画　アクセスポイントとの電波 ／ Signal to the Access Point
+  - 110　選択　アクセスポイントの仮想マシン ／ Access point VM
+  - 111　選択　選んでください ／ Choose…
+  - 115　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
+  - 118　文字列　減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。 ／ The loss is the one at 2.4 GHz. At 5 GHz, the signal arrives about 7 dB weaker with the same loss.
+- 123　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
+- `scenario`
+  - 133　開閉　時間とともに変える（シナリオ） ／ Change over Time (Scenario)
+- 162　文字列　シナリオを開始できませんでした ／ Couldn’t Start the Scenario
+- 173　文字列　シナリオを中止できませんでした ／ Couldn’t Cancel the Scenario
 - `details`
-  - 109　開閉　向きごとの値 ／ Values for Each Direction
-  - 112　文　送信 → 受信 ／ From → To
-  - 113　文　減衰（dB） ／ Loss (dB)
-  - 114　文　周波数 ／ Frequency
-  - 115　文　受信の強さ ／ Signal
-  - 116　文　最後の送信速度 ／ Last rate
-  - 117　文　フレーム ／ Frames
-  - 118　文　再送 ／ Retries
-  - 119　文　失敗 ／ Failed
-  - 138　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
+  - 185　開閉　向きごとの値 ／ Values for Each Direction
+  - 188　文　送信 → 受信 ／ From → To
+  - 189　文　減衰（dB） ／ Loss (dB)
+  - 190　文　周波数 ／ Frequency
+  - 191　文　受信の強さ ／ Signal
+  - 192　文　最後の送信速度 ／ Last rate
+  - 193　文　フレーム ／ Frames
+  - 194　文　再送 ／ Retries
+  - 195　文　失敗 ／ Failed
+  - 214　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 159　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 161　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 166　ボタン　値を保存 ／ Save Values
-- 180　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 235　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
+  - 237　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 239　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 244　ボタン　値を保存 ／ Save Values
+- 258　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:209）
+## WirelessScenarioSection（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:8）
+中: CodeEditor、ScenarioChart ／ 元: WirelessWindow
+
+- `body`
+  - 41　文字列　シナリオ ／ Scenario
+  - 52　ボタン　ファイルから読み込む… ／ Load from File…
+  - 54　ボタン　開始 ／ Start
+  - 61　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
+- 83　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
+
+## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:93）
+元: WirelessScenarioSection
+
+- `body`
+  - 100　文字列　秒 ／ Seconds
+  - 100　文字列　減衰（dB） ／ Loss (dB)
+  - 101　文字列　組 ／ Pair
+  - 103　文字列　組 ／ Pair
+  - 108　文字列　秒 ／ Seconds
+  - 109　文字列　減衰（dB） ／ Loss (dB)
+  - 111　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+
+## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:116）
 元: WirelessWindow
 
 - `body`
-  - 226　文　減衰 … dB ／ Loss … dB
-  - 228　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
-  - 231　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 237　文　近い ／ Near
-  - 237　文　遠い ／ Far
-  - 240　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+  - 124　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 126　ラベル　シナリオを実行中 ／ Scenario running
+  - 127　文　… 秒 / … 秒 ／ … of … s
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:251）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:287）
 元: WirelessWindow
 
 - `body`
-  - 260　入力欄　減衰（dB） ／ Loss (dB)
+  - 304　文　減衰 … dB ／ Loss … dB
+  - 306　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
+  - 309　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 315　文　近い ／ Near
+  - 315　文　遠い ／ Far
+  - 318　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:329）
+元: WirelessWindow
+
+- `body`
+  - 338　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

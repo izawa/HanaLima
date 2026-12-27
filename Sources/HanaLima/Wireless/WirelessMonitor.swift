@@ -14,6 +14,9 @@ final class WirelessMonitor {
     private var isRunning = false
     /// Counts the changes that never reached the helper.
     private var lost = 0
+    /// Counts the answers and failures.
+    private var rounds = 0
+    private var isHurried = false
 
     /// What the helper hasn't answered yet.
     var asked: [LossTable.Change] { sent.merging(waiting) { $1 }.map { .init($0, dB: $1) } }
@@ -44,7 +47,8 @@ final class WirelessMonitor {
                 if changes != nil { lost += 1 }
             }
             sent = [:]
-            for _ in 0..<20 where waiting.isEmpty && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+            rounds += 1
+            for _ in 0..<20 where waiting.isEmpty && !isHurried && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
         }
     }
 
@@ -53,6 +57,15 @@ final class WirelessMonitor {
         let before = lost
         while !asked.isEmpty, isRunning { try? await Task.sleep(for: .milliseconds(50)) }
         return asked.isEmpty && lost == before
+    }
+
+    /// Waits for the state as it is from now on.
+    func refresh() async {
+        // The next answer may be to a question asked before.
+        let enough = rounds + 2
+        isHurried = true
+        defer { isHurried = false }
+        while rounds < enough, isRunning { try? await Task.sleep(for: .milliseconds(20)) }
     }
 
     @concurrent private nonisolated static func send(_ changes: [LossTable.Change]?, to id: UUID, _ tool: WirelessNetworks?) async throws -> WirelessControl.Response {

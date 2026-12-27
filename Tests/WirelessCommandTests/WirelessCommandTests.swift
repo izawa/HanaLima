@@ -2,7 +2,7 @@ import Foundation
 import LimaKit
 @testable import NetworkKit
 import Testing
-import WirelessKit
+@testable import WirelessKit
 @testable import hanalima_wireless
 
 struct WirelessCommandTests {
@@ -67,6 +67,21 @@ struct WirelessCommandTests {
         let clock = ContinuousClock(), begin = clock.now
         #expect(try ScenarioDraft(yaml: "tracks:\n" + String(repeating: track, count: 5)).tracks.count == 5)
         print("read 20000 points in \(clock.now - begin)")
+    }
+
+    @Test func drawsLongScenariosWithFewPoints() throws {
+        // An hour with one break of a second, and a short track.
+        let long = (0...3600).map { "[\($0), \($0 == 1801 ? 130 : 50 + $0 % 7)]" }.joined(separator: ", ")
+        let curves = ScenarioCurve.all(of: try ScenarioDraft(yaml: "tracks: [{between: [ap, a], loss: [\(long)]}, {from: ap, to: b, loss: [[0, 60], [5, 70]]}]"))
+        #expect(curves.map(\.name) == ["ap ↔ a", "ap → b"])
+        let points = curves[0].points
+        #expect(points.count <= 800 && points.count > 400 && points.first?.tenths == 0 && points.last?.tenths == 36000)
+        #expect(points.contains(.init(tenths: 18010, dB: 130)) && zip(points, points.dropFirst()).allSatisfy { $0.tenths < $1.tenths })
+        // A long wait before a jump stays level, however many points follow.
+        let jump = [(0, 50.0), (10, 50), (1000, 50), (1000, 130)] + (1001...1400).map { ($0, 130.0) }
+        let few = ScenarioCurve.thinned(jump.map { .init(tenths: $0.0, dB: $0.1) })
+        #expect(few.contains(.init(tenths: 1000, dB: 50)) && few.contains(.init(tenths: 1000, dB: 130)) && few.count < jump.count)
+        #expect(curves[1].points == [.init(tenths: 0, dB: 60), .init(tenths: 50, dB: 70), .init(tenths: 36000, dB: 70)])
     }
 
     @Test func showsTheLossesOfTheMoment() throws {

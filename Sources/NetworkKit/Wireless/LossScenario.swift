@@ -42,16 +42,45 @@ public struct LossScenario: Equatable, Codable, Sendable {
         }
     }
 
-    /// What is wrong, and where, counting from 1.
+    /// What is wrong, and where, counting from 1. The description is the command's; the app has words of its own.
     public struct Problem: Error, Equatable, LocalizedError {
+        public enum Reason: Equatable, Sendable {
+            case syntax(String), tooLong, alias, noTracks, notKeys([String]), unknownKey(String)
+            /// Neither two VMs nor one way between them.
+            case vms
+            case noPoints, pointForm, time(String), loss(String), range, tooManyPoints
+            case sameVM, repeated, firstPoint, order, third, noDuration
+        }
+
         public var track: Int?
         public var point: Int?
-        public var message: String
-        public init(track: Int? = nil, point: Int? = nil, _ message: String) { self.track = track; self.point = point; self.message = message }
+        public var reason: Reason
+        public init(track: Int? = nil, point: Int? = nil, _ reason: Reason) { self.track = track; self.point = point; self.reason = reason }
 
         public var errorDescription: String? {
-            ([track.map { "track \($0)" }, point.map { "point \($0)" }].compactMap { $0 }.joined(separator: ", ") + ": " + message)
-                .trimmingPrefix(": ").description
+            let message = switch reason {
+            case .syntax(let detail): "can't read the YAML: \(detail)"
+            case .tooLong: "longer than 1 MiB"
+            case .alias: "& and * are not allowed, also in comments"
+            case .noTracks: "tracks must be a list of at least one"
+            case .notKeys(let keys): "expected \(keys.joined(separator: ", "))"
+            case .unknownKey(let key): "unknown key \(key)"
+            case .vms: "write either between: [VM, VM] or from: VM and to: VM"
+            case .noPoints: "loss must be a list of [seconds, dB]"
+            case .pointForm: "write [seconds, dB]"
+            case .time(let text): "write the seconds as a number like 12 or 12.5, not \(text)"
+            case .loss(let text): "write the loss as a number like 80 or 80.5, not \(text)"
+            case .range: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB"
+            case .tooManyPoints: "more than \(LossScenario.pointLimit) points"
+            case .sameVM: "the two VMs must differ"
+            case .repeated: "an earlier track has the same direction"
+            case .firstPoint: "the first point must be at 0 seconds"
+            case .order: "earlier than the point before"
+            case .third: "a third point at the same time"
+            case .noDuration: "the scenario lasts no time"
+            }
+            let place = [track.map { "track \($0)" }, point.map { "point \($0)" }].compactMap { $0 }.joined(separator: ", ")
+            return place.isEmpty ? message : "\(place): \(message)"
         }
     }
 
@@ -62,25 +91,25 @@ public struct LossScenario: Equatable, Codable, Sendable {
     public let tracks: [Track]
 
     public init(id: UUID = UUID(), tracks: [Track]) throws(Problem) {
-        guard !tracks.isEmpty else { throw Problem("there must be at least one track") }
-        guard tracks.reduce(0, { $0 + $1.points.count }) <= Self.pointLimit else { throw Problem("more than \(Self.pointLimit) points") }
+        guard !tracks.isEmpty else { throw Problem(.noTracks) }
+        guard tracks.reduce(0, { $0 + $1.points.count }) <= Self.pointLimit else { throw Problem(.tooManyPoints) }
         var seen: Set<LossTable.Direction> = []
         for (number, track) in zip(1..., tracks) {
             for direction in track.directions {
-                guard direction.from != direction.to else { throw Problem(track: number, "the two VMs must differ") }
-                guard seen.insert(direction).inserted else { throw Problem(track: number, "an earlier track has the same direction") }
+                guard direction.from != direction.to else { throw Problem(track: number, .sameVM) }
+                guard seen.insert(direction).inserted else { throw Problem(track: number, .repeated) }
             }
-            guard !track.directions.isEmpty, track.points.first?.tenths == 0 else { throw Problem(track: number, "the first point must be at 0 seconds") }
+            guard !track.directions.isEmpty, track.points.first?.tenths == 0 else { throw Problem(track: number, .firstPoint) }
             for (index, point) in track.points.enumerated() {
-                func problem(_ message: String) -> Problem { Problem(track: number, point: index + 1, message) }
+                func problem(_ reason: Problem.Reason) -> Problem { Problem(track: number, point: index + 1, reason) }
                 guard LossTable.range.contains(point.dB) else {
-                    throw problem("a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
+                    throw problem(.range)
                 }
-                guard index == 0 || track.points[index - 1].tenths <= point.tenths else { throw problem("earlier than the point before") }
-                guard index < 2 || track.points[index - 2].tenths < point.tenths else { throw problem("a third point at the same time") }
+                guard index == 0 || track.points[index - 1].tenths <= point.tenths else { throw problem(.order) }
+                guard index < 2 || track.points[index - 2].tenths < point.tenths else { throw problem(.third) }
             }
         }
-        guard tracks.contains(where: { $0.points.last!.tenths > 0 }) else { throw Problem("the scenario lasts no time") }
+        guard tracks.contains(where: { $0.points.last!.tenths > 0 }) else { throw Problem(.noDuration) }
         self.id = id
         self.tracks = tracks
     }

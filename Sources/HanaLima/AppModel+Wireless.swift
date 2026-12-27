@@ -49,9 +49,13 @@ extension AppModel {
         return wirelessNetworks.first { $0.id == id }
     }
 
-    /// Makes a change off the main thread and shows a failure under `title`. Whether it worked.
-    @discardableResult
-    func changeWirelessNetworks(_ title: String, _ change: @escaping @Sendable (WirelessNetworks) async throws -> Void) async -> Bool {
+    /// Makes a change off the main thread and shows a failure under `title` in the main window.
+    func changeWirelessNetworks(_ title: String, _ change: @escaping @Sendable (WirelessNetworks) async throws -> Void) async {
+        if let failure = await wirelessFailure(title, change) { alert = failure }
+    }
+
+    /// Makes a change off the main thread. Returns what to show when it failed.
+    func wirelessFailure(_ title: String, _ change: @escaping @Sendable (WirelessNetworks) async throws -> Void) async -> AlertMessage? {
         var failure: String?
         if let tool = Self.wirelessTool {
             failure = await Task.detached {
@@ -61,8 +65,7 @@ extension AppModel {
             failure = String(localized: "アプリに同梱したヘルパーが見つかりません。")
         }
         await refreshWirelessNetworks()
-        if let failure { alert = AlertMessage(title: title, message: failure) }
-        return failure == nil
+        return failure.map { AlertMessage(title: title, message: $0) }
     }
 
     func deleteWirelessNetwork(_ id: UUID, name: String) async {
@@ -103,6 +106,7 @@ extension AppModel {
     }
 
     nonisolated static func wirelessMessage(_ error: any Error) -> String {
+        if let problem = error as? LossScenario.Problem { return problem.message }
         guard let refusal = error as? WirelessRefusal else { return error.localizedDescription }
         return switch refusal {
         case .badName: String(localized: "この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。")
@@ -113,12 +117,16 @@ extension AppModel {
         case .notLinux: String(localized: "無線 LAN につなげるのは、Linux の仮想マシンだけです。")
         case .notStopped: String(localized: "仮想マシンを停止すると変更できます。")
         case .hibernated: String(localized: "休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。")
-        case .alreadyAttached, .notAttached, .notInNetwork, .sameVM: String(localized: "仮想マシンの状態が変わりました。設定を確認してください。")
+        case .notInNetwork(let vm): String(localized: "仮想マシン「\(vm)」は、この無線 LAN につながっていません。")
+        case .alreadyAttached, .notAttached, .sameVM: String(localized: "仮想マシンの状態が変わりました。設定を確認してください。")
         case .overridden: String(localized: "Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。")
         case .sameNIC(let a, let b): String(localized: "「\(a)」と「\(b)」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。")
         case .outOfRange: String(localized: "減衰には \(Int(LossTable.range.lowerBound))〜\(Int(LossTable.range.upperBound)) dB の数を入力してください。")
         case .unreadableVM(let vm): String(localized: "仮想マシン「\(vm)」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。")
         case .inUse(let vms): String(localized: "次の仮想マシンがつながっています: \(vms.joined(separator: ", "))。それぞれの設定で無線 LAN から外すと、削除できます。")
+        case .oldHelper: String(localized: "動いているヘルパーが古いバージョンなので、シナリオを使えません。つないだ仮想マシンをすべて止めて約 10 分たつと、新しいヘルパーに替わります。")
+        case .scenarioRunning: String(localized: "シナリオの実行中です。終わるのを待つか、シナリオを中止してください。")
+        case .noScenario: String(localized: "シナリオは、もう終わっています。")
         }
     }
 }

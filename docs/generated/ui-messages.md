@@ -422,30 +422,34 @@
 ## AppModel（Sources/HanaLima/AppModel+Wireless.swift:7）
 
 - 28　文字列　無線 LAN の準備で問題が発生しました ／ Problem Setting Up Wi-Fi Networks
-- 61　文字列　アプリに同梱したヘルパーが見つかりません。 ／ The helper that comes with the app is missing.
-- 70　文字列　無線 LAN「…」を削除できませんでした ／ Couldn’t Delete the Wi-Fi Network “…”
-- 78　文字列　処理中は変更できません。 ／ This can’t be changed while an operation is in progress.
-- 79　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
-- 80　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
-- 108　文字列　この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。 ／ This name can’t be used. A name can’t be blank, start with “-”, or look like a UUID.
-- 109　文字列　「…」という無線 LAN が、すでにあります。 ／ There is already a Wi-Fi network named “…”.
-- 110　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
-- 111　文字列　仮想マシン「…」がありません。 ／ There is no VM named “…”.
-- 112　文字列　無線 LAN につなげるのは、HanaLima のドライバーで動く仮想マシンだけです。 ／ Only VMs that use HanaLima’s driver can connect to a Wi-Fi network.
-- 113　文字列　無線 LAN につなげるのは、Linux の仮想マシンだけです。 ／ Only Linux VMs can connect to a Wi-Fi network.
-- 114　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
-- 115　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
-- 116　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 117　文字列　Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。 ／ Lima’s _config/default.yaml or _config/override.yaml decides the Wi-Fi setting. HanaLima can’t change it.
-- 118　文字列　「…」と「…」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。 ／ “…” and “…” have the same Wi-Fi NIC (one is a copy). Disconnect one of them from the Wi-Fi network and connect it again.
-- 119　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
-- 120　文字列　仮想マシン「…」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。 ／ The settings of the VM “…” can’t be read, so HanaLima can’t tell whether it uses this Wi-Fi network.
-- 121　文字列　次の仮想マシンがつながっています: …。それぞれの設定で無線 LAN から外すと、削除できます。 ／ These VMs are connected: …. Disconnect each of them from the Wi-Fi network in its settings first.
+- 65　文字列　アプリに同梱したヘルパーが見つかりません。 ／ The helper that comes with the app is missing.
+- 73　文字列　無線 LAN「…」を削除できませんでした ／ Couldn’t Delete the Wi-Fi Network “…”
+- 81　文字列　処理中は変更できません。 ／ This can’t be changed while an operation is in progress.
+- 82　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
+- 83　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
+- 112　文字列　この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。 ／ This name can’t be used. A name can’t be blank, start with “-”, or look like a UUID.
+- 113　文字列　「…」という無線 LAN が、すでにあります。 ／ There is already a Wi-Fi network named “…”.
+- 114　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
+- 115　文字列　仮想マシン「…」がありません。 ／ There is no VM named “…”.
+- 116　文字列　無線 LAN につなげるのは、HanaLima のドライバーで動く仮想マシンだけです。 ／ Only VMs that use HanaLima’s driver can connect to a Wi-Fi network.
+- 117　文字列　無線 LAN につなげるのは、Linux の仮想マシンだけです。 ／ Only Linux VMs can connect to a Wi-Fi network.
+- 118　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
+- 119　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
+- 120　文字列　仮想マシン「…」は、この無線 LAN につながっていません。 ／ The virtual machine “…” isn’t connected to this Wi-Fi network.
+- 121　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 122　文字列　Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。 ／ Lima’s _config/default.yaml or _config/override.yaml decides the Wi-Fi setting. HanaLima can’t change it.
+- 123　文字列　「…」と「…」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。 ／ “…” and “…” have the same Wi-Fi NIC (one is a copy). Disconnect one of them from the Wi-Fi network and connect it again.
+- 124　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
+- 125　文字列　仮想マシン「…」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。 ／ The settings of the VM “…” can’t be read, so HanaLima can’t tell whether it uses this Wi-Fi network.
+- 126　文字列　次の仮想マシンがつながっています: …。それぞれの設定で無線 LAN から外すと、削除できます。 ／ These VMs are connected: …. Disconnect each of them from the Wi-Fi network in its settings first.
+- 127　文字列　動いているヘルパーが古いバージョンなので、シナリオを使えません。つないだ仮想マシンをすべて止めて約 10 分たつと、新しいヘルパーに替わります。 ／ The running helper is an older version, which has no scenarios. It is replaced about 10 minutes after all connected virtual machines are stopped.
+- 128　文字列　シナリオの実行中です。終わるのを待つか、シナリオを中止してください。 ／ A scenario is running. Wait until it is over, or cancel it.
+- 129　文字列　シナリオは、もう終わっています。 ／ The scenario is already over.
 
-## RadioLimit（Sources/HanaLima/AppModel+Wireless.swift:127）
+## RadioLimit（Sources/HanaLima/AppModel+Wireless.swift:135）
 
-- 138　文字列　無線 LAN につないだ仮想マシンは休止できません。 ／ A VM connected to a Wi-Fi network can’t hibernate.
-- 139　文字列　仮想化方式を変更するには、無線 LAN から外してください。 ／ To change the VM type, disconnect the VM from the Wi-Fi network.
+- 146　文字列　無線 LAN につないだ仮想マシンは休止できません。 ／ A VM connected to a Wi-Fi network can’t hibernate.
+- 147　文字列　仮想化方式を変更するには、無線 LAN から外してください。 ／ To change the VM type, disconnect the VM from the Wi-Fi network.
 
 ## Kind（Sources/HanaLima/AppModel.swift:9）
 
@@ -498,29 +502,29 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:117）
 
-- 485　文字列　一時停止中 ／ Paused
-- 486　文字列　休止中 ／ Hibernated
-- 487　文字列　作成中 ／ Creating
-- 635　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 734　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 735　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 759　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 765　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 775　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 776　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 786　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 797　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 798　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 869　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 875　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 880　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 884　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 892　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 897　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 902　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 913　文字列　…に失敗しました ／ … failed
-- 955　文字列　処理中です。 ／ Busy.
-- 994　文字列　… の…に失敗しました ／ …: … failed
+- 487　文字列　一時停止中 ／ Paused
+- 488　文字列　休止中 ／ Hibernated
+- 489　文字列　作成中 ／ Creating
+- 637　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 736　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 737　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 761　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 767　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 777　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 778　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 788　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 799　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 800　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 871　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 877　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 882　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 886　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 894　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 899　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 904　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 915　文字列　…に失敗しました ／ … failed
+- 957　文字列　処理中です。 ／ Busy.
+- 996　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
@@ -605,11 +609,35 @@
 - 175　文字列　新しい HanaLima を「アプリケーション」フォルダに用意できませんでした。 ／ The new HanaLima couldn’t be prepared in the Applications folder.
 - 274　文字列　HanaLima を入れ替えられませんでした。今のバージョンのまま動いています。 ／ HanaLima couldn’t be replaced. The current version keeps running.
 
-## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:190）
+## LossScenario（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:134）
 
-- 200　文字列　…・規格は不明 ／ …, standard unknown
-- 201　文字列　…・… ／ …, …
-- 205　文字列　…・… MHz 幅 ／ …, … MHz wide
+- 137　文字列　… 番目の組の … 番目の点:  ／ Pair …, point …: 
+- 138　文字列　… 番目の組:  ／ Pair …: 
+- 148　文字列　YAML を読めません: … ／ Can’t read the YAML: …
+- 149　文字列　1 MiB より長いシナリオは使えません。 ／ A scenario can’t be longer than 1 MiB.
+- 150　文字列　「&」と「*」は、コメントの中でも使えません。 ／ “&” and “*” can’t be used, not even in comments.
+- 151　文字列　tracks に、組を 1 つ以上書いてください。 ／ Give tracks a list of at least one pair.
+- 152　文字列　… の項目を書いてください。 ／ Write the key ….
+- 153　文字列　「…」という項目はありません。 ／ There is no key “…”.
+- 154　文字列　between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。 ／ Write either between: [VM, VM] or from: VM and to: VM.
+- 155　文字列　loss に、[秒, 減衰（dB）] の点を並べてください。 ／ Give loss a list of points, each [seconds, loss in dB].
+- 156　文字列　[秒, 減衰（dB）] の形で書いてください。 ／ Write it as [seconds, loss in dB].
+- 157　文字列　秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは …）。 ／ Write the seconds like 12 or 12.5, in steps of 0.1 (now it is …).
+- 158　文字列　減衰は 80 や 80.5 のように書いてください（いまは …）。 ／ Write the loss like 80 or 80.5 (now it is …).
+- 159　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
+- 160　文字列　点は、全部で … 個までです。 ／ There can be at most … points in all.
+- 161　文字列　違う仮想マシンを 2 台書いてください。 ／ Write two different virtual machines.
+- 162　文字列　同じ向きが、前の組にもあります。 ／ An earlier pair has the same direction.
+- 163　文字列　最初の点は 0 秒にしてください。 ／ The first point must be at 0 seconds.
+- 164　文字列　前の点より早い時刻です。 ／ This is earlier than the point before.
+- 165　文字列　同じ時刻に書ける点は 2 つまでです。 ／ There can be at most two points at the same time.
+- 166　文字列　0 秒より後の点を書いてください。 ／ Write a point later than 0 seconds.
+
+## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:268）
+
+- 278　文字列　…・規格は不明 ／ …, standard unknown
+- 279　文字列　…・… ／ …, …
+- 283　文字列　…・… MHz 幅 ／ …, … MHz wide
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 

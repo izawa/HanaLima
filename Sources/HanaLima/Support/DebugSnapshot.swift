@@ -23,6 +23,8 @@ import LimaKit
 /// `HANALIMA_SNAPSHOT_BOARD_COMPARE=1` (compare the saved recording with the defined parts; use with `_TAB=基板`),
 /// `HANALIMA_SNAPSHOT_WIRELESS=<name>` (open the window of that simulated Wi-Fi network; use with `_SELECT=networks`),
 /// `HANALIMA_SNAPSHOT_WIRELESS_LOSS=<dB>` (drag all of its sliders there; changes the running network),
+/// `HANALIMA_SNAPSHOT_WIRELESS_SCENARIO=<YAML file>` (open the scenario there with this text; with another value, the example)
+/// and `HANALIMA_SNAPSHOT_WIRELESS_RUN=1` (start it),
 /// `HANALIMA_SNAPSHOT_SCROLL=bottom` (scroll every window to the end before capturing, for long forms).
 /// `HANALIMA_SNAPSHOT_ANSIBLE_RUN=1` (run the selected, ready instance's recorded playbook; Settings tab).
 /// `HANALIMA_SNAPSHOT_RESCUE=<instance>` (open the rescue window for it; without `HANALIMA_SNAPSHOT` the app

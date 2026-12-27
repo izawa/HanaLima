@@ -141,6 +141,8 @@ final class AppModel {
     var networkStatuses: [String: NetworkDaemonStatus] = [:]
     /// Simulated Wi-Fi networks (docs/35), and those whose definition can't be read.
     var wirelessNetworks: [WirelessNetwork] = []
+    /// The scenarios being written, by network.
+    var wirelessScenarioDrafts: [UUID: String] = [:]
     var unreadableWireless: [UUID] = []
     /// macOS's DHCP leases (written by vmnet), for showing VM addresses.
     var dhcpLeases: [DHCPLease] = []

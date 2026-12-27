@@ -12,6 +12,11 @@ struct WirelessWindow: View {
     @State private var monitor = WirelessMonitor()
     @State private var isSaving = false
     @State private var showsDetails = false
+    @State private var showsScenario = false
+    /// While a scenario is being started or stopped.
+    @State private var isSwitching = false
+    /// Here, because the main window may be closed.
+    @State private var alert: AppModel.AlertMessage?
 
     var body: some View {
         Group {
@@ -24,6 +29,7 @@ struct WirelessWindow: View {
             }
         }
         .frame(minWidth: 520, minHeight: 360)
+        .alert(item: $alert) { Alert(title: Text($0.title), message: Text($0.message)) }
         #if DEBUG
         .task {
             guard let dB = DebugSnapshot.env["HANALIMA_SNAPSHOT_WIRELESS_LOSS"].flatMap(Double.init) else { return }
@@ -39,6 +45,17 @@ struct WirelessWindow: View {
             _ = await monitor.settle()
         }
         #endif
+        #if DEBUG
+        .task {
+            guard let path = DebugSnapshot.env["HANALIMA_SNAPSHOT_WIRELESS_SCENARIO"] else { return }
+            showsScenario = true
+            guard let yaml = try? String(contentsOfFile: path, encoding: .utf8) else { return }
+            model.wirelessScenarioDrafts[id] = yaml
+            guard DebugSnapshot.env["HANALIMA_SNAPSHOT_WIRELESS_RUN"] == "1" else { return }
+            while monitor.response == nil, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            startScenario(yaml)
+        }
+        #endif
         .task {
             if let tool = AppModel.wirelessTool { await monitor.run(id, tool) }
         }
@@ -52,10 +69,14 @@ struct WirelessWindow: View {
             if board.vms.isEmpty {
                 Text("つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。").foregroundStyle(.secondary)
             }
+            if let scenario = board.scenario {
+                WirelessScenarioStatus(scenario: scenario, isStopping: isSwitching) { stopScenario(scenario.id) }
+            }
             ForEach(board.accessPoints) { WirelessClientsSection(accessPoint: $0, clients: board.clients(of: $0)) }
             idle(board)
             if !board.links.isEmpty {
                 stations(network, board)
+                scenario(network, board)
                 details(board)
             }
         }
@@ -93,13 +114,68 @@ struct WirelessWindow: View {
             if stations.isEmpty {
                 note("アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。")
             }
-            ForEach(stations) { StationRow(station: $0, frequencies: board.accessPoints.filter { $0.nic == network.accessPoint }.map(\.channel.frequency), set: monitor.set) }
+            ForEach(stations) { StationRow(station: $0, frequencies: board.accessPoints.filter { $0.nic == network.accessPoint }.map(\.channel.frequency), set: monitor.set).disabled(isLocked(board)) }
             note("減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。")
         }
     }
 
     private func choose(_ nic: UUID?) {
-        Task { await model.changeWirelessNetworks(String(localized: "アクセスポイントを保存できませんでした")) { [id] in try await $0.setAccessPoint(nic, of: id) } }
+        Task { alert = await model.wirelessFailure(String(localized: "アクセスポイントを保存できませんでした")) { [id] in try await $0.setAccessPoint(nic, of: id) } }
+    }
+
+    // MARK: - Over time
+
+    /// Only the scenario changes the losses now.
+    private func isLocked(_ board: WirelessBoard) -> Bool { board.scenario != nil || isSwitching }
+
+    private func scenario(_ network: WirelessNetwork, _ board: WirelessBoard) -> some View {
+        Section {
+            DisclosureGroup("時間とともに変える（シナリオ）", isExpanded: $showsScenario) {
+                WirelessScenarioSection(id: id, radios: Radios(of: id, among: model.instances), example: example(network, board),
+                                        isBlocked: isLocked(board) || isSaving || monitor.failure != nil, start: startScenario)
+            }
+        }
+    }
+
+    /// For the VMs there are, to change and try.
+    private func example(_ network: WirelessNetwork, _ board: WirelessBoard) -> String {
+        let link = board.stations(of: network.accessPoint).first?.down ?? board.links[0]
+        return """
+            tracks:
+              - between: [\(link.from), \(link.to)]
+                loss:
+                  - [0, 50]
+                  - [30, 110]
+                  - [40, 110]
+                  - [60, 50]
+
+            """
+    }
+
+    private func startScenario(_ yaml: String) {
+        guard let client = model.client else { return }
+        isSwitching = true
+        Task {
+            defer { isSwitching = false }
+            // The reason is at the top of the window.
+            guard await monitor.settle() else { return }
+            alert = await model.wirelessFailure(String(localized: "シナリオを開始できませんでした")) { [id] in
+                try await $0.run(ScenarioDraft(yaml: yaml).resolved(Radios(of: id, among: try await client.list())), in: id)
+            }
+            await monitor.refresh()
+        }
+    }
+
+    private func stopScenario(_ scenario: UUID) {
+        isSwitching = true
+        Task {
+            defer { isSwitching = false }
+            alert = await model.wirelessFailure(String(localized: "シナリオを中止できませんでした")) { [id] in
+                // It may have ended by itself just now.
+                do { try await $0.stopScenario(scenario, in: id) } catch WirelessRefusal.noScenario {}
+            }
+            await monitor.refresh()
+        }
     }
 
     // MARK: - Every direction
@@ -122,7 +198,7 @@ struct WirelessWindow: View {
                     ForEach(board.links) { link in
                         GridRow {
                             Text(verbatim: "\(link.from) → \(link.to)").lineLimit(1).truncationMode(.middle)
-                            LossField(link: link) { monitor.set([link.direction], dB: $0) }
+                            LossField(link: link) { monitor.set([link.direction], dB: $0) }.disabled(isLocked(board))
                             traffic(link, link.traffic.first)
                         }
                         .font(.caption.monospacedDigit())
@@ -155,7 +231,9 @@ struct WirelessWindow: View {
     private func footer(_ board: WirelessBoard) -> some View {
         HStack {
             Group {
-                if board.isSaved {
+                if board.scenario != nil {
+                    Text("シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。")
+                } else if board.isSaved {
                     Text("次に動かすときも、この値で始まります。")
                 } else {
                     Text("保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。")
@@ -164,7 +242,7 @@ struct WirelessWindow: View {
             .font(.caption).foregroundStyle(.secondary)
             Spacer()
             Button("値を保存") { save() }
-                .disabled(board.isSaved || isSaving || monitor.failure != nil)
+                .disabled(board.isSaved || isSaving || isLocked(board) || monitor.failure != nil)
         }
         .padding(12)
         .background(.bar)
@@ -177,7 +255,7 @@ struct WirelessWindow: View {
             defer { isSaving = false }
             // The reason is at the top of the window.
             guard await monitor.settle() else { return }
-            await model.changeWirelessNetworks(String(localized: "値を保存できませんでした")) { [id] in try await $0.saveLosses(of: id) { try await client.list() } }
+            alert = await model.wirelessFailure(String(localized: "値を保存できませんでした")) { [id] in try await $0.saveLosses(of: id) { try await client.list() } }
         }
     }
 

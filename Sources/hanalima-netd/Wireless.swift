@@ -131,8 +131,7 @@ private final class WirelessHub: @unchecked Sendable {
                 pass(air.advance(to: now))
                 do {
                     if let changes = request.changes { try air.change(changes, at: now) }
-                    if request.stopsScenario == true {
-                        guard air.scenario(at: now) != nil else { return .init(error: "no scenario is running") }
+                    if let id = request.stops, air.scenario(at: now)?.id == id {
                         air.stopScenario(at: now)
                         log("scenario stopped")
                     }

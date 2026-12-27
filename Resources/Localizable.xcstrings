@@ -766,6 +766,22 @@
         }
       }
     },
+    "%@ の項目を書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the key %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の項目を書いてください。"
+          }
+        }
+      }
+    },
     "%@ は %@ の中で、ゲートウェイ以外のアドレスにしてください。": {
       "localizations": {
         "en": {
@@ -2162,6 +2178,38 @@
         }
       }
     },
+    "%lld 番目の組: ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair %lld: "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 番目の組: "
+          }
+        }
+      }
+    },
+    "%lld 番目の組の %lld 番目の点: ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair %1$lld, point %2$lld: "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 番目の組の %2$lld 番目の点: "
+          }
+        }
+      }
+    },
     "%lld 秒": {
       "localizations": {
         "en": {
@@ -2174,6 +2222,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 秒"
+          }
+        }
+      }
+    },
+    "%lld 秒 / %@ 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$@ s"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 秒 / %2$@ 秒"
           }
         }
       }
@@ -2338,6 +2402,22 @@
         }
       }
     },
+    "0 秒より後の点を書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a point later than 0 seconds."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 秒より後の点を書いてください。"
+          }
+        }
+      }
+    },
     "0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。": {
       "localizations": {
         "en": {
@@ -2350,6 +2430,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。"
+          }
+        }
+      }
+    },
+    "1 MiB より長いシナリオは使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A scenario can’t be longer than 1 MiB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 MiB より長いシナリオは使えません。"
+          }
+        }
+      }
+    },
+    "1 MiB 以下の UTF-8 のテキストファイルを選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a UTF-8 text file of at most 1 MiB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 MiB 以下の UTF-8 のテキストファイルを選んでください。"
           }
         }
       }
@@ -6373,6 +6485,22 @@
         }
       }
     },
+    "[秒, 減衰（dB）] の形で書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write it as [seconds, loss in dB]."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[秒, 減衰（dB）] の形で書いてください。"
+          }
+        }
+      }
+    },
     "ansible-playbook": {
       "localizations": {
         "en": {
@@ -6465,6 +6593,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ansible-playbook を探しています。"
+          }
+        }
+      }
+    },
+    "between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write either between: [VM, VM] or from: VM and to: VM."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。"
           }
         }
       }
@@ -6788,6 +6932,38 @@
         }
       }
     },
+    "loss に、[秒, 減衰（dB）] の点を並べてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give loss a list of points, each [seconds, loss in dB]."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "loss に、[秒, 減衰（dB）] の点を並べてください。"
+          }
+        }
+      }
+    },
+    "loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。"
+          }
+        }
+      }
+    },
     "macOS がこのサブネットを使用中として扱っているため、ネットワークを作成できません。サブネットを変更するか、Mac を再起動してください。（%@）": {
       "localizations": {
         "en": {
@@ -7098,6 +7274,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "systemd 256 以降のゲスト（Ubuntu 24.10 以降、Fedora 41 以降）は最初から届きます。Alpine や古い systemd のゲストは「最初の 1 回だけ NIC 0 を付けて起動する」をオンにしてください。"
+          }
+        }
+      }
+    },
+    "tracks に、組を 1 つ以上書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give tracks a list of at least one pair."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tracks に、組を 1 つ以上書いてください。"
           }
         }
       }
@@ -7573,6 +7765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」という無線 LAN が、すでにあります。"
+          }
+        }
+      }
+    },
+    "「%@」という項目はありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no key “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」という項目はありません。"
           }
         }
       }
@@ -8645,6 +8853,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」（%2$@）・空き %3$@。保存先: %4$@"
+          }
+        }
+      }
+    },
+    "「&」と「*」は、コメントの中でも使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“&” and “*” can’t be used, not even in comments."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「&」と「*」は、コメントの中でも使えません。"
           }
         }
       }
@@ -13958,6 +14182,38 @@
         }
       }
     },
+    "シナリオの実行中です。終わるのを待つか、シナリオを中止してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A scenario is running. Wait until it is over, or cancel it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオの実行中です。終わるのを待つか、シナリオを中止してください。"
+          }
+        }
+      }
+    },
+    "シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。"
+          }
+        }
+      }
+    },
     "シナリオの手順 %lld / %lld": {
       "localizations": {
         "en": {
@@ -13990,6 +14246,22 @@
         }
       }
     },
+    "シナリオは、もう終わっています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scenario is already over."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオは、もう終わっています。"
+          }
+        }
+      }
+    },
     "シナリオを中止": {
       "localizations": {
         "en": {
@@ -14006,6 +14278,38 @@
         }
       }
     },
+    "シナリオを中止できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Cancel the Scenario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオを中止できませんでした"
+          }
+        }
+      }
+    },
+    "シナリオを実行中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenario running"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオを実行中"
+          }
+        }
+      }
+    },
     "シナリオを開始": {
       "localizations": {
         "en": {
@@ -14018,6 +14322,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "シナリオを開始"
+          }
+        }
+      }
+    },
+    "シナリオを開始できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Start the Scenario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シナリオを開始できませんでした"
           }
         }
       }
@@ -19775,6 +20095,22 @@
         }
       }
     },
+    "仮想マシン「%@」は、この無線 LAN につながっていません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine “%@” isn’t connected to this Wi-Fi network."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシン「%@」は、この無線 LAN につながっていません。"
+          }
+        }
+      }
+    },
     "仮想マシンから Mac のホームフォルダ（~/.ssh などの認証情報を含む）を読めます。AI のエージェントなど、信頼しきれないものを動かすならオフにしてください。": {
       "localizations": {
         "en": {
@@ -24037,6 +24373,22 @@
         }
       }
     },
+    "前の点より早い時刻です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is earlier than the point before."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の点より早い時刻です。"
+          }
+        }
+      }
+    },
     "前の記録: %lld フレーム・%@（%@）": {
       "localizations": {
         "en": {
@@ -24194,6 +24546,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。"
+          }
+        }
+      }
+    },
+    "動いているヘルパーが古いバージョンなので、シナリオを使えません。つないだ仮想マシンをすべて止めて約 10 分たつと、新しいヘルパーに替わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The running helper is an older version, which has no scenarios. It is replaced about 10 minutes after all connected virtual machines are stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動いているヘルパーが古いバージョンなので、シナリオを使えません。つないだ仮想マシンをすべて止めて約 10 分たつと、新しいヘルパーに替わります。"
           }
         }
       }
@@ -24790,6 +25158,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "同じ名前の仮想マシンかフォルダがあります。"
+          }
+        }
+      }
+    },
+    "同じ向きが、前の組にもあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An earlier pair has the same direction."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ向きが、前の組にもあります。"
+          }
+        }
+      }
+    },
+    "同じ時刻に書ける点は 2 つまでです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There can be at most two points at the same time."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ時刻に書ける点は 2 つまでです。"
           }
         }
       }
@@ -28213,6 +28613,38 @@
         }
       }
     },
+    "時間とともに変える（シナリオ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change over Time (Scenario)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間とともに変える（シナリオ）"
+          }
+        }
+      }
+    },
+    "時間と減衰のグラフ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph of the loss over time"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間と減衰のグラフ"
+          }
+        }
+      }
+    },
     "時間の上限": {
       "localizations": {
         "en": {
@@ -28803,6 +29235,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最初の 1 回だけ NIC 0 を付けて起動する"
+          }
+        }
+      }
+    },
+    "最初の点は 0 秒にしてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first point must be at 0 seconds."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の点は 0 秒にしてください。"
           }
         }
       }
@@ -29770,6 +30218,22 @@
         }
       }
     },
+    "減衰は 80 や 80.5 のように書いてください（いまは %@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the loss like 80 or 80.5 (now it is %@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰は 80 や 80.5 のように書いてください（いまは %@）。"
+          }
+        }
+      }
+    },
     "減衰（dB）": {
       "localizations": {
         "en": {
@@ -30026,6 +30490,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "測定の命令の条件に合いません。"
+          }
+        }
+      }
+    },
+    "点は、全部で %lld 個までです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There can be at most %lld points in all."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点は、全部で %lld 個までです。"
           }
         }
       }
@@ -31181,6 +31661,38 @@
         }
       }
     },
+    "秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seconds"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒"
+          }
+        }
+      }
+    },
+    "秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは %@）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the seconds like 12 or 12.5, in steps of 0.1 (now it is %@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは %@）。"
+          }
+        }
+      }
+    },
     "移す前に": {
       "localizations": {
         "en": {
@@ -31594,6 +32106,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "終了セクタ"
+          }
+        }
+      }
+    },
+    "組": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組"
           }
         }
       }
@@ -34585,6 +35113,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "違いはありません。"
+          }
+        }
+      }
+    },
+    "違う仮想マシンを 2 台書いてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write two different virtual machines."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "違う仮想マシンを 2 台書いてください。"
           }
         }
       }

@@ -12,6 +12,9 @@ public enum WirelessRefusal: Error, Equatable, LocalizedError {
     case overridden
     case notInNetwork(String), sameVM, sameNIC(String, String), outOfRange
     case unreadableVM(String), inUse([String])
+    /// The helper that runs is of an older app, and knows no scenarios.
+    case oldHelper
+    case scenarioRunning, noScenario
 
     public var errorDescription: String? {
         switch self {
@@ -33,6 +36,9 @@ public enum WirelessRefusal: Error, Equatable, LocalizedError {
         case .outOfRange: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB"
         case .unreadableVM(let vm): "can't read the settings of \(vm), which may use this network"
         case .inUse(let vms): "still used by \(vms.joined(separator: ", ")); detach first"
+        case .oldHelper: "the network's helper is an older one, which knows no scenarios; shut down the network's VMs to have it replaced"
+        case .scenarioRunning: "a scenario is running; stop it first"
+        case .noScenario: "no scenario is running"
         }
     }
 }

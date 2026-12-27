@@ -314,7 +314,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         }
         #expect(throws: LossScenario.Problem.self) { try LossScenario(tracks: []) }
         #expect(throws: LossScenario.Problem.self) { try scenario([(0, 1), (9, 1)], 1, 1) }
-        #expect(throws: LossScenario.Problem(track: 2, "an earlier track has the same direction")) {
+        #expect(throws: LossScenario.Problem(track: 2, .repeated)) {
             try scenario([(0, 1), (9, 1)], more: try scenario([(0, 1), (9, 1)]).tracks)
         }
         // From the socket too.

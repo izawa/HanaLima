@@ -45,7 +45,7 @@ public struct WirelessNetworks: Sendable {
         try Radios.checkReadable(vms)
         try register(id)
         let now = try WirelessControl.send(.init(), to: id)
-        guard now.scenario == nil else { throw NetdControl.Failure(message: "a scenario is running; stop it first") }
+        guard now.scenario == nil else { throw WirelessRefusal.scenarioRunning }
         network.losses = Radios(of: id, among: vms).current(now.losses)
         try network.save()
     }
@@ -71,15 +71,18 @@ public struct WirelessNetworks: Sendable {
     /// Starts a scenario in the running network; its helper takes it from there.
     public func run(_ scenario: LossScenario, in id: UUID) async throws {
         try await registerIfDefined(id)
+        guard try WirelessControl.send(.init(), to: id).scenario == nil else { throw WirelessRefusal.scenarioRunning }
         // An older helper that is still running takes this for a question.
         guard try WirelessControl.send(.init(scenario: scenario), to: id).scenario?.id == scenario.id else {
-            throw NetdControl.Failure(message: "the network's helper is an older one, which knows no scenarios; shut down the network's VMs to have it replaced")
+            throw WirelessRefusal.oldHelper
         }
     }
 
-    public func stopScenario(in id: UUID) async throws {
+    /// Stops this one, or whichever runs.
+    public func stopScenario(_ scenario: UUID? = nil, in id: UUID) async throws {
         try await registerIfDefined(id)
-        _ = try WirelessControl.send(.init(stopsScenario: true), to: id)
+        guard let running = try WirelessControl.send(.init(), to: id).scenario?.id, scenario == nil || scenario == running else { throw WirelessRefusal.noScenario }
+        _ = try WirelessControl.send(.init(stops: running), to: id)
     }
 
     /// Makes sure that launchd starts this app's helper for the network, unless one is running.
