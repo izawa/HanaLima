@@ -498,29 +498,29 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:117）
 
-- 483　文字列　一時停止中 ／ Paused
-- 484　文字列　休止中 ／ Hibernated
-- 485　文字列　作成中 ／ Creating
-- 633　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 732　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 733　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 757　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 763　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 773　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 774　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 784　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 795　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 796　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 867　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 873　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 878　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 882　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 890　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 895　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 900　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 911　文字列　…に失敗しました ／ … failed
-- 953　文字列　処理中です。 ／ Busy.
-- 992　文字列　… の…に失敗しました ／ …: … failed
+- 485　文字列　一時停止中 ／ Paused
+- 486　文字列　休止中 ／ Hibernated
+- 487　文字列　作成中 ／ Creating
+- 635　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 734　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 735　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 759　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 765　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 775　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 776　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 786　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 797　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 798　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 869　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 875　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 880　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 884　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 892　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 897　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 902　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 913　文字列　…に失敗しました ／ … failed
+- 955　文字列　処理中です。 ／ Busy.
+- 994　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
