@@ -11,6 +11,9 @@ final class WirelessMonitor {
     private(set) var failure: String?
     private var waiting: [LossTable.Direction: Double] = [:]
     private var sent: [LossTable.Direction: Double] = [:]
+    private var isRunning = false
+    /// Counts the changes that never reached the helper.
+    private var lost = 0
 
     /// What the helper hasn't answered yet.
     var asked: [LossTable.Change] { sent.merging(waiting) { $1 }.map { .init($0, dB: $1) } }
@@ -22,7 +25,10 @@ final class WirelessMonitor {
     /// Until the task is cancelled. The first request also registers the network.
     func run(_ id: UUID, _ tool: WirelessNetworks) async {
         var isRegistered = false
-        while !Task.isCancelled {
+        isRunning = true
+        defer { isRunning = false }
+        // What was asked for just before the window closed still goes out.
+        while !Task.isCancelled || !waiting.isEmpty {
             sent = waiting
             waiting = [:]
             let changes = sent.isEmpty ? nil : sent.map { LossTable.Change($0, dB: $1) }
@@ -34,15 +40,18 @@ final class WirelessMonitor {
                 failure = AppModel.wirelessMessage(error)
                 response = nil
                 isRegistered = false
+                if changes != nil { lost += 1 }
             }
             sent = [:]
             for _ in 0..<20 where waiting.isEmpty && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
         }
     }
 
-    /// Waits until everything asked for has reached the helper, or has failed.
-    func settle() async {
-        while !asked.isEmpty, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+    /// Waits until everything asked for has reached the helper. False when something didn't.
+    func settle() async -> Bool {
+        let before = lost
+        while !asked.isEmpty, isRunning { try? await Task.sleep(for: .milliseconds(50)) }
+        return asked.isEmpty && lost == before
     }
 
     @concurrent private nonisolated static func send(_ changes: [LossTable.Change]?, to id: UUID, _ tool: WirelessNetworks?) async throws -> WirelessControl.Response {

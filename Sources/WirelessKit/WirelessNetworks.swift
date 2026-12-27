@@ -76,14 +76,14 @@ public struct WirelessNetworks: Sendable {
 
     // MARK: - The VMs' radios
 
-    /// Gives a stopped VM a radio in the network from its next start.
-    public func attach(_ vm: String, to id: UUID, client: LimaClient, log: @escaping @Sendable (LogEntry) async -> Void = { _ in }) async throws {
+    /// Gives a stopped VM a radio in the network from its next start; `replacing` the one it has, if any.
+    public func attach(_ vm: String, to id: UUID, replacing: Bool = false, client: LimaClient, log: @escaping @Sendable (LogEntry) async -> Void = { _ in }) async throws {
         let lock = try WirelessNetwork.lock()
         defer { try? lock.close() }
         _ = try WirelessNetwork.load(id)
         let instance = try await Self.instance(vm, client)
         try instance.checkCanHaveRadio()
-        guard instance.wirelessOption == nil else { throw WirelessRefusal.alreadyAttached(vm) }
+        guard replacing || instance.wirelessOption == nil else { throw WirelessRefusal.alreadyAttached(vm) }
         try await set(RadioSetting.new(in: id), of: instance, client: client, log: log) { try register(id) }
     }
 

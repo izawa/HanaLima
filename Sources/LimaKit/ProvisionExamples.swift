@@ -601,13 +601,11 @@ public enum ProvisionExamples {
         ExecStart=/usr/sbin/hostapd /etc/hanalima/hostapd.conf
         Restart=on-failure
         RestartSec=2
-
-        [Install]
-        WantedBy=multi-user.target
         END
         put 644 /etc/systemd/network/20-hanalima-wifi.network <<END
         [Match]
         Name=wlan0
+        Driver=mac80211_hwsim
 
         [Link]
         RequiredForOnline=no
@@ -650,6 +648,7 @@ public enum ProvisionExamples {
         put 644 /etc/systemd/network/20-hanalima-wifi.network <<'END'
         [Match]
         Name=wlan0
+        Driver=mac80211_hwsim
 
         [Link]
         RequiredForOnline=no
@@ -669,13 +668,14 @@ public enum ProvisionExamples {
     ])
 
     /// What both start with: leaves a VM without the simulated radio alone, installs, and defines
-    /// `put` (writes a file when it differs) and `run` (starts the service, again after a change).
+    /// `put` (writes a file when it differs) and `run` (starts the service, anew after a change).
     private static func wifiScript(conf: String, what: String, packages: String) -> String {
         #"""
         #!/bin/sh
         # HanaLima example: make this VM \#(what)
         # in a simulated Wi-Fi network. /etc/hanalima/\#(conf) has the settings. Runs at every
-        # boot: it installs once, and restarts the service only when a setting has changed.
+        # boot and starts the service, which isn't enabled: without the simulated NIC, wlan0 may
+        # be a real one some day.
         set -eu
         case $(readlink -f /sys/class/net/wlan0/device/driver 2>/dev/null) in
           */mac80211_hwsim) ;;
@@ -698,7 +698,7 @@ public enum ProvisionExamples {
             networkctl reload
             systemctl restart "$1"
           fi
-          systemctl enable --now "$1"
+          systemctl start "$1"
         }
         """#
     }

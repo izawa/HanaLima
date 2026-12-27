@@ -85,11 +85,13 @@ extension AppModel {
               network != RadioSetting(vm.wirelessOption)?.network || network == nil && vm.wirelessOption != nil else { return }
         operations[name] = Operation(kind: .edit)
         let log: @Sendable (LogEntry) async -> Void = { entry in await MainActor.run { self.appendLog(entry, to: name) } }
-        let hadRadio = vm.wirelessOption != nil
         let failure: String? = await Task.detached {
             do {
-                if hadRadio { try await tool.detach(name, client: client, log: log) }
-                if let network { try await tool.attach(name, to: network, client: client, log: log) }
+                if let network {
+                    try await tool.attach(name, to: network, replacing: true, client: client, log: log)
+                } else {
+                    try await tool.detach(name, client: client, log: log)
+                }
                 return nil
             } catch { return Self.wirelessMessage(error) }
         }.value

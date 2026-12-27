@@ -3075,23 +3075,23 @@
   - 149　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
   - 151　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
   - 156　ボタン　値を保存 ／ Save Values
-- 168　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+- 170　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:184）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:185）
 元: WirelessWindow
 
 - `body`
-  - 197　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
-  - 199　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 205　文　近い ／ Near
-  - 205　文　遠い ／ Far
-  - 207　文　最後の送信速度: 上り …・下り … ／ Last rate: … up, … down
+  - 198　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
+  - 200　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 206　文　近い ／ Near
+  - 206　文　遠い ／ Far
+  - 208　文　最後の送信速度: 上り …・下り … ／ Last rate: … up, … down
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:215）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:216）
 元: WirelessWindow
 
 - `body`
-  - 222　入力欄　減衰（dB） ／ Loss (dB)
+  - 225　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

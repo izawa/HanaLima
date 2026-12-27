@@ -26,7 +26,7 @@ public enum ProvisionScripts {
         HL_USER=$(id -un); HL_HOME=$HOME; HL_UID=$(id -u); HL_NAME=\(ShellWord.quoted(instanceName)); HL_HOST=$(hostname)
         hl_expand() { sed -e "s|{{\\.User}}|$HL_USER|g" -e "s|{{\\.Home}}|$HL_HOME|g" -e "s|{{\\.UID}}|$HL_UID|g" -e "s|{{\\.Name}}|$HL_NAME|g" -e "s|{{\\.Hostname}}|$HL_HOST|g"; }
         hl_run() { HL_SH=$(sed -n '1s/^#![[:space:]]*//p' "$1"); ${2:-} ${HL_SH:-sh} "$1"; }
-        hl_mkdir() { [ -d "$1" ] && return 0; hl_mkdir "$(dirname "$1")" "$2"; sudo -- mkdir "$1"; [ -n "$2" ] && sudo -- chown "$2" "$1"; }
+        hl_mkdir() { [ -d "$1" ] && return 0; hl_mkdir "$(dirname "$1")" "$2"; sudo -- mkdir "$1"; [ -z "$2" ] || sudo -- chown "$2" "$1"; }
         HL_TMP=$(mktemp -d); trap 'rm -rf "$HL_TMP" "$HL_ALL"' EXIT
 
         """

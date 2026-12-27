@@ -36,7 +36,7 @@ struct WirelessWindow: View {
                 for station in board.stations(of: network.accessPoint) { monitor.set([station.up.direction, station.down.direction], dB: dB - 39 + Double(step)) }
                 try? await Task.sleep(for: .milliseconds(20))
             }
-            await monitor.settle()
+            _ = await monitor.settle()
         }
         #endif
         .task {
@@ -164,9 +164,10 @@ struct WirelessWindow: View {
         guard let client = model.client else { return }
         isSaving = true
         Task {
-            await monitor.settle()
+            defer { isSaving = false }
+            // The reason is at the top of the window.
+            guard await monitor.settle() else { return }
             await model.changeWirelessNetworks(String(localized: "値を保存できませんでした")) { [id] in try await $0.saveLosses(of: id) { try await client.list() } }
-            isSaving = false
         }
     }
 
@@ -216,6 +217,8 @@ private struct LossField: View {
     let link: WirelessBoard.Link
     let set: (Double) -> Void
     @State private var text = ""
+    /// What the field said before anyone typed in it.
+    @State private var shown = ""
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -227,14 +230,20 @@ private struct LossField: View {
             .focused($isFocused)
             .onSubmit(commit)
             .onChange(of: isFocused) { if !isFocused { commit() } }
-            .onChange(of: link.loss, initial: true) { if !isFocused { text = WirelessText.decimal(link.loss) } }
+            .onChange(of: link.loss, initial: true) { if text == shown { show() } }
     }
 
     private func commit() {
-        if let value = Double(text), LossTable.range.contains(value) {
-            if value != link.loss { set(value) }
+        if text != shown, let value = try? Double(text, format: .number), LossTable.range.contains(value) {
+            set(value)
+            shown = text
         } else {
-            text = WirelessText.decimal(link.loss)
+            show()
         }
+    }
+
+    private func show() {
+        shown = WirelessText.decimal(link.loss)
+        text = shown
     }
 }
