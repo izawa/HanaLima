@@ -20,6 +20,7 @@ sign() {
 swift build -c "$CONFIG" --product HanaLima
 swift build -c "$CONFIG" --product hanalima-netd
 swift build -c "$CONFIG" --product hanalima-mcp
+swift build -c "$CONFIG" --product hanalima-wireless
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 
 APP="$ROOT/build/HanaLima.app"
@@ -58,6 +59,10 @@ sign --entitlements "$ROOT/Resources/hanalima-netd.entitlements" "$APP/Contents/
 # The MCP helper (docs/14): MCP clients start it from ~/.hanalima/mcp.json; no entitlements.
 cp "$BIN_DIR/hanalima-mcp" "$APP/Contents/Helpers/hanalima-mcp"
 sign "$APP/Contents/Helpers/hanalima-mcp"
+
+# The command for simulated Wi-Fi networks (docs/35); it finds the helper and the driver next to itself.
+cp "$BIN_DIR/hanalima-wireless" "$APP/Contents/Helpers/hanalima-wireless"
+sign "$APP/Contents/Helpers/hanalima-wireless"
 
 # Lima's external VM driver (Driver/, its own package), found by limactl through
 # LIMA_DRIVERS_PATH=Contents/Helpers/HanaLimaDriver.app/Contents/MacOS (docs/09). It is the main

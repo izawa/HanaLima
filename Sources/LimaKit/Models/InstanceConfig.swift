@@ -27,6 +27,8 @@ public struct InstanceConfig: Hashable, Sendable {
     public var faultDiskID: UUID?
     /// `vmOpts.hanalima.board` as it is, also when it isn't a UUID (`BoardSetup`).
     public var board: JSONValue?
+    /// `vmOpts.hanalima.wireless`: the VM's radio in a simulated Wi-Fi network (docs/35).
+    public var wireless: JSONValue?
     /// The `vmOpts.hanalima` map Lima fills in from `_config` when lima.yaml has none of its own.
     /// Lima takes an instance's map in place of that one, so writing one key must copy it first.
     var inheritedDriverOpts: JSONValue?
@@ -71,6 +73,7 @@ public struct InstanceConfig: Hashable, Sendable {
         clipboard = driverOpts?["clipboard"]?.boolValue
         faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)
         board = driverOpts?["board"]
+        wireless = driverOpts?["wireless"]
         if raw["vmOpts"]?["hanalima"] == nil { inheritedDriverOpts = effective?["vmOpts"]?["hanalima"] }
 
         let nets = list("networks")
@@ -111,6 +114,10 @@ public struct InstanceConfig: Hashable, Sendable {
         if board != original.board {
             let key = ".vmOpts.hanalima.board"
             exprs.append(board.map { "\(key) = \($0.jsonText)" } ?? "del(\(key))")
+        }
+        if wireless != original.wireless {
+            let key = ".vmOpts.hanalima.wireless"
+            exprs.append(wireless.map { "\(key) = \($0.yqText)" } ?? "del(\(key))")
         }
         if let inherited = original.inheritedDriverOpts, exprs.contains(where: { $0.contains(".vmOpts.hanalima.") }) {
             exprs.insert(".vmOpts.hanalima = \(inherited.yqText)", at: 0)

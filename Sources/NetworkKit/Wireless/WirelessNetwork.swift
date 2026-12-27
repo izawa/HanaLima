@@ -25,6 +25,18 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
         return network
     }
 
+    /// All networks by name, and those whose files can't be read.
+    public static func all() throws -> (networks: [WirelessNetwork], unreadable: [UUID]) {
+        let directory = definition(of: UUID()).deletingLastPathComponent()
+        guard FileManager.default.fileExists(atPath: directory.path) else { return ([], []) }
+        var networks: [WirelessNetwork] = [], unreadable: [UUID] = []
+        for file in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) where file.pathExtension == "json" {
+            guard let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent) else { continue }
+            if let network = try? load(id) { networks.append(network) } else { unreadable.append(id) }
+        }
+        return (networks.sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }, unreadable)
+    }
+
     public func save() throws {
         _ = try lossTable()
         let url = Self.definition(of: id), encoder = JSONEncoder()
@@ -46,11 +58,15 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
     public static func socket(of id: UUID) -> URL { NetworkPaths.supportDirectory.appending(path: "wireless/\(shortName(id)).sock") }
     public static func control(of id: UUID) -> URL { NetworkPaths.supportDirectory.appending(path: "wireless/\(shortName(id)).ctl.sock") }
 
+    /// Copies of the helper for these networks. Not where the other networks' are: an app that doesn't
+    /// know Wi-Fi networks (0.30 and older) deletes those that it doesn't see used.
+    static var helperDirectory: URL { NetworkPaths.supportDirectory.appending(path: "wireless/bin", directoryHint: .isDirectory) }
+
     /// The helper's registration. Not under the prefix of the other networks, whose list the app compares with `networks.json`.
-    var agent: LaunchAgentManager.Agent {
-        .init(label: Self.labelPrefix + id.uuidString.lowercased(), arguments: ["--wireless", id.uuidString],
-              sockets: ["Listener": Self.socket(of: id), "Control": Self.control(of: id)],
-              log: NetworkPaths.logDirectory.appending(path: "wireless-\(Self.shortName(id)).log"))
+    static func agent(of id: UUID) -> LaunchAgentManager.Agent {
+        .init(label: labelPrefix + id.uuidString.lowercased(), arguments: ["--wireless", id.uuidString],
+              sockets: ["Listener": socket(of: id), "Control": control(of: id)],
+              log: NetworkPaths.logDirectory.appending(path: "wireless-\(shortName(id)).log"))
     }
 }
 

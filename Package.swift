@@ -10,6 +10,7 @@ let package = Package(
         .executable(name: "HanaLima", targets: ["HanaLima"]),
         .executable(name: "hanalima-netd", targets: ["hanalima-netd"]),
         .executable(name: "hanalima-mcp", targets: ["hanalima-mcp"]),
+        .executable(name: "hanalima-wireless", targets: ["hanalima-wireless"]),
     ],
     dependencies: [
         .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", .upToNextMinor(from: "1.20.0")),
@@ -24,6 +25,8 @@ let package = Package(
         // The MCP tools' logic that needs no UI (docs/14 stage 2): the topology declaration and its planner.
         .target(name: "AgentKit", dependencies: ["MCPKit", "LimaKit", "NetworkKit"]),
         .executableTarget(name: "hanalima-netd", dependencies: ["NetworkKit"]),
+        // The command for simulated Wi-Fi networks (docs/35).
+        .executableTarget(name: "hanalima-wireless", dependencies: ["LimaKit", "NetworkKit"]),
         .executableTarget(
             name: "HanaLima",
             dependencies: [
@@ -36,6 +39,7 @@ let package = Package(
         ),
         .testTarget(name: "MCPKitTests", dependencies: ["MCPKit"]),
         .testTarget(name: "AgentKitTests", dependencies: ["AgentKit", "MCPKit", "LimaKit", "NetworkKit"]),
+        .testTarget(name: "WirelessCommandTests", dependencies: ["hanalima-wireless", "LimaKit", "NetworkKit"]),
         .testTarget(name: "NetworkKitTests", dependencies: ["NetworkKit", "LimaKit", "AgentKit"]),
         .testTarget(
             name: "LimaKitTests",

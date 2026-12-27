@@ -1,13 +1,13 @@
 import Foundation
 
 /// Whether a frame gets through, and the rates worth trying. Signals are in dBm.
-enum RadioModel {
+public enum RadioModel {
     /// The guests don't tell theirs.
     static let transmitPower = 20.0
     /// Of a 20 MHz channel, with a common receiver's own noise.
     static let noise = -95.0
 
-    static func signal(loss: Double) -> Double { transmitPower - loss }
+    public static func signal(loss: Double) -> Double { transmitPower - loss }
 
     /// The chance that one try of a frame arrives.
     static func chance(signal: Double, _ rate: PHYRate, bytes: Int) -> Double {

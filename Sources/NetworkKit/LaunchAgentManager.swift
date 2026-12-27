@@ -72,9 +72,15 @@ public struct LaunchAgentManager: Sendable {
         try install(agent(for: network), helper: helper, stale: [NetworkPaths.control(for: network.name), NetworkPaths.status(for: network.name)])
     }
 
-    /// Registers the helper for a simulated Wi-Fi network (docs/35).
-    public func install(_ network: WirelessNetwork, helper: URL = NetworkPaths.installedHelper) throws {
-        try install(network.agent, helper: helper, stale: [])
+    /// Registers a simulated Wi-Fi network (docs/35) with a copy of `bundled`, unless it is already,
+    /// or its helper is running: the VMs would lose it for a moment.
+    public func registerWireless(_ id: UUID, bundled: URL) throws {
+        let agent = WirelessNetwork.agent(of: id)
+        let helper = try HelperInstaller.installIfNeeded(from: bundled, into: WirelessNetwork.helperDirectory)
+        if needsRegistration(agent) || (registeredProgram(in: agent.plist) != helper.path && !isRunning(agent)) {
+            try install(agent, helper: helper, stale: [])
+        }
+        HelperInstaller.removeUnusedCopies(in: WirelessNetwork.helperDirectory, inUse: programsInUse())
     }
 
     private func install(_ agent: Agent, helper: URL, stale: [URL]) throws {
@@ -122,8 +128,8 @@ public struct LaunchAgentManager: Sendable {
     }
 
     /// Ends a simulated Wi-Fi network's registration. Its definition stays.
-    public func uninstall(_ network: WirelessNetwork) {
-        let agent = network.agent
+    public func unregisterWireless(_ id: UUID) {
+        let agent = WirelessNetwork.agent(of: id)
         bootoutAndWait(label: agent.label)
         for file in [agent.plist] + agent.sockets.values { try? FileManager.default.removeItem(at: file) }
     }
@@ -158,8 +164,14 @@ public struct LaunchAgentManager: Sendable {
         return upgraded
     }
 
-    public func state(of name: String) -> State {
-        let out = launchctl(["print", "\(domain)/\(NetworkPaths.launchLabel(for: name))"])
+    public func state(of name: String) -> State { state(ofLabel: NetworkPaths.launchLabel(for: name)) }
+
+    private func isRunning(_ agent: Agent) -> Bool {
+        if case .running = state(ofLabel: agent.label) { true } else { false }
+    }
+
+    private func state(ofLabel label: String) -> State {
+        let out = launchctl(["print", "\(domain)/\(label)"])
         guard out.status == 0 else { return .notLoaded }
         return Self.parseState(out.output)
     }
@@ -173,7 +185,13 @@ public struct LaunchAgentManager: Sendable {
     /// Only launchctl's "could not find service" (113) counts: registering again stops a running
     /// helper, so any other failure must not lead to it.
     public func needsRegistration(_ name: String) -> Bool {
-        !isInstalled(name) || launchctl(["print", "\(domain)/\(NetworkPaths.launchLabel(for: name))"]).status == 113
+        needsRegistration(plist: NetworkPaths.launchAgentPlist(for: name), label: NetworkPaths.launchLabel(for: name))
+    }
+
+    private func needsRegistration(_ agent: Agent) -> Bool { needsRegistration(plist: agent.plist, label: agent.label) }
+
+    private func needsRegistration(plist: URL, label: String) -> Bool {
+        !FileManager.default.fileExists(atPath: plist.path) || launchctl(["print", "\(domain)/\(label)"]).status == 113
     }
 
     /// Labels of all HanaLima network agents currently on disk.

@@ -122,6 +122,14 @@ public struct MACBytes: Hashable, Sendable, CustomStringConvertible {
         self.init(bytes)
     }
 
+    /// An address for a VM's first radio: made up (locally administered), with room for those after it.
+    public static func randomRadio() -> MACBytes {
+        var bytes = (0..<6).map { _ in UInt8.random(in: 0...255) }
+        bytes[0] = bytes[0] & 0xfc | 0x02
+        bytes[5] &= 0xf0
+        return MACBytes(bytes)!
+    }
+
     /// The address after this one.
     public var next: MACBytes { MACBytes(bytes.dropLast() + [bytes[5] &+ 1])! }
 

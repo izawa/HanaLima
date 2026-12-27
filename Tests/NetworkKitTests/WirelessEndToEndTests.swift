@@ -14,49 +14,50 @@ struct WirelessEndToEndTests {
     static let drivers = URL(filePath: FileManager.default.currentDirectoryPath)
         .appending(path: "build/HanaLima.app/Contents/Helpers/HanaLimaDriver.app/Contents/MacOS")
 
-    private struct Guest: Sendable {
+    /// Its radio is what `hanalima-wireless attach` gave it.
+    private final class Guest: @unchecked Sendable {
         let vm: String
-        let nic = UUID()
-        let mac: MACBytes
         let ip: String
-        init(_ name: String, _ number: UInt8) {
+        var nic = UUID()
+        var mac = MACBytes([0, 0, 0, 0, 0, 0])!
+        init(_ name: String, _ number: Int) {
             vm = "hanalima-e2e-wl-\(name)"
-            mac = MACBytes([0x02, 0xe2, 0xe0, 0x35, 0, number * 16])!
             ip = "10.77.0.\(number)"
         }
     }
 
     private let ap = Guest("ap", 1), wpa3 = Guest("s1", 2), wpa2 = Guest("s2", 3)
     private var guests: [Guest] { [ap, wpa3, wpa2] }
-    private let network = WirelessNetwork(name: "e2e-wireless")
-    private let agents = LaunchAgentManager()
+    private let name = "hanalima-e2e-wireless"
+    private var network: WirelessNetwork {
+        get throws { try #require(try WirelessNetwork.all().networks.first { $0.name == name }) }
+    }
     private let client = LimaClient(limactlURL: LimaClient.locate()!,
                                     environment: ProcessInfo.processInfo.environment.merging(["LIMA_DRIVERS_PATH": drivers.path]) { $1 })
 
     @Test(.timeLimit(.minutes(20)))
     func guestsTalkOverWiFi() async throws {
-        let helper = ObservationEndToEndTests.bundledHelper
-        try #require(FileManager.default.isExecutableFile(atPath: helper.path), "run scripts/build-app.sh first")
+        try #require(FileManager.default.isExecutableFile(atPath: Self.command), "run scripts/build-app.sh first")
         let keep = ProcessInfo.processInfo.environment["HANALIMA_E2E_KEEP"] == "1"
         E2ECleanup.deleteInstances(guests.map(\.vm))
         defer {
             if !keep {
                 E2ECleanup.deleteInstances(guests.map(\.vm), environment: ["LIMA_DRIVERS_PATH": Self.drivers.path])
-                agents.uninstall(network)
-                try? FileManager.default.removeItem(at: WirelessNetwork.definition(of: network.id))
+                _ = try? wireless("delete", name)
             }
         }
-        try network.save()
-        try agents.install(network, helper: helper)
+        try wireless("create", name)
+        let network = try network
         // One after another by some seconds: three at once have failed to boot for other reasons.
         try await each { index, guest in
             try await Task.sleep(for: .seconds(8 * index))
             try await drain(client.create(CreateOptions(name: guest.vm, template: "ubuntu-26.04", cpus: 2, memoryGiB: 2, diskGiB: 10,
                                                         vmType: .hanalima, mountNone: true)))
-            try await drain(client.edit(guest.vm, set: [
-                #".vmOpts.hanalima.wireless = {"network":"\#(network.id)","nic":"\#(guest.nic)","mac":"\#(guest.mac)"}"#,
-                ".containerd = {\"system\":false,\"user\":false}",
-            ]))
+            try await drain(client.edit(guest.vm, set: [".containerd = {\"system\":false,\"user\":false}"]))
+            try wireless("attach", name, guest.vm)
+            let radio = try #require(try await client.list().first { $0.name == guest.vm }?.config?["vmOpts"]?["hanalima"]?["wireless"])
+            guest.nic = try #require(radio["nic"]?.stringValue.flatMap(UUID.init(uuidString:)))
+            guest.mac = try #require(radio["mac"]?.stringValue.flatMap(MACBytes.init(string:)))
             try await drain(client.start(guest.vm))
             #expect(try await sh(guest, "cat /sys/class/net/wlan0/address /sys/class/net/wlan1/address").split(separator: "\n").map(String.init)
                 == [guest.mac.description, guest.mac.next.description])
@@ -116,6 +117,10 @@ struct WirelessEndToEndTests {
         // The best of what both can do; the air never chooses less at this distance.
         let rate = try link(from: wpa3, to: ap)?.rate
         #expect(rate == "802.11ax 80 MHz MCS11 x2")
+        let report = try wireless("show", name)
+        #expect(report.contains("802.11ax 80 MHz MCS11 x2") && !report.contains("no radio"), "\(report)")
+        // Not with VMs attached.
+        #expect(throws: (any Error).self) { try wireless("delete", name) }
         let ping = try await sh(wpa3, "ping -q -i 0.01 -c 300 \(ap.ip) | tail -2")
         #expect(ping.contains(" 0% packet loss"), "\(ping)")
         // Between the stations, by way of the access point.
@@ -145,6 +150,12 @@ struct WirelessEndToEndTests {
         let back = try await speed(wpa3)
         #expect(back > 50, "\(back) Mbit/s after coming back")
 
+        // Of these two, only the first is there when the helper has started again.
+        try lose(60, wpa2)
+        try wireless("save", name)
+        try lose(70, wpa2)
+        #expect(try wireless("show", name).contains("70*"))
+
         // The helper dies. launchd starts another, the drivers connect again, the guests notice little.
         let helperProcess = ["-f", "hanalima-netd --wireless \(network.id)"]
         let before = try tool("/usr/bin/pgrep", helperProcess)
@@ -153,6 +164,7 @@ struct WirelessEndToEndTests {
         for _ in 0..<150 where (try? WirelessControl.send(.init(), to: network.id).connected.count) != 3 { try await Task.sleep(for: .milliseconds(200)) }
         #expect(try WirelessControl.send(.init(), to: network.id).connected.count == 3)
         #expect(try tool("/usr/bin/pgrep", helperProcess) != before)
+        #expect(try WirelessControl.send(.init(), to: network.id).losses.map(\.dB) == [60, 60])
         try await waitForLink(wpa3, up: true)
         #expect(try await sh(wpa3, "for i in $(seq 60); do ping -q -c 1 -W 1 \(ap.ip) >/dev/null && break; done; ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
         let again = try await speed(wpa3)
@@ -179,9 +191,13 @@ struct WirelessEndToEndTests {
 
     /// Both ways between a station and the access point.
     private func lose(_ dB: Double?, _ station: Guest) throws {
-        let up = LossTable.Direction(from: station.nic, to: ap.nic)
-        _ = try WirelessControl.send(.init(changes: [.init(up, dB: dB), .init(up.reversed, dB: dB)]), to: network.id)
+        try wireless("loss", name, station.vm, ap.vm, dB.map { "\($0)" } ?? "default")
     }
+
+    private static let command = FileManager.default.currentDirectoryPath + "/build/HanaLima.app/Contents/Helpers/hanalima-wireless"
+
+    @discardableResult
+    private func wireless(_ arguments: String...) throws -> String { try tool(Self.command, arguments) }
 
     private func link(from: Guest, to: Guest) throws -> Air.LinkStatistics? {
         try WirelessControl.send(.init(), to: network.id).links.first { $0.direction == .init(from: from.nic, to: to.nic) }?.statistics

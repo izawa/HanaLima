@@ -1,0 +1,112 @@
+import Foundation
+import LimaKit
+import NetworkKit
+import Testing
+@testable import hanalima_wireless
+
+struct WirelessCommandTests {
+    private let network = UUID(), a = UUID(), b = UUID()
+
+    private func vm(_ name: String, _ nic: UUID?, status: InstanceStatus = .stopped, in other: UUID? = nil) throws -> LimaInstance {
+        let radio = nic.map { #""wireless":{"network":"\#(other ?? network)","nic":"\#($0)","mac":"02:00:00:00:00:10"}"# } ?? ""
+        let json = #"{"name":"\#(name)","status":"\#(status.rawValue)","dir":"/nonexistent/\#(name)","vmType":"hanalima","config":{"vmOpts":{"hanalima":{\#(radio)}}}}"#
+        return try LimaInstance.decodeList(Data(json.utf8))[0]
+    }
+
+    @Test func readsCommands() throws {
+        #expect(try Command([]) == .help)
+        #expect(try Command(["show", "--help"]) == .help)
+        #expect(try Command(["create", "cafe"]) == .create(name: "cafe"))
+        #expect(try Command(["loss", "cafe", "ap", "phone", "85.5"]) == .loss(network: "cafe", from: "ap", to: "phone", dB: 85.5, oneWay: false))
+        #expect(try Command(["loss", "--one-way", "cafe", "ap", "phone", "default"]) == .loss(network: "cafe", from: "ap", to: "phone", dB: nil, oneWay: true))
+        for wrong in [["fly"], ["create"], ["list", "x"], ["loss", "cafe", "ap", "phone", "far"], ["show", "cafe", "--one-way"], ["list", "--json"]] {
+            #expect(throws: UsageError.self) { try Command(wrong) }
+        }
+    }
+
+    @Test func changesBothWaysOrOne() throws {
+        let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b), try vm("wired", nil), try vm("elsewhere", UUID(), in: UUID())])
+        let there = LossTable.Direction(from: a, to: b)
+        #expect(radios.radios.map(\.vm.name) == ["ap", "phone"])
+        #expect(try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) == [.init(there, dB: 90), .init(there.reversed, dB: 90)])
+        #expect(try radios.changes(from: "ap", to: "phone", dB: nil, oneWay: true) == [.init(there, dB: nil)])
+        for (from, to, dB) in [("ap", "ap", 90.0), ("ap", "wired", 90), ("elsewhere", "ap", 90), ("ap", "phone", 201), ("ap", "phone", -1), ("ap", "phone", .nan)] {
+            #expect(throws: Refusal.self) { try radios.changes(from: from, to: to, dB: dB, oneWay: false) }
+        }
+    }
+
+    @Test func doesNotGuessBetweenAVMAndItsCopy() throws {
+        let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b), try vm("phone-copy", b)])
+        let refusal = #expect(throws: Refusal.self) { try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) }
+        #expect(refusal?.message.contains("phone-copy") == true)
+    }
+
+    @Test func savesOnlyLossesOfAttachedVMs() throws {
+        let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b)])
+        let kept = LossTable.Change(.init(from: a, to: b), dB: 80)
+        #expect(radios.current([.init(.init(from: a, to: UUID()), dB: 70), kept]) == [kept])
+    }
+
+    @Test func deletesOnlyWhenSurelyUnused() throws {
+        try Radios.checkUnused(network, among: [try vm("wired", nil), try vm("elsewhere", a, in: UUID())])
+        #expect(throws: Refusal("still used by ap; detach first")) { try Radios.checkUnused(network, among: [try vm("ap", a)]) }
+        var broken = try vm("broken", nil, status: .broken)
+        broken.config = nil
+        #expect(throws: Refusal.self) { try Radios.checkUnused(network, among: [broken]) }
+    }
+
+    @Test func editsOnlyStoppedVMsOfTheDriver() throws {
+        try vm("ap", nil).checkEditable()
+        #expect(throws: Refusal.self) { try vm("ap", nil, status: .running).checkEditable() }
+        var vz = try vm("ap", nil)
+        vz.vmType = "vz"
+        #expect(throws: Refusal.self) { try vz.checkEditable() }
+    }
+
+    /// Lima replaces the whole table of `_config/default.yaml` by the instance's own, so a VM that is
+    /// isolated by the default must keep that when it gets a radio.
+    @Test func keepsWhatTheDefaultsSay() throws {
+        let effective = JSONValue.object(["vmOpts": .object(["hanalima": .object(["usernet": .bool(false)])])])
+        let config = InstanceConfig(raw: .object([:]), effective: effective)
+        var changed = config
+        changed.wireless = RadioSetting.new(in: network)
+        let expressions = changed.setExpressions(comparedTo: config)
+        #expect(expressions.count == 2)
+        #expect(expressions[0].contains("usernet"))
+        #expect(expressions[1].hasPrefix(".vmOpts.hanalima.wireless = {"))
+        #expect(RadioSetting(changed.wireless)?.network == network)
+
+        let written = InstanceConfig(raw: .object(["vmOpts": .object(["hanalima": .object(["wireless": changed.wireless!])])]), effective: nil)
+        var without = written
+        without.wireless = nil
+        #expect(without.setExpressions(comparedTo: written) == ["del(.vmOpts.hanalima.wireless)"])
+    }
+
+    @Test func addressesLeaveRoomForMoreRadios() {
+        for _ in 0..<200 {
+            let mac = MACBytes.randomRadio()
+            #expect(mac.bytes[0] & 3 == 2 && mac.bytes[5] & 15 == 0)
+        }
+    }
+
+    @Test func reportsWhatIsNotSavedAndWhoIsMissing() throws {
+        let air = Air(losses: try LossTable(defaultLoss: 50), seed: 1)
+        try air.connectAndChange(a, .init(.init(from: a, to: b), dB: 90)) { response in
+            let radios = Radios(of: network, among: [try vm("ap", a, status: .running), try vm("phone", b, status: .running)])
+            let report = try radios.report(WirelessNetwork(id: network, name: "cafe"), response)
+            #expect(report.contains("ap     connected"))
+            #expect(report.contains("phone  no radio"))
+            #expect(report.contains("90*"))
+            #expect(report.contains("-70"))
+        }
+    }
+}
+
+private extension Air {
+    func connectAndChange(_ nic: UUID, _ change: LossTable.Change, _ body: (WirelessControl.Response) throws -> Void) throws {
+        var air = self
+        _ = air.connect(1, nic: nic)
+        try air.change([change])
+        try body(.init(air))
+    }
+}
