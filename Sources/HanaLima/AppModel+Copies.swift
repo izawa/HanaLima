@@ -11,7 +11,7 @@ extension AppModel {
     func updateMetadata(_ list: [LimaInstance]) {
         let busy = Set(list.map(\.name).filter { isBusy($0) })
         var records = InstanceMetadata.reconcile(list.map { ($0.name, URL(filePath: $0.dir, directoryHint: .isDirectory)) },
-                                                 busy: busy)
+                                                 busy: busy, unwritten: &unwrittenMetadata)
         for inst in list where isBusy(inst.name) {
             records[inst.name] = metadata[inst.name]
         }

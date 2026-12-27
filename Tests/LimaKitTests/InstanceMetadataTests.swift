@@ -15,6 +15,51 @@ import Testing
         return (name, dir)
     }
 
+    /// While a terminal runs `limactl delete` the app keeps reading the list: a record written into the
+    /// folder then would keep it from being removed.
+    @Test func writesNothingIntoAFolderBeingDeleted() throws {
+        let root = try temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let a = try vm(root, "a")
+        try InstanceMetadata(instanceDir: a.dir).save()
+        for file in ["disk", "lima.yaml"] { try Data().write(to: a.dir.appending(path: file)) }
+        var unwritten: [String: InstanceMetadata.Unwritten] = [:]
+        for file in [InstanceMetadata.fileName, "disk", "lima.yaml"] {
+            try FileManager.default.removeItem(at: a.dir.appending(path: file))
+            #expect(InstanceMetadata.reconcile([a], unwritten: &unwritten)["a"] != nil)
+        }
+        #expect(rmdir(a.dir.path(percentEncoded: false)) == 0)
+    }
+
+    /// A new VM has its record at once, the same one that is written when its folder is quiet.
+    @Test func writesANewRecordWhenTheFolderIsQuiet() throws {
+        let root = try temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let a = try vm(root, "a")
+        var unwritten: [String: InstanceMetadata.Unwritten] = [:]
+        let record = try #require(InstanceMetadata.reconcile([a], unwritten: &unwritten)["a"])
+        // Also when a command worked on the VM meanwhile.
+        #expect(InstanceMetadata.reconcile([a], busy: ["a"], unwritten: &unwritten).isEmpty)
+        #expect(InstanceMetadata.reconcile([a], unwritten: &unwritten)["a"] == record)
+        #expect(InstanceMetadata.load(instanceDir: a.dir) == nil)
+        try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(-4)], ofItemAtPath: a.dir.path(percentEncoded: false))
+        #expect(InstanceMetadata.reconcile([a], unwritten: &unwritten)["a"] == record)
+        #expect(InstanceMetadata.load(instanceDir: a.dir) == record)
+        #expect(unwritten.isEmpty)
+    }
+
+    @Test func aVMMadeAnewDoesNotGetTheWaitingRecord() throws {
+        let root = try temp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let a = try vm(root, "a")
+        var unwritten: [String: InstanceMetadata.Unwritten] = [:]
+        let record = try #require(InstanceMetadata.reconcile([a], unwritten: &unwritten)["a"])
+        try FileManager.default.removeItem(at: a.dir)
+        _ = try vm(root, "a")
+        let new = try #require(InstanceMetadata.reconcile([a], unwritten: &unwritten)["a"])
+        #expect(new.id != record.id)
+    }
+
     @Test func givesNewVMsARecord() throws {
         let root = try temp()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -180,5 +225,13 @@ import Testing
         let meta = try await InstanceCopy.finish(copyDir: copy.dir, name: "copy", source: source, sourceName: "src", note: "") { _ in }
         #expect(meta.lastObservedOS == nil)
         #expect(try Data(contentsOf: log).isEmpty)
+    }
+}
+
+extension InstanceMetadata {
+    /// For tests whose folders nobody else changes: writes new records at once.
+    static func reconcile(_ instances: [(name: String, dir: URL)], busy: Set<String> = []) -> [String: InstanceMetadata] {
+        var unwritten: [String: InstanceMetadata.Unwritten] = [:]
+        return reconcile(instances, busy: busy, unwritten: &unwritten, quiet: -1)
     }
 }

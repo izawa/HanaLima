@@ -315,6 +315,8 @@ final class AppModel {
     var diskPlacements: [String: DiskPlacement] = [:]
     /// HanaLima's record of each VM (id, parent, note), by name. See `InstanceMetadata`.
     var metadata: [String: InstanceMetadata] = [:]
+    /// New ones in `metadata` that aren't in the VMs' folders yet.
+    @ObservationIgnored var unwrittenMetadata: [String: InstanceMetadata.Unwritten] = [:]
     /// The order of groups and VMs in the sidebar and which groups are expanded (`groups.json`,
     /// docs/12). Membership comes from `metadata`.
     var groupLayout = VMGroupLayout()

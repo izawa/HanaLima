@@ -144,9 +144,14 @@ public struct InstanceMetadata: Codable, Equatable, Sendable {
     /// VMs named in `busy` (a command is working on them) are read but not repaired or returned:
     /// a record in its own folder still holds its id, so a CLI clone of a VM that is starting
     /// becomes its copy instead of taking the id as a rename.
+    /// A new record is written only when nothing was added to or removed from the folder for `quiet`
+    /// seconds, and is kept in `unwritten` until then: a `limactl delete` in the terminal removes the
+    /// files one by one, and fails to remove the folder if a record appears in it meanwhile.
     /// Returns the records by instance name.
-    public static func reconcile(_ instances: [(name: String, dir: URL)],
-                                 busy: Set<String> = []) -> [String: InstanceMetadata] {
+    public static func reconcile(_ instances: [(name: String, dir: URL)], busy: Set<String> = [],
+                                 unwritten: inout [String: Unwritten], quiet: TimeInterval = 3) -> [String: InstanceMetadata] {
+        let waiting = unwritten
+        unwritten = waiting.filter { busy.contains($0.key) }
         let loaded = instances.map { (name: $0.name, dir: $0.dir, meta: load(instanceDir: $0.dir)) }
         func isHome(_ meta: InstanceMetadata, _ dir: URL) -> Bool {
             ExternalDisk.samePath(URL(filePath: meta.instanceDir, directoryHint: .isDirectory), dir)
@@ -173,13 +178,34 @@ public struct InstanceMetadata: Codable, Equatable, Sendable {
                 old.instanceDir = entry.dir.path(percentEncoded: false)
                 meta = old
             } else {
-                meta = InstanceMetadata(instanceDir: entry.dir, createdAt: nil)
+                let folder = status(of: entry.dir)
+                let known = waiting[entry.name].flatMap { $0.folder == folder?.st_ino ? $0.record : nil }
+                meta = known ?? InstanceMetadata(instanceDir: entry.dir, createdAt: nil)
+                if let folder, folder.secondsSinceChange <= quiet { unwritten[entry.name] = Unwritten(record: meta, folder: folder.st_ino) }
             }
             holder[meta.id] = entry.name
-            try? meta.save()
+            if unwritten[entry.name] == nil { try? meta.save() }
             result[entry.name] = meta
         }
         return result
+    }
+
+    /// A new record that waits to be written, and the inode of the VM's folder: a VM made anew
+    /// under the same name must not get it.
+    public struct Unwritten: Sendable {
+        var record: InstanceMetadata
+        var folder: ino_t
+    }
+
+    private static func status(of dir: URL) -> stat? {
+        var info = stat()
+        return stat(dir.path(percentEncoded: false), &info) == 0 ? info : nil
+    }
+}
+
+private extension stat {
+    var secondsSinceChange: TimeInterval {
+        Date.now.timeIntervalSince1970 - Double(st_mtimespec.tv_sec) - Double(st_mtimespec.tv_nsec) / 1e9
     }
 }
 
