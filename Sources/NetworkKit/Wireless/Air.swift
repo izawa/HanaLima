@@ -1,0 +1,341 @@
+import Foundation
+
+/// The air of one wireless network: takes the frames the guests' radios send, decides one at a
+/// time on each frequency which arrive where, and answers each sender. It has no clock and no
+/// sockets: the caller says what time it is (microseconds) and passes on what comes out.
+public struct Air: Sendable {
+    public typealias PortID = Int
+
+    /// A message for a guest.
+    public struct Output: Equatable, Sendable {
+        public enum Kind: Sendable {
+            /// The answer to a transmission. It must not be lost: the guest waits for it.
+            case result
+            /// A frame received. It may be dropped when the guest doesn't keep up.
+            case frame
+        }
+        public var port: PortID
+        public var kind: Kind
+        public var message: [UInt8]
+    }
+
+    /// What happened from one NIC to another, group frames left out.
+    public struct LinkStatistics: Equatable, Codable, Sendable {
+        public var frames: UInt64 = 0
+        public var bytes: UInt64 = 0
+        public var tries: UInt64 = 0
+        /// Frames that stayed unacknowledged after the last try.
+        public var failed: UInt64 = 0
+        /// The rate of the last acknowledged frame.
+        public var rate: String?
+        public var mbps: Double?
+    }
+
+    private struct Radio: Equatable { var port: PortID; var address: MACBytes }
+
+    private struct Port {
+        let nic: UUID
+        /// The guest's radios seen so far. Until one has sent something, it is the first that hwsim makes.
+        var radios: [MACBytes] = [Air.firstRadio]
+        /// The addresses its interfaces have used, oldest first.
+        var addresses: [MACBytes] = []
+    }
+
+    private struct Channel {
+        var waiting: [PortID: Queue] = [:]
+        /// Whose turn it is: the first with something to send goes, and moves to the end.
+        var turns: [PortID] = []
+        var sending: Exchange?
+    }
+
+    /// A frame on the air with all its tries, decided when it starts.
+    private struct Exchange {
+        /// Nil once it has disconnected.
+        var sender: PortID?
+        var transmission: HwsimMessage.Transmission
+        var end: Double
+        var acknowledged = false
+        var attempts: [HwsimMessage.Attempt]
+        var acknowledgementSignal: Double
+        var rateIndex = 0
+        var receivers: [(radio: Radio, signal: Double)] = []
+    }
+
+    private struct Link: Hashable { var from, to: MACBytes }
+
+    static let firstRadio = MACBytes([0x42, 0, 0, 0, 0, 0])!
+    /// A guest's driver has at most 200 frames without an answer.
+    static let queueLimit = 1024
+    private static let addressLimit = 64, radioLimit = 4
+
+    public private(set) var losses: LossTable
+    public private(set) var statistics: [LossTable.Direction: LinkStatistics] = [:]
+    private var ports: [PortID: Port] = [:]
+    private var owners: [MACBytes: Radio] = [:]
+    private var channels: [UInt32: Channel] = [:]
+    private var beacons: [MACBytes: WiFiElements] = [:]
+    private var associations: [MACBytes: WiFiElements] = [:]
+    /// The air's choice for a link, kept until a loss or what a radio can do changes.
+    private var choices: [Link: [PHYRate]] = [:]
+    private var random: SplitMix64
+
+    public init(losses: LossTable = LossTable(), seed: UInt64) {
+        self.losses = losses
+        random = SplitMix64(seed: seed)
+    }
+
+    // MARK: - NICs
+
+    /// False when the NIC is already connected, as with a copy of a VM made outside HanaLima.
+    public mutating func connect(_ port: PortID, nic: UUID) -> Bool {
+        guard ports[port] == nil, !ports.values.contains(where: { $0.nic == nic }) else { return false }
+        ports[port] = Port(nic: nic)
+        return true
+    }
+
+    public mutating func disconnect(_ port: PortID) {
+        guard let gone = ports.removeValue(forKey: port) else { return }
+        for address in gone.addresses where owners[address]?.port == port { forget(address) }
+        for frequency in channels.keys {
+            channels[frequency]!.waiting[port] = nil
+            channels[frequency]!.turns.removeAll { $0 == port }
+            // Its number may be given to another NIC before the frame on the air is over.
+            if channels[frequency]!.sending?.sender == port { channels[frequency]!.sending!.sender = nil }
+            channels[frequency]!.sending?.receivers.removeAll { $0.radio.port == port }
+        }
+    }
+
+    public mutating func change(_ changes: [LossTable.Change]) throws(LossTable.OutOfRange) {
+        try losses.apply(changes)
+        choices = [:]
+    }
+
+    /// The addresses each connected NIC has used.
+    public var addresses: [UUID: [MACBytes]] {
+        Dictionary(uniqueKeysWithValues: ports.values.map { ($0.nic, $0.addresses) })
+    }
+
+    // MARK: - Frames
+
+    /// When `advance` has something to do next.
+    public var nextDue: Double? { channels.values.compactMap(\.sending?.end).min() }
+
+    /// Takes a frame from a guest. It is answered now or by a later `advance`. Also finishes what
+    /// is over by `now`, so that nothing starts before it was sent.
+    public mutating func submit(_ transmission: HwsimMessage.Transmission, from port: PortID, now: Double) -> [Output] {
+        let out = advance(to: now)
+        guard ports[port] != nil else { return out }
+        learn(transmission, from: port)
+        let frequency = transmission.frequency
+        guard WiFiBand(frequency: frequency) != nil, channels[frequency]?.waiting[port]?.count ?? 0 < Self.queueLimit else {
+            return out + [answer(transmission, to: port, acknowledged: false, attempts: transmission.attempts, signal: RadioModel.noise)]
+        }
+        var channel = channels.removeValue(forKey: frequency) ?? Channel()
+        if channel.waiting[port] == nil { channel.turns.append(port) }
+        channel.waiting[port, default: Queue()].append(transmission)
+        let isIdle = channel.sending == nil
+        channels[frequency] = channel
+        if isIdle { startNext(on: frequency, at: now) }
+        return out
+    }
+
+    /// Finishes what is over by `now`, in the order in which it ends, and starts what waited for it.
+    public mutating func advance(to now: Double) -> [Output] {
+        var out: [Output] = []
+        while let (frequency, done) = channels.compactMap({ f, c in c.sending.map { (f, $0) } }).min(by: { ($0.1.end, $0.0) < ($1.1.end, $1.0) }),
+              done.end <= now {
+            channels[frequency]!.sending = nil
+            out += outputs(of: done)
+            startNext(on: frequency, at: done.end)
+        }
+        return out
+    }
+
+    private mutating func startNext(on frequency: UInt32, at time: Double) {
+        guard var channel = channels.removeValue(forKey: frequency) else { return }
+        if let turn = channel.turns.firstIndex(where: { channel.waiting[$0]?.isEmpty == false }) {
+            let port = channel.turns.remove(at: turn)
+            channel.turns.append(port)
+            channel.sending = exchange(channel.waiting[port]!.removeFirst(), from: port, at: time)
+        }
+        channels[frequency] = channel
+    }
+
+    private func outputs(of done: Exchange) -> [Output] {
+        var out: [Output] = []
+        if let sender = done.sender {
+            out.append(answer(done.transmission, to: sender, acknowledged: done.acknowledged, attempts: done.attempts, signal: done.acknowledgementSignal))
+        }
+        for (radio, signal) in done.receivers {
+            out.append(Output(port: radio.port, kind: .frame,
+                              message: HwsimMessage.delivery(done.transmission.frame, to: radio.address, rateIndex: done.rateIndex,
+                                                             signal: Int(signal), frequency: done.transmission.frequency)))
+        }
+        return out
+    }
+
+    private func answer(_ t: HwsimMessage.Transmission, to port: PortID, acknowledged: Bool, attempts: [HwsimMessage.Attempt], signal: Double) -> Output {
+        Output(port: port, kind: .result, message: HwsimMessage.result(of: t, acknowledged: acknowledged, attempts: attempts, signal: Int(signal)))
+    }
+
+    // MARK: - One frame
+
+    private mutating func exchange(_ t: HwsimMessage.Transmission, from port: PortID, at start: Double) -> Exchange {
+        let frame = WiFiFrame(bytes: t.frame), band = WiFiBand(frequency: t.frequency)!, nic = ports[port]!.nic
+        guard t.wantsAck else { return broadcast(t, frame, from: port, nic: nic, band: band, at: start) }
+
+        var out = Exchange(sender: port, transmission: t, end: start, attempts: [], acknowledgementSignal: RadioModel.noise)
+        let target = owners[frame.receiver].flatMap { $0.port == port ? nil : $0 }
+        let link = target.map { LossTable.Direction(from: nic, to: ports[$0.port]!.nic) }
+        let there = link.map { RadioModel.signal(loss: losses[$0.from, $0.to]) } ?? -.infinity
+        let back = link.map { RadioModel.signal(loss: losses[$0.to, $0.from]) } ?? -.infinity
+        let guestRates = band.guestRates
+
+        // `heard` is the place in the band's list that the receiver is told: the last for newer rates.
+        var plan: [(rate: PHYRate, tries: Int, heard: Int, isGuests: Bool)] = []
+        switch target == nil ? .guest : airChoice(for: frame, signal: there) {
+        case .rates(let rates): plan = rates.map { ($0, RadioModel.triesForEachChoice, guestRates.count - 1, false) }
+        case .slowest: plan = [(guestRates[0], RadioModel.triesForEachChoice, 0, false)]
+        case .guest:
+            for attempt in t.attempts {
+                guard attempt.index >= 0 else { break }
+                let index = min(attempt.index, guestRates.count - 1)
+                plan.append((guestRates[index], max(attempt.count, 1), index, true))
+            }
+        }
+        var tries = 0, delivered = false, used: PHYRate?
+        for step in plan where !out.acknowledged {
+            var here = 0
+            while here < step.tries, !out.acknowledged {
+                here += 1
+                out.end += step.rate.airtime(bytes: t.frame.count)
+                guard draw(RadioModel.chance(signal: there, step.rate, bytes: t.frame.count)) else { continue }
+                if !delivered, let target {
+                    // Once: a repeat of a frame that did arrive is the same frame.
+                    out.receivers = [(target, there)]
+                    out.rateIndex = step.heard
+                    delivered = true
+                }
+                out.acknowledged = draw(RadioModel.chance(signal: back, guestRates[0], bytes: 14))
+            }
+            tries += here
+            used = step.rate
+            if step.isGuests { out.attempts.append(.init(index: t.attempts[out.attempts.count].index, count: here)) }
+        }
+        if out.attempts.isEmpty {
+            // hwsim can't pass the air's rate on. The guest hears its own first one, with the real number of tries.
+            out.attempts = [.init(index: t.attempts.first?.index ?? 0, count: tries)]
+        }
+        if link != nil { out.acknowledgementSignal = back }
+        if let link {
+            var s = statistics[link] ?? LinkStatistics()
+            s.frames += 1
+            s.tries += UInt64(tries)
+            if out.acknowledged { s.bytes += UInt64(t.frame.count); s.rate = used?.name; s.mbps = used?.mbps } else { s.failed += 1 }
+            statistics[link] = s
+        }
+        return out
+    }
+
+    /// A frame nobody acknowledges: tried once, and each receiver gets it or not.
+    private mutating func broadcast(_ t: HwsimMessage.Transmission, _ frame: WiFiFrame, from port: PortID, nic: UUID, band: WiFiBand, at start: Double) -> Exchange {
+        let rates = band.guestRates, index = min(max(t.attempts.first?.index ?? 0, 0), rates.count - 1)
+        var out = Exchange(sender: port, transmission: t, end: start + rates[index].airtime(bytes: t.frame.count),
+                           attempts: [.init(index: index, count: 1)], acknowledgementSignal: RadioModel.noise, rateIndex: index)
+        // Sorted, so that the same seed gives the same draws.
+        for (id, other) in ports.sorted(by: { $0.key < $1.key }) where id != port && (frame.receiver.isGroup || owners[frame.receiver]?.port == id) {
+            let signal = RadioModel.signal(loss: losses[nic, other.nic])
+            guard draw(RadioModel.chance(signal: signal, rates[index], bytes: t.frame.count)) else { continue }
+            let radios = frame.receiver.isGroup ? other.radios : [owners[frame.receiver]!.address]
+            out.receivers += radios.map { (Radio(port: id, address: $0), signal) }
+        }
+        return out
+    }
+
+    private enum RateChoice { case guest, slowest, rates([PHYRate]) }
+
+    /// The air chooses for data between an AP and a station that share 802.11n or newer. Linux
+    /// doesn't learn from the answers there: hwsim can't mark them as aggregated (docs/35).
+    private mutating func airChoice(for frame: WiFiFrame, signal: Double) -> RateChoice {
+        guard frame.isQoSData, let sender = frame.transmitter else { return .guest }
+        let ap: MACBytes, station: MACBytes
+        switch frame.bytes[1] & 3 {
+        case 1: (ap, station) = (frame.receiver, sender)
+        case 2: (ap, station) = (sender, frame.receiver)
+        default: return .guest
+        }
+        // Without a beacon there is no telling what the guest's number means.
+        guard let beacon = beacons[ap] else { return .slowest }
+        let link = Link(from: sender, to: frame.receiver)
+        let rates: [PHYRate]
+        if let known = choices[link] {
+            rates = known
+        } else {
+            // A station whose association wasn't heard (the helper has restarted since) counts as able to do what the AP can.
+            let other = associations[station] ?? beacon, isUp = sender == station
+            let all = PHYGeneration.rates(from: isUp ? other : beacon, to: isUp ? beacon : other, ap: beacon, band: bands[ap] ?? .ghz5)
+            rates = RadioModel.choice(from: all, signal: signal)
+            choices[link] = rates
+        }
+        return rates.isEmpty ? .guest : .rates(rates)
+    }
+
+    private mutating func draw(_ chance: Double) -> Bool { Double.random(in: 0..<1, using: &random) < chance }
+
+    // MARK: - What the frames say
+
+    /// The band each AP's beacons were heard in.
+    private var bands: [MACBytes: WiFiBand] = [:]
+
+    private mutating func learn(_ t: HwsimMessage.Transmission, from port: PortID) {
+        if !ports[port]!.radios.contains(t.radio), ports[port]!.radios.count < Self.radioLimit { ports[port]!.radios.append(t.radio) }
+        let frame = WiFiFrame(bytes: t.frame)
+        guard let sender = frame.transmitter, !sender.isGroup else { return }
+        let radio = Radio(port: port, address: t.radio)
+        if owners[sender] != radio {
+            owners[sender] = radio
+            choices = [:]
+            if !ports[port]!.addresses.contains(sender) {
+                ports[port]!.addresses.append(sender)
+                // A guest may change its address for every scan.
+                if ports[port]!.addresses.count > Self.addressLimit {
+                    let oldest = ports[port]!.addresses.removeFirst()
+                    if owners[oldest]?.port == port { forget(oldest) }
+                }
+            }
+        }
+        if let beacon = frame.beaconElements, let band = WiFiBand(frequency: t.frequency), beacons[sender] != beacon || bands[sender] != band {
+            beacons[sender] = beacon
+            bands[sender] = band
+            choices = [:]
+        }
+        if let association = frame.associationElements, associations[sender] != association {
+            associations[sender] = association
+            choices = [:]
+        }
+    }
+
+    private mutating func forget(_ address: MACBytes) {
+        owners[address] = nil
+        beacons[address] = nil
+        bands[address] = nil
+        associations[address] = nil
+        choices = choices.filter { $0.key.from != address && $0.key.to != address }
+    }
+}
+
+/// First in, first out, without moving the rest at each step.
+private struct Queue: Sendable {
+    private var items: [HwsimMessage.Transmission] = []
+    private var head = 0
+    var count: Int { items.count - head }
+    var isEmpty: Bool { count == 0 }
+    mutating func append(_ item: HwsimMessage.Transmission) { items.append(item) }
+    mutating func removeFirst() -> HwsimMessage.Transmission {
+        defer {
+            head += 1
+            if head == items.count || head >= 256 { items.removeFirst(head); head = 0 }
+        }
+        return items[head]
+    }
+}
