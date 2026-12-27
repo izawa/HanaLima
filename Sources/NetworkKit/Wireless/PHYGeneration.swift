@@ -21,14 +21,39 @@ public struct PHYGeneration: Sendable {
     /// The rates from one side to the other in the network that `ap` announces: those of the newest
     /// generation that both sides and the air know. Empty when there is none, which leaves the guest's own rates.
     static func rates(from sender: WiFiElements, to receiver: WiFiElements, ap: WiFiElements, band: WiFiBand) -> [PHYRate] {
+        newest(from: sender, to: receiver, ap: ap, band: band)?.rates ?? []
+    }
+
+    fileprivate static func newest(from sender: WiFiElements, to receiver: WiFiElements, ap: WiFiElements, band: WiFiBand) -> (generation: PHYGeneration, rates: [PHYRate])? {
         for (i, generation) in newestFirst.enumerated() {
             guard let sends = generation.capability(sender, band, .sends),
                   let receives = generation.capability(receiver, band, .receives) else { continue }
             let operating = newestFirst[i...].lazy.compactMap { $0.operatingWidth(ap, band) }.first ?? 20
             let rates = generation.rates(sends.common(with: receives, upTo: operating))
-            if !rates.isEmpty { return rates }
+            if !rates.isEmpty { return (generation, rates) }
         }
-        return []
+        return nil
+    }
+}
+
+/// The standard a station and its access point use, as people name it.
+public struct PHYProfile: Equatable, Codable, Sendable {
+    /// As in "802.11ax".
+    public var standard: String
+    /// The widest channel in MHz that they use when the signal allows it.
+    public var width: Int
+
+    init(standard: String, width: Int) { self.standard = standard; self.width = width }
+
+    init(station: WiFiElements, ap: WiFiElements, band: WiFiBand) {
+        if let (generation, rates) = PHYGeneration.newest(from: station, to: ap, ap: ap, band: band) {
+            standard = generation.name
+            width = rates.map(\.width).max()!
+        } else {
+            let hasOFDM = band != .ghz2 || (OFDM.isAnnounced(by: station) && OFDM.isAnnounced(by: ap))
+            standard = hasOFDM ? OFDM.name(in: band) : DSSS.name
+            width = 20
+        }
     }
 }
 

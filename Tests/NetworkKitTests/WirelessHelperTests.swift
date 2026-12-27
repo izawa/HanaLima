@@ -114,7 +114,7 @@ import Testing
         #expect(throws: NetdControl.Failure.self) { if let error = try ask([.init(away, dB: 201)]).error { throw NetdControl.Failure(message: error) } }
         let state = try ask([.init(away, dB: nil)])
         #expect(state.losses.isEmpty && Set(state.connected.map(\.id)) == Set(nics))
-        #expect(state.links.first { $0.direction == away }?.statistics.failed == 1)
+        #expect(state.links.first { $0.link.direction == away }?.statistics.failed == 1)
         #expect(try send(0, tag: 4))
 
         // The NIC may come back once it has gone.

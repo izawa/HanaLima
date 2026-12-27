@@ -56,13 +56,17 @@ struct WirelessWindow: View {
                 ForEach(board.vms) { vm in
                     LabeledContent {
                         VStack(alignment: .trailing) {
-                            state(vm.state)
+                            if vm.roles.isEmpty { state(vm.state) }
+                            ForEach(vm.roles.indices, id: \.self) { role(vm.roles[$0]) }
                             if let address = vm.address { Text(verbatim: address).font(.caption.monospaced()) }
                         }
                     } label: { Text(verbatim: vm.name) }
                 }
                 if board.vms.contains(where: { $0.state == .noRadio }) {
                     note("起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。")
+                }
+                if board.vms.contains(where: { $0.roles.contains { if case .connected(_, let channel) = $0 { channel.profile == nil } else { false } } }) {
+                    note("ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。")
                 }
                 if !board.copies.isEmpty {
                     warning("無線の NIC が同じ仮想マシンがあります: \(board.copies.joined(separator: ", "))。片方を無線 LAN から外して、つなぎ直してください。")
@@ -83,6 +87,17 @@ struct WirelessWindow: View {
         case .noRadio: Text("無線の NIC が動いていません").foregroundStyle(.orange)
         case .unknown: Text(verbatim: "—")
         case .notRunning(let status): Text(status.label)
+        }
+    }
+
+    @ViewBuilder private func role(_ role: WirelessBoard.Role) -> some View {
+        switch role {
+        case .accessPoint(let channel): Text("アクセスポイント（\(WirelessText.channel(channel))）")
+        case .connected(let ap?, let channel): Text("\(ap) に接続中（\(WirelessText.channel(channel))）")
+        case .connected(nil, let channel): Text("接続中（\(WirelessText.channel(channel))）")
+        case .joining(let ap?): Text("\(ap) への接続を試しています").foregroundStyle(.secondary)
+        case .joining(nil): Text("接続を試しています").foregroundStyle(.secondary)
+        case .disconnected: Text("アクセスポイントに未接続").foregroundStyle(.orange)
         }
     }
 
@@ -116,6 +131,7 @@ struct WirelessWindow: View {
                         Text("送信 → 受信").gridColumnAlignment(.leading)
                         Text("減衰（dB）")
                         Text("受信の強さ")
+                        Text("周波数")
                         Text("最後の送信速度")
                         Text("フレーム")
                         Text("再送")
@@ -127,17 +143,30 @@ struct WirelessWindow: View {
                             Text(verbatim: "\(link.from) → \(link.to)").lineLimit(1).truncationMode(.middle)
                             LossField(link: link) { monitor.set([link.direction], dB: $0) }
                             Text(verbatim: "\(WirelessText.decimal(link.signal)) dBm")
-                            Text(verbatim: link.statistics?.rate ?? "—").lineLimit(1).truncationMode(.middle).help(link.statistics?.rate ?? "")
-                            Text(verbatim: "\(link.statistics?.frames ?? 0)")
-                            Text(verbatim: "\(link.retries)")
-                            Text(verbatim: "\(link.statistics?.failed ?? 0)")
+                            traffic(link.traffic.first)
                         }
                         .font(.caption.monospacedDigit())
+                        ForEach(link.traffic.dropFirst()) { more in
+                            GridRow {
+                                Color.clear.frame(width: 0, height: 0).gridCellColumns(3)
+                                traffic(more)
+                            }
+                            .font(.caption.monospacedDigit())
+                        }
                     }
                 }
                 note("端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。")
             }
         }
+    }
+
+    @ViewBuilder private func traffic(_ traffic: WirelessBoard.Traffic?) -> some View {
+        let rate = traffic?.statistics.rate
+        Text(verbatim: traffic.map { "\($0.frequency) MHz" } ?? "—")
+        Text(verbatim: rate ?? "—").lineLimit(1).truncationMode(.middle).help(rate ?? "")
+        Text(verbatim: "\(traffic?.statistics.frames ?? 0)")
+        Text(verbatim: "\(traffic?.retries ?? 0)")
+        Text(verbatim: "\(traffic?.statistics.failed ?? 0)")
     }
 
     // MARK: - Saving
@@ -179,6 +208,17 @@ struct WirelessWindow: View {
 
 enum WirelessText {
     static func decimal(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) }
+
+    static func band(_ frequency: UInt32) -> String {
+        switch WiFiBand(frequency: frequency) { case .ghz2: "2.4 GHz"; case .ghz5: "5 GHz"; case .ghz6: "6 GHz"; case nil: "\(frequency) MHz" }
+    }
+
+    /// As in "5 GHz・802.11ax・80 MHz".
+    static func channel(_ channel: WirelessBoard.Channel) -> String {
+        let band = band(channel.frequency)
+        guard let profile = channel.profile else { return String(localized: "\(band)・規格は不明") }
+        return String(localized: "\(band)・\(profile.standard)・\(profile.width) MHz 幅")
+    }
 }
 
 /// Both ways between a station and the access point.
@@ -205,11 +245,15 @@ private struct StationRow: View {
                 Text(verbatim: station.name)
             } minimumValueLabel: { Text("近い") } maximumValueLabel: { Text("遠い") }
                 .labelsHidden()
-            Text("最後の送信速度: 上り \(rate(up))・下り \(rate(down))").font(.caption).foregroundStyle(.secondary)
+            ForEach(Set((up.traffic + down.traffic).map(\.frequency)).sorted(), id: \.self) { frequency in
+                Text("最後の送信速度（\(WirelessText.band(frequency))）: 上り \(rate(up, frequency))・下り \(rate(down, frequency))").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 
-    private func rate(_ link: WirelessBoard.Link) -> String { link.statistics?.mbps.map { "\(WirelessText.decimal($0)) Mbit/s" } ?? "—" }
+    private func rate(_ link: WirelessBoard.Link, _ frequency: UInt32) -> String {
+        link.traffic.first { $0.frequency == frequency }?.statistics.mbps.map { "\(WirelessText.decimal($0)) Mbit/s" } ?? "—"
+    }
 }
 
 /// Sends the number on Return or when the field is left, not while it is typed.

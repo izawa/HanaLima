@@ -366,6 +366,22 @@
         }
       }
     },
+    "%@ に接続中（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected to %1$@ (%2$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ に接続中（%2$@）"
+          }
+        }
+      }
+    },
     "%@ に確かめた": {
       "localizations": {
         "en": {
@@ -814,6 +830,22 @@
         }
       }
     },
+    "%@ への接続を試しています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trying to connect to %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ への接続を試しています"
+          }
+        }
+      }
+    },
     "%@ を、あなたのゲスト専用ネットワーク「%@」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。": {
       "localizations": {
         "en": {
@@ -1055,6 +1087,22 @@
         }
       }
     },
+    "%@・%@・%lld MHz 幅": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$lld MHz wide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@・%2$@・%3$lld MHz 幅"
+          }
+        }
+      }
+    },
     "%@・VM 同士のみ・ルーター %@": {
       "localizations": {
         "en": {
@@ -1099,6 +1147,22 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@・ゲートウェイ %2$@"
+          }
+        }
+      }
+    },
+    "%@・規格は不明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, standard unknown"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@・規格は不明"
           }
         }
       }
@@ -11442,6 +11506,22 @@
         }
       }
     },
+    "アクセスポイントに未接続": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected to an access point"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイントに未接続"
+          }
+        }
+      }
+    },
     "アクセスポイントの仮想マシン": {
       "localizations": {
         "en": {
@@ -11470,6 +11550,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "アクセスポイントを保存できませんでした"
+          }
+        }
+      }
+    },
+    "アクセスポイント（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access point (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイント（%@）"
           }
         }
       }
@@ -17431,6 +17527,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ヘルパーが DNS の別名を読み直せませんでした: %@"
+          }
+        }
+      }
+    },
+    "ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The standard of a station that was connected before the helper started stays unknown until it connects again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。"
           }
         }
       }
@@ -24858,6 +24970,22 @@
         }
       }
     },
+    "周波数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequency"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周波数"
+          }
+        }
+      }
+    },
     "周辺機器": {
       "localizations": {
         "en": {
@@ -27306,6 +27434,22 @@
         }
       }
     },
+    "接続を試しています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trying to connect"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続を試しています"
+          }
+        }
+      }
+    },
     "接続中": {
       "localizations": {
         "en": {
@@ -27334,6 +27478,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続中のディスクは削除できません"
+          }
+        }
+      }
+    },
+    "接続中（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続中（%@）"
           }
         }
       }
@@ -28760,18 +28920,18 @@
         }
       }
     },
-    "最後の送信速度: 上り %@・下り %@": {
+    "最後の送信速度（%@）: 上り %@・下り %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last rate: %1$@ up, %2$@ down"
+            "value": "Last rate sent at (%1$@): up %2$@, down %3$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "最後の送信速度: 上り %1$@・下り %2$@"
+            "value": "最後の送信速度（%1$@）: 上り %2$@・下り %3$@"
           }
         }
       }

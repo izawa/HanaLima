@@ -102,6 +102,11 @@ struct WirelessEndToEndTests {
         #expect(rate == "802.11ax 80 MHz MCS11 x2")
         let report = try wireless("show", name)
         #expect(report.contains("802.11ax 80 MHz MCS11 x2") && !report.contains("no radio"), "\(report)")
+        // Who is connected how, without asking the guests.
+        let ax = PHYProfile(standard: "802.11ax", width: 80)
+        #expect(try state(of: ap) == nil && state(of: wpa3)?.state == .connected && state(of: wpa3)?.profile == ax && state(of: wpa3)?.accessPoint == ap.nic)
+        #expect(try state(of: wpa2)?.state == .connected && state(of: wpa2)?.profile == ax)
+        #expect(try WirelessControl.send(.init(), to: network.id).accessPoints.map(\.profile) == [ax])
         // Not with VMs attached.
         #expect(throws: (any Error).self) { try wireless("delete", name) }
         let ping = try await sh(wpa3, "ping -q -i 0.01 -c 300 \(ap.ip) | tail -2")
@@ -135,10 +140,13 @@ struct WirelessEndToEndTests {
         // Out of reach, and back without anyone's help.
         try lose(130, wpa3)
         try await waitForLink(wpa3, up: false)
+        for _ in 0..<150 where try state(of: wpa3)?.state != .disconnected { try await Task.sleep(for: .milliseconds(200)) }
+        #expect(try state(of: wpa3)?.state == .disconnected && state(of: wpa2)?.state == .connected)
         #expect(try await sh(wpa2, "ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
         try lose(nil, wpa3)
         try await waitForLink(wpa3, up: true)
         let back = try await speed(wpa3)
+        #expect(try state(of: wpa3)?.state == .connected && state(of: wpa3)?.profile == ax)
         #expect(back > 50, "\(back) Mbit/s after coming back")
 
         // Of these two, only the first is there when the helper has started again.
@@ -162,6 +170,18 @@ struct WirelessEndToEndTests {
         #expect(again > 50, "\(again) Mbit/s with the new helper")
 
         #expect(try link(from: wpa3, to: ap)?.rate == rate)
+        #expect(try state(of: wpa3)?.state == .connected)
+
+        // With the wrong password it is let in at first, but never counts as connected.
+        try await sh(wpa2, "wpa_cli -i wlan0 set_network 0 psk '\"not-the-password\"' && wpa_cli -i wlan0 reassociate; wpa_cli -i wlan0 disconnect; wpa_cli -i wlan0 reconnect")
+        var states: Set<Air.Station.State> = []
+        for _ in 0..<40 {
+            try await Task.sleep(for: .milliseconds(200))
+            if let now = try state(of: wpa2)?.state { states.insert(now) }
+        }
+        #expect(!states.contains(.connected) && states.contains(.joining), "\(states)")
+        try await sh(wpa2, "wpa_cli -i wlan0 set_network 0 psk '\"hanalima-wifi\"' && wpa_cli -i wlan0 enable_network 0 && wpa_cli -i wlan0 reassociate")
+        try await waitForLink(wpa2, up: true)
 
         // At the next boot, out of reach at first: that doesn't hold it up. The service finds the
         // radio's own address in place, and connects by itself once it can.
@@ -206,7 +226,11 @@ struct WirelessEndToEndTests {
     private func wireless(_ arguments: String...) throws -> String { try tool(Self.command, arguments) }
 
     private func link(from: Guest, to: Guest) throws -> Air.LinkStatistics? {
-        try WirelessControl.send(.init(), to: network.id).links.first { $0.direction == .init(from: from.nic, to: to.nic) }?.statistics
+        try WirelessControl.send(.init(), to: network.id).links.first { $0.link == .init(.init(from: from.nic, to: to.nic), frequency: 5180) }?.statistics
+    }
+
+    private func state(of guest: Guest) throws -> Air.Station? {
+        try WirelessControl.send(.init(), to: network.id).stations.first { $0.nic == guest.nic }
     }
 
     /// What DHCP gave the station.

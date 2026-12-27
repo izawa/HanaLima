@@ -1,6 +1,6 @@
 import Foundation
 import LimaKit
-import NetworkKit
+@testable import NetworkKit
 import Testing
 import WirelessKit
 @testable import hanalima_wireless
@@ -109,6 +109,20 @@ struct WirelessCommandTests {
         }
     }
 
+    @Test func reportsWhoIsConnected() throws {
+        let profile = try JSONDecoder().decode(PHYProfile.self, from: Data(#"{"standard":"802.11ax","width":80}"#.utf8))
+        var response = WirelessControl.Response(Air(seed: 1), now: 0)
+        response.connected = [.init(id: a, addresses: ["02:00:00:00:00:10"]), .init(id: b, addresses: ["02:00:00:00:00:20"])]
+        response.accessPoints = [.init(nic: a, address: "02:00:00:00:00:10", frequency: 5180, profile: profile)]
+        response.stations = [.init(nic: b, address: "02:00:00:00:00:20", state: .connected, accessPoint: a, frequency: 5180, profile: profile),
+                             .init(nic: b, address: "02:00:00:00:00:21", state: .connected, accessPoint: a, frequency: 2412, profile: nil)]
+        let radios = Radios(of: network, among: [try vm("ap", a, status: .running), try vm("phone", b, status: .running)])
+        let report = Report.text("cafe", network, try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: response))
+        #expect(report.contains("ap     access point  -             5180  802.11ax  80\n"))
+        #expect(report.contains("phone  connected     ap            5180  802.11ax  80\n"))
+        #expect(report.contains("phone  connected     ap            2412  unknown   -\n"))
+    }
+
     @Test func reportsWhatIsNotSavedAndWhoIsMissing() throws {
         let air = Air(losses: try LossTable(defaultLoss: 50), seed: 1)
         try air.connectAndChange(a, .init(.init(from: a, to: b), dB: 90)) { response in
@@ -133,6 +147,6 @@ private extension Air {
         var air = self
         _ = air.connect(1, nic: nic)
         try air.change([change])
-        try body(.init(air))
+        try body(.init(air, now: 0))
     }
 }

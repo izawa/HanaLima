@@ -213,7 +213,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     @Test func deliversARepeatedFrameOnce() {
         var air = network()
         try! air.change([.init(.init(from: nics[0], to: nics[1]), dB: 200)])
-        let link = LossTable.Direction(from: nics[1], to: nics[0]), before = air.statistics[link]!
+        let link = Air.Link(.init(from: nics[1], to: nics[0]), frequency: 5180), before = air.statistics[link]!
         let out = send(1, in: &air).out
         #expect(out.count == 2)
         #expect(out.first.map { $0.kind == .result && !isAcknowledged($0) } == true)
@@ -291,7 +291,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         let result = air.advance(to: 3e6).first { $0.kind == .result }!
         let report = attributes(result.message)[7]!
         #expect(isAcknowledged(result) && report[0] == 7 && report[1] == 2 && report[2] == 0 && report[3] >= 1)
-        #expect(air.statistics[.init(from: nics[1], to: nics[0])]?.rate == "802.11a/g 6 Mbit/s")
+        #expect(air.statistics[.init(.init(from: nics[1], to: nics[0]), frequency: 5180)]?.rate == "802.11a/g 6 Mbit/s")
     }
 
     /// Data before the AP was heard goes at the slowest rate, whatever number the guest gave.
@@ -301,11 +301,11 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         _ = air.submit(sent(data(from: ap, to: station)), from: 1, now: 0)
         _ = air.advance(to: 1e6)
         #expect(send(1, in: &air).out.contains { $0.kind == .result && isAcknowledged($0) })
-        #expect(air.statistics[.init(from: nics[1], to: nics[0])]?.mbps == 6)
+        #expect(air.statistics[.init(.init(from: nics[1], to: nics[0]), frequency: 5180)]?.mbps == 6)
         _ = air.submit(sent(beacon(Elements.ht40 + Elements.htOperation40)), from: 1, now: 3e6)
         _ = air.advance(to: 4e6)
         _ = send(1, in: &air, now: 5e6)
-        #expect(air.statistics[.init(from: nics[1], to: nics[0])]?.rate == "802.11n 40 MHz MCS7 x2")
+        #expect(air.statistics[.init(.init(from: nics[1], to: nics[0]), frequency: 5180)]?.rate == "802.11n 40 MHz MCS7 x2")
     }
 
     /// hwsim makes two radios unless told otherwise. Frames go to the one that has the address.
@@ -322,7 +322,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         _ = air.submit(unanswered, from: 1, now: 5.5e6)
         #expect(radios(air.advance(to: 6e6)) == [second.bytes])
         // Sent once, at the air's rate, and counted.
-        #expect(air.statistics[.init(from: nics[0], to: nics[1])].map { $0.frames == 3 && $0.failed == 0 && $0.bytes == 4500 } == true)
+        #expect(air.statistics[.init(.init(from: nics[0], to: nics[1]), frequency: 5180)].map { $0.frames == 3 && $0.failed == 0 && $0.bytes == 4500 } == true)
         #expect(radios(send(1, from: 1, beacon([]), in: &air, now: 6e6).out) == [Air.firstRadio.bytes, second.bytes])
     }
 
@@ -385,7 +385,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
             _ = air.submit(sent(f), from: port, now: 0)
             _ = air.advance(to: 1e6)
         }
-        #expect(air.statistics[.init(from: nics[0], to: nics[1])]?.rate == "802.11n 40 MHz MCS7 x2")
+        #expect(air.statistics[.init(.init(from: nics[0], to: nics[1]), frequency: 5180)]?.rate == "802.11n 40 MHz MCS7 x2")
     }
 
     /// The caller may be late: a frame still starts when it was sent, and what ends first comes out first.
@@ -416,5 +416,132 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         let end = send(1000, in: &air).end
         let mbps = 1000 * 1500 * 8 / (end - 2e6)
         #expect(mbps > 600 && mbps < 800)
+    }
+
+    // MARK: - Who is connected
+
+    /// Ends a frame's time on the air, and returns when.
+    private func pass(_ f: [UInt8], from port: Int, _ air: inout Air, at now: Double, frequency: UInt32 = 5180) {
+        _ = air.submit(sent(f, frequency: frequency), from: port, now: now)
+        _ = air.advance(to: now + 1e5)
+    }
+    private func management(_ kind: UInt8, from: MACBytes, to: MACBytes, body: [UInt8] = [], protected: Bool = false) -> [UInt8] {
+        frame([kind, protected ? 0x40 : 0], to: to, from: from, body: body)
+    }
+    private func response(status: UInt8) -> [UInt8] { management(0x10, from: ap, to: station, body: [0x11, 0, status, 0, 1, 0xc0]) }
+    private func protected(from: MACBytes = station) -> [UInt8] {
+        var f = data(from: from, to: from == ap ? station : ap)
+        f[1] |= 0x40
+        return f
+    }
+    private func protectedBeacon(_ elements: [UInt8]) -> [UInt8] {
+        var f = beacon(elements)
+        f[34] = 0x10
+        return f
+    }
+    private var ax: [UInt8] { Elements.ht40 + Elements.htOperation40 + Elements.vht + Elements.vhtOperation80 + Elements.he }
+
+    /// An AP that encrypts and a station that has just authenticated, at 2 s.
+    private func joining() -> Air {
+        var air = Air(seed: 1)
+        #expect(joins(1, nics[0], &air) && joins(2, nics[1], &air))
+        pass(protectedBeacon(ax), from: 1, &air, at: 1e6)
+        pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 2e6)
+        return air
+    }
+    private func connected() -> Air {
+        var air = joining()
+        pass(association(Elements.ht40), from: 2, &air, at: 2.1e6)
+        pass(response(status: 0), from: 1, &air, at: 2.2e6)
+        pass(protected(), from: 2, &air, at: 2.3e6)
+        return air
+    }
+
+    @Test func followsAConnection() throws {
+        var air = joining()
+        func state(_ now: Double) -> Air.Station? { air.stations(at: now).first }
+        #expect(state(3e6)?.state == .joining)
+        pass(association(Elements.ht40), from: 2, &air, at: 3e6)
+        // "Come back later", as with protected management frames.
+        pass(response(status: 30), from: 1, &air, at: 3.2e6)
+        pass(protected(), from: 2, &air, at: 3.4e6)
+        #expect(state(4e6)?.state == .joining)
+        pass(response(status: 0), from: 1, &air, at: 4e6)
+        // The keys are exchanged without encryption, and fail here if the password is wrong.
+        pass(data(from: station, to: ap), from: 2, &air, at: 4.2e6)
+        #expect(state(5e6)?.state == .joining)
+        pass(protected(), from: 2, &air, at: 5e6)
+        #expect(state(6e6) == Air.Station(nic: nics[1], address: station.description, state: .connected, accessPoint: nics[0], frequency: 5180,
+                                          profile: PHYProfile(station: WiFiElements(Elements.ht40), ap: WiFiElements(ax), band: .ghz5)))
+        #expect(state(6e6)?.profile?.standard == "802.11n" && state(6e6)?.profile?.width == 40)
+        #expect(state(1e9)?.state == .connected)
+        let all = air.accessPoints(at: 3e6)
+        #expect(all.map(\.nic) == [nics[0]] && all.first?.profile.standard == "802.11ax" && all.first?.profile.width == 80)
+        // It hasn't been heard for long.
+        #expect(air.accessPoints(at: 9e6).isEmpty)
+    }
+
+    /// Either side may end it, one by one or all at once, encrypted or not. Data still on its way doesn't bring it back.
+    @Test func noticesTheEnd() {
+        for (port, f) in [(2, management(0xc0, from: station, to: ap, protected: true)), (1, management(0xa0, from: ap, to: station)),
+                          (1, management(0xc0, from: ap, to: everyone))] {
+            var air = connected()
+            pass(f, from: port, &air, at: 5e6)
+            pass(protected(), from: 2, &air, at: 6e6)
+            pass(protected(from: ap), from: 1, &air, at: 7e6)
+            #expect(air.stations(at: 8e6).map(\.state) == [.disconnected])
+        }
+        var air = connected()
+        // Of another network, or with a refusal, nothing ends.
+        pass(frame([0xc0, 0], to: everyone, from: other, bssid: other, body: []), from: 1, &air, at: 5e6)
+        #expect(air.stations(at: 6e6).map(\.state) == [.connected])
+        // The access point's VM stops.
+        air.disconnect(1)
+        #expect(air.stations(at: 7e6).isEmpty)
+    }
+
+    /// A station that loses its access point says so only by trying again.
+    @Test func givesUpOnAStationThatGetsNoAnswer() throws {
+        var air = connected()
+        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 200)])
+        pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 5e6)
+        #expect(air.stations(at: 6e6).map(\.state) == [.joining])
+        #expect(air.stations(at: 16e6).map(\.state) == [.disconnected])
+        // An answer that never arrives lets nobody in.
+        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 50), .init(.init(from: nics[0], to: nics[1]), dB: 200)])
+        pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 20e6)
+        pass(response(status: 0), from: 1, &air, at: 20.2e6)
+        pass(protected(), from: 2, &air, at: 20.4e6)
+        #expect(air.stations(at: 21e6).map(\.state) == [.joining])
+    }
+
+    /// The helper has started again: the connection shows from its data, but not what the station can do.
+    @Test func recognizesAConnectionFromBefore() {
+        var air = Air(seed: 1)
+        #expect(joins(1, nics[0], &air) && joins(2, nics[1], &air))
+        pass(protectedBeacon(ax), from: 1, &air, at: 1e6)
+        #expect(air.stations(at: 2e6).isEmpty)
+        pass(protected(), from: 2, &air, at: 2e6)
+        #expect(air.stations(at: 3e6).map(\.state) == [.connected] && air.stations(at: 3e6).first?.profile == nil)
+    }
+
+    @Test func namesTheOlderStandards() {
+        let b: [UInt8] = [1, 4, 0x82, 0x84, 0x8b, 0x96], g = b + [50, 4, 0x0c, 0x12, 0x18, 0x60], a: [UInt8] = [1, 3, 0x8c, 0x12, 0x98]
+        func name(_ station: [UInt8], _ ap: [UInt8], _ band: WiFiBand) -> String { PHYProfile(station: WiFiElements(station), ap: WiFiElements(ap), band: band).standard }
+        #expect(name(b, g, .ghz2) == "802.11b" && name(g, b, .ghz2) == "802.11b" && name(g, g, .ghz2) == "802.11g" && name(a, a + ax, .ghz5) == "802.11a")
+        // 123 and 127 stand for a feature, not for a rate.
+        #expect(name(b + [50, 2, 0xff, 0xfb], g, .ghz2) == "802.11b")
+    }
+
+    /// Frames that manage the connection go at the lowest rate, which says nothing about the link.
+    @Test func showsTheRateOfData() {
+        var air = connected()
+        let link = Air.Link(.init(from: nics[1], to: nics[0]), frequency: 5180)
+        #expect(air.statistics[link]?.rate == "802.11n 40 MHz MCS7 x2")
+        pass(management(0xd0, from: station, to: ap), from: 2, &air, at: 5e6)
+        #expect(air.statistics[link]?.rate == "802.11n 40 MHz MCS7 x2")
+        // Another frequency has numbers of its own.
+        pass(management(0xd0, from: ap, to: station), from: 1, &air, at: 6e6, frequency: 2412)
+        #expect(air.statistics[.init(link.direction.reversed, frequency: 2412)]?.frames == 1)
     }
 }

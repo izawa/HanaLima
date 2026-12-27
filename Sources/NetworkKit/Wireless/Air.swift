@@ -19,16 +19,43 @@ public struct Air: Sendable {
         public var message: [UInt8]
     }
 
-    /// What happened from one NIC to another, group frames left out.
+    /// The traffic from one NIC to another on one frequency (in MHz).
+    public struct Link: Hashable, Codable, Sendable {
+        public var direction: LossTable.Direction
+        public var frequency: UInt32
+        public init(_ direction: LossTable.Direction, frequency: UInt32) { self.direction = direction; self.frequency = frequency }
+    }
+
+    /// What happened on a link, group frames left out.
     public struct LinkStatistics: Equatable, Codable, Sendable {
         public var frames: UInt64 = 0
         public var bytes: UInt64 = 0
         public var tries: UInt64 = 0
         /// Frames that stayed unacknowledged after the last try.
         public var failed: UInt64 = 0
-        /// The rate of the last acknowledged frame.
+        /// The rate of the last frame with data that arrived. Frames that manage the connection go at the lowest ones.
         public var rate: String?
         public var mbps: Double?
+    }
+
+    public struct AccessPoint: Equatable, Codable, Sendable {
+        public var nic: UUID
+        public var address: String
+        public var frequency: UInt32
+        /// The newest standard it offers.
+        public var profile: PHYProfile
+    }
+
+    public struct Station: Equatable, Codable, Sendable {
+        public enum State: String, Codable, Sendable { case joining, connected, disconnected }
+        public var nic: UUID
+        public var address: String
+        public var state: State
+        /// The access point's NIC: the one it is, wants to be, or was connected to.
+        public var accessPoint: UUID?
+        public var frequency: UInt32
+        /// Nil when it connected before the helper started: nobody has said since what it can do.
+        public var profile: PHYProfile?
     }
 
     private struct Radio: Equatable { var port: PortID; var address: MACBytes }
@@ -61,24 +88,21 @@ public struct Air: Sendable {
         var receivers: [(radio: Radio, signal: Double)] = []
     }
 
-    private struct Beacon: Equatable { var elements: WiFiElements; var frequency: UInt32 }
-
-    private struct Link: Hashable { var from, to: MACBytes }
+    private struct Path: Hashable { var from, to: MACBytes }
 
     static let firstRadio = MACBytes([0x42, 0, 0, 0, 0, 0])!
     /// For one guest, whose driver has at most 200 frames for each radio without an answer.
     static let queueLimit = 1024
-    private static let addressLimit = 64, radioLimit = 4
+    private static let addressLimit = 64, radioLimit = 4, linkLimit = 4096
 
     public private(set) var losses: LossTable
-    public private(set) var statistics: [LossTable.Direction: LinkStatistics] = [:]
+    public private(set) var statistics: [Link: LinkStatistics] = [:]
     private var ports: [PortID: Port] = [:]
     private var owners: [MACBytes: Radio] = [:]
     private var channels: [UInt32: Channel] = [:]
-    private var beacons: [MACBytes: Beacon] = [:]
-    private var associations: [MACBytes: WiFiElements] = [:]
-    /// The air's choice for a link, kept until a loss or what a radio can do changes.
-    private var choices: [Link: [PHYRate]] = [:]
+    private var associations = AssociationTable()
+    /// The air's choice for a path, kept until a loss or what a radio can do changes.
+    private var choices: [Path: [PHYRate]] = [:]
     private var random: SplitMix64
 
     public init(losses: LossTable = LossTable(), seed: UInt64) {
@@ -117,6 +141,29 @@ public struct Air: Sendable {
         Dictionary(uniqueKeysWithValues: ports.values.map { ($0.nic, $0.addresses) })
     }
 
+    /// The access points on the air, by frequency.
+    public func accessPoints(at now: Double) -> [AccessPoint] {
+        associations.accessPoints(at: now).compactMap { address, beacon in
+            guard let nic = owners[address].flatMap({ ports[$0.port]?.nic }), let band = WiFiBand(frequency: beacon.frequency) else { return nil }
+            return AccessPoint(nic: nic, address: address.description, frequency: beacon.frequency,
+                               profile: PHYProfile(station: beacon.elements, ap: beacon.elements, band: band))
+        }.sorted { ($0.frequency, $0.address) < ($1.frequency, $1.address) }
+    }
+
+    /// The radios that have tried to connect to an access point.
+    public func stations(at now: Double) -> [Station] {
+        associations.connections(at: now).compactMap { address, connection in
+            guard let nic = owners[address].flatMap({ ports[$0.port]?.nic }) else { return nil }
+            let state: Station.State = switch connection.state { case .joining: .joining; case .connected: .connected; case .disconnected: .disconnected }
+            var profile: PHYProfile?
+            if let own = associations.capabilities[address], let beacon = associations.beacons[connection.accessPoint], let band = WiFiBand(frequency: beacon.frequency) {
+                profile = PHYProfile(station: own, ap: beacon.elements, band: band)
+            }
+            return Station(nic: nic, address: address.description, state: state, accessPoint: owners[connection.accessPoint].flatMap { ports[$0.port]?.nic },
+                           frequency: connection.frequency, profile: profile)
+        }.sorted { $0.address < $1.address }
+    }
+
     // MARK: - Frames
 
     /// When `advance` has something to do next.
@@ -127,7 +174,7 @@ public struct Air: Sendable {
     public mutating func submit(_ transmission: HwsimMessage.Transmission, from port: PortID, now: Double) -> [Output] {
         let out = advance(to: now)
         guard ports[port] != nil else { return out }
-        learn(transmission, from: port)
+        learn(transmission, from: port, at: now)
         let frequency = transmission.frequency
         guard WiFiBand(frequency: frequency) != nil, channels.values.reduce(0, { $0 + ($1.waiting[port]?.count ?? 0) }) < Self.queueLimit else {
             return out + [answer(transmission, to: port, acknowledged: false, attempts: transmission.attempts, signal: RadioModel.noise)]
@@ -163,9 +210,14 @@ public struct Air: Sendable {
         channels[frequency] = channel
     }
 
-    private func outputs(of done: Exchange) -> [Output] {
+    private mutating func outputs(of done: Exchange) -> [Output] {
         var out: [Output] = []
         if let sender = done.sender {
+            let frame = WiFiFrame(bytes: done.transmission.frame)
+            // Not of an address that has been forgotten since: nothing would clear it away again.
+            if let address = frame.transmitter, owners[address]?.port == sender {
+                associations.sent(frame, frequency: done.transmission.frequency, acknowledged: done.acknowledged, at: done.end)
+            }
             out.append(answer(done.transmission, to: sender, acknowledged: done.acknowledged, attempts: done.attempts, signal: done.acknowledgementSignal))
         }
         for (radio, signal) in done.receivers {
@@ -189,11 +241,11 @@ public struct Air: Sendable {
         var out = Exchange(sender: port, transmission: t, end: start, attempts: [], acknowledgementSignal: RadioModel.noise)
         let target = owners[frame.receiver].flatMap { $0.port == port ? nil : $0 }.flatMap {
             // An AP stays on its channel. A station may be on any while it looks for one, and its guest sorts that out.
-            beacons[frame.receiver].map { $0.frequency == t.frequency } ?? true ? $0 : nil
+            associations.beacons[frame.receiver].map { $0.frequency == t.frequency } ?? true ? $0 : nil
         }
-        let link = target.map { LossTable.Direction(from: nic, to: ports[$0.port]!.nic) }
-        let there = link.map { RadioModel.signal(loss: losses[$0.from, $0.to]) } ?? -.infinity
-        let back = link.map { RadioModel.signal(loss: losses[$0.to, $0.from]) } ?? -.infinity
+        let direction = target.map { LossTable.Direction(from: nic, to: ports[$0.port]!.nic) }
+        let there = direction.map { RadioModel.signal(loss: losses[$0.from, $0.to]) } ?? -.infinity
+        let back = direction.map { RadioModel.signal(loss: losses[$0.to, $0.from]) } ?? -.infinity
         let guestRates = band.guestRates
 
         // `heard` is the place in the band's list that the receiver is told: the last for newer rates.
@@ -233,13 +285,20 @@ public struct Air: Sendable {
             // hwsim can't pass the air's rate on. The guest hears its own first one, with the real number of tries.
             out.attempts = [.init(index: t.attempts.first?.index ?? 0, count: tries)]
         }
-        if link != nil { out.acknowledgementSignal = back }
-        if let link {
+        if let direction {
+            out.acknowledgementSignal = back
+            let link = Link(direction, frequency: t.frequency)
             var s = statistics[link] ?? LinkStatistics()
             s.frames += 1
             s.tries += UInt64(tries)
-            if t.wantsAck ? out.acknowledged : delivered { s.bytes += UInt64(t.frame.count); s.rate = used?.name; s.mbps = used?.mbps } else { s.failed += 1 }
-            statistics[link] = s
+            if t.wantsAck ? out.acknowledged : delivered {
+                s.bytes += UInt64(t.frame.count)
+                if frame.hasData { s.rate = used?.name; s.mbps = used?.mbps }
+            } else {
+                s.failed += 1
+            }
+            // A guest may name any frequency.
+            if s.frames > 1 || statistics.count < Self.linkLimit { statistics[link] = s }
         }
         return out
     }
@@ -271,17 +330,17 @@ public struct Air: Sendable {
         default: return .guest
         }
         // Without a beacon there is no telling what the guest's number means.
-        guard let beacon = beacons[ap] else { return .slowest }
-        let link = Link(from: sender, to: frame.receiver)
+        guard let beacon = associations.beacons[ap] else { return .slowest }
+        let path = Path(from: sender, to: frame.receiver)
         let rates: [PHYRate]
-        if let known = choices[link] {
+        if let known = choices[path] {
             rates = known
         } else {
             // A station whose association wasn't heard (the helper has restarted since) counts as able to do what the AP can.
-            let other = associations[station] ?? beacon.elements, isUp = sender == station
+            let other = associations.capabilities[station] ?? beacon.elements, isUp = sender == station
             let all = PHYGeneration.rates(from: isUp ? other : beacon.elements, to: isUp ? beacon.elements : other, ap: beacon.elements, band: band)
             rates = RadioModel.choice(from: all, signal: signal)
-            choices[link] = rates
+            choices[path] = rates
         }
         return rates.isEmpty ? .guest : .rates(rates)
     }
@@ -290,7 +349,7 @@ public struct Air: Sendable {
 
     // MARK: - What the frames say
 
-    private mutating func learn(_ t: HwsimMessage.Transmission, from port: PortID) {
+    private mutating func learn(_ t: HwsimMessage.Transmission, from port: PortID, at now: Double) {
         if !ports[port]!.radios.contains(t.radio), ports[port]!.radios.count < Self.radioLimit { ports[port]!.radios.append(t.radio) }
         let frame = WiFiFrame(bytes: t.frame)
         guard let sender = frame.transmitter, !sender.isGroup else { return }
@@ -308,20 +367,12 @@ public struct Air: Sendable {
                 if owners[oldest]?.port == port { forget(oldest) }
             }
         }
-        if let beacon = frame.beaconElements.map({ Beacon(elements: $0, frequency: t.frequency) }), beacons[sender] != beacon {
-            beacons[sender] = beacon
-            choices = [:]
-        }
-        if let association = frame.associationElements, associations[sender] != association {
-            associations[sender] = association
-            choices = [:]
-        }
+        if associations.learn(frame, from: sender, frequency: t.frequency, at: now) { choices = [:] }
     }
 
     private mutating func forget(_ address: MACBytes) {
         owners[address] = nil
-        beacons[address] = nil
-        associations[address] = nil
+        associations.forget(address)
         choices = choices.filter { $0.key.from != address && $0.key.to != address }
     }
 }

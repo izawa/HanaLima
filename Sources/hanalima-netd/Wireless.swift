@@ -128,7 +128,7 @@ private final class WirelessHub: @unchecked Sendable {
             response = lock.withLock {
                 do {
                     if let changes = request.changes { try air.change(changes) }
-                    return .init(air)
+                    return .init(air, now: Self.now)
                 } catch {
                     return .init(error: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
                 }

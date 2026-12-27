@@ -228,7 +228,7 @@ public enum WirelessControl {
             public var addresses: [String]
         }
         public struct Link: Codable, Sendable {
-            public var direction: LossTable.Direction
+            public var link: Air.Link
             public var statistics: Air.LinkStatistics
         }
         public var error: String?
@@ -236,13 +236,18 @@ public enum WirelessControl {
         public var losses: [LossTable.Change] = []
         public var connected: [NIC] = []
         public var links: [Link] = []
+        public var accessPoints: [Air.AccessPoint] = []
+        public var stations: [Air.Station] = []
 
         public init(error: String) { self.error = error }
-        public init(_ air: Air) {
+        /// `now` is in microseconds, as for the air's frames.
+        public init(_ air: Air, now: Double) {
             defaultLoss = air.losses.defaultLoss
             losses = air.losses.losses.map { .init($0.key, dB: $0.value) }
             connected = air.addresses.map { NIC(id: $0.key, addresses: $0.value.map(\.description)) }
-            links = air.statistics.map { Link(direction: $0.key, statistics: $0.value) }
+            links = air.statistics.map { Link(link: $0.key, statistics: $0.value) }
+            accessPoints = air.accessPoints(at: now)
+            stations = air.stations(at: now)
         }
     }
 

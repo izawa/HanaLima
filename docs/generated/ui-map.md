@@ -3053,48 +3053,57 @@
   - 50　ラベル　ヘルパーから応答がありません: … ／ The helper doesn’t respond: …
   - 52　区画　仮想マシン ／ Virtual Machines
   - 54　文　つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。 ／ No VMs are connected. Connect a VM in its Settings → Wi-Fi.
-  - 65　文字列　起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。 ／ The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima.
-  - 68　文字列　無線の NIC が同じ仮想マシンがあります: …。片方を無線 LAN から外して、つなぎ直してください。 ／ These VMs have the same Wi-Fi NIC: …. Disconnect one of them from the Wi-Fi network and connect it again.
+  - 66　文字列　起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。 ／ The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima.
+  - 69　文字列　ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。 ／ The standard of a station that was connected before the helper started stays unknown until it connects again.
+  - 72　文字列　無線の NIC が同じ仮想マシンがあります: …。片方を無線 LAN から外して、つなぎ直してください。 ／ These VMs have the same Wi-Fi NIC: …. Disconnect one of them from the Wi-Fi network and connect it again.
 - `state`
-  - 82　文　電波が使えます ／ Radio ready
-  - 83　文　無線の NIC が動いていません ／ Wireless NIC not running
+  - 86　文　電波が使えます ／ Radio ready
+  - 87　文　無線の NIC が動いていません ／ Wireless NIC not running
+- `role`
+  - 95　文　アクセスポイント（…） ／ Access point (…)
+  - 96　文　… に接続中（…） ／ Connected to … (…)
+  - 97　文　接続中（…） ／ Connected (…)
+  - 98　文　… への接続を試しています ／ Trying to connect to …
+  - 99　文　接続を試しています ／ Trying to connect
+  - 100　文　アクセスポイントに未接続 ／ Not connected to an access point
 - `stations`
-  - 93　区画　アクセスポイントとの電波 ／ Signal to the Access Point
-  - 94　選択　アクセスポイントの仮想マシン ／ Access point VM
-  - 95　選択　選んでください ／ Choose…
-  - 99　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
-- 106　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
+  - 108　区画　アクセスポイントとの電波 ／ Signal to the Access Point
+  - 109　選択　アクセスポイントの仮想マシン ／ Access point VM
+  - 110　選択　選んでください ／ Choose…
+  - 114　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
+- 121　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
 - `details`
-  - 113　開閉　向きごとの値 ／ Values for Each Direction
-  - 116　文　送信 → 受信 ／ From → To
-  - 117　文　減衰（dB） ／ Loss (dB)
-  - 118　文　受信の強さ ／ Signal
-  - 119　文　最後の送信速度 ／ Last rate
-  - 120　文　フレーム ／ Frames
-  - 121　文　再送 ／ Retries
-  - 122　文　失敗 ／ Failed
-  - 138　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
+  - 128　開閉　向きごとの値 ／ Values for Each Direction
+  - 131　文　送信 → 受信 ／ From → To
+  - 132　文　減衰（dB） ／ Loss (dB)
+  - 133　文　受信の強さ ／ Signal
+  - 134　文　周波数 ／ Frequency
+  - 135　文　最後の送信速度 ／ Last rate
+  - 136　文　フレーム ／ Frames
+  - 137　文　再送 ／ Retries
+  - 138　文　失敗 ／ Failed
+  - 158　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 149　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 151　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 156　ボタン　値を保存 ／ Save Values
-- 170　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 178　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 180　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 185　ボタン　値を保存 ／ Save Values
+- 199　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:185）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:225）
 元: WirelessWindow
 
 - `body`
-  - 198　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
-  - 200　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 206　文　近い ／ Near
-  - 206　文　遠い ／ Far
-  - 208　文　最後の送信速度: 上り …・下り … ／ Last rate: … up, … down
+  - 238　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
+  - 240　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 246　文　近い ／ Near
+  - 246　文　遠い ／ Far
+  - 249　文　最後の送信速度（…）: 上り …・下り … ／ Last rate sent at (…): up …, down …
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:216）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:260）
 元: WirelessWindow
 
 - `body`
-  - 225　入力欄　減衰（dB） ／ Loss (dB)
+  - 269　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

@@ -40,6 +40,40 @@ struct WiFiFrame {
     /// empty ones that only ask whether the other side is still there.
     var isQoSData: Bool { (kind == 0x88 || kind == 0xc8) && bytes.count >= 26 }
 
+    /// Whether it carries something for the network, unlike management frames and empty data frames.
+    var hasData: Bool { kind & 0x4c == 0x08 }
+
+    /// What a frame says about a station's connection.
+    enum Event: Equatable {
+        case authenticates(station: MACBytes, ap: MACBytes)
+        /// The access point's answer to an association request, unless it refuses.
+        case isLetIn(station: MACBytes, ap: MACBytes)
+        /// Either side ends it. Without a station, the access point ends all.
+        case leaves(station: MACBytes?, ap: MACBytes)
+        case data(station: MACBytes, ap: MACBytes, isUp: Bool, isProtected: Bool)
+    }
+
+    var event: Event? {
+        guard bytes.count >= 24, let transmitter else { return nil }
+        let ap = MACBytes(bytes[16..<22])!
+        switch kind {
+        case 0xb0 where transmitter != ap: return .authenticates(station: transmitter, ap: ap)
+        case 0x10, 0x30: return bytes.count >= 28 && bytes.le16(26) == 0 ? .isLetIn(station: receiver, ap: transmitter) : nil
+        case 0xa0, 0xc0: return .leaves(station: transmitter != ap ? transmitter : receiver.isGroup ? nil : receiver, ap: ap)
+        default:
+            guard hasData, !receiver.isGroup else { return nil }
+            let isProtected = bytes[1] & 0x40 != 0
+            switch bytes[1] & 3 {
+            case 1: return .data(station: transmitter, ap: receiver, isUp: true, isProtected: isProtected)
+            case 2: return .data(station: receiver, ap: transmitter, isUp: false, isProtected: isProtected)
+            default: return nil
+            }
+        }
+    }
+
+    /// Of a beacon.
+    var announcesEncryption: Bool { bytes[34] & 0x10 != 0 }
+
     /// What an AP announces about its network.
     var beaconElements: WiFiElements? {
         guard kind == 0x80, bytes.count >= 36 else { return nil }

@@ -19,6 +19,22 @@ public struct WirelessBoard: Sendable {
         public var state: State
         /// Of the interface that sent last.
         public var address: String?
+        public var roles: [Role] = []
+    }
+
+    /// What one of a VM's radios does on the network.
+    public enum Role: Sendable, Equatable {
+        case accessPoint(Channel)
+        case joining(accessPoint: String?)
+        case connected(accessPoint: String?, Channel)
+        case disconnected
+    }
+
+    public struct Channel: Sendable, Equatable {
+        /// In MHz.
+        public var frequency: UInt32
+        /// Nil when it connected before the helper started.
+        public var profile: PHYProfile?
     }
 
     public struct Link: Sendable, Identifiable {
@@ -29,10 +45,18 @@ public struct WirelessBoard: Sendable {
         public var loss: Double
         /// Whether the loss is also the one that the network starts with.
         public var isSaved: Bool
-        public var statistics: Air.LinkStatistics?
+        /// One for each frequency used, the lowest first.
+        public var traffic: [Traffic]
 
         public var signal: Double { RadioModel.signal(loss: loss) }
-        public var retries: UInt64 { statistics.map { $0.tries > $0.frames ? $0.tries - $0.frames : 0 } ?? 0 }
+    }
+
+    public struct Traffic: Sendable, Identifiable {
+        public var id: UInt32 { frequency }
+        /// In MHz.
+        public var frequency: UInt32
+        public var statistics: Air.LinkStatistics
+        public var retries: UInt64 { statistics.tries > statistics.frames ? statistics.tries - statistics.frames : 0 }
     }
 
     /// A VM and the access point: what a slider changes.
@@ -61,12 +85,25 @@ public struct WirelessBoard: Sendable {
         try losses.apply(asked)
         defaultLoss = losses.defaultLoss
         let connected = Dictionary((now?.connected ?? []).map { ($0.id, $0.addresses) }) { a, _ in a }
-        let statistics = Dictionary((now?.links ?? []).map { ($0.direction, $0.statistics) }) { a, _ in a }
+        let traffic = Dictionary(grouping: now?.links ?? [], by: \.link.direction)
+            .mapValues { $0.map { Traffic(frequency: $0.link.frequency, statistics: $0.statistics) }.sorted { $0.frequency < $1.frequency } }
+        let names = Dictionary(radios.radios.map { ($0.nic, $0.vm.name) }) { a, _ in a }
+        var roles: [UUID: [Role]] = [:]
+        for ap in now?.accessPoints ?? [] { roles[ap.nic, default: []].append(.accessPoint(Channel(frequency: ap.frequency, profile: ap.profile))) }
+        for station in now?.stations ?? [] {
+            let name = station.accessPoint.flatMap { names[$0] }
+            let role: Role = switch station.state {
+            case .joining: .joining(accessPoint: name)
+            case .connected: .connected(accessPoint: name, Channel(frequency: station.frequency, profile: station.profile))
+            case .disconnected: .disconnected
+            }
+            roles[station.nic, default: []].append(role)
+        }
         vms = radios.radios.map { radio in
             guard radio.vm.isRunning else { return VM(name: radio.vm.name, nic: radio.nic, state: .notRunning(radio.vm.status)) }
             guard now != nil else { return VM(name: radio.vm.name, nic: radio.nic, state: .unknown) }
             let addresses = connected[radio.nic]
-            return VM(name: radio.vm.name, nic: radio.nic, state: addresses == nil ? .noRadio : .connected, address: addresses?.last)
+            return VM(name: radio.vm.name, nic: radio.nic, state: addresses == nil ? .noRadio : .connected, address: addresses?.last, roles: roles[radio.nic] ?? [])
         }
         let count = Dictionary(grouping: vms, by: \.nic).mapValues(\.count)
         copies = vms.filter { count[$0.nic]! > 1 }.map(\.name)
@@ -76,7 +113,7 @@ public struct WirelessBoard: Sendable {
             for to in distinct where to.name != from.name {
                 let direction = LossTable.Direction(from: from.nic, to: to.nic), loss = losses[from.nic, to.nic]
                 links.append(Link(direction: direction, from: from.name, to: to.name, loss: loss,
-                                  isSaved: loss == saved[from.nic, to.nic], statistics: statistics[direction]))
+                                  isSaved: loss == saved[from.nic, to.nic], traffic: traffic[direction] ?? []))
             }
         }
     }
