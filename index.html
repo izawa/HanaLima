@@ -14,7 +14,7 @@
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <meta property="og:image" content="https://hanalima.org/assets/img/icon-512.png">
-<link rel="stylesheet" href="assets/css/site.css?v=2026122801">
+<link rel="stylesheet" href="assets/css/site.css?v=2026122802">
 <script>
   // Pick the language before first paint: saved choice, else the browser's.
   (function () {
@@ -693,6 +693,22 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h5l8 10h7"/><path d="M2 17h5l8-10h7"/></svg></div>
         <h3><span class="en">Walk from one access point to the next, and repeat it</span><span class="ja">アクセスポイントを渡り歩く端末を、同じ条件でくり返し再現</span></h3>
         <p><span class="en">Does a call survive when a phone moves to another access point? Write how the signal changes over time in a YAML file, and a client VM leaves one simulated access point for the next while it keeps talking. A line moves across the chart to show where the scenario is, and a long one scrolls past in a window of 60 seconds. Keep some traffic going, and the record shows when the client moved and for how long data stopped, up and down separately. It exports to CSV. Add small random changes to the signal if you like; the same seed gives the same ones. The guest's own Linux decides when to move, and you can turn on 802.11r to compare it with ordinary roaming. Needs macOS 27 and VMs on HanaLima's driver. Verified on Ubuntu 26.04 with two access points.</span><span class="ja">端末が別のアクセスポイントへ移るとき、通信は続くでしょうか。電波の強さの変化を時刻に沿って YAML のファイルに書くと、端末の VM が通信を続けたまま、模擬のアクセスポイントのあいだを移ります。実行中はグラフの上を縦の線が動いて今の位置を示し、長いシナリオでは、60 秒の幅の窓をグラフが流れます。通信を続けておくと、いつ移ったか、データが何ミリ秒途切れたかが、上りと下りに分けて記録に残り、CSV に書き出せます。電波に小さなゆらぎも付けられ、seed 値が同じなら同じゆらぎになります。移る時機はゲストの Linux が決めます。802.11r をオンにして、普通の移り方と比べることもできます。macOS 27 と、HanaLima のドライバーの VM が必要です。Ubuntu 26.04 とアクセスポイント 2 台で確認しました。</span></p>
+        <!-- A drawing, not a measurement. Its movement is in site.css (.roam). -->
+        <figure class="roam">
+          <svg viewBox="0 0 640 140" aria-hidden="true">
+            <path class="grid" d="M0 24H640M0 60H640M0 96H640"/>
+            <path class="ap1" d="M0 24H96L256 96H384L544 24H640"/>
+            <path class="ap2" d="M0 96H96L256 24H384L544 96H640"/>
+            <path class="on1" d="M0 126H198M490 126H640"/>
+            <path class="on2" d="M202 126H486"/>
+            <g class="now"><path d="M0 8V136"/><circle class="dot1" r="5"/><circle class="dot2" r="5"/></g>
+          </svg>
+          <figcaption>
+            <span class="key"><i class="k1"></i><span class="en">Signal of access point 1</span><span class="ja">アクセスポイント 1 の電波</span></span>
+            <span class="key"><i class="k2"></i><span class="en">Signal of access point 2</span><span class="ja">アクセスポイント 2 の電波</span></span>
+            <span><span class="en">The color of the bar shows which one the client uses. An illustration, not a measurement.</span><span class="ja">帯の色は、端末がつないでいるアクセスポイントです。説明のための図で、実測ではありません。</span></span>
+          </figcaption>
+        </figure>
       </div>
       <div class="card reveal wide"><span class="status next">v0.31</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg></div>

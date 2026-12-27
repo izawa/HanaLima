@@ -301,6 +301,31 @@ td.hl, th.hl { background: color-mix(in srgb, var(--hana) 7%, var(--panel)); }
 .status.next { background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
 .status.later { background: var(--panel-2); color: var(--faint); border: 1px dashed var(--line); }
 
+/* Roaming card: a line crosses two signals while the client moves from one access point to the other.
+   Without animation it stands at the first move. The dots' heights follow the paths in index.html. */
+.roam { margin: 18px 0 0; }
+.roam svg { display: block; width: 100%; max-width: 640px; height: auto; fill: none; stroke-width: 2.5; }
+.roam .grid { stroke: var(--line); stroke-width: 1; }
+.roam .ap1, .roam .on1 { stroke: var(--hana); }
+.roam .ap2, .roam .on2 { stroke: var(--sky); }
+.roam .ap2 { stroke-dasharray: 9 5; }
+.roam .on1, .roam .on2 { stroke-width: 10; }
+.roam .now { transform: translateX(200px); animation: roam-now 14s linear infinite; }
+.roam .now path { stroke: var(--text); stroke-width: 2; }
+.roam .now circle { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+.roam .dot1 { transform: translateY(70.8px); animation: roam-dot1 14s linear infinite; }
+.roam .dot2 { transform: translateY(49.2px); animation: roam-dot2 14s linear infinite; }
+@keyframes roam-now {
+  0% { transform: translateX(0); opacity: 0; } 2% { opacity: 1; } 98% { opacity: 1; }
+  100% { transform: translateX(640px); opacity: 0; }
+}
+@keyframes roam-dot1 { 0%, 15%, 85%, 100% { transform: translateY(24px); } 40%, 60% { transform: translateY(96px); } }
+@keyframes roam-dot2 { 0%, 15%, 85%, 100% { transform: translateY(96px); } 40%, 60% { transform: translateY(24px); } }
+.roam figcaption { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
+.roam .key { display: inline-flex; align-items: center; gap: 7px; }
+.roam .key i { width: 22px; border-top: 3px solid var(--hana); }
+.roam .key .k2 { border-top: 3px dashed var(--sky); }
+
 /* Quick start */
 .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 @media (max-width: 900px) { .qs { grid-template-columns: minmax(0, 1fr); } }
