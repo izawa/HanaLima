@@ -7,7 +7,7 @@ import WirelessKit
 /// Roaming (docs/35) with real guests, set up by the provisioning examples alone: two access points
 /// joined by a guest-only network, a station that walks from one to the other and back while a TCP
 /// connection to a VM on the wire goes on, first with ordinary connections and then with 802.11r.
-/// Needs `scripts/build-app.sh` first, macOS 27 and the Internet (packages). About 4 minutes. Don't
+/// Needs `scripts/build-app.sh` first, macOS 27 and the Internet (packages). About 2.5 minutes. Don't
 /// run it alongside the guest-only E2E suites. `HANALIMA_E2E_KEEP=1` leaves everything in place.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1" && ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
 struct RoamingEndToEndTests {

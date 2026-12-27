@@ -569,6 +569,7 @@ public enum ProvisionExamples {
         }
         band BAND5 "$BAND5" "off a n ac ax"
         band BAND24 "$BAND24" "off b g n ax"
+        : "${UPLINK=}" "${CHANNEL24=1}" "${FAST_ROAMING=off}"
         case $CHANNEL24 in
           [1-9] | 1[0-3]) ;;
           *) echo "HanaLima example: CHANNEL24 must be from 1 to 13" >&2; exit 1 ;;
@@ -744,6 +745,7 @@ public enum ProvisionExamples {
           a | g) limit="disable_ht=1" ;;
           *) wrong "MAX_STANDARD must be g, n or ax" ;;
         esac
+        : "${SCAN_INTERVAL=30}" "${FAST_ROAMING=off}"
         case $SCAN_INTERVAL in
           "" | 0* | *[!0-9]* | ????*) wrong "SCAN_INTERVAL must be from 1 to 300" ;;
         esac
