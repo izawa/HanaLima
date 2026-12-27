@@ -2,6 +2,7 @@ import Foundation
 import LimaKit
 import NetworkKit
 import Testing
+import WirelessKit
 @testable import hanalima_wireless
 
 struct WirelessCommandTests {
@@ -31,14 +32,15 @@ struct WirelessCommandTests {
         #expect(try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) == [.init(there, dB: 90), .init(there.reversed, dB: 90)])
         #expect(try radios.changes(from: "ap", to: "phone", dB: nil, oneWay: true) == [.init(there, dB: nil)])
         for (from, to, dB) in [("ap", "ap", 90.0), ("ap", "wired", 90), ("elsewhere", "ap", 90), ("ap", "phone", 201), ("ap", "phone", -1), ("ap", "phone", .nan)] {
-            #expect(throws: Refusal.self) { try radios.changes(from: from, to: to, dB: dB, oneWay: false) }
+            #expect(throws: WirelessRefusal.self) { try radios.changes(from: from, to: to, dB: dB, oneWay: false) }
         }
     }
 
     @Test func doesNotGuessBetweenAVMAndItsCopy() throws {
         let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b), try vm("phone-copy", b)])
-        let refusal = #expect(throws: Refusal.self) { try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) }
-        #expect(refusal?.message.contains("phone-copy") == true)
+        #expect(throws: WirelessRefusal.sameNIC("phone", "phone-copy")) { try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) }
+        let board = try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: nil)
+        #expect(board.copies == ["phone", "phone-copy"])
     }
 
     @Test func savesOnlyLossesOfAttachedVMs() throws {
@@ -49,18 +51,18 @@ struct WirelessCommandTests {
 
     @Test func deletesOnlyWhenSurelyUnused() throws {
         try Radios.checkUnused(network, among: [try vm("wired", nil), try vm("elsewhere", a, in: UUID())])
-        #expect(throws: Refusal("still used by ap; detach first")) { try Radios.checkUnused(network, among: [try vm("ap", a)]) }
+        #expect(throws: WirelessRefusal.inUse(["ap"])) { try Radios.checkUnused(network, among: [try vm("ap", a)]) }
         var broken = try vm("broken", nil, status: .broken)
         broken.config = nil
-        #expect(throws: Refusal.self) { try Radios.checkUnused(network, among: [broken]) }
+        #expect(throws: WirelessRefusal.self) { try Radios.checkUnused(network, among: [broken]) }
     }
 
     @Test func editsOnlyStoppedVMsOfTheDriver() throws {
-        try vm("ap", nil).checkEditable()
-        #expect(throws: Refusal.self) { try vm("ap", nil, status: .running).checkEditable() }
+        try vm("ap", nil).checkWirelessEditable()
+        #expect(throws: WirelessRefusal.self) { try vm("ap", nil, status: .running).checkWirelessEditable() }
         var vz = try vm("ap", nil)
         vz.vmType = "vz"
-        #expect(throws: Refusal.self) { try vz.checkEditable() }
+        #expect(throws: WirelessRefusal.self) { try vz.checkWirelessEditable() }
     }
 
     /// Lima replaces the whole table of `_config/default.yaml` by the instance's own, so a VM that is
@@ -83,7 +85,15 @@ struct WirelessCommandTests {
     }
 
     @Test func linesUpNamesOfAnyKind() {
-        #expect(Radios.table([["NAME", "X"], ["📶📶📶📶📶📶", "1"]]) == "NAME    X\n📶📶📶📶📶📶  1\n")
+        #expect(Report.table([["NAME", "X"], ["📶📶📶📶📶📶", "1"]]) == "NAME    X\n📶📶📶📶📶📶  1\n")
+    }
+
+    @Test func aCopyGetsANICOfItsOwn() throws {
+        let source = "vmOpts:\n  hanalima:\n    wireless: {network: \(network), nic: \(a), mac: \"02:00:00:00:00:10\"}\n"
+        let expressions = RadioSetting.cloneExpressions(sourceConfig: source)
+        #expect(expressions.count == 1)
+        #expect(expressions[0].contains(network.uuidString.lowercased()) && !expressions[0].contains(a.uuidString.lowercased()))
+        #expect(RadioSetting.cloneExpressions(sourceConfig: "vmOpts:\n  hanalima:\n    usernet: false\n").isEmpty)
     }
 
     @Test func addressesLeaveRoomForMoreRadios() {
@@ -97,11 +107,17 @@ struct WirelessCommandTests {
         let air = Air(losses: try LossTable(defaultLoss: 50), seed: 1)
         try air.connectAndChange(a, .init(.init(from: a, to: b), dB: 90)) { response in
             let radios = Radios(of: network, among: [try vm("ap", a, status: .running), try vm("phone", b, status: .running)])
-            let report = try radios.report(WirelessNetwork(id: network, name: "cafe"), response)
+            let board = try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: response)
+            let report = Report.text("cafe", network, board)
             #expect(report.contains("ap     connected"))
             #expect(report.contains("phone  no radio"))
             #expect(report.contains("90*"))
             #expect(report.contains("-70"))
+            // What the app's slider is about: both ways between a VM and the access point.
+            let stations = board.stations(of: a)
+            #expect(stations.map(\.name) == ["phone"])
+            #expect(stations.first?.up.loss == 50 && stations.first?.down.loss == 90)
+            #expect(!board.isSaved && board.stations(of: nil).isEmpty)
         }
     }
 }

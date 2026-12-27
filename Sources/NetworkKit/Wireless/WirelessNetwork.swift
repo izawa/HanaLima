@@ -8,6 +8,8 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
     /// The losses the air starts with.
     public var defaultLoss: Double
     public var losses: [LossTable.Change]
+    /// The NIC of the VM that a person named as the access point, for the app's sliders. Nothing depends on it.
+    public var accessPoint: UUID?
 
     public init(id: UUID = UUID(), name: String, defaultLoss: Double = 50, losses: [LossTable.Change] = []) {
         self.id = id; self.name = name; self.defaultLoss = defaultLoss; self.losses = losses
@@ -46,12 +48,15 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
         try encoder.encode(self).write(to: url, options: .atomic)
     }
 
-    /// Keeps other processes from changing networks, and who uses them, until this process ends.
-    public static func lockAll() throws {
-        let file = definition(of: UUID()).deletingLastPathComponent().appending(path: ".lock")
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let fd = open(file.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
-        guard fd >= 0, flock(fd, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+    /// Keeps others from changing networks, and who uses them, until the result is closed.
+    public static func lock() throws -> FileHandle {
+        let path = definition(of: UUID()).deletingLastPathComponent().appending(path: ".lock")
+        try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let fd = open(path.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        guard flock(fd, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        return file
     }
 
     // MARK: - Files and launchd

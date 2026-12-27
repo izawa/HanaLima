@@ -127,6 +127,11 @@ public struct LaunchAgentManager: Sendable {
         try? fm.removeItem(at: NetworkPaths.leases(for: name))
     }
 
+    /// Whether `registerWireless` would do something, apart from a new `bundled` helper. Cheap.
+    public func isWirelessOutdated(_ id: UUID) -> Bool {
+        registeredProgram(in: WirelessNetwork.agent(of: id).plist) != NetworkPaths.currentHelper(in: WirelessNetwork.helperDirectory).path
+    }
+
     /// Ends a simulated Wi-Fi network's registration and removes its log. Its definition stays.
     public func unregisterWireless(_ id: UUID) {
         let agent = WirelessNetwork.agent(of: id)

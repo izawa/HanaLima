@@ -26,7 +26,9 @@ let package = Package(
         .target(name: "AgentKit", dependencies: ["MCPKit", "LimaKit", "NetworkKit"]),
         .executableTarget(name: "hanalima-netd", dependencies: ["NetworkKit"]),
         // The command for simulated Wi-Fi networks (docs/35).
-        .executableTarget(name: "hanalima-wireless", dependencies: ["LimaKit", "NetworkKit"]),
+        .executableTarget(name: "hanalima-wireless", dependencies: ["WirelessKit", "LimaKit", "NetworkKit"]),
+        // What the command and the app do with those networks and the VMs in them.
+        .target(name: "WirelessKit", dependencies: ["LimaKit", "NetworkKit"]),
         .executableTarget(
             name: "HanaLima",
             dependencies: [
@@ -34,12 +36,13 @@ let package = Package(
                 "NetworkKit",
                 "MCPKit",
                 "AgentKit",
+                "WirelessKit",
                 .product(name: "SwiftTerm", package: "SwiftTerm"),
             ]
         ),
         .testTarget(name: "MCPKitTests", dependencies: ["MCPKit"]),
         .testTarget(name: "AgentKitTests", dependencies: ["AgentKit", "MCPKit", "LimaKit", "NetworkKit"]),
-        .testTarget(name: "WirelessCommandTests", dependencies: ["hanalima-wireless", "LimaKit", "NetworkKit"]),
+        .testTarget(name: "WirelessCommandTests", dependencies: ["hanalima-wireless", "WirelessKit", "LimaKit", "NetworkKit"]),
         .testTarget(name: "NetworkKitTests", dependencies: ["NetworkKit", "LimaKit", "AgentKit"]),
         .testTarget(
             name: "LimaKitTests",
