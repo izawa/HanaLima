@@ -43,9 +43,17 @@ public enum RadioModel {
 /// A small generator with a seed, so that a test can repeat its draws.
 struct SplitMix64: RandomNumberGenerator, Sendable {
     private var state: UInt64
+    private static let step: UInt64 = 0x9e37_79b9_7f4a_7c15
     init(seed: UInt64) { state = seed }
+
+    /// The number that comes after `index` others, without making those.
+    static func number(_ index: Int, seed: UInt64) -> UInt64 {
+        var generator = SplitMix64(seed: seed &+ UInt64(index) &* step)
+        return generator.next()
+    }
+
     mutating func next() -> UInt64 {
-        state &+= 0x9e37_79b9_7f4a_7c15
+        state &+= Self.step
         var z = state
         z = (z ^ (z >> 30)) &* 0xbf58_476d_1ce4_e5b9
         z = (z ^ (z >> 27)) &* 0x94d0_49bb_1331_11eb

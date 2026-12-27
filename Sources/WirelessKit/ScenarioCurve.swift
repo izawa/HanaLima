@@ -9,6 +9,12 @@ public struct ScenarioCurve: Equatable, Sendable, Identifiable {
     /// As in "ap → phone".
     public let name: String
     public let points: [LossScenario.Point]
+    public let variation: Double
+
+    /// Where the loss may be at a point.
+    public func band(_ point: LossScenario.Point) -> ClosedRange<Double> {
+        max(point.dB - variation, LossTable.range.lowerBound)...min(point.dB + variation, LossTable.range.upperBound)
+    }
 
     public static func all(of draft: ScenarioDraft) -> [ScenarioCurve] {
         let end = draft.tracks.compactMap(\.points.last?.tenths).max() ?? 0
@@ -16,7 +22,7 @@ public struct ScenarioCurve: Equatable, Sendable, Identifiable {
             var points = track.points
             // Its last loss holds until the scenario is over.
             if let last = points.last, last.tenths < end { points.append(.init(tenths: end, dB: last.dB)) }
-            return ScenarioCurve(id: number, name: "\(track.from) \(track.isOneWay ? "→" : "↔") \(track.to)", points: thinned(points))
+            return ScenarioCurve(id: number, name: "\(track.from) \(track.isOneWay ? "→" : "↔") \(track.to)", points: thinned(points), variation: track.variation)
         }
     }
 

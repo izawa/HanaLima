@@ -63,6 +63,8 @@ struct WirelessScenarioSection: View {
             }
             Text("loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。")
                 .font(.caption).foregroundStyle(.secondary)
+            Text("組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -98,6 +100,15 @@ private struct ScenarioChart: View, Equatable {
 
     var body: some View {
         Chart {
+            ForEach(curves.filter { $0.variation > 0 }) { curve in
+                ForEach(curve.points.indices, id: \.self) { index in
+                    let point = curve.points[index], band = curve.band(point)
+                    AreaMark(x: .value("秒", Double(point.tenths) / 10), yStart: .value("減衰（dB）", band.lowerBound), yEnd: .value("減衰（dB）", band.upperBound),
+                             series: .value("組", curve.id))
+                }
+                .foregroundStyle(by: .value("組", curve.name))
+                .opacity(0.2)
+            }
             ForEach(curves) { curve in
                 ForEach(curve.points.indices, id: \.self) { index in
                     LineMark(x: .value("秒", Double(curve.points[index].tenths) / 10), y: .value("減衰（dB）", curve.points[index].dB),
@@ -167,6 +178,10 @@ private extension LossScenario.Problem.Reason {
         case .order: String(localized: "前の点より早い時刻です。")
         case .third: String(localized: "同じ時刻に書ける点は 2 つまでです。")
         case .noDuration: String(localized: "0 秒より後の点を書いてください。")
+        case .seed(let text): String(localized: "seed には 0〜\(String(UInt32.max)) の整数を書いてください（いまは \(text)）。")
+        case .variation(let text): String(localized: "variation には \(Int(LossScenario.variationRange.lowerBound))〜\(Int(LossScenario.variationRange.upperBound)) dB の数を書いてください（いまは \(text)）。")
+        case .interval(let text): String(localized: "interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは \(text)）。")
+        case .intervalAlone: String(localized: "interval を書くときは、variation も書いてください。")
         }
     }
 }

@@ -49,12 +49,15 @@ struct WirelessCommandTests {
         let there = LossTable.Direction(from: a, to: b), scenario = try draft.resolved(radios)
         #expect(scenario.duration == 60 && scenario.tracks.map(\.directions) == [[there, there.reversed]])
         #expect(scenario.tracks[0].points == [(0, 50.0), (300, 110), (400, 110), (400, 60), (600, 50)].map { .init(tenths: $0.0, dB: $0.1) })
+        #expect(scenario.tracks[0].variation == 3 && scenario.tracks[0].interval == 5 && scenario.seed == 1)
         let oneWay = try ScenarioDraft(yaml: "tracks:\n  - from: phone  # 歩く\n    to: ap\n    loss:\n      - [0, 50.5]\n      - [0.3, 60]\n").resolved(radios)
-        #expect(oneWay.tracks == [.init([there.reversed], [.init(tenths: 0, dB: 50.5), .init(tenths: 3, dB: 60)])])
+        #expect(oneWay.seed == 0 && oneWay.tracks == [.init([there.reversed], [.init(tenths: 0, dB: 50.5), .init(tenths: 3, dB: 60)])])
         #expect(throws: WirelessRefusal.self) { try ScenarioDraft(yaml: "tracks: [{between: [ap, tablet], loss: [[0, 1], [1, 1]]}]").resolved(radios) }
     }
 
-    @Test(arguments: ["", "tracks", "tracks: 5", "track: []", "tracks: []\nseed: 1", "tracks: [", "tracks: []\ntracks: []", "tracks: []\n---\ntracks: []",
+    @Test(arguments: ["", "tracks", "tracks: 5", "track: []", "tracks: []\nseeds: 1", "seed: 1", "tracks: []\nseed: -1", "tracks: []\nseed: 4294967296", "tracks: []\nseed: 1.5", "tracks: []\nseed: [1]",
+                      "tracks: [{between: [ap, b], loss: [[0, 1]], variation: 21}]", "tracks: [{between: [ap, b], loss: [[0, 1]], variation: -1}]", "tracks: [{between: [ap, b], loss: [[0, 1]], interval: 1}]",
+                      "tracks: [{between: [ap, b], loss: [[0, 1]], variation: 1, interval: 0}]", "tracks: [{between: [ap, b], loss: [[0, 1]], variation: 1, interval: 60.1}]", "tracks: [", "tracks: []\ntracks: []", "tracks: []\n---\ntracks: []",
                       "tracks: [{loss: [[0, 1]]}]", "tracks: [{between: [ap], loss: [[0, 1]]}]", "tracks: [{between: [ap, b], from: ap, loss: [[0, 1]]}]",
                       "tracks: [{from: ap, loss: [[0, 1]]}]", "tracks: [{between: [ap, b]}]", "tracks: [{between: [ap, b], loss: [[0]]}]",
                       "tracks: [{between: [ap, b], loss: [0, 1]}]", "tracks: [{between: [ap, b], loss: [[0.25, 1]]}]", "tracks: [{between: [ap, b], loss: [[010, 1]]}]",
@@ -70,6 +73,11 @@ struct WirelessCommandTests {
         let clock = ContinuousClock(), begin = clock.now
         #expect(try ScenarioDraft(yaml: "tracks:\n" + String(repeating: track, count: 5)).tracks.count == 5)
         print("read 20000 points in \(clock.now - begin)")
+    }
+
+    @Test func drawsHowFarALossMayStray() throws {
+        let curve = try #require(ScenarioCurve.all(of: try ScenarioDraft(yaml: "seed: 9\ntracks: [{between: [ap, a], loss: [[0, 1], [60, 100]], variation: 2.5, interval: 60}]")).first)
+        #expect(curve.points.map(curve.band) == [0...3.5, 97.5...102.5])
     }
 
     @Test func drawsLongScenariosWithFewPoints() throws {

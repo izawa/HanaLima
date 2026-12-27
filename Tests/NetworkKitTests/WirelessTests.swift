@@ -323,6 +323,33 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     }
 
     /// Five pairs for an hour, at the longest that YAML can say: the helper reads it in one request, and finds its way quickly.
+    /// Within its limits, the same for both ways and for the same seed, another for another track or seed.
+    @Test func variesTheSameWayEachTime() throws {
+        let way = LossTable.Direction(from: nics[0], to: nics[1]), aside = LossTable.Direction(from: nics[0], to: nics[2])
+        let points: [LossScenario.Point] = [.init(tenths: 0, dB: 50), .init(tenths: 1000, dB: 100)]
+        func losses(_ seed: UInt32, variation: Double = 3, at times: [Double]) throws -> [[Double]] {
+            let run = ScenarioRun(try LossScenario(tracks: [.init([way, way.reversed], points, variation: variation, interval: 4), .init([aside], points, variation: variation, interval: 4)], seed: seed), at: 7)
+            return times.map { t in [way, way.reversed, aside].map { run.loss($0, at: 7 + t * 1e6)! } }
+        }
+        let times = (0..<990).map { Double($0) / 10 }, first = try losses(1, at: times)
+        #expect(first.allSatisfy { $0[0] == $0[1] })
+        #expect(try losses(1, at: times.reversed()) == first.reversed())
+        // As other builds have to give it too.
+        #expect(first[0].map { ($0 * 1000).rounded() / 1000 } == [49.209, 49.209, 49.802])
+        for other in [try losses(2, at: times).map { $0[0] }, first.map { $0[2] }] { #expect(zip(first, other).filter { abs($0[0] - $1) > 0.01 }.count > 900) }
+        let strays = zip(times, first).map { $1[0] - (50 + $0 / 2) }
+        #expect(strays.allSatisfy { abs($0) <= 3 } && strays.max()! > 2.5 && strays.min()! < -2.5 && abs(strays.reduce(0, +) / 990) < 0.5)
+        // A straight line between two values 0.4 s apart, without a jump.
+        #expect(abs(strays[4] + strays[8] - 2 * strays[6]) < 1e-9 && zip(strays, strays.dropFirst()).allSatisfy { abs($0 - $1) < 6 / 4 + 1e-9 })
+        // Never outside what a loss can be.
+        let edge = ScenarioRun(try LossScenario(tracks: [.init([way], [.init(tenths: 0, dB: 0), .init(tenths: 1000, dB: 0)], variation: 20)]), at: 0)
+        let low = times.map { edge.loss(way, at: $0 * 1e6)! }
+        #expect(low.min() == 0 && low.max()! > 10)
+        for (variation, interval) in [(20.1, 5), (-1, 5), (.nan, 5), (3, 0), (3, 601)] {
+            #expect(throws: LossScenario.Problem.self) { try LossScenario(tracks: [.init([way], points, variation: variation, interval: interval)]) }
+        }
+    }
+
     @Test func theLongestScenarioFitsInARequest() throws {
         let tracks = (0..<5).map { _ in
             let there = LossTable.Direction(from: UUID(), to: UUID())

@@ -6820,6 +6820,38 @@
         }
       }
     },
+    "interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは %@）。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは %@）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "interval must be from 0.1 to 60 seconds in steps of 0.1 (now %@)."
+          }
+        }
+      }
+    },
+    "interval を書くときは、variation も書いてください。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "interval を書くときは、variation も書いてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "interval needs a variation."
+          }
+        }
+      }
+    },
     "launchctl bootstrap に失敗しました: %@": {
       "localizations": {
         "en": {
@@ -7214,6 +7246,22 @@
         }
       }
     },
+    "seed には 0〜%@ の整数を書いてください（いまは %@）。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "seed には 0〜%1$@ の整数を書いてください（いまは %2$@）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seed must be a whole number from 0 to %1$@ (now %2$@)."
+          }
+        }
+      }
+    },
     "seed値には 0〜4294967295 の整数（半角）を入力してください。": {
       "localizations": {
         "en": {
@@ -7370,6 +7418,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "tracks に、組を 1 つ以上書いてください。"
+          }
+        }
+      }
+    },
+    "variation には %lld〜%lld dB の数を書いてください（いまは %@）。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "variation には %1$lld〜%2$lld dB の数を書いてください（いまは %3$@）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "variation must be a number from %1$lld to %2$lld dB (now %3$@)."
           }
         }
       }
@@ -32299,6 +32363,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "組"
+          }
+        }
+      }
+    },
+    "組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With variation: 3 in a pair, the loss varies by up to 3 dB either way. interval says how fast: the seconds from one value to the next (0.5 when left out). The same seed gives the same variation."
           }
         }
       }

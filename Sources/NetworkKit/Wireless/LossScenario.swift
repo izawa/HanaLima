@@ -27,9 +27,24 @@ public struct LossScenario: Equatable, Codable, Sendable {
         /// One, or both between two NICs.
         public var directions: [LossTable.Direction]
         public var points: [Point]
-        public init(_ directions: [LossTable.Direction], _ points: [Point]) { self.directions = directions; self.points = points }
+        /// How far the loss strays from the line at most, either way, in dB.
+        public var variation: Double
+        /// In tenths of a second: how long it takes from one random value to the next, in a straight line.
+        public var interval: Int
+        public init(_ directions: [LossTable.Direction], _ points: [Point], variation: Double = 0, interval: Int = LossScenario.defaultInterval) {
+            self.directions = directions; self.points = points; self.variation = variation; self.interval = interval
+        }
 
-        fileprivate func loss(at tenths: Double) -> Double {
+        /// A matter of the time alone, so that frames may ask in any order. `seed` is the track's.
+        fileprivate func loss(at tenths: Double, seed: UInt64) -> Double {
+            guard variation > 0 else { return line(at: tenths) }
+            let position = tenths / Double(interval), index = Int(position), part = position - Double(index)
+            func random(_ index: Int) -> Double { Double(SplitMix64.number(index, seed: seed) >> 11) / Double(1 << 52) - 1 }
+            let loss = line(at: tenths) + variation * (random(index) * (1 - part) + random(index + 1) * part)
+            return min(max(loss, LossTable.range.lowerBound), LossTable.range.upperBound)
+        }
+
+        private func line(at tenths: Double) -> Double {
             // The first point after that time.
             var low = 0, high = points.count
             while low < high {
@@ -50,6 +65,7 @@ public struct LossScenario: Equatable, Codable, Sendable {
             case vms
             case noPoints, pointForm, time(String), loss(String), range, tooManyPoints
             case sameVM, repeated, firstPoint, order, third, noDuration
+            case seed(String), variation(String), interval(String), intervalAlone
         }
 
         public var track: Int?
@@ -78,6 +94,10 @@ public struct LossScenario: Equatable, Codable, Sendable {
             case .order: "earlier than the point before"
             case .third: "a third point at the same time"
             case .noDuration: "the scenario lasts no time"
+            case .seed(let text): "seed must be a whole number from 0 to \(UInt32.max), not \(text)"
+            case .variation(let text): "variation must be from \(Int(LossScenario.variationRange.lowerBound)) to \(Int(LossScenario.variationRange.upperBound)) dB, not \(text)"
+            case .interval(let text): "interval must be from 0.1 to 60 seconds in steps of 0.1, not \(text)"
+            case .intervalAlone: "interval needs a variation"
             }
             let place = [track.map { "track \($0)" }, point.map { "point \($0)" }].compactMap { $0 }.joined(separator: ", ")
             return place.isEmpty ? message : "\(place): \(message)"
@@ -86,11 +106,16 @@ public struct LossScenario: Equatable, Codable, Sendable {
 
     /// Of all tracks together: an hour with a point every second for five of them.
     public static let pointLimit = 20_000
+    public static let variationRange = 0.0...20.0
+    /// In tenths of a second.
+    public static let intervalRange = 1...600, defaultInterval = 5
 
     public let id: UUID
     public let tracks: [Track]
+    /// The same seed gives the same variation again.
+    public let seed: UInt32
 
-    public init(id: UUID = UUID(), tracks: [Track]) throws(Problem) {
+    public init(id: UUID = UUID(), tracks: [Track], seed: UInt32 = 0) throws(Problem) {
         guard !tracks.isEmpty else { throw Problem(.noTracks) }
         guard tracks.reduce(0, { $0 + $1.points.count }) <= Self.pointLimit else { throw Problem(.tooManyPoints) }
         var seen: Set<LossTable.Direction> = []
@@ -99,6 +124,8 @@ public struct LossScenario: Equatable, Codable, Sendable {
                 guard direction.from != direction.to else { throw Problem(track: number, .sameVM) }
                 guard seen.insert(direction).inserted else { throw Problem(track: number, .repeated) }
             }
+            guard Self.variationRange.contains(track.variation) else { throw Problem(track: number, .variation("\(track.variation)")) }
+            guard Self.intervalRange.contains(track.interval) else { throw Problem(track: number, .interval("\(Double(track.interval) / 10)")) }
             guard !track.directions.isEmpty, track.points.first?.tenths == 0 else { throw Problem(track: number, .firstPoint) }
             for (index, point) in track.points.enumerated() {
                 func problem(_ reason: Problem.Reason) -> Problem { Problem(track: number, point: index + 1, reason) }
@@ -112,11 +139,12 @@ public struct LossScenario: Equatable, Codable, Sendable {
         guard tracks.contains(where: { $0.points.last!.tenths > 0 }) else { throw Problem(.noDuration) }
         self.id = id
         self.tracks = tracks
+        self.seed = seed
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        try self.init(id: c.decode(UUID.self, forKey: .id), tracks: c.decode([Track].self, forKey: .tracks))
+        try self.init(id: c.decode(UUID.self, forKey: .id), tracks: c.decode([Track].self, forKey: .tracks), seed: c.decode(UInt32.self, forKey: .seed))
     }
 
     /// In seconds.
@@ -132,13 +160,17 @@ struct ScenarioRun: Sendable {
     private(set) var wasStopped = false
     /// Whether its end has been recorded.
     var isRecorded = false
-    private let tracks: [LossTable.Direction: LossScenario.Track]
+    private let tracks: [LossTable.Direction: (track: LossScenario.Track, seed: UInt64)]
 
     init(_ scenario: LossScenario, at start: Double) {
         self.scenario = scenario
         self.start = start
         end = start + scenario.duration * 1e6
-        tracks = Dictionary(uniqueKeysWithValues: scenario.tracks.flatMap { track in track.directions.map { ($0, track) } })
+        // By the track's place in the list, not by its VMs: the file says all that matters.
+        tracks = Dictionary(uniqueKeysWithValues: scenario.tracks.enumerated().flatMap { index, track in
+            let seed = SplitMix64.number(index, seed: UInt64(scenario.seed))
+            return track.directions.map { ($0, (track: track, seed: seed)) }
+        })
     }
 
     func isRunning(at time: Double) -> Bool { time >= start && time < end }
@@ -154,7 +186,8 @@ struct ScenarioRun: Sendable {
 
     /// Nil when the scenario has no say.
     func loss(_ direction: LossTable.Direction, at time: Double) -> Double? {
-        isRunning(at: time) ? tracks[direction]?.loss(at: (time - start) / 1e5) : nil
+        guard isRunning(at: time), let (track, seed) = tracks[direction] else { return nil }
+        return track.loss(at: (time - start) / 1e5, seed: seed)
     }
 
     func state(at time: Double) -> Air.ScenarioState? {

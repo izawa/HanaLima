@@ -46,6 +46,9 @@ enum Command: Equatable {
           tracks:
             - between: [ap, phone]      # both ways; or from: ap and to: phone
               loss: [[0, 50], [30, 110], [40, 110], [40, 60], [60, 50]]
+              variation: 3              # optional: up to 3 dB more or less, at random,
+              interval: 0.5             # with a new value every 0.5 seconds
+          seed: 1                       # optional: the same seed gives the same variation
         """
 
     init(_ arguments: [String]) throws(UsageError) {

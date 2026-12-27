@@ -157,12 +157,12 @@ struct WirelessEndToEndTests {
         #expect(try state(of: wpa3)?.state == .connected && state(of: wpa3)?.profile == ax)
         #expect(back > 50, "\(back) Mbit/s after coming back")
 
-        // A scenario: slowly away, then a jump out of reach, for long enough to be lost. It goes on
+        // A scenario: slowly away with the wildest variation there is, then a jump out of reach, for long enough to be lost. It goes on
         // by itself, nothing else may change the losses, and afterwards they are as before.
         try lose(55, wpa2)
         let file = FileManager.default.temporaryDirectory.appending(path: "hanalima-e2e-\(UUID().uuidString).yaml")
         defer { try? FileManager.default.removeItem(at: file) }
-        try "tracks:\n  - between: [\(ap.vm), \(wpa3.vm)]\n    loss: [[0, 50], [10, 62], [10, 130], [22, 130]]\n".write(to: file, atomically: true, encoding: .utf8)
+        try "tracks:\n  - between: [\(ap.vm), \(wpa3.vm)]\n    loss: [[0, 30], [10, 42], [10, 150], [22, 150]]\n    variation: 20\n    interval: 0.1\nseed: 7\n".write(to: file, atomically: true, encoding: .utf8)
         try wireless("run", name, file.path)
         let walking = try await speed(wpa3)
         #expect(walking > back / 2, "\(walking) Mbit/s while the loss changes all the time, \(back) before")
