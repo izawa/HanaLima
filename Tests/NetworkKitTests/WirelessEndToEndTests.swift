@@ -113,6 +113,14 @@ struct WirelessEndToEndTests {
         async let one = speed(wpa3, port: 5201), two = speed(wpa2, port: 5202)
         let shares = try await [one, two]
         #expect(shares.min()! > shares.max()! * 0.7, "\(shares) Mbit/s")
+        // The drivers keep nothing of what they passed on, by now some hundred MB each way.
+        let home = try await client.limaHome()
+        for guest in guests {
+            let driver = home.appending(path: "\(guest.vm)/hanalima.pid")
+            let pid = try #require(Int32(try String(contentsOf: driver, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+            let footprint = try #require(VMProcess.reading(pid: pid)).footprint
+            #expect(footprint < 200 << 20, "\(guest.vm): \(footprint >> 20) MB")
+        }
 
         // Farther away, slower, at once and for new connections too; and only that station.
         try lose(95, wpa3)

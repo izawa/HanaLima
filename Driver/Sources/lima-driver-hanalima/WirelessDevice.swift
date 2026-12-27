@@ -35,7 +35,13 @@ final class WirelessDevice: NSObject, WirelessSession, VZCustomVirtioDeviceConfi
         Thread.detachNewThread { [weak self] in
             var fd = first
             while true {
-                while let message = WirelessRelay.read(from: fd) { self?.queue.sync { self?.receive(message) } }
+                // VZ autoreleases what it's given, `queue.sync` runs on this thread, and a thread has
+                // no pool of its own: without one, every message stays until the thread ends.
+                while autoreleasepool(invoking: { () -> Bool in
+                    guard let message = WirelessRelay.read(from: fd) else { return false }
+                    self?.queue.sync { self?.receive(message) }
+                    return true
+                }) {}
                 let goesOn = self?.queue.sync { () -> Bool in self?.fd = nil; return self?.isClosed == false } ?? false
                 Darwin.close(fd)
                 guard goesOn else { return }
@@ -98,18 +104,20 @@ final class WirelessDevice: NSObject, WirelessSession, VZCustomVirtioDeviceConfi
 
     func customVirtioDevice(_ device: VZCustomVirtioDevice, didReceiveNotificationFor queue: VZVirtioQueue) {
         guard queue.queueIndex == 0 else { return deliver() }
-        while let element = queue.nextElement() {
-            defer { element.returnToQueue() }
-            // The guest passes its whole buffer; the message says how long it is.
-            let available = element.readBuffersAvailableByteCount
-            guard available <= WirelessRelay.longestMessage, let bytes = try? element.readBytes(withExactLength: available), bytes.count >= 4 else { continue }
-            let length = Int(bytes.withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) })
-            guard length >= 16, length <= bytes.count, let fd else { continue }
-            // A helper that has stopped reading must not hold up the VM: the reading thread then connects again.
-            if !WirelessRelay.write(WirelessRelay.framed(Array(bytes.prefix(length))), to: fd) {
-                shutdown(fd, SHUT_RDWR)
-                self.fd = nil
-            }
+        while let element = queue.nextElement() { autoreleasepool { send(element) } }
+    }
+
+    private func send(_ element: VZVirtioQueueElement) {
+        defer { element.returnToQueue() }
+        // The guest passes its whole buffer; the message says how long it is.
+        let available = element.readBuffersAvailableByteCount
+        guard available <= WirelessRelay.longestMessage, let bytes = try? element.readBytes(withExactLength: available), bytes.count >= 4 else { return }
+        let length = Int(bytes.withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) })
+        guard length >= 16, length <= bytes.count, let fd else { return }
+        // A helper that has stopped reading must not hold up the VM: the reading thread then connects again.
+        if !WirelessRelay.write(WirelessRelay.framed(Array(bytes.prefix(length))), to: fd) {
+            shutdown(fd, SHUT_RDWR)
+            self.fd = nil
         }
     }
 
