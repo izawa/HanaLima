@@ -22,6 +22,7 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
     public static func load(_ id: UUID) throws -> WirelessNetwork {
         let network = try JSONDecoder().decode(WirelessNetwork.self, from: Data(contentsOf: definition(of: id)))
         _ = try network.lossTable()
+        guard network.id == id else { throw NetdControl.Failure(message: "\(definition(of: id).path) is another network's definition") }
         return network
     }
 
@@ -43,6 +44,14 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encoder.encode(self).write(to: url, options: .atomic)
+    }
+
+    /// Keeps other processes from changing networks, and who uses them, until this process ends.
+    public static func lockAll() throws {
+        let file = definition(of: UUID()).deletingLastPathComponent().appending(path: ".lock")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let fd = open(file.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        guard fd >= 0, flock(fd, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
     }
 
     // MARK: - Files and launchd

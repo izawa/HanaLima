@@ -605,10 +605,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:320）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:327）
 
-- 394　文字列　（パス未設定） ／ (no path)
-- 399　文字列　（空のスクリプト） ／ (empty script)
+- 401　文字列　（パス未設定） ／ (no path)
+- 406　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 
@@ -636,8 +636,8 @@
 
 ## LaunchAgentManager（Sources/NetworkKit/LaunchAgentManager.swift:7）
 
-- 80　文字列　launchctl bootstrap に失敗しました: … ／ launchctl bootstrap failed: …
-- 90　文字列　launchd がソケット … を作成しませんでした ／ launchd did not create the socket …
+- 106　文字列　launchctl bootstrap に失敗しました: … ／ launchctl bootstrap failed: …
+- 115　文字列　launchd がソケット … を作成しませんでした ／ launchd did not create the socket …
 
 ## Conflict（Sources/NetworkKit/NetworkConflict.swift:20）
 

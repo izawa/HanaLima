@@ -77,9 +77,14 @@ struct Radios {
             .sorted { ($0.direction.from.uuidString, $0.direction.to.uuidString) < ($1.direction.from.uuidString, $1.direction.to.uuidString) }
     }
 
+    /// A VM whose settings can't be read may have a radio in any network.
+    static func checkReadable(_ vms: [LimaInstance]) throws(Refusal) {
+        if let vm = vms.first(where: { $0.config?.objectValue == nil }) { throw Refusal("can't read the settings of \(vm.name), which may use this network") }
+    }
+
     /// Deleting is refused as long as a VM would lose its network, or might.
     static func checkUnused(_ network: UUID, among vms: [LimaInstance]) throws(Refusal) {
-        if let vm = vms.first(where: { $0.config?.objectValue == nil }) { throw Refusal("can't read the settings of \(vm.name), which may use this network") }
+        try checkReadable(vms)
         let users = Radios(of: network, among: vms).radios.map(\.vm.name)
         guard users.isEmpty else { throw Refusal("still used by \(users.joined(separator: ", ")); detach first") }
     }
@@ -114,7 +119,7 @@ struct Radios {
                 if differs { unsaved = true }
                 var row = [from.vm.name, to.vm.name, Self.decimal(loss) + (differs ? "*" : ""), Self.decimal(RadioModel.signal(loss: loss))]
                 if let s = statistics[.init(from: from.nic, to: to.nic)] {
-                    row += [s.rate ?? "-", s.mbps.map(Self.decimal) ?? "-", "\(s.frames)", "\(s.tries - s.frames)", "\(s.failed)"]
+                    row += [s.rate ?? "-", s.mbps.map(Self.decimal) ?? "-", "\(s.frames)", "\(s.tries > s.frames ? s.tries - s.frames : 0)", "\(s.failed)"]
                 } else {
                     row += Array(repeating: "-", count: 5)
                 }
@@ -136,7 +141,7 @@ struct Radios {
     static func table(_ rows: [[String]]) -> String {
         let widths = rows[0].indices.map { column in rows.map { $0[column].count }.max()! }
         return rows.map { row in
-            var line = zip(row, widths).map { $0.padding(toLength: $1, withPad: " ", startingAt: 0) }.joined(separator: "  ")
+            var line = zip(row, widths).map { $0 + String(repeating: " ", count: $1 - $0.count) }.joined(separator: "  ")
             while line.last == " " { line.removeLast() }
             return line + "\n"
         }.joined()

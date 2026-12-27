@@ -25,6 +25,10 @@ struct HanaLimaWireless {
 
     private func run(_ command: Command) async throws {
         switch command {
+        case .create, .attach, .detach, .save, .delete: try WirelessNetwork.lockAll()
+        case .help, .list, .show, .loss: break
+        }
+        switch command {
         case .help: print(Command.usage)
         case .create(let name): try create(name)
         case .list: try await list()
@@ -35,8 +39,8 @@ struct HanaLimaWireless {
             let network = try find(reference)
             let instance = try await self.vm(vm)
             guard instance.wirelessOption == nil else { throw Refusal("\(vm) already has a wireless NIC; detach it first") }
-            try await set(RadioSetting.new(in: network.id), of: instance)
             try register(network.id)
+            try await set(RadioSetting.new(in: network.id), of: instance)
             print("\(vm) has a radio in \(network.name) from its next start.")
         case .detach(let vm):
             let instance = try await self.vm(vm)
@@ -51,7 +55,9 @@ struct HanaLimaWireless {
             print("\(from) \(oneWay ? "->" : "<->") \(to): \(value) dB, until the network's helper ends (\"save\" keeps it)")
         case .save(let reference):
             var network = try find(reference)
-            network.losses = try await radios(of: network).current(try ask(network).losses)
+            let vms = try await client().list()
+            try Radios.checkReadable(vms)
+            network.losses = Radios(of: network.id, among: vms).current(try ask(network).losses)
             try network.save()
             print("Saved the losses of \(network.name).")
         case .delete(let reference):
@@ -113,14 +119,18 @@ struct HanaLimaWireless {
     private func set(_ radio: JSONValue?, of vm: LimaInstance) async throws {
         try vm.checkEditable()
         let client = try client()
+        let written = try JSONValue.parseYAML(client.configYAML(of: vm))["vmOpts"]?["hanalima"]?["wireless"]
+        guard written == nil || written == vm.wirelessOption else { throw Refusal(Self.overridden) }
         let config = try client.config(of: vm)
         var changed = config
         changed.wireless = radio
         for try await _ in client.edit(vm.name, set: changed.setExpressions(comparedTo: config)) {}
         guard try await self.vm(vm.name).wirelessOption == radio else {
-            throw Refusal("Lima doesn't use the setting: _config/override.yaml or default.yaml sets vmOpts.hanalima")
+            throw Refusal(Self.overridden)
         }
     }
+
+    private static let overridden = "Lima doesn't use the VM's own wireless setting: _config/override.yaml or default.yaml sets vmOpts.hanalima"
 
     private func ask(_ network: WirelessNetwork, _ changes: [LossTable.Change]? = nil) throws -> WirelessControl.Response {
         try register(network.id)

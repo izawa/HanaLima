@@ -40,13 +40,15 @@ struct WirelessEndToEndTests {
         try #require(FileManager.default.isExecutableFile(atPath: Self.command), "run scripts/build-app.sh first")
         let keep = ProcessInfo.processInfo.environment["HANALIMA_E2E_KEEP"] == "1"
         E2ECleanup.deleteInstances(guests.map(\.vm))
+        var created = false
         defer {
             if !keep {
                 E2ECleanup.deleteInstances(guests.map(\.vm), environment: ["LIMA_DRIVERS_PATH": Self.drivers.path])
-                _ = try? wireless("delete", name)
+                if created { _ = try? wireless("delete", name) }
             }
         }
         try wireless("create", name)
+        created = true
         let network = try network
         // One after another by some seconds: three at once have failed to boot for other reasons.
         try await each { index, guest in
@@ -157,7 +159,7 @@ struct WirelessEndToEndTests {
         #expect(try wireless("show", name).contains("70*"))
 
         // The helper dies. launchd starts another, the drivers connect again, the guests notice little.
-        let helperProcess = ["-f", "hanalima-netd --wireless \(network.id)"]
+        let helperProcess = ["-f", "hanalima-netd.* --wireless \(network.id)"]
         let before = try tool("/usr/bin/pgrep", helperProcess)
         #expect(!before.isEmpty)
         _ = try tool("/usr/bin/pkill", ["-KILL"] + helperProcess)
@@ -223,7 +225,7 @@ struct WirelessEndToEndTests {
         try process.run()
         let output = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        try #require(process.terminationStatus == 0, "\(path) \(arguments)")
+        guard process.terminationStatus == 0 else { throw NetdControl.Failure(message: "\(path) \(arguments) failed") }
         return String(decoding: output, as: UTF8.self)
     }
 

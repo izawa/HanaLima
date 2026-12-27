@@ -82,6 +82,10 @@ struct WirelessCommandTests {
         #expect(without.setExpressions(comparedTo: written) == ["del(.vmOpts.hanalima.wireless)"])
     }
 
+    @Test func linesUpNamesOfAnyKind() {
+        #expect(Radios.table([["NAME", "X"], ["📶📶📶📶📶📶", "1"]]) == "NAME    X\n📶📶📶📶📶📶  1\n")
+    }
+
     @Test func addressesLeaveRoomForMoreRadios() {
         for _ in 0..<200 {
             let mac = MACBytes.randomRadio()
