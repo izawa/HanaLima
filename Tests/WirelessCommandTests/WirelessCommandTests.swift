@@ -88,6 +88,16 @@ struct WirelessCommandTests {
         #expect([-1, 0, 2.5, 9.99, 10, 15, 20, 30].map { curves[0].loss(at: $0)?.rounded() } == [50, 50, 60, 90, 60, 60, 60, 60])
         // A short track stays at its last loss.
         #expect([2.5, 5, 20].map { curves[1].loss(at: $0) } == [65, 70, 70])
+        // A part reaches over its ends, and starts after a jump.
+        func times(_ range: ClosedRange<Double>) -> [Int] { curves[0].part(in: range).points.map(\.tenths) }
+        #expect(times(2...8) == [0, 100] && times(2...12) == [0, 100, 100, 200] && times(10...20) == [100, 200])
+        #expect(curves[0].part(in: 10...20).points.first?.dB == 60)
+    }
+
+    @Test func showsAStretchOfALongScenario() {
+        #expect([0, 40].map { ScenarioCurve.window(at: $0, of: 40) } == [0...40, 0...40])
+        #expect([0, 45, 46, 1800, 3585, 3600].map { ScenarioCurve.window(at: $0, of: 3600) } == [0...60, 0...60, 1...61, 1755...1815, 3540...3600, 3540...3600])
+        #expect(ScenarioCurve.window(at: 50, of: 61) == 1...61)
     }
 
     @Test func drawsLongScenariosWithFewPoints() throws {
@@ -95,7 +105,8 @@ struct WirelessCommandTests {
         let long = (0...3600).map { "[\($0), \($0 == 1801 ? 130 : 50 + $0 % 7)]" }.joined(separator: ", ")
         let curves = ScenarioCurve.all(of: try ScenarioDraft(yaml: "tracks: [{between: [ap, a], loss: [\(long)]}, {from: ap, to: b, loss: [[0, 60], [5, 70]]}]"))
         #expect(curves.map(\.name) == ["ap ↔ a", "ap → b"])
-        let points = curves[0].points
+        let points = curves[0].overview.points
+        #expect(curves[0].points.count == 3601)
         #expect(points.count <= 800 && points.count > 400 && points.first?.tenths == 0 && points.last?.tenths == 36000)
         #expect(points.contains(.init(tenths: 18010, dB: 130)) && zip(points, points.dropFirst()).allSatisfy { $0.tenths < $1.tenths })
         // A long wait before a jump stays level, however many points follow.

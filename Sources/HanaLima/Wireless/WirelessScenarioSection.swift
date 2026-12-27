@@ -23,10 +23,12 @@ struct WirelessScenarioSection: View {
         let text: String
         let draft: Result<ScenarioDraft, LossScenario.Problem>
         let curves: [ScenarioCurve]
+        let overview: [ScenarioCurve]
 
         @concurrent nonisolated static func of(_ text: String) async -> Reading {
             let draft = Result { () throws(LossScenario.Problem) in try ScenarioDraft(yaml: text) }
-            return Reading(text: text, draft: draft, curves: (try? draft.get()).map(ScenarioCurve.all) ?? [])
+            let curves = (try? draft.get()).map(ScenarioCurve.all) ?? []
+            return Reading(text: text, draft: draft, curves: curves, overview: curves.map(\.overview))
         }
     }
 
@@ -50,7 +52,7 @@ struct WirelessScenarioSection: View {
             if let problem {
                 Text(verbatim: problem).font(.caption).foregroundStyle(.red)
             } else {
-                ScenarioChart(curves: reading?.curves ?? [], run: drawnRun, monitor: monitor).equatable()
+                ScenarioChart(curves: reading?.curves ?? [], overview: reading?.overview ?? [], run: drawnRun, monitor: monitor)
             }
             HStack {
                 Button("ファイルから読み込む…") { isImporting = true }
@@ -102,13 +104,48 @@ struct WirelessScenarioSection: View {
     }
 }
 
-private struct ScenarioChart: View, Equatable {
+/// All of the scenario, or while it runs, where it is. Between two answers of the helper it moves with the clock.
+private struct ScenarioChart: View {
     let curves: [ScenarioCurve]
+    let overview: [ScenarioCurve]
     let run: UUID?
     let monitor: WirelessMonitor
 
-    /// Not drawn again for every answer of the helper: only the line across it moves.
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.curves == b.curves && a.run == b.run }
+    var body: some View {
+        Group {
+            if let scenario = monitor.response?.scenario, scenario.id == run {
+                TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
+                    let elapsed = scenario.elapsed + (SuspendingClock.now - monitor.answered) / .seconds(1)
+                    let now = min(max(elapsed, 0), scenario.duration), window = ScenarioCurve.window(at: now, of: scenario.duration)
+                    ScenarioDrawing(curves: curves.map { $0.part(in: window) }, seconds: window, limits: limits,
+                                    now: now, clock: WirelessText.clock(now, of: scenario.duration))
+                }
+                // The status at the top of the window says where it is.
+                .accessibilityHidden(true)
+            } else {
+                ScenarioDrawing(curves: overview, seconds: 0...Double(overview.first?.points.last?.tenths ?? 0) / 10, limits: limits, now: nil, clock: "")
+                    .equatable()
+                    .accessibilityLabel("時間と減衰のグラフ")
+            }
+        }
+        .frame(height: 180)
+    }
+
+    /// The same for every part of the scenario, with some room for the lines.
+    private var limits: ClosedRange<Double> {
+        let all = overview.flatMap { curve in curve.points.flatMap { [$0.dB - curve.variation, $0.dB + curve.variation] } }
+        guard let low = all.min(), let high = all.max() else { return 0...100 }
+        return max(((low - 1) / 10).rounded(.down) * 10, 0)...(((high + 1) / 10).rounded(.up) * 10)
+    }
+}
+
+private struct ScenarioDrawing: View, Equatable {
+    let curves: [ScenarioCurve]
+    let seconds: ClosedRange<Double>
+    let limits: ClosedRange<Double>
+    /// Where to draw the line that shows the time, and what it says.
+    let now: Double?
+    let clock: String
 
     var body: some View {
         Chart {
@@ -130,52 +167,48 @@ private struct ScenarioChart: View, Equatable {
                 .foregroundStyle(by: .value("組", curve.name))
             }
         }
-        .chartXScale(domain: 0...Double(curves.first?.points.last?.tenths ?? 0) / 10)
-        .chartYScale(domain: .automatic(includesZero: false))
+        .chartXScale(domain: seconds)
+        .chartYScale(domain: limits)
+        .chartXAxis {
+            if now == nil {
+                AxisMarks { mark($0) }
+            } else {
+                // At the same times wherever the window is.
+                AxisMarks(values: Array(stride(from: (seconds.lowerBound / 10).rounded(.up) * 10, through: seconds.upperBound, by: 10))) { mark($0) }
+            }
+        }
+        .chartPlotStyle { $0.clipped() }
         .chartXAxisLabel("秒")
         .chartYAxisLabel("減衰（dB）")
         .chartOverlay { proxy in
-            if let run { ScenarioPlayhead(proxy: proxy, curves: curves, run: run, monitor: monitor) }
+            if let now { playhead(now, proxy) }
         }
-        .frame(height: 180)
-        .accessibilityLabel("時間と減衰のグラフ")
     }
-}
 
-/// Where the running scenario is in its drawing. Between two answers of the helper it moves with the clock.
-private struct ScenarioPlayhead: View {
-    let proxy: ChartProxy
-    let curves: [ScenarioCurve]
-    let run: UUID
-    let monitor: WirelessMonitor
+    /// As the YAML writes the seconds, without a thousands separator.
+    @AxisMarkBuilder private func mark(_ value: AxisValue) -> some AxisMark {
+        AxisGridLine()
+        AxisTick()
+        AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.grouping(.never))
+    }
 
-    var body: some View {
-        if let scenario = monitor.response?.scenario, scenario.id == run {
-            GeometryReader { geometry in
-                if let plot = proxy.plotFrame.map({ geometry[$0] }) {
-                    TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
-                        let seconds = min(max(scenario.elapsed + (SuspendingClock.now - monitor.answered) / .seconds(1), 0), scenario.duration)
-                        if let x = proxy.position(forX: seconds) {
-                            Rectangle().fill(.primary).frame(width: 2, height: plot.height + 8)
-                                .position(x: plot.minX + x, y: plot.midY)
-                            ForEach(curves) { curve in
-                                if let y = curve.loss(at: seconds).flatMap({ proxy.position(forY: $0) }) {
-                                    Circle().fill(.background).stroke(.primary, lineWidth: 1.5).frame(width: 8, height: 8)
-                                        .position(x: plot.minX + x, y: plot.minY + y)
-                                }
-                            }
-                            Text("\(seconds.formatted(.number.precision(.fractionLength(1)))) 秒")
-                                .font(.caption).monospacedDigit()
-                                // Above the plot, and left of the axis's label there.
-                                .position(x: plot.minX + min(max(x, 24), plot.width - 50), y: plot.minY - 13)
-                        }
+    private func playhead(_ now: Double, _ proxy: ChartProxy) -> some View {
+        GeometryReader { geometry in
+            if let plot = proxy.plotFrame.map({ geometry[$0] }), let x = proxy.position(forX: now) {
+                Rectangle().fill(.primary).frame(width: 2, height: plot.height + 8)
+                    .position(x: plot.minX + x, y: plot.midY)
+                ForEach(curves) { curve in
+                    if let y = curve.loss(at: now).flatMap({ proxy.position(forY: $0) }) {
+                        Circle().fill(.background).stroke(.primary, lineWidth: 1.5).frame(width: 8, height: 8)
+                            .position(x: plot.minX + x, y: plot.minY + y)
                     }
                 }
+                Text(verbatim: clock).font(.caption).monospacedDigit()
+                    // Above the plot, and left of the axis's label there.
+                    .position(x: plot.minX + min(max(x, 24), plot.width - 50), y: plot.minY - 13)
             }
-            .allowsHitTesting(false)
-            // The status at the top of the window says it.
-            .accessibilityHidden(true)
         }
+        .allowsHitTesting(false)
     }
 }
 
@@ -191,7 +224,7 @@ struct WirelessScenarioStatus: View {
                 Button("シナリオを中止", action: stop).disabled(isStopping)
             } label: {
                 Text("シナリオを実行中").fontWeight(.medium)
-                Text("\(Int(scenario.elapsed)) 秒 / \(WirelessText.decimal(scenario.duration)) 秒").monospacedDigit()
+                Text(verbatim: WirelessText.progress(scenario)).monospacedDigit()
             }
             ProgressView(value: min(scenario.elapsed, scenario.duration), total: scenario.duration)
         }

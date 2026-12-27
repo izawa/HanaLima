@@ -1,7 +1,7 @@
 import Foundation
 import NetworkKit
 
-/// A track of a scenario to draw, with no more points than anyone can see.
+/// A track of a scenario to draw.
 public struct ScenarioCurve: Equatable, Sendable, Identifiable {
     static let stretches = 200
 
@@ -40,13 +40,33 @@ public struct ScenarioCurve: Equatable, Sendable, Identifiable {
         return a.dB + (b.dB - a.dB) * (tenths - Double(a.tenths)) / Double(b.tenths - a.tenths)
     }
 
+    /// With no more points than anyone can see when all of it is drawn at once.
+    public var overview: ScenarioCurve { ScenarioCurve(id: id, name: name, points: Self.thinned(points), variation: variation) }
+
+    /// What there is to draw between two times in seconds, up to the next point on either side.
+    public func part(in range: ClosedRange<Double>) -> ScenarioCurve {
+        let first = points.lastIndex { Double($0.tenths) <= range.lowerBound * 10 } ?? 0
+        let last = points.firstIndex { Double($0.tenths) >= range.upperBound * 10 } ?? points.count - 1
+        return ScenarioCurve(id: id, name: name, points: first <= last ? Array(points[first...last]) : [], variation: variation)
+    }
+
+    /// The seconds to draw at a time of a running scenario. Of a long one only a stretch, so that
+    /// things move at a pace to follow: the time stays at one place in it while the curves go by,
+    /// with a little of what comes next, but at the start and the end it is the time that moves.
+    public static func window(at seconds: Double, of duration: Double) -> ClosedRange<Double> {
+        let width = 60.0, ahead = 15.0
+        guard duration > width else { return 0...duration }
+        let start = min(max(seconds - (width - ahead), 0), duration - width)
+        return start...(start + width)
+    }
+
     public static func all(of draft: ScenarioDraft) -> [ScenarioCurve] {
         let end = draft.tracks.compactMap(\.points.last?.tenths).max() ?? 0
         return zip(1..., draft.tracks).map { number, track in
             var points = track.points
             // Its last loss holds until the scenario is over.
             if let last = points.last, last.tenths < end { points.append(.init(tenths: end, dB: last.dB)) }
-            return ScenarioCurve(id: number, name: "\(track.from) \(track.isOneWay ? "→" : "↔") \(track.to)", points: thinned(points), variation: track.variation)
+            return ScenarioCurve(id: number, name: "\(track.from) \(track.isOneWay ? "→" : "↔") \(track.to)", points: points, variation: track.variation)
         }
     }
 

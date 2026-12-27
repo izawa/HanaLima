@@ -3142,60 +3142,58 @@
 中: CodeEditor、ScenarioChart ／ 元: WirelessWindow
 
 - `body`
-  - 42　文字列　シナリオ ／ Scenario
-  - 56　ボタン　ファイルから読み込む… ／ Load from File…
-  - 58　ボタン　開始 ／ Start
-  - 65　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
-  - 67　文　組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。 ／ With variation: 3 in a pair, the loss varies by up to 3 dB either way. interval says how fast: the seconds from one value to the next (0.5 when left out). The same seed gives the same variation.
-- 95　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
+  - 44　文字列　シナリオ ／ Scenario
+  - 58　ボタン　ファイルから読み込む… ／ Load from File…
+  - 60　ボタン　開始 ／ Start
+  - 67　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
+  - 69　文　組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。 ／ With variation: 3 in a pair, the loss varies by up to 3 dB either way. interval says how fast: the seconds from one value to the next (0.5 when left out). The same seed gives the same variation.
+- 97　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
 
-## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:105）
-中: ScenarioPlayhead ／ 元: WirelessScenarioSection
+## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:108）
+中: ScenarioDrawing ／ 元: WirelessScenarioSection
 
 - `body`
-  - 119　文字列　秒 ／ Seconds
-  - 119　文字列　減衰（dB） ／ Loss (dB)
-  - 119　文字列　減衰（dB） ／ Loss (dB)
-  - 120　文字列　組 ／ Pair
-  - 122　文字列　組 ／ Pair
-  - 127　文字列　秒 ／ Seconds
-  - 127　文字列　減衰（dB） ／ Loss (dB)
-  - 128　文字列　組 ／ Pair
-  - 130　文字列　組 ／ Pair
-  - 135　文字列　秒 ／ Seconds
-  - 136　文字列　減衰（dB） ／ Loss (dB)
-  - 141　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+  - 128　文字列　時間と減衰のグラフ ／ Graph of the loss over time
 
-## ScenarioPlayhead（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:146）
+## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:142）
 元: ScenarioChart
 
 - `body`
-  - 167　文　… 秒 ／ … s
+  - 156　文字列　秒 ／ Seconds
+  - 156　文字列　減衰（dB） ／ Loss (dB)
+  - 156　文字列　減衰（dB） ／ Loss (dB)
+  - 157　文字列　組 ／ Pair
+  - 159　文字列　組 ／ Pair
+  - 164　文字列　秒 ／ Seconds
+  - 164　文字列　減衰（dB） ／ Loss (dB)
+  - 165　文字列　組 ／ Pair
+  - 167　文字列　組 ／ Pair
+  - 181　文字列　秒 ／ Seconds
+  - 182　文字列　減衰（dB） ／ Loss (dB)
 
-## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:183）
+## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:216）
 元: WirelessWindow
 
 - `body`
-  - 191　ボタン　シナリオを中止 ／ Cancel Scenario
-  - 193　ラベル　シナリオを実行中 ／ Scenario running
-  - 194　文　… 秒 / … 秒 ／ … of … s
+  - 224　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 226　ラベル　シナリオを実行中 ／ Scenario running
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:303）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:314）
 元: WirelessWindow
 
 - `body`
-  - 320　文　減衰 … dB ／ Loss … dB
-  - 322　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
-  - 325　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 331　文　近い ／ Near
-  - 331　文　遠い ／ Far
-  - 334　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+  - 331　文　減衰 … dB ／ Loss … dB
+  - 333　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
+  - 336　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 342　文　近い ／ Near
+  - 342　文　遠い ／ Far
+  - 345　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:345）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:356）
 元: WirelessWindow
 
 - `body`
-  - 354　入力欄　減衰（dB） ／ Loss (dB)
+  - 365　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

@@ -609,39 +609,41 @@
 - 175　文字列　新しい HanaLima を「アプリケーション」フォルダに用意できませんでした。 ／ The new HanaLima couldn’t be prepared in the Applications folder.
 - 274　文字列　HanaLima を入れ替えられませんでした。今のバージョンのまま動いています。 ／ HanaLima couldn’t be replaced. The current version keeps running.
 
-## LossScenario（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:201）
+## LossScenario（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:234）
 
-- 204　文字列　… 番目の組の … 番目の点:  ／ Pair …, point …: 
-- 205　文字列　… 番目の組:  ／ Pair …: 
-- 215　文字列　YAML を読めません: … ／ Can’t read the YAML: …
-- 216　文字列　1 MiB より長いシナリオは使えません。 ／ A scenario can’t be longer than 1 MiB.
-- 217　文字列　「&」と「*」は、コメントの中でも使えません。 ／ “&” and “*” can’t be used, not even in comments.
-- 218　文字列　tracks に、組を 1 つ以上書いてください。 ／ Give tracks a list of at least one pair.
-- 219　文字列　… の項目を書いてください。 ／ Write the key ….
-- 220　文字列　「…」という項目はありません。 ／ There is no key “…”.
-- 221　文字列　between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。 ／ Write either between: [VM, VM] or from: VM and to: VM.
-- 222　文字列　loss に、[秒, 減衰（dB）] の点を並べてください。 ／ Give loss a list of points, each [seconds, loss in dB].
-- 223　文字列　[秒, 減衰（dB）] の形で書いてください。 ／ Write it as [seconds, loss in dB].
-- 224　文字列　秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは …）。 ／ Write the seconds like 12 or 12.5, in steps of 0.1 (now it is …).
-- 225　文字列　減衰は 80 や 80.5 のように書いてください（いまは …）。 ／ Write the loss like 80 or 80.5 (now it is …).
-- 226　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
-- 227　文字列　点は、全部で … 個までです。 ／ There can be at most … points in all.
-- 228　文字列　違う仮想マシンを 2 台書いてください。 ／ Write two different virtual machines.
-- 229　文字列　同じ向きが、前の組にもあります。 ／ An earlier pair has the same direction.
-- 230　文字列　最初の点は 0 秒にしてください。 ／ The first point must be at 0 seconds.
-- 231　文字列　前の点より早い時刻です。 ／ This is earlier than the point before.
-- 232　文字列　同じ時刻に書ける点は 2 つまでです。 ／ There can be at most two points at the same time.
-- 233　文字列　0 秒より後の点を書いてください。 ／ Write a point later than 0 seconds.
-- 234　文字列　seed には 0〜… の整数を書いてください（いまは …）。 ／ seed must be a whole number from 0 to … (now …).
-- 235　文字列　variation には …〜… dB の数を書いてください（いまは …）。 ／ variation must be a number from … to … dB (now …).
-- 236　文字列　interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは …）。 ／ interval must be from 0.1 to 60 seconds in steps of 0.1 (now …).
-- 237　文字列　interval を書くときは、variation も書いてください。 ／ interval needs a variation.
+- 237　文字列　… 番目の組の … 番目の点:  ／ Pair …, point …: 
+- 238　文字列　… 番目の組:  ／ Pair …: 
+- 248　文字列　YAML を読めません: … ／ Can’t read the YAML: …
+- 249　文字列　1 MiB より長いシナリオは使えません。 ／ A scenario can’t be longer than 1 MiB.
+- 250　文字列　「&」と「*」は、コメントの中でも使えません。 ／ “&” and “*” can’t be used, not even in comments.
+- 251　文字列　tracks に、組を 1 つ以上書いてください。 ／ Give tracks a list of at least one pair.
+- 252　文字列　… の項目を書いてください。 ／ Write the key ….
+- 253　文字列　「…」という項目はありません。 ／ There is no key “…”.
+- 254　文字列　between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。 ／ Write either between: [VM, VM] or from: VM and to: VM.
+- 255　文字列　loss に、[秒, 減衰（dB）] の点を並べてください。 ／ Give loss a list of points, each [seconds, loss in dB].
+- 256　文字列　[秒, 減衰（dB）] の形で書いてください。 ／ Write it as [seconds, loss in dB].
+- 257　文字列　秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは …）。 ／ Write the seconds like 12 or 12.5, in steps of 0.1 (now it is …).
+- 258　文字列　減衰は 80 や 80.5 のように書いてください（いまは …）。 ／ Write the loss like 80 or 80.5 (now it is …).
+- 259　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
+- 260　文字列　点は、全部で … 個までです。 ／ There can be at most … points in all.
+- 261　文字列　違う仮想マシンを 2 台書いてください。 ／ Write two different virtual machines.
+- 262　文字列　同じ向きが、前の組にもあります。 ／ An earlier pair has the same direction.
+- 263　文字列　最初の点は 0 秒にしてください。 ／ The first point must be at 0 seconds.
+- 264　文字列　前の点より早い時刻です。 ／ This is earlier than the point before.
+- 265　文字列　同じ時刻に書ける点は 2 つまでです。 ／ There can be at most two points at the same time.
+- 266　文字列　0 秒より後の点を書いてください。 ／ Write a point later than 0 seconds.
+- 267　文字列　seed には 0〜… の整数を書いてください（いまは …）。 ／ seed must be a whole number from 0 to … (now …).
+- 268　文字列　variation には …〜… dB の数を書いてください（いまは …）。 ／ variation must be a number from … to … dB (now …).
+- 269　文字列　interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは …）。 ／ interval must be from 0.1 to 60 seconds in steps of 0.1 (now …).
+- 270　文字列　interval を書くときは、variation も書いてください。 ／ interval needs a variation.
 
 ## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:284）
 
-- 294　文字列　…・規格は不明 ／ …, standard unknown
-- 295　文字列　…・… ／ …, …
-- 299　文字列　…・… MHz 幅 ／ …, … MHz wide
+- 289　文字列　… 秒 ／ … s
+- 294　文字列　… 秒 / … 秒 ／ … of … s
+- 305　文字列　…・規格は不明 ／ …, standard unknown
+- 306　文字列　…・… ／ …, …
+- 310　文字列　…・… MHz 幅 ／ …, … MHz wide
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 

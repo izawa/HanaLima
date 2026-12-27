@@ -284,6 +284,17 @@ struct WirelessWindow: View {
 enum WirelessText {
     static func decimal(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) }
 
+    /// A time in a scenario: "12.5 秒" in one of less than a minute, "25:07" or "1:25:07" in a longer one.
+    static func clock(_ seconds: Double, of duration: Double) -> String {
+        guard duration >= 60 else { return String(localized: "\(seconds.formatted(.number.precision(.fractionLength(1)))) 秒") }
+        return Duration.seconds(Int(seconds)).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
+    }
+
+    static func progress(_ scenario: Air.ScenarioState) -> String {
+        guard scenario.duration >= 60 else { return String(localized: "\(Int(scenario.elapsed)) 秒 / \(decimal(scenario.duration)) 秒") }
+        return "\(clock(scenario.elapsed, of: scenario.duration)) / \(clock(scenario.duration, of: scenario.duration))"
+    }
+
     static func band(_ frequency: UInt32) -> String {
         switch WiFiBand(frequency: frequency) { case .ghz2: "2.4 GHz"; case .ghz5: "5 GHz"; case .ghz6: "6 GHz"; case nil: "\(frequency) MHz" }
     }
