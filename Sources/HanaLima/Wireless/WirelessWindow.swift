@@ -93,7 +93,8 @@ struct WirelessWindow: View {
             if stations.isEmpty {
                 note("アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。")
             }
-            ForEach(stations) { StationRow(station: $0, set: monitor.set) }
+            ForEach(stations) { StationRow(station: $0, frequencies: board.accessPoints.filter { $0.nic == network.accessPoint }.map(\.channel.frequency), set: monitor.set) }
+            note("減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。")
         }
     }
 
@@ -110,8 +111,8 @@ struct WirelessWindow: View {
                     GridRow {
                         Text("送信 → 受信").gridColumnAlignment(.leading)
                         Text("減衰（dB）")
-                        Text("受信の強さ")
                         Text("周波数")
+                        Text("受信の強さ")
                         Text("最後の送信速度")
                         Text("フレーム")
                         Text("再送")
@@ -122,14 +123,13 @@ struct WirelessWindow: View {
                         GridRow {
                             Text(verbatim: "\(link.from) → \(link.to)").lineLimit(1).truncationMode(.middle)
                             LossField(link: link) { monitor.set([link.direction], dB: $0) }
-                            Text(verbatim: "\(WirelessText.decimal(link.signal)) dBm")
-                            traffic(link.traffic.first)
+                            traffic(link, link.traffic.first)
                         }
                         .font(.caption.monospacedDigit())
                         ForEach(link.traffic.dropFirst()) { more in
                             GridRow {
-                                Color.clear.frame(width: 0, height: 0).gridCellColumns(3)
-                                traffic(more)
+                                Color.clear.frame(width: 0, height: 0).gridCellColumns(2)
+                                traffic(link, more)
                             }
                             .font(.caption.monospacedDigit())
                         }
@@ -140,9 +140,10 @@ struct WirelessWindow: View {
         }
     }
 
-    @ViewBuilder private func traffic(_ traffic: WirelessBoard.Traffic?) -> some View {
+    @ViewBuilder private func traffic(_ link: WirelessBoard.Link, _ traffic: WirelessBoard.Traffic?) -> some View {
         let rate = traffic?.statistics.rate
         Text(verbatim: traffic.map { "\($0.frequency) MHz" } ?? "—")
+        Text(verbatim: traffic.map { "\(WirelessText.decimal(link.signal(at: $0.frequency))) dBm" } ?? "—")
         Text(verbatim: rate ?? "—").lineLimit(1).truncationMode(.middle).help(rate ?? "")
         Text(verbatim: "\(traffic?.statistics.frames ?? 0)")
         Text(verbatim: "\(traffic?.retries ?? 0)")
@@ -209,6 +210,8 @@ private struct StationRow: View {
     /// Below this nothing changes any more, and above it nothing arrives.
     private static let range = 30.0...130.0
     let station: WirelessBoard.Station
+    /// Of the access point.
+    let frequencies: [UInt32]
     let set: ([LossTable.Direction], Double) -> Void
 
     var body: some View {
@@ -218,7 +221,12 @@ private struct StationRow: View {
                 Text(verbatim: station.name)
                 Spacer()
                 if up.loss == down.loss {
-                    Text("減衰 \(WirelessText.decimal(up.loss)) dB（受信 \(WirelessText.decimal(up.signal)) dBm）").monospacedDigit()
+                    let signals = frequencies.map { "\(WirelessText.band($0)) \(WirelessText.decimal(up.signal(at: $0))) dBm" }
+                    if signals.isEmpty {
+                        Text("減衰 \(WirelessText.decimal(up.loss)) dB").monospacedDigit()
+                    } else {
+                        Text("減衰 \(WirelessText.decimal(up.loss)) dB（受信 \(signals.joined(separator: " / "))）").monospacedDigit()
+                    }
                 } else {
                     Text("減衰 上り \(WirelessText.decimal(up.loss)) dB・下り \(WirelessText.decimal(down.loss)) dB").monospacedDigit()
                 }

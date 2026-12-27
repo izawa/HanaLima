@@ -61,7 +61,7 @@ public struct WirelessBoard: Sendable {
         /// One for each frequency used, the lowest first.
         public var traffic: [Traffic]
 
-        public var signal: Double { RadioModel.signal(loss: loss) }
+        public func signal(at frequency: UInt32) -> Double { RadioModel.signal(loss: loss, frequency: frequency) }
     }
 
     public struct Traffic: Sendable, Identifiable {
@@ -157,7 +157,7 @@ public struct WirelessBoard: Sendable {
     public func receptions(of nic: UUID) -> [Reception] {
         // Not from `links`, which leave out a VM as soon as it has a copy.
         accessPoints.compactMap { ap in
-            let signal = RadioModel.signal(loss: losses[ap.nic, nic])
+            let signal = RadioModel.signal(loss: losses[ap.nic, nic], frequency: ap.channel.frequency)
             guard ap.nic != nic, RadioModel.isAudible(signal: signal, frequency: ap.channel.frequency) else { return nil }
             return Reception(accessPoint: ap, signal: signal)
         }.sorted { $0.signal > $1.signal }

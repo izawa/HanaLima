@@ -29690,18 +29690,34 @@
         }
       }
     },
-    "減衰 %@ dB（受信 %@ dBm）": {
+    "減衰 %@ dB": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loss %1$@ dB (signal %2$@ dBm)"
+            "value": "Loss %@ dB"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰 %@ dB"
+          }
+        }
+      }
+    },
+    "減衰 %@ dB（受信 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loss %1$@ dB (signal %2$@)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "減衰 %1$@ dB（受信 %2$@ dBm）"
+            "value": "減衰 %1$@ dB（受信 %2$@）"
           }
         }
       }
@@ -29734,6 +29750,22 @@
           "stringUnit": {
             "state": "new",
             "value": "減衰には %1$lld〜%2$lld dB の数を入力してください。"
+          }
+        }
+      }
+    },
+    "減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The loss is the one at 2.4 GHz. At 5 GHz, the signal arrives about 7 dB weaker with the same loss."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。"
           }
         }
       }

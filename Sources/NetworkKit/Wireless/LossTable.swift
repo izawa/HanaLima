@@ -1,6 +1,6 @@
 import Foundation
 
-/// How much weaker a signal arrives than it left, in dB, for each pair of NICs and each direction.
+/// How much weaker a signal arrives than it left, in dB at `RadioModel.referenceFrequency`, for each pair of NICs and each direction.
 public struct LossTable: Equatable, Sendable {
     public struct Direction: Hashable, Codable, Sendable {
         public var from: UUID

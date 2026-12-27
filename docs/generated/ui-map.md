@@ -3090,39 +3090,41 @@
   - 89　選択　アクセスポイントの仮想マシン ／ Access point VM
   - 90　選択　選んでください ／ Choose…
   - 94　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
-- 101　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
+  - 97　文字列　減衰は 2.4 GHz での値です。5 GHz の電波は、同じ減衰でも約 7 dB 弱く届きます。 ／ The loss is the one at 2.4 GHz. At 5 GHz, the signal arrives about 7 dB weaker with the same loss.
+- 102　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
 - `details`
-  - 108　開閉　向きごとの値 ／ Values for Each Direction
-  - 111　文　送信 → 受信 ／ From → To
-  - 112　文　減衰（dB） ／ Loss (dB)
-  - 113　文　受信の強さ ／ Signal
+  - 109　開閉　向きごとの値 ／ Values for Each Direction
+  - 112　文　送信 → 受信 ／ From → To
+  - 113　文　減衰（dB） ／ Loss (dB)
   - 114　文　周波数 ／ Frequency
-  - 115　文　最後の送信速度 ／ Last rate
-  - 116　文　フレーム ／ Frames
-  - 117　文　再送 ／ Retries
-  - 118　文　失敗 ／ Failed
+  - 115　文　受信の強さ ／ Signal
+  - 116　文　最後の送信速度 ／ Last rate
+  - 117　文　フレーム ／ Frames
+  - 118　文　再送 ／ Retries
+  - 119　文　失敗 ／ Failed
   - 138　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 158　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 160　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 165　ボタン　値を保存 ／ Save Values
-- 179　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 159　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 161　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 166　ボタン　値を保存 ／ Save Values
+- 180　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:208）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:209）
 元: WirelessWindow
 
 - `body`
-  - 221　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
-  - 223　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 229　文　近い ／ Near
-  - 229　文　遠い ／ Far
-  - 232　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+  - 226　文　減衰 … dB ／ Loss … dB
+  - 228　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
+  - 231　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 237　文　近い ／ Near
+  - 237　文　遠い ／ Far
+  - 240　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:243）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:251）
 元: WirelessWindow
 
 - `body`
-  - 252　入力欄　減衰（dB） ／ Loss (dB)
+  - 260　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

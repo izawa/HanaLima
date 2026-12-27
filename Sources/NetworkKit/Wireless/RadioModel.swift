@@ -7,7 +7,14 @@ public enum RadioModel {
     /// Of a 20 MHz channel, with a common receiver's own noise.
     static let noise = -95.0
 
-    public static func signal(loss: Double) -> Double { transmitPower - loss }
+    /// The frequency that losses are given for, in MHz.
+    public static let referenceFrequency: UInt32 = 2412
+
+    /// What arrives. The same way costs a higher frequency more, as in free space: about 7 dB at
+    /// 5 GHz. The one place that knows, so that data, acknowledgements, beacons and what is shown agree.
+    public static func signal(loss: Double, frequency: UInt32) -> Double {
+        transmitPower - loss - 20 * log10(Double(frequency) / Double(referenceFrequency))
+    }
 
     /// The chance that one try of a frame arrives.
     static func chance(signal: Double, _ rate: PHYRate, bytes: Int) -> Double {

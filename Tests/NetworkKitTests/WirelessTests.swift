@@ -227,9 +227,17 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 95)])
         let up = send(1, in: &air).out.first { $0.kind == .frame }
         let down = send(1, from: 1, data(from: ap, to: station), in: &air).out.first { $0.kind == .frame }
-        #expect(Int32(bitPattern: try #require(up.map { attributes($0.message)[6]! }).le32(0)) == -75)
-        #expect(Int32(bitPattern: try #require(down.map { attributes($0.message)[6]! }).le32(0)) == -30)
+        #expect(Int32(bitPattern: try #require(up.map { attributes($0.message)[6]! }).le32(0)) == -82)  // 5 GHz arrives 7 dB weaker than the loss says.
+        #expect(Int32(bitPattern: try #require(down.map { attributes($0.message)[6]! }).le32(0)) == -37)
         #expect(down?.port == 2)
+    }
+
+    /// The same way costs 5 GHz more, so far away only 2.4 GHz is left.
+    @Test func aHigherFrequencyReachesLessFar() {
+        #expect(RadioModel.signal(loss: 50, frequency: 2412) == -30)
+        #expect(abs(RadioModel.signal(loss: 50, frequency: 5180) + 36.6) < 0.1)
+        func isAudible(_ loss: Double, _ frequency: UInt32) -> Bool { RadioModel.isAudible(signal: RadioModel.signal(loss: loss, frequency: frequency), frequency: frequency) }
+        #expect(isAudible(108, 2412) && !isAudible(108, 5180) && isAudible(95, 5180))
     }
 
     /// A new loss counts for the frames that still wait, not only for those sent later.
@@ -285,7 +293,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     @Test func olderNetworksKeepTheGuestsRate() {
         var air = network([])
         let attempts: [HwsimMessage.Attempt] = [.init(index: 7, count: 2), .init(index: 0, count: 3)]
-        try! air.change([.init(.init(from: nics[1], to: nics[0]), dB: 104)])  // Enough for 6 Mbit/s, not for 54.
+        try! air.change([.init(.init(from: nics[1], to: nics[0]), dB: 97)])  // Enough for 6 Mbit/s, not for 54.
         let t = sent(data(from: station, to: ap), attempts: attempts)
         _ = air.submit(t, from: 2, now: 2e6)
         let result = air.advance(to: 3e6).first { $0.kind == .result }!

@@ -29,14 +29,15 @@ enum Report {
             out += "no radio: the VM runs without one. Its driver may be older than this command; start it with the driver in the same app.\n"
         }
         if !board.links.isEmpty {
-            out += "\n" + table([["FROM", "TO", "LOSS dB", "SIGNAL dBm", "MHz", "LAST RATE", "RATE Mbit/s", "FRAMES", "RETRIES", "FAILED"]] + board.links.flatMap { link in
-                let row = [link.from, link.to, decimal(link.loss) + (link.isSaved ? "" : "*"), decimal(link.signal)]
-                guard !link.traffic.isEmpty else { return [row + Array(repeating: "-", count: 6)] }
+            out += "\n" + table([["FROM", "TO", "LOSS dB", "MHz", "SIGNAL dBm", "LAST RATE", "RATE Mbit/s", "FRAMES", "RETRIES", "FAILED"]] + board.links.flatMap { link in
+                let row = [link.from, link.to, decimal(link.loss) + (link.isSaved ? "" : "*")]
+                guard !link.traffic.isEmpty else { return [row + Array(repeating: "-", count: 7)] }
                 return link.traffic.map { t in
                     let s = t.statistics
-                    return row + ["\(t.frequency)", s.rate ?? "-", s.mbps.map(decimal) ?? "-", "\(s.frames)", "\(t.retries)", "\(s.failed)"]
+                    return row + ["\(t.frequency)", decimal(link.signal(at: t.frequency)), s.rate ?? "-", s.mbps.map(decimal) ?? "-", "\(s.frames)", "\(t.retries)", "\(s.failed)"]
                 }
             })
+            out += "The loss is the one at 2.4 GHz. At 5 GHz a signal arrives about 7 dB weaker.\n"
             out += "The rate is what the radio sends at; an application gets less.\n"
         }
         if !board.isSaved { out += "* not saved: it goes back when the network's helper ends (\"save\" keeps it)\n" }

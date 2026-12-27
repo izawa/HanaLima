@@ -101,8 +101,9 @@ public struct Air: Sendable {
     private var owners: [MACBytes: Radio] = [:]
     private var channels: [UInt32: Channel] = [:]
     private var associations = AssociationTable()
-    /// The air's choice for a path, kept until a loss or what a radio can do changes.
-    private var choices: [Path: [PHYRate]] = [:]
+    /// The rates two radios share, with the choice for the last signal. Kept until what a radio can do changes.
+    private struct Choice { var all: [PHYRate], signal: Double, rates: [PHYRate] }
+    private var choices: [Path: Choice] = [:]
     private var random: SplitMix64
 
     public init(losses: LossTable = LossTable(), seed: UInt64) {
@@ -131,9 +132,15 @@ public struct Air: Sendable {
         }
     }
 
+    /// Counts for every frame that hasn't started. `advance` first, so that those that should have
+    /// started by now go with the losses there were.
     public mutating func change(_ changes: [LossTable.Change]) throws(LossTable.OutOfRange) {
         try losses.apply(changes)
-        choices = [:]
+    }
+
+    /// The signal on a way as a frame starts. Whatever makes it change, over time too, belongs here.
+    private func signal(from: UUID, to: UUID, frequency: UInt32) -> Double {
+        RadioModel.signal(loss: losses[from, to], frequency: frequency)
     }
 
     /// The addresses each connected NIC has used.
@@ -223,13 +230,13 @@ public struct Air: Sendable {
         for (radio, signal) in done.receivers {
             out.append(Output(port: radio.port, kind: .frame,
                               message: HwsimMessage.delivery(done.transmission.frame, to: radio.address, rateIndex: done.rateIndex,
-                                                             signal: Int(signal), frequency: done.transmission.frequency)))
+                                                             signal: Int(signal.rounded()), frequency: done.transmission.frequency)))
         }
         return out
     }
 
     private func answer(_ t: HwsimMessage.Transmission, to port: PortID, acknowledged: Bool, attempts: [HwsimMessage.Attempt], signal: Double) -> Output {
-        Output(port: port, kind: .result, message: HwsimMessage.result(of: t, acknowledged: acknowledged, attempts: attempts, signal: Int(signal)))
+        Output(port: port, kind: .result, message: HwsimMessage.result(of: t, acknowledged: acknowledged, attempts: attempts, signal: Int(signal.rounded())))
     }
 
     // MARK: - One frame
@@ -244,8 +251,8 @@ public struct Air: Sendable {
             associations.beacons[frame.receiver].map { $0.frequency == t.frequency } ?? true ? $0 : nil
         }
         let direction = target.map { LossTable.Direction(from: nic, to: ports[$0.port]!.nic) }
-        let there = direction.map { RadioModel.signal(loss: losses[$0.from, $0.to]) } ?? -.infinity
-        let back = direction.map { RadioModel.signal(loss: losses[$0.to, $0.from]) } ?? -.infinity
+        let there = direction.map { signal(from: $0.from, to: $0.to, frequency: t.frequency) } ?? -.infinity
+        let back = direction.map { signal(from: $0.to, to: $0.from, frequency: t.frequency) } ?? -.infinity
         let guestRates = band.guestRates
 
         // `heard` is the place in the band's list that the receiver is told: the last for newer rates.
@@ -310,7 +317,7 @@ public struct Air: Sendable {
                            attempts: [.init(index: index, count: 1)], acknowledgementSignal: RadioModel.noise, rateIndex: index)
         // Sorted, so that the same seed gives the same draws.
         for (id, other) in ports.sorted(by: { $0.key < $1.key }) where id != port {
-            let signal = RadioModel.signal(loss: losses[nic, other.nic])
+            let signal = signal(from: nic, to: other.nic, frequency: t.frequency)
             guard draw(RadioModel.chance(signal: signal, rates[index], bytes: t.frame.count)) else { continue }
             out.receivers += other.radios.map { (Radio(port: id, address: $0), signal) }
         }
@@ -332,16 +339,17 @@ public struct Air: Sendable {
         // Without a beacon there is no telling what the guest's number means.
         guard let beacon = associations.beacons[ap] else { return .slowest }
         let path = Path(from: sender, to: frame.receiver)
-        let rates: [PHYRate]
-        if let known = choices[path] {
-            rates = known
-        } else {
+        if choices[path] == nil {
             // A station whose association wasn't heard (the helper has restarted since) counts as able to do what the AP can.
             let other = associations.capabilities[station] ?? beacon.elements, isUp = sender == station
-            let all = PHYGeneration.rates(from: isUp ? other : beacon.elements, to: isUp ? beacon.elements : other, ap: beacon.elements, band: band)
-            rates = RadioModel.choice(from: all, signal: signal)
-            choices[path] = rates
+            choices[path] = Choice(all: PHYGeneration.rates(from: isUp ? other : beacon.elements, to: isUp ? beacon.elements : other, ap: beacon.elements, band: band),
+                                   signal: .nan, rates: [])
         }
+        if choices[path]!.signal != signal {
+            choices[path]!.signal = signal
+            choices[path]!.rates = RadioModel.choice(from: choices[path]!.all, signal: signal)
+        }
+        let rates = choices[path]!.rates
         return rates.isEmpty ? .guest : .rates(rates)
     }
 

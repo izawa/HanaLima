@@ -144,11 +144,10 @@ struct WirelessCommandTests {
             #expect(report.contains("ap     connected"))
             #expect(report.contains("phone  no radio"))
             #expect(report.contains("90*"))
-            #expect(report.contains("-70"))
             // What the app's slider is about: both ways between a VM and the access point.
             let stations = board.stations(of: a)
             #expect(stations.map(\.name) == ["phone"])
-            #expect(stations.first?.up.loss == 50 && stations.first?.down.loss == 90)
+            #expect(stations.first?.up.loss == 50 && stations.first?.down.loss == 90 && stations.first?.down.signal(at: 2412) == -70)
             #expect(!board.isSaved && board.stations(of: nil).isEmpty)
         }
     }

@@ -126,9 +126,11 @@ private final class WirelessHub: @unchecked Sendable {
         let response: WirelessControl.Response
         if let request = try? JSONDecoder().decode(WirelessControl.Request.self, from: line) {
             response = lock.withLock {
+                let now = Self.now
+                pass(air.advance(to: now))
                 do {
                     if let changes = request.changes { try air.change(changes) }
-                    return .init(air, now: Self.now)
+                    return .init(air, now: now)
                 } catch {
                     return .init(error: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
                 }

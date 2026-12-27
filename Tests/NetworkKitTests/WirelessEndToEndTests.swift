@@ -92,7 +92,7 @@ struct WirelessEndToEndTests {
         #expect(try await sh(wpa3, "ip route show default; resolvectl dns wlan0").contains("10.77.0") == false)
 
         // Near the access point: fast both ways, at an 802.11ax rate, with the signal the loss gives.
-        #expect(try await sh(wpa3, "iw dev wlan0 link").contains("signal: -30 dBm"))
+        #expect(try await sh(wpa3, "iw dev wlan0 link").contains("signal: -37 dBm"))
         let near = try await speed(wpa3), nearDown = try await speed(wpa3, down: true)
         // How fast that gets depends on the Mac and the build (about 450 Mbit/s with a release
         // build, 130 with debug), so only the slower links below are held to a speed.
@@ -132,14 +132,14 @@ struct WirelessEndToEndTests {
         try await expect(wpa3, ax, 5180)
 
         // Farther away, slower, at once and for new connections too; and only that station.
-        try lose(95, wpa3)
+        try lose(88, wpa3)
         let far = try await speed(wpa3)
-        #expect(far > 90 && far < 150, "\(far) Mbit/s at 95 dB")
+        #expect(far > 90 && far < 150, "\(far) Mbit/s at 88 dB")
         #expect(try link(from: wpa3, to: ap)?.rate != rate)
-        #expect(try await sh(wpa2, "iw dev wlan0 link").contains("signal: -30 dBm"))
-        try lose(100, wpa3)
+        #expect(try await sh(wpa2, "iw dev wlan0 link").contains("signal: -37 dBm"))
+        try lose(93, wpa3)
         let farther = try await speed(wpa3)
-        #expect(farther > 30 && farther < 75, "\(farther) Mbit/s at 100 dB")
+        #expect(farther > 30 && farther < 75, "\(farther) Mbit/s at 93 dB")
 
         // Out of reach, and back without anyone's help.
         try lose(130, wpa3)
@@ -206,6 +206,10 @@ struct WirelessEndToEndTests {
             try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": bands, "MAX_STANDARD": newest])
             try await expect(wpa3, PHYProfile(standard: standard, width: width), UInt32(frequency))
         }
+        // Too far for 5 GHz, but not for 2.4: it finds that by itself. When it moves is up to its Linux.
+        try lose(108, wpa3)
+        try await expect(wpa3, PHYProfile(standard: "802.11ax", width: 20), 2412)
+        try lose(nil, wpa3)
         for (band24, band5, standard, width, frequency) in [("b", "off", "802.11b", 20, 2412), ("n", "ac", "802.11ac", 80, 5180), ("ax", "a", "802.11a", 20, 5180)] {
             try await configure(ap, .wifiAccessPoint, "wifi-ap.conf", ["BAND24": band24, "BAND5": band5])
             try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": band5 == "off" ? "both" : "5"])
@@ -221,7 +225,7 @@ struct WirelessEndToEndTests {
         let radios = Radios(of: network.id, among: try await client.list()).radios
         #expect(radios.count == 4 && Set(radios.map(\.nic)).count == 4)
 
-        print("802.11ax: \(near) up, \(nearDown) down; shared \(shares); 95 dB \(far); 100 dB \(farther); back \(back); new helper \(again) Mbit/s\n\(ping)")
+        print("802.11ax: \(near) up, \(nearDown) down; shared \(shares); 88 dB \(far); 93 dB \(farther); back \(back); new helper \(again) Mbit/s\n\(ping)")
     }
 
     // MARK: -
