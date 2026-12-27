@@ -11,9 +11,24 @@ public struct ScenarioCurve: Equatable, Sendable, Identifiable {
     public let points: [LossScenario.Point]
     public let variation: Double
 
-    /// Where the loss may be at a point.
-    public func band(_ point: LossScenario.Point) -> ClosedRange<Double> {
-        max(point.dB - variation, LossTable.range.lowerBound)...min(point.dB + variation, LossTable.range.upperBound)
+    /// Where the loss may be at a time in seconds, with straight lines between.
+    public struct Band: Equatable, Sendable {
+        public let seconds: Double
+        public let range: ClosedRange<Double>
+    }
+
+    /// Empty for a loss that doesn't vary. It bends at the points, and where an edge meets what a loss can be.
+    public var bands: [Band] {
+        guard variation > 0 else { return [] }
+        let limits = LossTable.range
+        func band(_ tenths: Double, _ dB: Double) -> Band {
+            Band(seconds: tenths / 10, range: max(dB - variation, limits.lowerBound)...min(dB + variation, limits.upperBound))
+        }
+        return points.prefix(1).map { band(Double($0.tenths), $0.dB) } + zip(points, points.dropFirst()).flatMap { a, b in
+            let bends = [limits.lowerBound + variation, limits.upperBound - variation].filter { min(a.dB, b.dB) < $0 && $0 < max(a.dB, b.dB) }
+                .map { (part: ($0 - a.dB) / (b.dB - a.dB), dB: $0) }.sorted { $0.part < $1.part }
+            return bends.map { band(Double(a.tenths) + $0.part * Double(b.tenths - a.tenths), $0.dB) } + [band(Double(b.tenths), b.dB)]
+        }
     }
 
     public static func all(of draft: ScenarioDraft) -> [ScenarioCurve] {

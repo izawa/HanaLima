@@ -3149,26 +3149,26 @@
 元: WirelessScenarioSection
 
 - `body`
-  - 106　文字列　秒 ／ Seconds
-  - 106　文字列　減衰（dB） ／ Loss (dB)
-  - 106　文字列　減衰（dB） ／ Loss (dB)
-  - 107　文字列　組 ／ Pair
-  - 109　文字列　組 ／ Pair
-  - 114　文字列　秒 ／ Seconds
-  - 114　文字列　減衰（dB） ／ Loss (dB)
-  - 115　文字列　組 ／ Pair
-  - 117　文字列　組 ／ Pair
-  - 122　文字列　秒 ／ Seconds
-  - 123　文字列　減衰（dB） ／ Loss (dB)
-  - 125　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+  - 107　文字列　秒 ／ Seconds
+  - 107　文字列　減衰（dB） ／ Loss (dB)
+  - 107　文字列　減衰（dB） ／ Loss (dB)
+  - 108　文字列　組 ／ Pair
+  - 110　文字列　組 ／ Pair
+  - 115　文字列　秒 ／ Seconds
+  - 115　文字列　減衰（dB） ／ Loss (dB)
+  - 116　文字列　組 ／ Pair
+  - 118　文字列　組 ／ Pair
+  - 123　文字列　秒 ／ Seconds
+  - 124　文字列　減衰（dB） ／ Loss (dB)
+  - 126　文字列　時間と減衰のグラフ ／ Graph of the loss over time
 
-## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:130）
+## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:131）
 元: WirelessWindow
 
 - `body`
-  - 138　ボタン　シナリオを中止 ／ Cancel Scenario
-  - 140　ラベル　シナリオを実行中 ／ Scenario running
-  - 141　文　… 秒 / … 秒 ／ … of … s
+  - 139　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 141　ラベル　シナリオを実行中 ／ Scenario running
+  - 142　文　… 秒 / … 秒 ／ … of … s
 
 ## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:289）
 元: WirelessWindow

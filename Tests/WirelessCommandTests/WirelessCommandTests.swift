@@ -77,7 +77,10 @@ struct WirelessCommandTests {
 
     @Test func drawsHowFarALossMayStray() throws {
         let curve = try #require(ScenarioCurve.all(of: try ScenarioDraft(yaml: "seed: 9\ntracks: [{between: [ap, a], loss: [[0, 1], [60, 100]], variation: 2.5, interval: 60}]")).first)
-        #expect(curve.points.map(curve.band) == [0...3.5, 97.5...102.5])
+        #expect(curve.bands.map(\.range) == [0...3.5, 0...5, 97.5...102.5] && curve.bands.map(\.seconds)[1] == 1.5 / 99 * 60)
+        // Down across both limits, then a jump, which stays one.
+        let wild = try #require(ScenarioCurve.all(of: try ScenarioDraft(yaml: "tracks: [{between: [ap, a], loss: [[0, 200], [10, 0], [10, 50]], variation: 20}]")).first)
+        #expect(wild.bands == [(0, 180...200), (1, 160...200), (9, 0...40), (10, 0...20), (10, 0...40), (10, 30...70)].map { .init(seconds: $0.0, range: $0.1) })
     }
 
     @Test func drawsLongScenariosWithFewPoints() throws {

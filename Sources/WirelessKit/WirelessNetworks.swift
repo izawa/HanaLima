@@ -58,8 +58,10 @@ public struct WirelessNetworks: Sendable {
         guard FileManager.default.fileExists(atPath: definition.path) else { throw WirelessRefusal.noNetwork(id.uuidString.lowercased()) }
         try Radios.checkUnused(id, among: try await vms())
         agents.unregisterWireless(id)
+        // First what the definition stands for, so that a failure can be tried again.
+        let records = ScenarioRecord.directory(of: id)
+        if FileManager.default.fileExists(atPath: records.path) { try FileManager.default.removeItem(at: records) }
         try FileManager.default.removeItem(at: definition)
-        try? FileManager.default.removeItem(at: ScenarioRecord.directory(of: id))
     }
 
     /// Changes the losses of the running network, or only asks. Starts its helper if need be.

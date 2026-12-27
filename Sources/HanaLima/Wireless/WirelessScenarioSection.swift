@@ -100,10 +100,11 @@ private struct ScenarioChart: View, Equatable {
 
     var body: some View {
         Chart {
-            ForEach(curves.filter { $0.variation > 0 }) { curve in
-                ForEach(curve.points.indices, id: \.self) { index in
-                    let point = curve.points[index], band = curve.band(point)
-                    AreaMark(x: .value("秒", Double(point.tenths) / 10), yStart: .value("減衰（dB）", band.lowerBound), yEnd: .value("減衰（dB）", band.upperBound),
+            ForEach(curves) { curve in
+                let bands = curve.bands
+                ForEach(bands.indices, id: \.self) { index in
+                    let band = bands[index]
+                    AreaMark(x: .value("秒", band.seconds), yStart: .value("減衰（dB）", band.range.lowerBound), yEnd: .value("減衰（dB）", band.range.upperBound),
                              series: .value("組", curve.id))
                 }
                 .foregroundStyle(by: .value("組", curve.name))
