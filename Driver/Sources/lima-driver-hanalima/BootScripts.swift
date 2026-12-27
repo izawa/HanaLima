@@ -24,9 +24,12 @@ enum BootScripts {
     modprobe mac80211_hwsim 2>/dev/null || { echo "hanalima: this kernel has no mac80211_hwsim; no Wi-Fi" >&2; exit 0; }
     # Only the simulated ones: a real adapter passed to the VM may be wlan0.
     number=0
-    for radio in /sys/class/net/*; do
-      [ "$(basename "$(readlink -f "$radio/device/driver")")" = mac80211_hwsim ] || continue
-      name=$(basename "$radio")
+    for phy in /sys/class/ieee80211/*; do
+      [ "$(basename "$(readlink -f "$phy/device/driver")")" = mac80211_hwsim ] || continue
+      # The interface the driver made, not one that somebody added: the first.
+      name=$(for i in "$phy"/device/net/*; do [ -e "$i/ifindex" ] && echo "$(cat "$i/ifindex") ${i##*/}"; done | sort -n | head -n 1 | cut -d' ' -f2)
+      [ -n "$name" ] || continue
+      radio=/sys/class/net/$name
       case $number in 0) address=\#(mac) ;; 1) address=\#(mac.next) ;; *) break ;; esac
       number=$((number + 1))
       if [ -d /etc/systemd ]; then

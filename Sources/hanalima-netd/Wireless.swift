@@ -170,12 +170,7 @@ private final class WirelessClient: @unchecked Sendable {
         while true {
             lock.lock()
             while queue.isEmpty, !isOver { lock.wait() }
-            var bytes: [UInt8] = []
-            queue.drain { message in
-                guard bytes.count < 1 << 18 else { return false }
-                bytes += WirelessRelay.framed(message)
-                return true
-            }
+            let bytes = queue.takeFramed()
             lock.unlock()
             guard !bytes.isEmpty, WirelessRelay.write(bytes, to: fd) else { break }
         }

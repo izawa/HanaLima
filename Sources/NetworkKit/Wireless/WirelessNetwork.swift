@@ -163,6 +163,17 @@ public struct RelayQueue: Sendable {
         items.removeFirst(used)
     }
 
+    /// Messages to write in one go, as they go over the socket: all, or until there are `limit` bytes.
+    public mutating func takeFramed(limit: Int = 1 << 18) -> [UInt8] {
+        var bytes: [UInt8] = []
+        drain { message in
+            guard bytes.count < limit else { return false }
+            bytes += WirelessRelay.framed(message)
+            return true
+        }
+        return bytes
+    }
+
     public mutating func removeAll() { items = []; frames = 0 }
 }
 

@@ -10,7 +10,7 @@ import Testing
 /// the air; the network survives its helper. Needs `scripts/build-app.sh release` first (a debug helper
 /// is too slow for the speeds checked here), macOS 27 and the
 /// Internet (packages). About 4 minutes. `HANALIMA_E2E_KEEP=1` leaves everything in place.
-@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1" && ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
 struct WirelessEndToEndTests {
     static let drivers = URL(filePath: FileManager.default.currentDirectoryPath)
         .appending(path: "build/HanaLima.app/Contents/Helpers/HanaLimaDriver.app/Contents/MacOS")
@@ -39,8 +39,6 @@ struct WirelessEndToEndTests {
         let helper = ObservationEndToEndTests.bundledHelper
         try #require(FileManager.default.isExecutableFile(atPath: helper.path), "run scripts/build-app.sh first")
         let keep = ProcessInfo.processInfo.environment["HANALIMA_E2E_KEEP"] == "1"
-        try network.save()
-        try agents.install(network, helper: helper)
         E2ECleanup.deleteInstances(guests.map(\.vm))
         defer {
             if !keep {
@@ -49,6 +47,8 @@ struct WirelessEndToEndTests {
                 try? FileManager.default.removeItem(at: WirelessNetwork.definition(of: network.id))
             }
         }
+        try network.save()
+        try agents.install(network, helper: helper)
         // One after another by some seconds: three at once have failed to boot for other reasons.
         try await each { index, guest in
             try await Task.sleep(for: .seconds(8 * index))
@@ -144,10 +144,13 @@ struct WirelessEndToEndTests {
         #expect(back > 250, "\(back) Mbit/s after coming back")
 
         // The helper dies. launchd starts another, the drivers connect again, the guests notice little.
-        let label = network.agent.label
-        _ = try? Process.run(URL(filePath: "/bin/launchctl"), arguments: ["kill", "SIGKILL", "gui/\(getuid())/\(label)"]).waitUntilExit()
+        let helperProcess = ["-f", "hanalima-netd --wireless \(network.id)"]
+        let before = try tool("/usr/bin/pgrep", helperProcess)
+        #expect(!before.isEmpty)
+        _ = try tool("/usr/bin/pkill", ["-KILL"] + helperProcess)
         for _ in 0..<150 where (try? WirelessControl.send(.init(), to: network.id).connected.count) != 3 { try await Task.sleep(for: .milliseconds(200)) }
         #expect(try WirelessControl.send(.init(), to: network.id).connected.count == 3)
+        #expect(try tool("/usr/bin/pgrep", helperProcess) != before)
         try await waitForLink(wpa3, up: true)
         #expect(try await sh(wpa3, "for i in $(seq 60); do ping -q -c 1 -W 1 \(ap.ip) >/dev/null && break; done; ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
         let again = try await speed(wpa3)
@@ -192,6 +195,18 @@ struct WirelessEndToEndTests {
         let json = try await sh(guest, "iperf3 -J -t 4 -O 1 -p \(port) -c \(ap.ip) --connect-timeout 5000 \(down ? "-R" : "")")
         let end = (try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])?["end"] as? [String: Any]
         return (((end?["sum_received"] as? [String: Any])?["bits_per_second"] as? Double ?? 0) / 1e5).rounded() / 10
+    }
+
+    private func tool(_ path: String, _ arguments: [String]) throws -> String {
+        let process = Process(), pipe = Pipe()
+        process.executableURL = URL(filePath: path)
+        process.arguments = arguments
+        process.standardOutput = pipe
+        try process.run()
+        let output = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        try #require(process.terminationStatus == 0, "\(path) \(arguments)")
+        return String(decoding: output, as: UTF8.self)
     }
 
     @discardableResult
