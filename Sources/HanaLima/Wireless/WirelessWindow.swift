@@ -176,7 +176,7 @@ struct WirelessWindow: View {
                 let radios = Radios(of: id, among: try await client.list())
                 let scenario = try ScenarioDraft(yaml: yaml).resolved(radios)
                 try await $0.run(scenario, names: radios.names, in: id)
-                model.wirelessScenarioRuns[id] = (scenario.id, yaml)
+                await MainActor.run { model.wirelessScenarioRuns[id] = (scenario.id, yaml) }
             }
             await monitor.refresh()
         }
