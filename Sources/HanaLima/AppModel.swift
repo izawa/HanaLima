@@ -143,6 +143,8 @@ final class AppModel {
     var wirelessNetworks: [WirelessNetwork] = []
     /// The scenarios being written, by network.
     var wirelessScenarioDrafts: [UUID: String] = [:]
+    /// The scenarios started last from this app, by network, with their text.
+    var wirelessScenarioRuns: [UUID: (scenario: UUID, yaml: String)] = [:]
     var unreadableWireless: [UUID] = []
     /// macOS's DHCP leases (written by vmnet), for showing VM addresses.
     var dhcpLeases: [DHCPLease] = []

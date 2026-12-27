@@ -83,6 +83,13 @@ struct WirelessCommandTests {
         #expect(wild.bands == [(0, 180...200), (1, 160...200), (9, 0...40), (10, 0...20), (10, 0...40), (10, 30...70)].map { .init(seconds: $0.0, range: $0.1) })
     }
 
+    @Test func followsAScenarioAlongItsDrawing() throws {
+        let curves = ScenarioCurve.all(of: try ScenarioDraft(yaml: "tracks: [{between: [ap, a], loss: [[0, 50], [10, 90], [10, 60], [20, 60]]}, {from: ap, to: b, loss: [[0, 60], [5, 70]]}]"))
+        #expect([-1, 0, 2.5, 9.99, 10, 15, 20, 30].map { curves[0].loss(at: $0)?.rounded() } == [50, 50, 60, 90, 60, 60, 60, 60])
+        // A short track stays at its last loss.
+        #expect([2.5, 5, 20].map { curves[1].loss(at: $0) } == [65, 70, 70])
+    }
+
     @Test func drawsLongScenariosWithFewPoints() throws {
         // An hour with one break of a second, and a short track.
         let long = (0...3600).map { "[\($0), \($0 == 1801 ? 130 : 50 + $0 % 7)]" }.joined(separator: ", ")

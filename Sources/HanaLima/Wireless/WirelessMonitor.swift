@@ -8,6 +8,8 @@ import WirelessKit
 @MainActor @Observable
 final class WirelessMonitor {
     private(set) var response: WirelessControl.Response?
+    /// When `response` came.
+    private(set) var answered = Date.distantPast
     private(set) var failure: String?
     private var waiting: [LossTable.Direction: Double] = [:]
     private var sent: [LossTable.Direction: Double] = [:]
@@ -38,6 +40,7 @@ final class WirelessMonitor {
             do {
                 // In a task of its own: closing the window cancels this one.
                 response = try await Task { [id, tool = isRegistered ? nil : tool] in try await Self.send(changes, to: id, tool) }.value
+                answered = .now
                 isRegistered = true
                 failure = nil
             } catch {

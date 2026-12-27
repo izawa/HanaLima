@@ -13,6 +13,7 @@ struct WirelessScenarioSection: View {
     /// Whether a scenario or something else keeps this one from starting now.
     let isBlocked: Bool
     let start: (String) -> Void
+    let monitor: WirelessMonitor
     @State private var isImporting = false
     @State private var importError: String?
     /// What was read last, which may be an older text: a long one takes a second.
@@ -49,7 +50,7 @@ struct WirelessScenarioSection: View {
             if let problem {
                 Text(verbatim: problem).font(.caption).foregroundStyle(.red)
             } else {
-                ScenarioChart(curves: reading?.curves ?? []).equatable()
+                ScenarioChart(curves: reading?.curves ?? [], run: drawnRun, monitor: monitor).equatable()
             }
             HStack {
                 Button("ファイルから読み込む…") { isImporting = true }
@@ -66,6 +67,12 @@ struct WirelessScenarioSection: View {
             Text("組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。")
                 .font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    /// The scenario started last from this app, if the drawing is of that one.
+    private var drawnRun: UUID? {
+        guard let run = model.wirelessScenarioRuns[id], run.yaml == reading?.text else { return nil }
+        return run.scenario
     }
 
     /// What is wrong with the text, or with it for the VMs there are now.
@@ -97,6 +104,11 @@ struct WirelessScenarioSection: View {
 
 private struct ScenarioChart: View, Equatable {
     let curves: [ScenarioCurve]
+    let run: UUID?
+    let monitor: WirelessMonitor
+
+    /// Not drawn again for every answer of the helper: only the line across it moves.
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.curves == b.curves && a.run == b.run }
 
     var body: some View {
         Chart {
@@ -122,8 +134,48 @@ private struct ScenarioChart: View, Equatable {
         .chartYScale(domain: .automatic(includesZero: false))
         .chartXAxisLabel("秒")
         .chartYAxisLabel("減衰（dB）")
+        .chartOverlay { proxy in
+            if let run { ScenarioPlayhead(proxy: proxy, curves: curves, run: run, monitor: monitor) }
+        }
         .frame(height: 180)
         .accessibilityLabel("時間と減衰のグラフ")
+    }
+}
+
+/// Where the running scenario is in its drawing. Between two answers of the helper it moves with the clock.
+private struct ScenarioPlayhead: View {
+    let proxy: ChartProxy
+    let curves: [ScenarioCurve]
+    let run: UUID
+    let monitor: WirelessMonitor
+
+    var body: some View {
+        if let scenario = monitor.response?.scenario, scenario.id == run {
+            GeometryReader { geometry in
+                if let plot = proxy.plotFrame.map({ geometry[$0] }) {
+                    TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
+                        let seconds = min(max(scenario.elapsed + timeline.date.timeIntervalSince(monitor.answered), 0), scenario.duration)
+                        if let x = proxy.position(forX: seconds) {
+                            Rectangle().fill(.primary).frame(width: 1, height: plot.height)
+                                .position(x: plot.minX + x, y: plot.midY)
+                            ForEach(curves) { curve in
+                                if let y = curve.loss(at: seconds).flatMap({ proxy.position(forY: $0) }) {
+                                    Circle().fill(.background).stroke(.primary, lineWidth: 1.5).frame(width: 8, height: 8)
+                                        .position(x: plot.minX + x, y: plot.minY + y)
+                                }
+                            }
+                            Text("\(seconds.formatted(.number.precision(.fractionLength(1)))) 秒")
+                                .font(.caption).monospacedDigit()
+                                // Above the plot, and left of the axis's label there.
+                                .position(x: plot.minX + min(max(x, 24), plot.width - 50), y: plot.minY - 10)
+                        }
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            // The status at the top of the window says it.
+            .accessibilityHidden(true)
+        }
     }
 }
 

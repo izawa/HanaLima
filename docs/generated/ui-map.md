@@ -3095,24 +3095,24 @@
 - `scenario`
   - 134　開閉　時間とともに変える（シナリオ） ／ Change over Time (Scenario)
 - 175　文字列　シナリオを開始できませんでした ／ Couldn’t Start the Scenario
-- 187　文字列　シナリオを中止できませんでした ／ Couldn’t Cancel the Scenario
+- 189　文字列　シナリオを中止できませんでした ／ Couldn’t Cancel the Scenario
 - `details`
-  - 199　開閉　向きごとの値 ／ Values for Each Direction
-  - 202　文　送信 → 受信 ／ From → To
-  - 203　文　減衰（dB） ／ Loss (dB)
-  - 204　文　周波数 ／ Frequency
-  - 205　文　受信の強さ ／ Signal
-  - 206　文　最後の送信速度 ／ Last rate
-  - 207　文　フレーム ／ Frames
-  - 208　文　再送 ／ Retries
-  - 209　文　失敗 ／ Failed
-  - 228　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
+  - 201　開閉　向きごとの値 ／ Values for Each Direction
+  - 204　文　送信 → 受信 ／ From → To
+  - 205　文　減衰（dB） ／ Loss (dB)
+  - 206　文　周波数 ／ Frequency
+  - 207　文　受信の強さ ／ Signal
+  - 208　文　最後の送信速度 ／ Last rate
+  - 209　文　フレーム ／ Frames
+  - 210　文　再送 ／ Retries
+  - 211　文　失敗 ／ Failed
+  - 230　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 249　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
-  - 251　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 253　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 258　ボタン　値を保存 ／ Save Values
-- 272　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 251　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
+  - 253　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 255　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 260　ボタン　値を保存 ／ Save Values
+- 274　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
 ## WirelessRecordSection（Sources/HanaLima/Wireless/WirelessRecordSection.swift:7）
 元: WirelessWindow
@@ -3142,54 +3142,60 @@
 中: CodeEditor、ScenarioChart ／ 元: WirelessWindow
 
 - `body`
-  - 41　文字列　シナリオ ／ Scenario
-  - 55　ボタン　ファイルから読み込む… ／ Load from File…
-  - 57　ボタン　開始 ／ Start
-  - 64　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
-  - 66　文　組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。 ／ With variation: 3 in a pair, the loss varies by up to 3 dB either way. interval says how fast: the seconds from one value to the next (0.5 when left out). The same seed gives the same variation.
-- 88　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
+  - 42　文字列　シナリオ ／ Scenario
+  - 56　ボタン　ファイルから読み込む… ／ Load from File…
+  - 58　ボタン　開始 ／ Start
+  - 65　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
+  - 67　文　組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。 ／ With variation: 3 in a pair, the loss varies by up to 3 dB either way. interval says how fast: the seconds from one value to the next (0.5 when left out). The same seed gives the same variation.
+- 95　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
 
-## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:98）
-元: WirelessScenarioSection
+## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:105）
+中: ScenarioPlayhead ／ 元: WirelessScenarioSection
 
 - `body`
-  - 107　文字列　秒 ／ Seconds
-  - 107　文字列　減衰（dB） ／ Loss (dB)
-  - 107　文字列　減衰（dB） ／ Loss (dB)
-  - 108　文字列　組 ／ Pair
-  - 110　文字列　組 ／ Pair
-  - 115　文字列　秒 ／ Seconds
-  - 115　文字列　減衰（dB） ／ Loss (dB)
-  - 116　文字列　組 ／ Pair
-  - 118　文字列　組 ／ Pair
-  - 123　文字列　秒 ／ Seconds
-  - 124　文字列　減衰（dB） ／ Loss (dB)
-  - 126　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+  - 119　文字列　秒 ／ Seconds
+  - 119　文字列　減衰（dB） ／ Loss (dB)
+  - 119　文字列　減衰（dB） ／ Loss (dB)
+  - 120　文字列　組 ／ Pair
+  - 122　文字列　組 ／ Pair
+  - 127　文字列　秒 ／ Seconds
+  - 127　文字列　減衰（dB） ／ Loss (dB)
+  - 128　文字列　組 ／ Pair
+  - 130　文字列　組 ／ Pair
+  - 135　文字列　秒 ／ Seconds
+  - 136　文字列　減衰（dB） ／ Loss (dB)
+  - 141　文字列　時間と減衰のグラフ ／ Graph of the loss over time
 
-## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:131）
+## ScenarioPlayhead（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:146）
+元: ScenarioChart
+
+- `body`
+  - 167　文　… 秒 ／ … s
+
+## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:183）
 元: WirelessWindow
 
 - `body`
-  - 139　ボタン　シナリオを中止 ／ Cancel Scenario
-  - 141　ラベル　シナリオを実行中 ／ Scenario running
-  - 142　文　… 秒 / … 秒 ／ … of … s
+  - 191　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 193　ラベル　シナリオを実行中 ／ Scenario running
+  - 194　文　… 秒 / … 秒 ／ … of … s
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:301）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:303）
 元: WirelessWindow
 
 - `body`
-  - 318　文　減衰 … dB ／ Loss … dB
-  - 320　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
-  - 323　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 329　文　近い ／ Near
-  - 329　文　遠い ／ Far
-  - 332　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+  - 320　文　減衰 … dB ／ Loss … dB
+  - 322　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
+  - 325　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 331　文　近い ／ Near
+  - 331　文　遠い ／ Far
+  - 334　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:343）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:345）
 元: WirelessWindow
 
 - `body`
-  - 352　入力欄　減衰（dB） ／ Loss (dB)
+  - 354　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

@@ -502,29 +502,29 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:117）
 
-- 487　文字列　一時停止中 ／ Paused
-- 488　文字列　休止中 ／ Hibernated
-- 489　文字列　作成中 ／ Creating
-- 637　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 736　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 737　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 761　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 767　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 777　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 778　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 788　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 799　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 800　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 871　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 877　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 882　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 886　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 894　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 899　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 904　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 915　文字列　…に失敗しました ／ … failed
-- 957　文字列　処理中です。 ／ Busy.
-- 996　文字列　… の…に失敗しました ／ …: … failed
+- 489　文字列　一時停止中 ／ Paused
+- 490　文字列　休止中 ／ Hibernated
+- 491　文字列　作成中 ／ Creating
+- 639　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 738　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 739　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 763　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 769　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 779　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 780　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 790　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 801　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 802　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 873　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 879　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 884　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 888　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 896　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 901　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 906　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 917　文字列　…に失敗しました ／ … failed
+- 959　文字列　処理中です。 ／ Busy.
+- 998　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
@@ -609,39 +609,39 @@
 - 175　文字列　新しい HanaLima を「アプリケーション」フォルダに用意できませんでした。 ／ The new HanaLima couldn’t be prepared in the Applications folder.
 - 274　文字列　HanaLima を入れ替えられませんでした。今のバージョンのまま動いています。 ／ HanaLima couldn’t be replaced. The current version keeps running.
 
-## LossScenario（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:149）
+## LossScenario（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:201）
 
-- 152　文字列　… 番目の組の … 番目の点:  ／ Pair …, point …: 
-- 153　文字列　… 番目の組:  ／ Pair …: 
-- 163　文字列　YAML を読めません: … ／ Can’t read the YAML: …
-- 164　文字列　1 MiB より長いシナリオは使えません。 ／ A scenario can’t be longer than 1 MiB.
-- 165　文字列　「&」と「*」は、コメントの中でも使えません。 ／ “&” and “*” can’t be used, not even in comments.
-- 166　文字列　tracks に、組を 1 つ以上書いてください。 ／ Give tracks a list of at least one pair.
-- 167　文字列　… の項目を書いてください。 ／ Write the key ….
-- 168　文字列　「…」という項目はありません。 ／ There is no key “…”.
-- 169　文字列　between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。 ／ Write either between: [VM, VM] or from: VM and to: VM.
-- 170　文字列　loss に、[秒, 減衰（dB）] の点を並べてください。 ／ Give loss a list of points, each [seconds, loss in dB].
-- 171　文字列　[秒, 減衰（dB）] の形で書いてください。 ／ Write it as [seconds, loss in dB].
-- 172　文字列　秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは …）。 ／ Write the seconds like 12 or 12.5, in steps of 0.1 (now it is …).
-- 173　文字列　減衰は 80 や 80.5 のように書いてください（いまは …）。 ／ Write the loss like 80 or 80.5 (now it is …).
-- 174　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
-- 175　文字列　点は、全部で … 個までです。 ／ There can be at most … points in all.
-- 176　文字列　違う仮想マシンを 2 台書いてください。 ／ Write two different virtual machines.
-- 177　文字列　同じ向きが、前の組にもあります。 ／ An earlier pair has the same direction.
-- 178　文字列　最初の点は 0 秒にしてください。 ／ The first point must be at 0 seconds.
-- 179　文字列　前の点より早い時刻です。 ／ This is earlier than the point before.
-- 180　文字列　同じ時刻に書ける点は 2 つまでです。 ／ There can be at most two points at the same time.
-- 181　文字列　0 秒より後の点を書いてください。 ／ Write a point later than 0 seconds.
-- 182　文字列　seed には 0〜… の整数を書いてください（いまは …）。 ／ seed must be a whole number from 0 to … (now …).
-- 183　文字列　variation には …〜… dB の数を書いてください（いまは …）。 ／ variation must be a number from … to … dB (now …).
-- 184　文字列　interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは …）。 ／ interval must be from 0.1 to 60 seconds in steps of 0.1 (now …).
-- 185　文字列　interval を書くときは、variation も書いてください。 ／ interval needs a variation.
+- 204　文字列　… 番目の組の … 番目の点:  ／ Pair …, point …: 
+- 205　文字列　… 番目の組:  ／ Pair …: 
+- 215　文字列　YAML を読めません: … ／ Can’t read the YAML: …
+- 216　文字列　1 MiB より長いシナリオは使えません。 ／ A scenario can’t be longer than 1 MiB.
+- 217　文字列　「&」と「*」は、コメントの中でも使えません。 ／ “&” and “*” can’t be used, not even in comments.
+- 218　文字列　tracks に、組を 1 つ以上書いてください。 ／ Give tracks a list of at least one pair.
+- 219　文字列　… の項目を書いてください。 ／ Write the key ….
+- 220　文字列　「…」という項目はありません。 ／ There is no key “…”.
+- 221　文字列　between: [仮想マシン, 仮想マシン] か、from: 仮想マシン と to: 仮想マシン のどちらかを書いてください。 ／ Write either between: [VM, VM] or from: VM and to: VM.
+- 222　文字列　loss に、[秒, 減衰（dB）] の点を並べてください。 ／ Give loss a list of points, each [seconds, loss in dB].
+- 223　文字列　[秒, 減衰（dB）] の形で書いてください。 ／ Write it as [seconds, loss in dB].
+- 224　文字列　秒は 12 や 12.5 のように、0.1 秒の単位で書いてください（いまは …）。 ／ Write the seconds like 12 or 12.5, in steps of 0.1 (now it is …).
+- 225　文字列　減衰は 80 や 80.5 のように書いてください（いまは …）。 ／ Write the loss like 80 or 80.5 (now it is …).
+- 226　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
+- 227　文字列　点は、全部で … 個までです。 ／ There can be at most … points in all.
+- 228　文字列　違う仮想マシンを 2 台書いてください。 ／ Write two different virtual machines.
+- 229　文字列　同じ向きが、前の組にもあります。 ／ An earlier pair has the same direction.
+- 230　文字列　最初の点は 0 秒にしてください。 ／ The first point must be at 0 seconds.
+- 231　文字列　前の点より早い時刻です。 ／ This is earlier than the point before.
+- 232　文字列　同じ時刻に書ける点は 2 つまでです。 ／ There can be at most two points at the same time.
+- 233　文字列　0 秒より後の点を書いてください。 ／ Write a point later than 0 seconds.
+- 234　文字列　seed には 0〜… の整数を書いてください（いまは …）。 ／ seed must be a whole number from 0 to … (now …).
+- 235　文字列　variation には …〜… dB の数を書いてください（いまは …）。 ／ variation must be a number from … to … dB (now …).
+- 236　文字列　interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは …）。 ／ interval must be from 0.1 to 60 seconds in steps of 0.1 (now …).
+- 237　文字列　interval を書くときは、variation も書いてください。 ／ interval needs a variation.
 
-## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:282）
+## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:284）
 
-- 292　文字列　…・規格は不明 ／ …, standard unknown
-- 293　文字列　…・… ／ …, …
-- 297　文字列　…・… MHz 幅 ／ …, … MHz wide
+- 294　文字列　…・規格は不明 ／ …, standard unknown
+- 295　文字列　…・… ／ …, …
+- 299　文字列　…・… MHz 幅 ／ …, … MHz wide
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 

@@ -31,6 +31,15 @@ public struct ScenarioCurve: Equatable, Sendable, Identifiable {
         }
     }
 
+    /// The loss as drawn at a time in seconds. At a jump it is the one after.
+    public func loss(at seconds: Double) -> Double? {
+        let tenths = seconds * 10
+        guard let after = points.firstIndex(where: { Double($0.tenths) > tenths }) else { return points.last?.dB }
+        guard after > 0 else { return points.first?.dB }
+        let a = points[after - 1], b = points[after]
+        return a.dB + (b.dB - a.dB) * (tenths - Double(a.tenths)) / Double(b.tenths - a.tenths)
+    }
+
     public static func all(of draft: ScenarioDraft) -> [ScenarioCurve] {
         let end = draft.tracks.compactMap(\.points.last?.tenths).max() ?? 0
         return zip(1..., draft.tracks).map { number, track in

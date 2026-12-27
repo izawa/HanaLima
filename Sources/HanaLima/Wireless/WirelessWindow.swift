@@ -133,7 +133,7 @@ struct WirelessWindow: View {
         Section {
             DisclosureGroup("時間とともに変える（シナリオ）", isExpanded: $showsScenario) {
                 WirelessScenarioSection(id: id, radios: Radios(of: id, among: model.instances), example: example(network, board),
-                                        isBlocked: isLocked(board) || isSaving || monitor.failure != nil, start: startScenario)
+                                        isBlocked: isLocked(board) || isSaving || monitor.failure != nil, start: startScenario, monitor: monitor)
             }
         }
     }
@@ -174,7 +174,9 @@ struct WirelessWindow: View {
             guard await monitor.settle() else { return }
             alert = await model.wirelessFailure(String(localized: "シナリオを開始できませんでした")) { [id] in
                 let radios = Radios(of: id, among: try await client.list())
-                try await $0.run(ScenarioDraft(yaml: yaml).resolved(radios), names: radios.names, in: id)
+                let scenario = try ScenarioDraft(yaml: yaml).resolved(radios)
+                try await $0.run(scenario, names: radios.names, in: id)
+                model.wirelessScenarioRuns[id] = (scenario.id, yaml)
             }
             await monitor.refresh()
         }
