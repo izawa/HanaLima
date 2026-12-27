@@ -27,7 +27,10 @@ struct AgentRegistrationEndToEndTests {
         bootout.waitUntilExit()
         #expect(agents.isInstalled(network.name))
         // launchctl may return before launchd has forgotten the job.
-        for _ in 0..<100 where !agents.needsRegistration(network.name) { Thread.sleep(forTimeInterval: 0.05) }
+        for _ in 0..<100 {
+            if agents.needsRegistration(network.name) { break }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
         #expect(agents.needsRegistration(network.name))
 
         try agents.install(network)
