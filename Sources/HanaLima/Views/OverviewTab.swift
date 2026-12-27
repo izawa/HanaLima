@@ -118,7 +118,7 @@ struct OverviewTab: View {
             }
 
             if instance.isRunning, instance.usesHanaLimaDriver, let network = model.wirelessNetwork(of: instance), let radio = RadioSetting(instance.wirelessOption) {
-                WirelessReceptionSection(network: network, nic: radio.nic)
+                WirelessReceptionSection(name: instance.name, network: network, nic: radio.nic)
             }
 
             Section("ネットワーク") {

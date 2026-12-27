@@ -32,15 +32,22 @@ struct WirelessClientsSection: View {
     }
 }
 
-/// Of a VM that isn't connected to an access point.
-struct WirelessClientState: View {
+/// Of a VM that isn't connected to an access point on the air.
+struct WirelessState: View {
+    let vm: WirelessBoard.VM
+    /// Of the whole network.
     let clients: [WirelessBoard.Client]
 
     var body: some View {
-        if clients.contains(where: { $0.state == .joining }) {
-            Text("アクセスポイントへの接続を試しています").foregroundStyle(.secondary)
-        } else {
-            Text("アクセスポイントに未接続").foregroundStyle(clients.isEmpty ? Color.secondary : .orange)
+        let own = clients.filter { $0.nic == vm.nic }
+        switch vm.state {
+        case .noRadio: Text("無線の NIC が動いていません").foregroundStyle(.orange)
+        case .unknown: Text(verbatim: "—")
+        case .notRunning(let status): Text(status.label)
+        // Its access point's VM is paused, perhaps. It doesn't know yet.
+        case .connected where own.contains { $0.state == .connected }: Text("接続先のアクセスポイントの電波が止まっています").foregroundStyle(.orange)
+        case .connected where own.contains { $0.state == .joining }: Text("アクセスポイントへの接続を試しています").foregroundStyle(.secondary)
+        case .connected: Text("アクセスポイントに未接続").foregroundStyle(own.isEmpty ? Color.secondary : .orange)
         }
     }
 }
@@ -49,6 +56,7 @@ struct WirelessClientState: View {
 /// The helper works all of it out; the guest isn't asked.
 struct WirelessReceptionSection: View {
     @Environment(AppModel.self) private var model
+    let name: String
     let network: WirelessNetwork
     let nic: UUID
     @State private var monitor = WirelessMonitor()
@@ -60,7 +68,7 @@ struct WirelessReceptionSection: View {
             ForEach(own) { WirelessClientsSection(accessPoint: $0, clients: board?.clients(of: $0) ?? []) }
             if own.isEmpty {
                 Section("無線 LAN: \(network.name)") {
-                    if let board, monitor.response != nil { station(board) } else { Text(verbatim: "—").foregroundStyle(.secondary) }
+                    if let board, let vm = board.vms.first(where: { $0.name == name }) { station(vm, board) } else { Text(verbatim: "—").foregroundStyle(.secondary) }
                 }
             }
         }
@@ -69,15 +77,15 @@ struct WirelessReceptionSection: View {
         }
     }
 
-    @ViewBuilder private func station(_ board: WirelessBoard) -> some View {
-        let clients = board.clients.filter { $0.nic == nic }, connected = clients.filter { $0.state == .connected }
-        let receptions = board.receptions(of: nic)
+    @ViewBuilder private func station(_ vm: WirelessBoard.VM, _ board: WirelessBoard) -> some View {
+        let connected = board.accessPoints.flatMap(board.clients(of:)).filter { $0.nic == nic }
+        let receptions = vm.state == .connected ? board.receptions(of: nic) : []
         ForEach(connected) { client in
             let reception = receptions.first { $0.accessPoint.address == client.accessPoint }
             row(name: reception?.accessPoint.name ?? board.accessPoints.first { $0.address == client.accessPoint }?.name ?? client.accessPoint,
                 channel: client.channel, signal: reception?.signal, isConnected: true)
         }
-        if connected.isEmpty { WirelessClientState(clients: clients) }
+        if connected.isEmpty { WirelessState(vm: vm, clients: board.clients) }
         let others = receptions.filter { other in !connected.contains { $0.accessPoint == other.accessPoint.address } }
         if !others.isEmpty {
             Text("ほかに届いている電波").font(.caption).foregroundStyle(.secondary)

@@ -27530,6 +27530,22 @@
         }
       }
     },
+    "接続先のアクセスポイントの電波が止まっています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its access point has stopped transmitting"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続先のアクセスポイントの電波が止まっています"
+          }
+        }
+      }
+    },
     "損失 %@ %%": {
       "localizations": {
         "en": {

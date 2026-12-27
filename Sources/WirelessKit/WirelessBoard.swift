@@ -89,6 +89,8 @@ public struct WirelessBoard: Sendable {
     /// Every direction between two of the VMs, but for `copies`.
     public var links: [Link]
 
+    private let losses: LossTable
+
     /// Without `now`, the helper's answer, as saved. `asked` are changes that it hasn't answered yet.
     public init(_ network: WirelessNetwork, _ radios: Radios, now: WirelessControl.Response?, asked: [LossTable.Change] = []) throws {
         let saved = try network.lossTable()
@@ -99,6 +101,7 @@ public struct WirelessBoard: Sendable {
         }
         try losses.apply(asked)
         defaultLoss = losses.defaultLoss
+        self.losses = losses
         let connected = Dictionary((now?.connected ?? []).map { ($0.id, $0.addresses) }) { a, _ in a }
         let traffic = Dictionary(grouping: now?.links ?? [], by: \.link.direction)
             .mapValues { $0.map { Traffic(frequency: $0.link.frequency, statistics: $0.statistics) }.sorted { $0.frequency < $1.frequency } }
@@ -152,10 +155,11 @@ public struct WirelessBoard: Sendable {
 
     /// The strongest first.
     public func receptions(of nic: UUID) -> [Reception] {
+        // Not from `links`, which leave out a VM as soon as it has a copy.
         accessPoints.compactMap { ap in
-            guard let link = links.first(where: { $0.direction == .init(from: ap.nic, to: nic) }),
-                  RadioModel.isAudible(signal: link.signal, frequency: ap.channel.frequency) else { return nil }
-            return Reception(accessPoint: ap, signal: link.signal)
+            let signal = RadioModel.signal(loss: losses[ap.nic, nic])
+            guard ap.nic != nic, RadioModel.isAudible(signal: signal, frequency: ap.channel.frequency) else { return nil }
+            return Reception(accessPoint: ap, signal: signal)
         }.sorted { $0.signal > $1.signal }
     }
 

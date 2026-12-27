@@ -619,12 +619,14 @@ public enum ProvisionExamples {
         Restart=on-failure
         RestartSec=2
         END
-        put 644 /etc/systemd/network/20-hanalima-wifi.netdev <<'END'
+        # In /run, so that nothing of it is left at a boot without the simulated NIC.
+        mkdir -p /run/systemd/network
+        put 644 /run/systemd/network/20-hanalima-wifi.netdev <<'END'
         [NetDev]
         Name=br-wifi
         Kind=bridge
         END
-        put 644 /etc/systemd/network/20-hanalima-wifi.network <<END
+        put 644 /run/systemd/network/20-hanalima-wifi.network <<END
         [Match]
         Name=br-wifi
 
@@ -665,11 +667,15 @@ public enum ProvisionExamples {
         ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi.conf", what: "a station (wpa_supplicant) that connects by itself", packages: "wpasupplicant iw wireless-regdb") + #"""
 
         wrong() { echo "HanaLima example: $1" >&2; exit 1; }
-        # A band that isn't in the list isn't even looked at.
+        # The radio's channels from $1 to $2 MHz. What isn't in the list isn't even looked at.
+        channels() {
+          echo "freq_list=$(iw phy "$(cat /sys/class/net/wlan0/phy80211/name)" info |
+            awk -v from="$1" -v to="$2" '$1 == "*" && $3 == "MHz" && $2 >= from && $2 <= to { printf "%d ", $2 }')"
+        }
         case $BANDS in
           both) bands= ;;
-          2.4) bands="freq_list=$(seq -s ' ' 2412 5 2472)" ;;
-          5) bands="freq_list=$(seq -s ' ' 5180 20 5320) $(seq -s ' ' 5500 20 5720) $(seq -s ' ' 5745 20 5825)" ;;
+          2.4) bands=$(channels 2400 2500) ;;
+          5) bands=$(channels 5000 5900) ;;
           *) wrong "BANDS must be 2.4, 5 or both" ;;
         esac
         # wpa_supplicant can't leave out 802.11ax alone, so there is no "ac" here.
@@ -694,6 +700,8 @@ public enum ProvisionExamples {
           psk="$PASSWORD"
           key_mgmt=SAE WPA-PSK
           ieee80211w=1
+          # Again: above it is where to look, here what to take of what was seen a while ago.
+          $bands
           $limit
           $roaming
         }

@@ -69,7 +69,7 @@ struct WirelessWindow: View {
         if !idle.isEmpty {
             Section(board.accessPoints.isEmpty ? "仮想マシン" : "つながっていない仮想マシン") {
                 ForEach(idle) { vm in
-                    LabeledContent { state(of: vm, board) } label: { Text(verbatim: vm.name) }
+                    LabeledContent { WirelessState(vm: vm, clients: board.clients) } label: { Text(verbatim: vm.name) }
                 }
                 if idle.contains(where: { $0.state == .noRadio }) {
                     note("起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。")
@@ -78,15 +78,6 @@ struct WirelessWindow: View {
                     warning("無線の NIC が同じ仮想マシンがあります: \(board.copies.joined(separator: ", "))。片方を無線 LAN から外して、つなぎ直してください。")
                 }
             }
-        }
-    }
-
-    @ViewBuilder private func state(of vm: WirelessBoard.VM, _ board: WirelessBoard) -> some View {
-        switch vm.state {
-        case .connected: WirelessClientState(clients: board.clients.filter { $0.nic == vm.nic })
-        case .noRadio: Text("無線の NIC が動いていません").foregroundStyle(.orange)
-        case .unknown: Text(verbatim: "—")
-        case .notRunning(let status): Text(status.label)
         }
     }
 

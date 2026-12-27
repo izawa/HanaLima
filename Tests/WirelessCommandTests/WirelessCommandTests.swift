@@ -131,7 +131,8 @@ struct WirelessCommandTests {
         #expect(board.receptions(of: third).count == 2 && board.receptions(of: a).isEmpty)
         // The access point is the VM that runs, not a copy of it.
         let copied = Radios(of: network, among: [try vm("a-copy", a)] + radios.radios.map(\.vm))
-        #expect(try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), copied, now: response).accessPoints.map(\.name) == ["ap", "ap"])
+        let beside = try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), copied, now: response)
+        #expect(beside.accessPoints.map(\.name) == ["ap", "ap"] && beside.receptions(of: b).count == 1)
     }
 
     @Test func reportsWhatIsNotSavedAndWhoIsMissing() throws {

@@ -127,6 +127,10 @@ struct WirelessEndToEndTests {
             #expect(footprint < 200 << 20, "\(guest.vm): \(footprint >> 20) MB")
         }
 
+        // Without a look around for something better, which takes time off the air and may end in the other band.
+        try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": "5", "ROAMING": "off"])
+        try await expect(wpa3, ax, 5180)
+
         // Farther away, slower, at once and for new connections too; and only that station.
         try lose(95, wpa3)
         let far = try await speed(wpa3)
