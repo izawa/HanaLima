@@ -117,6 +117,10 @@ struct OverviewTab: View {
                 PerformanceSection(instance: instance)
             }
 
+            if instance.isRunning, instance.usesHanaLimaDriver, let network = model.wirelessNetwork(of: instance), let radio = RadioSetting(instance.wirelessOption) {
+                WirelessReceptionSection(network: network, nic: radio.nic)
+            }
+
             Section("ネットワーク") {
                 LabeledContent("ユーザーモード") { Text(usernetLabel) }
                 if !instance.usesUsernet {

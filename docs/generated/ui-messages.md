@@ -605,10 +605,11 @@
 - 175　文字列　新しい HanaLima を「アプリケーション」フォルダに用意できませんでした。 ／ The new HanaLima couldn’t be prepared in the Applications folder.
 - 274　文字列　HanaLima を入れ替えられませんでした。今のバージョンのまま動いています。 ／ HanaLima couldn’t be replaced. The current version keeps running.
 
-## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:209）
+## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:198）
 
-- 219　文字列　…・規格は不明 ／ …, standard unknown
-- 220　文字列　…・…・… MHz 幅 ／ …, …, … MHz wide
+- 208　文字列　…・規格は不明 ／ …, standard unknown
+- 209　文字列　…・… ／ …, …
+- 213　文字列　…・… MHz 幅 ／ …, … MHz wide
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 

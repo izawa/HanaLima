@@ -14,7 +14,16 @@ enum Report {
             }
             return [vm.name, state, vm.address ?? "-"]
         })
-        let connections = board.vms.flatMap { vm in vm.roles.map { [vm.name] + cells($0) } }
+        let names = Dictionary(board.accessPoints.map { ($0.address, $0.name ?? "?") }) { a, _ in a }
+        let connections = board.accessPoints.map { [$0.name ?? "?", "access point", "-"] + cells($0.channel) } + board.clients.map { client in
+            let ap = names[client.accessPoint] ?? client.accessPoint
+            let state = switch client.state {
+            case .connected: ["connected", ap] + cells(client.channel)
+            case .joining: ["connecting", ap, "-", "-", "-"]
+            case .disconnected: ["not connected", "-", "-", "-", "-"]
+            }
+            return [client.name ?? "?"] + state
+        }
         if !connections.isEmpty { out += "\n" + table([["VM", "WI-FI", "ACCESS POINT", "MHz", "STANDARD", "WIDTH MHz"]] + connections) }
         if board.vms.contains(where: { $0.state == .noRadio }) {
             out += "no radio: the VM runs without one. Its driver may be older than this command; start it with the driver in the same app.\n"
@@ -34,15 +43,7 @@ enum Report {
         return out
     }
 
-    private static func cells(_ role: WirelessBoard.Role) -> [String] {
-        func channel(_ c: WirelessBoard.Channel) -> [String] { ["\(c.frequency)", c.profile?.standard ?? "unknown", c.profile.map { "\($0.width)" } ?? "-"] }
-        return switch role {
-        case .accessPoint(let c): ["access point", "-"] + channel(c)
-        case .connected(let ap, let c): ["connected", ap ?? "?"] + channel(c)
-        case .joining(let ap): ["connecting", ap ?? "?", "-", "-", "-"]
-        case .disconnected: ["not connected", "-", "-", "-", "-"]
-        }
-    }
+    private static func cells(_ c: WirelessBoard.Channel) -> [String] { ["\(c.frequency)", c.profile?.standard ?? "unknown", c.profile.map { "\($0.width)" } ?? "-"] }
 
     static func decimal(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)

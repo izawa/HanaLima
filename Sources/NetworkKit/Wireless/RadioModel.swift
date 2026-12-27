@@ -16,6 +16,11 @@ public enum RadioModel {
         return pow(1 / (1 + exp(-2 * (snr - rate.neededSNR))), max(Double(bytes) / 1000, 0.1))
     }
 
+    /// Whether a radio notices an access point: whether it receives most of the beacons.
+    public static func isAudible(signal: Double, frequency: UInt32) -> Bool {
+        WiFiBand(frequency: frequency).map { chance(signal: signal, $0.guestRates[0], bytes: 300) > 0.5 } ?? false
+    }
+
     /// Picks from `rates` as a Wi-Fi chip's firmware does, but knowing the signal: the rate that
     /// carries the most, then one that hardly fails, then the most robust, a few tries each.
     static func choice(from rates: [PHYRate], signal: Double, bytes: Int = 1500) -> [PHYRate] {

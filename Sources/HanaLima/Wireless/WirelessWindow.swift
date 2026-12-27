@@ -49,29 +49,11 @@ struct WirelessWindow: View {
             if let failure = monitor.failure {
                 Label("ヘルパーから応答がありません: \(failure)", systemImage: "exclamationmark.triangle").foregroundStyle(.red)
             }
-            Section("仮想マシン") {
-                if board.vms.isEmpty {
-                    Text("つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。").foregroundStyle(.secondary)
-                }
-                ForEach(board.vms) { vm in
-                    LabeledContent {
-                        VStack(alignment: .trailing) {
-                            if vm.roles.isEmpty { state(vm.state) }
-                            ForEach(vm.roles.indices, id: \.self) { role(vm.roles[$0]) }
-                            if let address = vm.address { Text(verbatim: address).font(.caption.monospaced()) }
-                        }
-                    } label: { Text(verbatim: vm.name) }
-                }
-                if board.vms.contains(where: { $0.state == .noRadio }) {
-                    note("起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。")
-                }
-                if board.vms.contains(where: { $0.roles.contains { if case .connected(_, let channel) = $0 { channel.profile == nil } else { false } } }) {
-                    note("ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。")
-                }
-                if !board.copies.isEmpty {
-                    warning("無線の NIC が同じ仮想マシンがあります: \(board.copies.joined(separator: ", "))。片方を無線 LAN から外して、つなぎ直してください。")
-                }
+            if board.vms.isEmpty {
+                Text("つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。").foregroundStyle(.secondary)
             }
+            ForEach(board.accessPoints) { WirelessClientsSection(accessPoint: $0, clients: board.clients(of: $0)) }
+            idle(board)
             if !board.links.isEmpty {
                 stations(network, board)
                 details(board)
@@ -81,23 +63,30 @@ struct WirelessWindow: View {
         .safeAreaInset(edge: .bottom) { footer(board) }
     }
 
-    @ViewBuilder private func state(_ state: WirelessBoard.VM.State) -> some View {
-        switch state {
-        case .connected: Text("電波が使えます")
-        case .noRadio: Text("無線の NIC が動いていません").foregroundStyle(.orange)
-        case .unknown: Text(verbatim: "—")
-        case .notRunning(let status): Text(status.label)
+    /// Without a trace of whom the others could see: that is in each VM's Overview tab.
+    @ViewBuilder private func idle(_ board: WirelessBoard) -> some View {
+        let idle = board.idle
+        if !idle.isEmpty {
+            Section(board.accessPoints.isEmpty ? "仮想マシン" : "つながっていない仮想マシン") {
+                ForEach(idle) { vm in
+                    LabeledContent { state(of: vm, board) } label: { Text(verbatim: vm.name) }
+                }
+                if idle.contains(where: { $0.state == .noRadio }) {
+                    note("起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。")
+                }
+                if !board.copies.isEmpty {
+                    warning("無線の NIC が同じ仮想マシンがあります: \(board.copies.joined(separator: ", "))。片方を無線 LAN から外して、つなぎ直してください。")
+                }
+            }
         }
     }
 
-    @ViewBuilder private func role(_ role: WirelessBoard.Role) -> some View {
-        switch role {
-        case .accessPoint(let channel): Text("アクセスポイント（\(WirelessText.channel(channel))）")
-        case .connected(let ap?, let channel): Text("\(ap) に接続中（\(WirelessText.channel(channel))）")
-        case .connected(nil, let channel): Text("接続中（\(WirelessText.channel(channel))）")
-        case .joining(let ap?): Text("\(ap) への接続を試しています").foregroundStyle(.secondary)
-        case .joining(nil): Text("接続を試しています").foregroundStyle(.secondary)
-        case .disconnected: Text("アクセスポイントに未接続").foregroundStyle(.orange)
+    @ViewBuilder private func state(of vm: WirelessBoard.VM, _ board: WirelessBoard) -> some View {
+        switch vm.state {
+        case .connected: WirelessClientState(clients: board.clients.filter { $0.nic == vm.nic })
+        case .noRadio: Text("無線の NIC が動いていません").foregroundStyle(.orange)
+        case .unknown: Text(verbatim: "—")
+        case .notRunning(let status): Text(status.label)
         }
     }
 
@@ -217,8 +206,11 @@ enum WirelessText {
     static func channel(_ channel: WirelessBoard.Channel) -> String {
         let band = band(channel.frequency)
         guard let profile = channel.profile else { return String(localized: "\(band)・規格は不明") }
-        return String(localized: "\(band)・\(profile.standard)・\(profile.width) MHz 幅")
+        return String(localized: "\(band)・\(self.profile(profile))")
     }
+
+    /// As in "802.11ax・80 MHz".
+    static func profile(_ profile: PHYProfile) -> String { String(localized: "\(profile.standard)・\(profile.width) MHz 幅") }
 }
 
 /// Both ways between a station and the access point.

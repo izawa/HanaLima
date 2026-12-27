@@ -104,9 +104,9 @@ struct WirelessEndToEndTests {
         #expect(report.contains("802.11ax 80 MHz MCS11 x2") && !report.contains("no radio"), "\(report)")
         // Who is connected how, without asking the guests.
         let ax = PHYProfile(standard: "802.11ax", width: 80)
-        #expect(try state(of: ap) == nil && state(of: wpa3)?.state == .connected && state(of: wpa3)?.profile == ax && state(of: wpa3)?.accessPoint == ap.nic)
+        #expect(try state(of: ap) == nil && state(of: wpa3)?.state == .connected && state(of: wpa3)?.profile == ax && state(of: wpa3)?.accessPoint == ap.mac.description)
         #expect(try state(of: wpa2)?.state == .connected && state(of: wpa2)?.profile == ax)
-        #expect(try WirelessControl.send(.init(), to: network.id).accessPoints.map(\.profile) == [ax])
+        #expect(try WirelessControl.send(.init(), to: network.id).accessPoints.map(\.profile) == [PHYProfile(standard: "802.11ax", width: 20), ax])
         // Not with VMs attached.
         #expect(throws: (any Error).self) { try wireless("delete", name) }
         let ping = try await sh(wpa3, "ping -q -i 0.01 -c 300 \(ap.ip) | tail -2")
@@ -196,6 +196,20 @@ struct WirelessEndToEndTests {
         try await waitForLink(wpa3, up: true)
         #expect(try await address(wpa3) == wpa3.ip)
 
+        // What the station can do, and what the access point offers, decide which band and standard they use.
+        for (bands, newest, standard, width, frequency) in [("2.4", "ax", "802.11ax", 20, 2412), ("2.4", "n", "802.11n", 20, 2412), ("2.4", "g", "802.11g", 20, 2412),
+                                                            ("5", "n", "802.11n", 40, 5180), ("5", "g", "802.11a", 20, 5180), ("both", "ax", "802.11ax", 80, 5180)] {
+            try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": bands, "MAX_STANDARD": newest])
+            try await expect(wpa3, PHYProfile(standard: standard, width: width), UInt32(frequency))
+        }
+        for (band24, band5, standard, width, frequency) in [("b", "off", "802.11b", 20, 2412), ("n", "ac", "802.11ac", 80, 5180), ("ax", "a", "802.11a", 20, 5180)] {
+            try await configure(ap, .wifiAccessPoint, "wifi-ap.conf", ["BAND24": band24, "BAND5": band5])
+            try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": band5 == "off" ? "both" : "5"])
+            try await expect(wpa3, PHYProfile(standard: standard, width: width), UInt32(frequency))
+        }
+        await #expect(throws: (any Error).self) { try await configure(ap, .wifiAccessPoint, "wifi-ap.conf", ["BAND24": "off", "BAND5": "off"]) }
+        await #expect(throws: (any Error).self) { try await configure(wpa3, .wifiStation, "wifi.conf", ["MAX_STANDARD": "ac"]) }
+
         // A copy made as the app makes it is a VM of its own in the same network.
         try await drain(client.stop(wpa2.vm))
         let source = try #require(try await client.list().first { $0.name == wpa2.vm })
@@ -227,6 +241,23 @@ struct WirelessEndToEndTests {
 
     private func link(from: Guest, to: Guest) throws -> Air.LinkStatistics? {
         try WirelessControl.send(.init(), to: network.id).links.first { $0.link == .init(.init(from: from.nic, to: to.nic), frequency: 5180) }?.statistics
+    }
+
+    /// Changes settings of a provisioning example and runs its script, as the next boot would.
+    private func configure(_ guest: Guest, _ example: ProvisionExample.ID, _ file: String, _ settings: [String: String]) async throws {
+        let script = try #require(ProvisionExamples.example(example).entries.last?.script)
+        let edits = settings.map { "sed -i 's/^\($0.key)=.*/\($0.key)=\($0.value)/' /etc/hanalima/\(file)" }.joined(separator: "\n")
+        try await sh(guest, "\(edits)\necho \(Data(script.utf8).base64EncodedString()) | base64 -d > /root/example.sh\nsh /root/example.sh")
+    }
+
+    /// Waits for the station to use this standard on this frequency, and tries the way.
+    private func expect(_ guest: Guest, _ profile: PHYProfile, _ frequency: UInt32) async throws {
+        func now() throws -> Bool { try state(of: guest).map { $0.state == .connected && $0.profile == profile && $0.frequency == frequency } ?? false }
+        for _ in 0..<150 where try !now() { try await Task.sleep(for: .milliseconds(200)) }
+        let last = try state(of: guest)
+        #expect(try now(), "\(profile) at \(frequency) MHz, not \(String(describing: last))")
+        let got = try await sh(guest, "for i in $(seq 100); do ping -q -c 1 -W 1 \(ap.ip) >/dev/null 2>&1 && break; sleep 0.1; done; ping -q -i 0.05 -c 10 \(ap.ip) | grep loss")
+        #expect(got.contains(" 0% packet loss"), "\(profile): \(got)")
     }
 
     private func state(of guest: Guest) throws -> Air.Station? {

@@ -366,22 +366,6 @@
         }
       }
     },
-    "%@ に接続中（%@）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected to %1$@ (%2$@)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ に接続中（%2$@）"
-          }
-        }
-      }
-    },
     "%@ に確かめた": {
       "localizations": {
         "en": {
@@ -830,22 +814,6 @@
         }
       }
     },
-    "%@ への接続を試しています": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trying to connect to %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ への接続を試しています"
-          }
-        }
-      }
-    },
     "%@ を、あなたのゲスト専用ネットワーク「%@」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。": {
       "localizations": {
         "en": {
@@ -1087,18 +1055,34 @@
         }
       }
     },
-    "%@・%@・%lld MHz 幅": {
+    "%@・%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$@, %3$lld MHz wide"
+            "value": "%1$@, %2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "%1$@・%2$@・%3$lld MHz 幅"
+            "value": "%1$@・%2$@"
+          }
+        }
+      }
+    },
+    "%@・%lld MHz 幅": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld MHz wide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@・%2$lld MHz 幅"
           }
         }
       }
@@ -10830,6 +10814,22 @@
         }
       }
     },
+    "つながっていない仮想マシン": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VMs That Are Not Connected"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっていない仮想マシン"
+          }
+        }
+      }
+    },
     "つながっていない機器の規則（%@）の受け取り先を「%@」にします。": {
       "localizations": {
         "en": {
@@ -10874,6 +10874,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "つながっている仮想マシンはありません。"
+          }
+        }
+      }
+    },
+    "つながっている端末はありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No clients connected"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっている端末はありません"
           }
         }
       }
@@ -11198,6 +11214,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ほかにも違いがあります（%lld 回）。"
+          }
+        }
+      }
+    },
+    "ほかに届いている電波": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other signals that reach it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかに届いている電波"
           }
         }
       }
@@ -11538,6 +11570,22 @@
         }
       }
     },
+    "アクセスポイントへの接続を試しています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trying to connect to an access point"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイントへの接続を試しています"
+          }
+        }
+      }
+    },
     "アクセスポイントを保存できませんでした": {
       "localizations": {
         "en": {
@@ -11550,22 +11598,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "アクセスポイントを保存できませんでした"
-          }
-        }
-      }
-    },
-    "アクセスポイント（%@）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access point (%@)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アクセスポイント（%@）"
           }
         }
       }
@@ -17536,7 +17568,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The standard of a station that was connected before the helper started stays unknown until it connects again."
+            "value": "The standard of a client that connected before the helper started stays unknown until it connects again."
           }
         },
         "ja": {
@@ -24522,6 +24554,22 @@
         }
       }
     },
+    "受信 %@ dBm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal %@ dBm"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信 %@ dBm"
+          }
+        }
+      }
+    },
     "受信の強さ": {
       "localizations": {
         "en": {
@@ -27434,22 +27482,6 @@
         }
       }
     },
-    "接続を試しています": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trying to connect"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接続を試しています"
-          }
-        }
-      }
-    },
     "接続中": {
       "localizations": {
         "en": {
@@ -27478,22 +27510,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続中のディスクは削除できません"
-          }
-        }
-      }
-    },
-    "接続中（%@）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected (%@)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接続中（%@）"
           }
         }
       }
@@ -29272,34 +29288,34 @@
         }
       }
     },
-    "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
+    "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits on wlan0, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and standard (a, b, g, n, ac or ax) in the added entry /etc/hanalima/wifi-ap.conf. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
+            "value": "Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits at 2.4 GHz and 5 GHz under one name, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and the standard of each band (or turn a band off) in the added entry /etc/hanalima/wifi-ap.conf. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
+            "value": "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
           }
         }
       }
     },
-    "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
+    "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
+            "value": "Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The same entry sets the bands and the newest standard the client can use, and whether it looks for a better signal while connected. Linux in the guest decides which signal it uses. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
+            "value": "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
           }
         }
       }
@@ -30170,6 +30186,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "無線 LAN を作成できませんでした"
+          }
+        }
+      }
+    },
+    "無線 LAN: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN: %@"
           }
         }
       }
@@ -32382,6 +32414,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "規則の無い機器は、この仮想マシンが受け取ります。"
+          }
+        }
+      }
+    },
+    "規格は不明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard unknown"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規格は不明"
           }
         }
       }
@@ -35706,22 +35754,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を開始"
-          }
-        }
-      }
-    },
-    "電波が使えます": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Radio ready"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "電波が使えます"
           }
         }
       }

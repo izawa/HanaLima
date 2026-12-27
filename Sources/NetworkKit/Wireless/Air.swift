@@ -51,8 +51,8 @@ public struct Air: Sendable {
         public var nic: UUID
         public var address: String
         public var state: State
-        /// The access point's NIC: the one it is, wants to be, or was connected to.
-        public var accessPoint: UUID?
+        /// The one it is, wants to be, or was connected to.
+        public var accessPoint: String
         public var frequency: UInt32
         /// Nil when it connected before the helper started: nobody has said since what it can do.
         public var profile: PHYProfile?
@@ -159,7 +159,7 @@ public struct Air: Sendable {
             if let own = associations.capabilities[address], let beacon = associations.beacons[connection.accessPoint], let band = WiFiBand(frequency: beacon.frequency) {
                 profile = PHYProfile(station: own, ap: beacon.elements, band: band)
             }
-            return Station(nic: nic, address: address.description, state: state, accessPoint: owners[connection.accessPoint].flatMap { ports[$0.port]?.nic },
+            return Station(nic: nic, address: address.description, state: state, accessPoint: connection.accessPoint.description,
                            frequency: connection.frequency, profile: profile)
         }.sorted { $0.address < $1.address }
     }

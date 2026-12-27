@@ -471,7 +471,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         pass(data(from: station, to: ap), from: 2, &air, at: 4.2e6)
         #expect(state(5e6)?.state == .joining)
         pass(protected(), from: 2, &air, at: 5e6)
-        #expect(state(6e6) == Air.Station(nic: nics[1], address: station.description, state: .connected, accessPoint: nics[0], frequency: 5180,
+        #expect(state(6e6) == Air.Station(nic: nics[1], address: station.description, state: .connected, accessPoint: ap.description, frequency: 5180,
                                           profile: PHYProfile(station: WiFiElements(Elements.ht40), ap: WiFiElements(ax), band: .ghz5)))
         #expect(state(6e6)?.profile?.standard == "802.11n" && state(6e6)?.profile?.width == 40)
         #expect(state(1e9)?.state == .connected)

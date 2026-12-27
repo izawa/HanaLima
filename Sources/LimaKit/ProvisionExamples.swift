@@ -543,8 +543,11 @@ public enum ProvisionExamples {
         SSID="HanaLima"
         # 8 to 63 characters
         PASSWORD="hanalima-wifi"
-        # a, b, g, n, ac or ax (b and g: 2.4 GHz, the others: 5 GHz)
-        STANDARD=ax
+        # The newest standard it offers in each band. A station picks the band by itself.
+        # 2.4 GHz: off, b, g, n or ax
+        BAND24=ax
+        # 5 GHz: off, a, n, ac or ax
+        BAND5=ax
         COUNTRY=JP
         # Its own address; the stations get .100 to .199
         ADDRESS=10.77.0.1
@@ -552,67 +555,85 @@ public enum ProvisionExamples {
         """#),
         ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi-ap.conf", what: "an access point (hostapd) that gives its stations addresses", packages: "hostapd iw wireless-regdb") + #"""
 
-        n=0 ac=0 ax=0 mode=a channel=36
-        case $STANDARD in
-          a) ;;
-          b | g) mode=$STANDARD channel=1 ;;
-          n) n=1 ;;
-          ac) n=1 ac=1 ;;
-          ax) n=1 ac=1 ax=1 ;;
-          *) echo "HanaLima example: STANDARD must be a, b, g, n, ac or ax" >&2; exit 1 ;;
-        esac
-        settings=$(
-          echo "interface=wlan0"
-          echo "driver=nl80211"
-          echo "ssid=$SSID"
-          echo "country_code=$COUNTRY"
-          echo "hw_mode=$mode"
-          echo "channel=$channel"
-          # WPA2 and WPA3
-          echo "wpa=2"
-          echo "wpa_key_mgmt=WPA-PSK SAE"
-          echo "rsn_pairwise=CCMP"
-          echo "ieee80211w=1"
-          echo "wpa_passphrase=$PASSWORD"
-          if [ $n = 1 ]; then
-            echo "wmm_enabled=1"
-            echo "ieee80211n=1"
-            echo "ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]"
-          fi
-          if [ $ac = 1 ]; then
-            echo "ieee80211ac=1"
-            echo "vht_oper_chwidth=1"
-            echo "vht_oper_centr_freq_seg0_idx=42"
-          fi
-          if [ $ax = 1 ]; then
-            echo "ieee80211ax=1"
-            echo "he_oper_chwidth=1"
-            echo "he_oper_centr_freq_seg0_idx=42"
-          fi
-        )
-        put 600 /etc/hanalima/hostapd.conf <<END
+        # One radio for each band, so that both can be on at once.
+        band() {
+          case " $3 " in *" $2 "*) ;; *) echo "HanaLima example: $1 must be one of: $3" >&2; exit 1 ;; esac
+        }
+        band BAND5 "$BAND5" "off a n ac ax"
+        band BAND24 "$BAND24" "off b g n ax"
+        configs=
+        # radio INTERFACE HW_MODE CHANNEL: the rest of hostapd's settings come from stdin
+        radio() {
+          case $(readlink -f "/sys/class/net/$1/device/driver" 2>/dev/null) in
+            */mac80211_hwsim) ;;
+            *) echo "HanaLima example: $1 isn't a simulated Wi-Fi NIC" >&2; exit 1 ;;
+          esac
+          settings=$(
+            echo "interface=$1"
+            echo "bridge=br-wifi"
+            echo "driver=nl80211"
+            echo "ssid=$SSID"
+            echo "country_code=$COUNTRY"
+            echo "hw_mode=$2"
+            echo "channel=$3"
+            # WPA2 and WPA3
+            echo "wpa=2"
+            echo "wpa_key_mgmt=WPA-PSK SAE"
+            echo "rsn_pairwise=CCMP"
+            echo "ieee80211w=1"
+            echo "wpa_passphrase=$PASSWORD"
+            cat
+          )
+          put 600 "/etc/hanalima/hostapd-$1.conf" <<END
         $settings
         END
-        put 644 /etc/systemd/system/hanalima-wifi-ap.service <<'END'
+          configs="$configs /etc/hanalima/hostapd-$1.conf"
+        }
+        if [ "$BAND5" != off ]; then
+          {
+            case $BAND5 in n | ac | ax) printf '%s\n' wmm_enabled=1 ieee80211n=1 'ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]' ;; esac
+            case $BAND5 in ac | ax) printf '%s\n' ieee80211ac=1 vht_oper_chwidth=1 vht_oper_centr_freq_seg0_idx=42 ;; esac
+            case $BAND5 in ax) printf '%s\n' ieee80211ax=1 he_oper_chwidth=1 he_oper_centr_freq_seg0_idx=42 ;; esac
+          } > /run/hanalima-wifi-radio
+          radio wlan0 a 36 < /run/hanalima-wifi-radio
+        fi
+        if [ "$BAND24" != off ]; then
+          {
+            case $BAND24 in n | ax) printf '%s\n' wmm_enabled=1 ieee80211n=1 'ht_capab=[SHORT-GI-20]' ;; esac
+            case $BAND24 in ax) echo ieee80211ax=1 ;; esac
+          } > /run/hanalima-wifi-radio
+          if [ "$BAND24" = b ]; then mode=b; else mode=g; fi
+          radio wlan1 $mode 1 < /run/hanalima-wifi-radio
+        fi
+        rm -f /run/hanalima-wifi-radio
+        [ -n "$configs" ] || { echo "HanaLima example: BAND24 and BAND5 are both off" >&2; exit 1; }
+        put 644 /etc/systemd/system/hanalima-wifi-ap.service <<END
         [Unit]
         Description=Access point of a simulated Wi-Fi network
         After=network.target
 
         [Service]
-        ExecStart=/usr/sbin/hostapd /etc/hanalima/hostapd.conf
+        # networkd makes the bridge that joins the two bands to one network.
+        ExecStartPre=/bin/sh -c 'until [ -d /sys/class/net/br-wifi ]; do sleep 0.1; done'
+        ExecStart=/usr/sbin/hostapd$configs
         Restart=on-failure
         RestartSec=2
         END
+        put 644 /etc/systemd/network/20-hanalima-wifi.netdev <<'END'
+        [NetDev]
+        Name=br-wifi
+        Kind=bridge
+        END
         put 644 /etc/systemd/network/20-hanalima-wifi.network <<END
         [Match]
-        Name=wlan0
-        Driver=mac80211_hwsim
+        Name=br-wifi
 
         [Link]
         RequiredForOnline=no
 
         [Network]
         Address=$ADDRESS/24
+        ConfigureWithoutCarrier=yes
         DHCPServer=yes
 
         [DHCPServer]
@@ -632,18 +653,49 @@ public enum ProvisionExamples {
         SSID="HanaLima"
         PASSWORD="hanalima-wifi"
         COUNTRY=JP
+        # What this device can do. Which band and access point it uses is up to Linux.
+        # 2.4, 5 or both (GHz)
+        BANDS=both
+        # The newest standard: g (802.11a at 5 GHz), n or ax
+        MAX_STANDARD=ax
+        # on: looks for a better signal while connected. off: stays until the signal is lost.
+        ROAMING=on
 
         """#),
         ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi.conf", what: "a station (wpa_supplicant) that connects by itself", packages: "wpasupplicant iw wireless-regdb") + #"""
 
+        wrong() { echo "HanaLima example: $1" >&2; exit 1; }
+        # A band that isn't in the list isn't even looked at.
+        case $BANDS in
+          both) bands= ;;
+          2.4) bands="freq_list=$(seq -s ' ' 2412 5 2472)" ;;
+          5) bands="freq_list=$(seq -s ' ' 5180 20 5320) $(seq -s ' ' 5500 20 5720) $(seq -s ' ' 5745 20 5825)" ;;
+          *) wrong "BANDS must be 2.4, 5 or both" ;;
+        esac
+        # wpa_supplicant can't leave out 802.11ax alone, so there is no "ac" here.
+        case $MAX_STANDARD in
+          ax) limit= ;;
+          n) limit="disable_vht=1" ;;
+          a | g) limit="disable_ht=1" ;;
+          *) wrong "MAX_STANDARD must be g, n or ax" ;;
+        esac
+        # Every 30 seconds below -65 dBm, otherwise every 5 minutes.
+        case $ROAMING in
+          on) roaming='bgscan="simple:30:-65:300"' ;;
+          off) roaming= ;;
+          *) wrong "ROAMING must be on or off" ;;
+        esac
         put 600 /etc/hanalima/wpa_supplicant.conf <<END
         ctrl_interface=/run/wpa_supplicant
         country=$COUNTRY
+        $bands
         network={
           ssid="$SSID"
           psk="$PASSWORD"
           key_mgmt=SAE WPA-PSK
           ieee80211w=1
+          $limit
+          $roaming
         }
         END
         put 644 /etc/systemd/system/hanalima-wifi.service <<'END'

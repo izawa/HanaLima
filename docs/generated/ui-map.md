@@ -1288,11 +1288,11 @@
 - 545　文字列　書き込みの成功回数 ／ Successful Writes
 - 546　文字列　フラッシュの成功回数 ／ Successful Flushes
 
-## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:174）
+## CopyableText（Sources/HanaLima/Views/OverviewTab.swift:178）
 元: FaultCutDetailView、FaultCutRows、FaultDiskDetails、OverviewTab
 
 - `body`
-  - 191　ヘルプ　コピー ／ Copy
+  - 195　ヘルプ　コピー ／ Copy
 
 ## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:427）
 元: ConfigForm
@@ -1482,8 +1482,8 @@
 - 330　文字列　システムには Go（go.dev の公式ビルド、/usr/local/go）と Node.js・npm（ディストリビューションのパッケージ）を、ユーザーのホームには uv（Python）と rustup（Rust、minimal プロファイル）を公式のインストーラーで入れます。uv と cargo の PATH は次のログインから有効です。 ／ Installs Go (the official build from go.dev, in /usr/local/go) and Node.js with npm (the distribution's packages) on the system, and uv (Python) and rustup (Rust, minimal profile) in your home with their official installers. uv and cargo are on the PATH from the next login.
 - 332　文字列　画面のコンソール（tty1）とシリアルコンソール（hvc0）に、パスワードなしでユーザーをログインさせます（systemd は getty@tty1 と serial-getty@hvc0 のドロップイン、Alpine は agetty を入れて inittab を書き換え）。Lima はユーザーのパスワードをロックするので、これが無いと「救出起動」の画面や、HanaLima のドライバーの仮想マシンのコンソールタブの「シリアル」からログインできません。画面やシリアルを開ける人は誰でもこのユーザーのシェル（sudo 可）を使えます。Lima の鍵で SSH できるのと同じ範囲です。 ／ Logs the user in without a password on the screen console (tty1) and the serial console (hvc0): drop-ins for getty@tty1 and serial-getty@hvc0 on systemd, agetty and a rewritten inittab on Alpine. Lima locks the user's password, so without this you can't log in from the rescue boot's screen or from the “Serial” console of a VM on HanaLima's driver. Anyone who can open the screen or the serial gets this user's shell (with sudo), the same as anyone with Lima's SSH key.
 - 334　文字列　デスクトップ（GNOME など）を入れた仮想マシンのための準備です。spice-vdagent を入れ、クリップボードの共有がオンなら spice-vdagentd を動かします（apt・dnf）。休止から戻ったあとも共有が続くよう、セッション側の spice-vdagent を起こし直す設定を置きます。GNOME のマウスのカーソルが画面に出ないので、ハードウェアのカーソルを切ります（/etc/environment.d、次のログインから）。設定タブの「Mac のクリップボードを共有」と組み合わせて使います。デスクトップ自体は入れません。 ／ Prepares a virtual machine with a desktop (GNOME and the like). Installs spice-vdagent and, while clipboard sharing is on, runs spice-vdagentd (apt, dnf). Restarts the session’s spice-vdagent so sharing continues after a resume from hibernation. GNOME’s pointer doesn’t appear on the screen, so it turns off the hardware cursor (/etc/environment.d, from the next login). Use it together with “Share the Mac’s Clipboard” in the Settings tab. It doesn’t install a desktop.
-- 336　文字列　模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits on wlan0, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and standard (a, b, g, n, ac or ax) in the added entry /etc/hanalima/wifi-ap.conf. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
-- 338　文字列　模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
+- 336　文字列　模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits at 2.4 GHz and 5 GHz under one name, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and the standard of each band (or turn a band off) in the added entry /etc/hanalima/wifi-ap.conf. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
+- 338　文字列　模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The same entry sets the bands and the newest standard the client can use, and whether it looks for a better signal while connected. Linux in the guest decides which signal it uses. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
 - 340　文字列　この VM を、ゲスト専用ネットワークの経路役にします。ネットワークの「ルーター」にこの VM のアドレスを指定すると、後ろの VM はこの VM を通って外に出て（この VM 自身の経路への NAT）、DNS もこの VM に聞きます。通せる先は /etc/hanalima/gateway.conf の許可リストだけです。ホスト名は、後ろの VM がこの VM で名前を引いたときに覚え（dnsmasq の nftset）、アドレスや CIDR はそのまま、「*」はすべて通します。落としたパケットは「hanalima-gateway」の前置きでログに残ります。nftables と dnsmasq を入れます。リストを変えたら「今すぐ実行」か再起動で反映します。 ／ Makes this VM the router of a guest-only network. Name this VM's address as the network's “Router”, and the VMs behind it go out through it (NAT to this VM's own route) and ask it for DNS. Only the allow list in /etc/hanalima/gateway.conf gets through: host names are learned when a VM behind resolves them here (dnsmasq's nftset), addresses and CIDRs pass as written, and “*” allows everything. Dropped packets are logged with the prefix “hanalima-gateway”. Installs nftables and dnsmasq. After editing the list, “Run now” or a reboot applies it.
 
 ## ProvisionEditorSheet（Sources/HanaLima/Views/ProvisionSection.swift:165）
@@ -2058,7 +2058,7 @@
 - 24　文字列　シリアルコンソール ／ Serial Console
 
 ## OverviewTab（Sources/HanaLima/Views/OverviewTab.swift:6）
-中: AutostartToggle、CopyableText、FileTransferSection、OriginSection、PerformanceSection、ProtectionToggle、ScreenThumbnail、StatusDot、USBSection ／ 元: InstanceDetailView
+中: AutostartToggle、CopyableText、FileTransferSection、OriginSection、PerformanceSection、ProtectionToggle、ScreenThumbnail、StatusDot、USBSection、WirelessReceptionSection ／ 元: InstanceDetailView
 
 - 15　文字列　削除したネットワーク「…」 ／ Deleted network “…”
 - 23　文字列　…（固定） ／ … (fixed)
@@ -2092,78 +2092,78 @@
   - 110　項目　追加ディスク ／ Additional Disks
   - 112　項目　仮想化方式 ／ Virtualization
   - 113　項目　アーキテクチャ ／ Architecture
-  - 120　区画　ネットワーク ／ Networks
-  - 121　項目　ユーザーモード ／ User-mode
-  - 123　文　隔離中は、ホスト側の名前解決（hostResolver）と containerd（nerdctl）をドライバーが無効にします。lima.yaml の設定はそのままです。 ／ While isolated, the driver turns off host-side name resolution (hostResolver) and containerd (nerdctl). The settings in lima.yaml stay as they are.
-  - 127　項目　NIC …
-  - 131　文　インターフェース: … ／ Interface: …
-  - 134　文　IP: …
-  - 138　文　MAC: …
-  - 144　項目　無線 LAN ／ Wi-Fi
-  - 144　文字列　定義のない無線 LAN ／ Missing Wi-Fi network
-  - 148　区画　接続 ／ Connection
-  - 149　項目　ホスト名 ／ Hostname
-  - 151　項目　SSH
-  - 154　項目　SSH ポート ／ SSH Port
-  - 156　項目　シェル ／ Shell
-  - 159　区画　その他 ／ Other
-  - 160　項目　ディレクトリ ／ Directory
-  - 166　項目　Lima バージョン ／ Lima Version
+  - 124　区画　ネットワーク ／ Networks
+  - 125　項目　ユーザーモード ／ User-mode
+  - 127　文　隔離中は、ホスト側の名前解決（hostResolver）と containerd（nerdctl）をドライバーが無効にします。lima.yaml の設定はそのままです。 ／ While isolated, the driver turns off host-side name resolution (hostResolver) and containerd (nerdctl). The settings in lima.yaml stay as they are.
+  - 131　項目　NIC …
+  - 135　文　インターフェース: … ／ Interface: …
+  - 138　文　IP: …
+  - 142　文　MAC: …
+  - 148　項目　無線 LAN ／ Wi-Fi
+  - 148　文字列　定義のない無線 LAN ／ Missing Wi-Fi network
+  - 152　区画　接続 ／ Connection
+  - 153　項目　ホスト名 ／ Hostname
+  - 155　項目　SSH
+  - 158　項目　SSH ポート ／ SSH Port
+  - 160　項目　シェル ／ Shell
+  - 163　区画　その他 ／ Other
+  - 164　項目　ディレクトリ ／ Directory
+  - 170　項目　Lima バージョン ／ Lima Version
 
-## ScreenThumbnail（Sources/HanaLima/Views/OverviewTab.swift:198）
+## ScreenThumbnail（Sources/HanaLima/Views/OverviewTab.swift:202）
 元: OverviewTab
 
 - `body`
-  - 217　ラベル　一時停止中 ／ Paused
-- 253　文字列　画面を取得できません。仮想マシンの画面ウィンドウが開いていることを確認してください。 ／ Can't capture the screen. Make sure the VM's display window is open.
-- 254　文字列　画面を更新できません（画面ウィンドウが閉じられた可能性があります）。 ／ Can't update the screen (the display window may have been closed).
+  - 221　ラベル　一時停止中 ／ Paused
+- 257　文字列　画面を取得できません。仮想マシンの画面ウィンドウが開いていることを確認してください。 ／ Can't capture the screen. Make sure the VM's display window is open.
+- 258　文字列　画面を更新できません（画面ウィンドウが閉じられた可能性があります）。 ／ Can't update the screen (the display window may have been closed).
 
-## USBSection（Sources/HanaLima/Views/OverviewTab.swift:261）
+## USBSection（Sources/HanaLima/Views/OverviewTab.swift:265）
 元: OverviewTab
 
 - `body`
-  - 267　区画　USB 機器 ／ USB Devices
-  - 271　文　前のバージョンの HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。 ／ Started by an earlier version of HanaLima. From its next start, it receives devices according to the routing.
-  - 273　文　いまは USB 機器を受け取っていません。起動の途中のほか、USB のコントローラーの無い構成で休止から再開したときや、USB に対応していない HanaLima やドライバーで起動したときにこうなります。この HanaLima から止めて起動し直すと受け取ります。 ／ Not receiving USB devices. This happens while the VM is starting, after it resumes from hibernation without a USB controller, or when a HanaLima or driver without USB support started it. Stop it and start it from this HanaLima to receive devices.
-  - 275　文　受け取っている機器はありません。 ／ Not receiving any devices.
-  - 286　文　規則の無い機器は、この仮想マシンが受け取ります。 ／ This VM receives devices without a rule.
-  - 288　ボタン　振り分けを編集… ／ Edit Routing…
+  - 271　区画　USB 機器 ／ USB Devices
+  - 275　文　前のバージョンの HanaLima で起動しています。次の起動から、振り分けに従って受け取ります。 ／ Started by an earlier version of HanaLima. From its next start, it receives devices according to the routing.
+  - 277　文　いまは USB 機器を受け取っていません。起動の途中のほか、USB のコントローラーの無い構成で休止から再開したときや、USB に対応していない HanaLima やドライバーで起動したときにこうなります。この HanaLima から止めて起動し直すと受け取ります。 ／ Not receiving USB devices. This happens while the VM is starting, after it resumes from hibernation without a USB controller, or when a HanaLima or driver without USB support started it. Stop it and start it from this HanaLima to receive devices.
+  - 279　文　受け取っている機器はありません。 ／ Not receiving any devices.
+  - 290　文　規則の無い機器は、この仮想マシンが受け取ります。 ／ This VM receives devices without a rule.
+  - 292　ボタン　振り分けを編集… ／ Edit Routing…
 
-## OriginSection（Sources/HanaLima/Views/OverviewTab.swift:302）
+## OriginSection（Sources/HanaLima/Views/OverviewTab.swift:306）
 中: GuestOSRow ／ 元: OverviewTab
 
 - `body`
-  - 311　区画　由来とメモ ／ Origin and Note
-  - 313　項目　コピー元 ／ Copied From
-  - 318　文　…（削除済み） ／ … (deleted)
-  - 321　文　のスナップショット「…」 ／ (snapshot “…”)
-  - 327　項目　作成元 ／ Created From
-  - 329　文　インストーラーの ISO（…） ／ Installer ISO (…)
-  - 335　文　（作成時は …） ／ (… when created)
-  - 345　項目　作成日時 ／ Created
-  - 348　項目　この仮想マシンのコピー ／ Copies of This VM
-  - 358　文　この仮想マシンの用途や状態 ／ What this virtual machine is for, or its state
-  - 358　入力欄　メモ ／ Note
+  - 315　区画　由来とメモ ／ Origin and Note
+  - 317　項目　コピー元 ／ Copied From
+  - 322　文　…（削除済み） ／ … (deleted)
+  - 325　文　のスナップショット「…」 ／ (snapshot “…”)
+  - 331　項目　作成元 ／ Created From
+  - 333　文　インストーラーの ISO（…） ／ Installer ISO (…)
+  - 339　文　（作成時は …） ／ (… when created)
+  - 349　項目　作成日時 ／ Created
+  - 352　項目　この仮想マシンのコピー ／ Copies of This VM
+  - 362　文　この仮想マシンの用途や状態 ／ What this virtual machine is for, or its state
+  - 362　入力欄　メモ ／ Note
 
-## GuestOSRow（Sources/HanaLima/Views/OverviewTab.swift:373）
+## GuestOSRow（Sources/HanaLima/Views/OverviewTab.swift:377）
 元: OriginSection
 
 - `body`
-  - 379　項目　OS
-  - 383　文　（… に確認） ／ (checked …)
-  - 386　文字列　未確認 ／ Not checked
-  - 386　文字列　未確認（起動すると確認します） ／ Not checked (checked when the VM starts)
-  - 391　ボタン　確認する ／ Check Now
-  - 393　ヘルプ　ゲストの中で OS の名前とバージョンを読み直します。 ／ Reads the OS name and version again in the guest.
+  - 383　項目　OS
+  - 387　文　（… に確認） ／ (checked …)
+  - 390　文字列　未確認 ／ Not checked
+  - 390　文字列　未確認（起動すると確認します） ／ Not checked (checked when the VM starts)
+  - 395　ボタン　確認する ／ Check Now
+  - 397　ヘルプ　ゲストの中で OS の名前とバージョンを読み直します。 ／ Reads the OS name and version again in the guest.
 
-## FileTransferSection（Sources/HanaLima/Views/OverviewTab.swift:401）
+## FileTransferSection（Sources/HanaLima/Views/OverviewTab.swift:405）
 元: OverviewTab
 
 - `body`
-  - 407　区画　ファイル ／ Files
-  - 410　ラベル　ゲストへ送る… ／ Send to Guest…
-  - 413　ラベル　ゲストから取り出す… ／ Fetch from Guest…
-  - 417　文字列　Finder からこの画面にドロップしても送れます。 ／ You can also drop a file or folder from Finder onto this view.
+  - 411　区画　ファイル ／ Files
+  - 414　ラベル　ゲストへ送る… ／ Send to Guest…
+  - 417　ラベル　ゲストから取り出す… ／ Fetch from Guest…
+  - 421　文字列　Finder からこの画面にドロップしても送れます。 ／ You can also drop a file or folder from Finder onto this view.
 
 ## PerformanceSection（Sources/HanaLima/Views/PerformanceSection.swift:8）
 元: OverviewTab
@@ -2208,6 +2208,32 @@
 - `body`
   - 115　文　削除を禁止 ／ Prevent Deletion
   - 116　文　HanaLima とターミナルの limactl delete で削除できなくなります。 ／ Neither HanaLima nor limactl delete in Terminal can delete it.
+
+## WirelessReceptionSection（Sources/HanaLima/Wireless/WirelessViews.swift:50）
+中: WirelessClientState、WirelessClientsSection ／ 元: OverviewTab
+
+- `body`
+  - 62　区画　無線 LAN: … ／ Wi-Fi: …
+- `station`
+  - 83　文　ほかに届いている電波 ／ Other signals that reach it
+- `row`
+  - 92　文　受信 … dBm ／ Signal … dBm
+  - 96　文　接続中 ／ Connected
+
+## WirelessClientsSection（Sources/HanaLima/Wireless/WirelessViews.swift:6）
+元: WirelessReceptionSection、WirelessWindow
+
+- `body`
+  - 12　文　つながっている端末はありません ／ No clients connected
+  - 15　文　規格は不明 ／ Standard unknown
+  - 22　文　ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。 ／ The standard of a client that connected before the helper started stays unknown until it connects again.
+
+## WirelessClientState（Sources/HanaLima/Wireless/WirelessViews.swift:36）
+元: WirelessReceptionSection、WirelessWindow
+
+- `body`
+  - 41　文　アクセスポイントへの接続を試しています ／ Trying to connect to an access point
+  - 43　文　アクセスポイントに未接続 ／ Not connected to an access point
 
 ## SnapshotTab（Sources/HanaLima/Views/SnapshotTab.swift:7）
 中: CreateSnapshotSheet、DiskSnapshotContent、StopFirstBar ／ 元: InstanceDetailView
@@ -3045,65 +3071,58 @@
   - 140　ラベル　受け付けを始められませんでした: … ／ Couldn’t start accepting operations: …
 
 ## WirelessWindow（Sources/HanaLima/Wireless/WirelessWindow.swift:7）
-中: LossField、StationRow ／ 元: HanaLimaApp
+中: LossField、StationRow、WirelessClientState、WirelessClientsSection ／ 元: HanaLimaApp
 
 - `body`
   - 23　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
 - `content`
   - 50　ラベル　ヘルパーから応答がありません: … ／ The helper doesn’t respond: …
-  - 52　区画　仮想マシン ／ Virtual Machines
-  - 54　文　つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。 ／ No VMs are connected. Connect a VM in its Settings → Wi-Fi.
-  - 66　文字列　起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。 ／ The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima.
-  - 69　文字列　ヘルパーが動き始める前からつながっている端末の規格は、つなぎ直すまで分かりません。 ／ The standard of a station that was connected before the helper started stays unknown until it connects again.
-  - 72　文字列　無線の NIC が同じ仮想マシンがあります: …。片方を無線 LAN から外して、つなぎ直してください。 ／ These VMs have the same Wi-Fi NIC: …. Disconnect one of them from the Wi-Fi network and connect it again.
+  - 53　文　つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。 ／ No VMs are connected. Connect a VM in its Settings → Wi-Fi.
+- `idle`
+  - 70　文字列　仮想マシン ／ Virtual Machines
+  - 70　文字列　つながっていない仮想マシン ／ VMs That Are Not Connected
+  - 75　文字列　起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。 ／ The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima.
+  - 78　文字列　無線の NIC が同じ仮想マシンがあります: …。片方を無線 LAN から外して、つなぎ直してください。 ／ These VMs have the same Wi-Fi NIC: …. Disconnect one of them from the Wi-Fi network and connect it again.
 - `state`
-  - 86　文　電波が使えます ／ Radio ready
   - 87　文　無線の NIC が動いていません ／ Wireless NIC not running
-- `role`
-  - 95　文　アクセスポイント（…） ／ Access point (…)
-  - 96　文　… に接続中（…） ／ Connected to … (…)
-  - 97　文　接続中（…） ／ Connected (…)
-  - 98　文　… への接続を試しています ／ Trying to connect to …
-  - 99　文　接続を試しています ／ Trying to connect
-  - 100　文　アクセスポイントに未接続 ／ Not connected to an access point
 - `stations`
-  - 108　区画　アクセスポイントとの電波 ／ Signal to the Access Point
-  - 109　選択　アクセスポイントの仮想マシン ／ Access point VM
-  - 110　選択　選んでください ／ Choose…
-  - 114　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
-- 121　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
+  - 97　区画　アクセスポイントとの電波 ／ Signal to the Access Point
+  - 98　選択　アクセスポイントの仮想マシン ／ Access point VM
+  - 99　選択　選んでください ／ Choose…
+  - 103　文字列　アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。 ／ Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change.
+- 110　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
 - `details`
-  - 128　開閉　向きごとの値 ／ Values for Each Direction
-  - 131　文　送信 → 受信 ／ From → To
-  - 132　文　減衰（dB） ／ Loss (dB)
-  - 133　文　受信の強さ ／ Signal
-  - 134　文　周波数 ／ Frequency
-  - 135　文　最後の送信速度 ／ Last rate
-  - 136　文　フレーム ／ Frames
-  - 137　文　再送 ／ Retries
-  - 138　文　失敗 ／ Failed
-  - 158　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
+  - 117　開閉　向きごとの値 ／ Values for Each Direction
+  - 120　文　送信 → 受信 ／ From → To
+  - 121　文　減衰（dB） ／ Loss (dB)
+  - 122　文　受信の強さ ／ Signal
+  - 123　文　周波数 ／ Frequency
+  - 124　文　最後の送信速度 ／ Last rate
+  - 125　文　フレーム ／ Frames
+  - 126　文　再送 ／ Retries
+  - 127　文　失敗 ／ Failed
+  - 147　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 178　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 180　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 185　ボタン　値を保存 ／ Save Values
-- 199　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 167　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 169　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 174　ボタン　値を保存 ／ Save Values
+- 188　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:225）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:217）
 元: WirelessWindow
 
 - `body`
-  - 238　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
-  - 240　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 246　文　近い ／ Near
-  - 246　文　遠い ／ Far
-  - 249　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+  - 230　文　減衰 … dB（受信 … dBm） ／ Loss … dB (signal … dBm)
+  - 232　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 238　文　近い ／ Near
+  - 238　文　遠い ／ Far
+  - 241　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:260）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:252）
 元: WirelessWindow
 
 - `body`
-  - 269　入力欄　減衰（dB） ／ Loss (dB)
+  - 261　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

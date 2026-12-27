@@ -113,17 +113,25 @@ struct WirelessCommandTests {
         let profile = try JSONDecoder().decode(PHYProfile.self, from: Data(#"{"standard":"802.11ax","width":80}"#.utf8))
         var response = WirelessControl.Response(Air(seed: 1), now: 0)
         response.connected = [.init(id: a, addresses: ["02:00:00:00:00:10"]), .init(id: b, addresses: ["02:00:00:00:00:20"])]
-        response.accessPoints = [.init(nic: a, address: "02:00:00:00:00:10", frequency: 5180, profile: profile)]
-        response.stations = [.init(nic: b, address: "02:00:00:00:00:20", state: .connected, accessPoint: a, frequency: 5180, profile: profile),
-                             .init(nic: b, address: "02:00:00:00:00:21", state: .connected, accessPoint: a, frequency: 2412, profile: nil)]
+        response.accessPoints = [.init(nic: a, address: "02:00:00:00:00:10", frequency: 5180, profile: profile), .init(nic: a, address: "02:00:00:00:00:11", frequency: 2412, profile: profile)]
+        response.stations = [.init(nic: b, address: "02:00:00:00:00:20", state: .connected, accessPoint: "02:00:00:00:00:10", frequency: 5180, profile: profile),
+                             .init(nic: b, address: "02:00:00:00:00:21", state: .connected, accessPoint: "02:00:00:00:00:11", frequency: 2412, profile: nil)]
         let radios = Radios(of: network, among: [try vm("ap", a, status: .running), try vm("phone", b, status: .running)])
         let report = Report.text("cafe", network, try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: response))
         #expect(report.contains("ap     access point  -             5180  802.11ax  80\n"))
         #expect(report.contains("phone  connected     ap            5180  802.11ax  80\n"))
         #expect(report.contains("phone  connected     ap            2412  unknown   -\n"))
+        // Each access point has its own stations; a VM sees those whose signal reaches it.
+        response.stations[1].state = .disconnected
+        response.losses = [.init(.init(from: a, to: b), dB: 113)]
+        let third = UUID(), board = try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), Radios(of: network, among: radios.radios.map(\.vm) + [try vm("tablet", third)]), now: response)
+        #expect(board.accessPoints.map { board.clients(of: $0).map(\.name) } == [[], ["phone"]])
+        #expect(board.idle.map(\.name) == ["tablet"])
+        #expect(board.receptions(of: b).map(\.accessPoint.channel.frequency) == [2412])
+        #expect(board.receptions(of: third).count == 2 && board.receptions(of: a).isEmpty)
         // The access point is the VM that runs, not a copy of it.
         let copied = Radios(of: network, among: [try vm("a-copy", a)] + radios.radios.map(\.vm))
-        #expect(try Report.text("cafe", network, WirelessBoard(WirelessNetwork(id: network, name: "cafe"), copied, now: response)).contains("connected     ap "))
+        #expect(try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), copied, now: response).accessPoints.map(\.name) == ["ap", "ap"])
     }
 
     @Test func reportsWhatIsNotSavedAndWhoIsMissing() throws {

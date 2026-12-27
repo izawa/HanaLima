@@ -19,15 +19,28 @@ public struct WirelessBoard: Sendable {
         public var state: State
         /// Of the interface that sent last.
         public var address: String?
-        public var roles: [Role] = []
     }
 
-    /// What one of a VM's radios does on the network.
-    public enum Role: Sendable, Equatable {
-        case accessPoint(Channel)
-        case joining(accessPoint: String?)
-        case connected(accessPoint: String?, Channel)
-        case disconnected
+    /// One band of a VM that is an access point.
+    public struct AccessPoint: Sendable, Identifiable {
+        public var id: String { address }
+        public var address: String
+        public var nic: UUID
+        /// Nil when no VM, or more than one, has its NIC.
+        public var name: String?
+        public var channel: Channel
+    }
+
+    /// A radio that has tried to connect to an access point.
+    public struct Client: Sendable, Identifiable {
+        public var id: String { address }
+        public var address: String
+        public var nic: UUID
+        public var name: String?
+        public var state: Air.Station.State
+        /// The address of the access point.
+        public var accessPoint: String
+        public var channel: Channel
     }
 
     public struct Channel: Sendable, Equatable {
@@ -68,6 +81,8 @@ public struct WirelessBoard: Sendable {
     }
 
     public var defaultLoss: Double
+    public var accessPoints: [AccessPoint]
+    public var clients: [Client]
     public var vms: [VM]
     /// The VMs that share their NIC with another: copies made with `limactl clone`.
     public let copies: [String]
@@ -89,22 +104,18 @@ public struct WirelessBoard: Sendable {
             .mapValues { $0.map { Traffic(frequency: $0.link.frequency, statistics: $0.statistics) }.sorted { $0.frequency < $1.frequency } }
         // A stopped copy with the same NIC isn't the one on the air.
         let running = Dictionary(grouping: radios.radios.filter(\.vm.isRunning), by: \.nic).mapValues { $0.map(\.vm.name) }
-        var roles: [UUID: [Role]] = [:]
-        for ap in now?.accessPoints ?? [] { roles[ap.nic, default: []].append(.accessPoint(Channel(frequency: ap.frequency, profile: ap.profile))) }
-        for station in now?.stations ?? [] {
-            let name = station.accessPoint.flatMap { running[$0] }.flatMap { $0.count == 1 ? $0[0] : nil }
-            let role: Role = switch station.state {
-            case .joining: .joining(accessPoint: name)
-            case .connected: .connected(accessPoint: name, Channel(frequency: station.frequency, profile: station.profile))
-            case .disconnected: .disconnected
-            }
-            roles[station.nic, default: []].append(role)
-        }
+        func name(_ nic: UUID) -> String? { running[nic].flatMap { $0.count == 1 ? $0[0] : nil } }
+        accessPoints = (now?.accessPoints ?? []).map {
+            AccessPoint(address: $0.address, nic: $0.nic, name: name($0.nic), channel: Channel(frequency: $0.frequency, profile: $0.profile))
+        }.sorted { ($0.name ?? "", $0.channel.frequency) < ($1.name ?? "", $1.channel.frequency) }
+        clients = (now?.stations ?? []).map {
+            Client(address: $0.address, nic: $0.nic, name: name($0.nic), state: $0.state, accessPoint: $0.accessPoint, channel: Channel(frequency: $0.frequency, profile: $0.profile))
+        }.sorted { ($0.name ?? "", $0.address) < ($1.name ?? "", $1.address) }
         vms = radios.radios.map { radio in
             guard radio.vm.isRunning else { return VM(name: radio.vm.name, nic: radio.nic, state: .notRunning(radio.vm.status)) }
             guard now != nil else { return VM(name: radio.vm.name, nic: radio.nic, state: .unknown) }
             let addresses = connected[radio.nic]
-            return VM(name: radio.vm.name, nic: radio.nic, state: addresses == nil ? .noRadio : .connected, address: addresses?.last, roles: roles[radio.nic] ?? [])
+            return VM(name: radio.vm.name, nic: radio.nic, state: addresses == nil ? .noRadio : .connected, address: addresses?.last)
         }
         let count = Dictionary(grouping: vms, by: \.nic).mapValues(\.count)
         copies = vms.filter { count[$0.nic]! > 1 }.map(\.name)
@@ -117,6 +128,35 @@ public struct WirelessBoard: Sendable {
                                   isSaved: loss == saved[from.nic, to.nic], traffic: traffic[direction] ?? []))
             }
         }
+    }
+
+    // MARK: - As the access points see it
+
+    public func clients(of accessPoint: AccessPoint) -> [Client] { clients.filter { $0.state == .connected && $0.accessPoint == accessPoint.address } }
+
+    /// The VMs that are neither an access point nor connected to one that is on the air.
+    public var idle: [VM] {
+        let busy = Set(accessPoints.map(\.nic) + accessPoints.flatMap(clients(of:)).map(\.nic))
+        return vms.filter { !busy.contains($0.nic) || $0.state != .connected }
+    }
+
+    // MARK: - As one VM sees it
+
+    /// An access point whose signal reaches the VM.
+    public struct Reception: Sendable, Identifiable {
+        public var id: String { accessPoint.address }
+        public var accessPoint: AccessPoint
+        /// In dBm.
+        public var signal: Double
+    }
+
+    /// The strongest first.
+    public func receptions(of nic: UUID) -> [Reception] {
+        accessPoints.compactMap { ap in
+            guard let link = links.first(where: { $0.direction == .init(from: ap.nic, to: nic) }),
+                  RadioModel.isAudible(signal: link.signal, frequency: ap.channel.frequency) else { return nil }
+            return Reception(accessPoint: ap, signal: link.signal)
+        }.sorted { $0.signal > $1.signal }
     }
 
     public var isSaved: Bool { links.allSatisfy(\.isSaved) }
