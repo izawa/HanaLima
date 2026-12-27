@@ -66,7 +66,6 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         let t = sent(data(from: station, to: ap, bytes: 101), cookie: 0x1122_3344_5566_7788, attempts: attempts)
         #expect(HwsimMessage.transmission(encoded(t)) == t)
         #expect(t.wantsAck)
-        #expect(!sent(beacon([])).wantsAck)
     }
 
     @Test func answersWithTheCookieAndTheTries() {
@@ -126,6 +125,21 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         #expect(best(ap: ac + Elements.he + Elements.future, station: ac + Elements.he + Elements.future) == best(ap: ac + Elements.he, station: ac + Elements.he))
         // An 802.11g station.
         #expect(best(ap: ac, station: []) == nil)
+    }
+
+    @Test func readsWhatOnlyTheOlderElementSays() {
+        // Receives two streams but sends one: "sending set defined, not equal, one stream".
+        var ht = Elements.ht40
+        ht[2 + 15] = 3
+        let one = WiFiElements(ht + Elements.htOperation40), full = WiFiElements(Elements.ht40 + Elements.htOperation40)
+        func streams(_ a: WiFiElements, _ b: WiFiElements) -> Set<Substring> { Set(PHYGeneration.rates(from: a, to: b, ap: full, band: .ghz5).map { $0.name.suffix(2) }) }
+        #expect(streams(one, full) == ["x1"] && streams(full, one) == ["x1", "x2"])
+        // 802.11ac at 20 MHz without the short guard interval, which HT Capabilities would announce.
+        ht = Elements.ht40
+        ht[2] = 0x02
+        let long = WiFiElements(ht + Elements.vht)
+        let best = PHYGeneration.rates(from: long, to: long, ap: long, band: .ghz5).max { $0.mbps < $1.mbps }!
+        #expect(best.name == "802.11ac 20 MHz MCS8 x2" && abs(best.mbps - 156) < 0.1)
     }
 
     @Test func readsTheWidthAt6GHz() throws {
@@ -250,7 +264,10 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         let alone = send(100, in: &one).end - 2e6
         var air = network()
         for i in 0..<100 { _ = air.submit(sent(data(from: other, to: ap), cookie: UInt64(i), frequency: 5500), from: 3, now: 2e6) }
-        #expect(abs(send(100, in: &air).end - 2e6 - alone) < alone * 0.05)
+        var end = 0.0
+        for i in 0..<100 { _ = air.submit(sent(data(from: station, to: ap), cookie: UInt64(i)), from: 2, now: 2e6) }
+        while let due = air.nextDue { if air.advance(to: due).contains(where: { $0.port == 2 }) { end = due } }
+        #expect(abs(end - 2e6 - alone) < alone * 0.05)
         var both = network()
         for i in 0..<100 { _ = both.submit(sent(data(from: other, to: ap), cookie: UInt64(i)), from: 3, now: 2e6) }
         #expect(abs(send(100, in: &both).end - 2e6 - 2 * alone) < alone * 0.05)
@@ -304,6 +321,8 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         unanswered.flags = 2
         _ = air.submit(unanswered, from: 1, now: 5.5e6)
         #expect(radios(air.advance(to: 6e6)) == [second.bytes])
+        // Sent once, at the air's rate, and counted.
+        #expect(air.statistics[.init(from: nics[0], to: nics[1])].map { $0.frames == 3 && $0.failed == 0 && $0.bytes == 4500 } == true)
         #expect(radios(send(1, from: 1, beacon([]), in: &air, now: 6e6).out) == [Air.firstRadio.bytes, second.bytes])
     }
 
@@ -318,6 +337,34 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         #expect(joins(4, nics[1], &air))
         // Its old address leads nowhere until it is used again.
         #expect(send(1, from: 1, data(from: ap, to: station), in: &air, now: 9e6).out.allSatisfy { $0.kind == .result && !isAcknowledged($0) })
+    }
+
+    /// An AP hears nothing on another channel.
+    @Test func anAPStaysOnItsChannel() {
+        var air = network()
+        _ = air.submit(sent(data(from: station, to: ap), frequency: 2412), from: 2, now: 2e6)
+        let out = air.advance(to: 3e6)
+        #expect(out.count == 1 && !isAcknowledged(out[0]))
+    }
+
+    /// The limit is for the guest, however many channels it names.
+    @Test func manyChannelsDontMakeTheQueueLonger() {
+        var air = network(), refused = 0
+        for i in 0..<3000 { refused += air.submit(sent(data(from: station, to: ap), cookie: UInt64(i), frequency: UInt32(5000 + i % 900)), from: 2, now: 2e6).count }
+        #expect(refused == 3000 - 900 - Air.queueLimit)
+    }
+
+    /// A guest that scans with a new address each time stays reachable at the one it talks with.
+    @Test func scanningDoesNotForgetTheAddressInUse() {
+        var air = network(), now = 2e6
+        for i in 0..<200 {
+            for from in [station, MACBytes([2, 0, 0, 1, 0, UInt8(i)])!] {
+                _ = air.submit(sent(data(from: from, to: ap)), from: 2, now: now)
+                now += 1e5
+            }
+        }
+        #expect(air.addresses[nics[1]]!.count == 64)
+        #expect(send(1, from: 1, data(from: ap, to: station), in: &air, now: now + 1e6).out.contains { $0.kind == .frame && $0.port == 2 })
     }
 
     /// A port's number may be used again while a frame of the one before is on the air.

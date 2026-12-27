@@ -4,7 +4,7 @@ extension PHYGeneration {
         // VHT Capabilities. A standard for 5 GHz; Linux announces it at 2.4 GHz too, with the widths found there.
         guard band != .ghz6, let e = elements.element(191, atLeast: 12) else { return nil }
         let info = e.le32(0)
-        var short: Set<Int> = [20, 40]
+        var short = shortGuard(elements)
         if info & 1 << 5 != 0 { short.insert(80) }
         if info & 1 << 6 != 0 { short.insert(160) }
         let mcs = PHYCapability.highestMCS(map: e.le16(role == .receives ? 4 : 8), meanings: [7, 8, 9])

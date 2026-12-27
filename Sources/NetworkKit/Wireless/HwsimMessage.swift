@@ -21,7 +21,8 @@ public enum HwsimMessage {
         public var cookie: [UInt8]
         public var frequency: UInt32
 
-        public var wantsAck: Bool { flags & HwsimMessage.noAck == 0 && frame[4] & 1 == 0 }
+        /// Whether the receiver of a frame that has one receiver acknowledges it.
+        public var wantsAck: Bool { flags & HwsimMessage.noAck == 0 }
     }
 
     private enum Attribute: UInt16 {

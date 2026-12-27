@@ -36,8 +36,9 @@ struct WiFiFrame {
     var receiver: MACBytes { MACBytes(bytes[4..<10])! }
     /// Nil for acknowledgements and the like, which don't name their sender.
     var transmitter: MACBytes? { bytes.count >= 16 ? MACBytes(bytes[10..<16]) : nil }
-    /// Data frames of stations that take part in 802.11n or newer carry a QoS field.
-    var isQoSData: Bool { kind == 0x88 && bytes.count >= 26 }
+    /// Data frames of stations that take part in 802.11n or newer carry a QoS field, as do the
+    /// empty ones that only ask whether the other side is still there.
+    var isQoSData: Bool { (kind == 0x88 || kind == 0xc8) && bytes.count >= 26 }
 
     /// What an AP announces about its network.
     var beaconElements: WiFiElements? {
