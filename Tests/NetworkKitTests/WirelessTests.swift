@@ -662,6 +662,41 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         #expect(lines(&air) == ["0.0 up -46.6", "2.0 down -46.6", "3.0 stopped"])
     }
 
+    @Test func measuresHandovers() throws {
+        let other = MACBytes([2, 0, 0, 0, 0, 9])!
+        func to(_ new: MACBytes, _ frame: [UInt8]) -> [UInt8] {
+            // The same frame by way of another access point: every address that was the first one's.
+            var f = frame
+            for at in [4, 10, 16] where Array(f[at..<(at + 6)]) == ap.bytes { f.replaceSubrange(at..<(at + 6), with: new.bytes) }
+            return f
+        }
+        var air = connected()
+        #expect(joins(3, nics[2], &air))
+        pass(to(other, protectedBeacon(ax)), from: 3, &air, at: 3e6)
+        pass(protected(), from: 2, &air, at: 3.5e6)
+        try air.run(scenario([(0, 60), (200, 60)], 0, 1), at: 5e6)
+        // From before the start, so nothing for upwards data.
+        pass(protected(from: ap), from: 1, &air, at: 6e6)
+        pass(to(other, management(0xb0, from: station, to: ap)), from: 2, &air, at: 7e6)
+        // The new one still has an old connection and sends too early; the station would drop these.
+        pass(to(other, protected(from: ap)), from: 3, &air, at: 7.1e6)
+        pass(to(other, response(status: 0)), from: 3, &air, at: 7.2e6)
+        pass(to(other, data(from: ap, to: station)), from: 3, &air, at: 7.3e6)
+        pass(to(other, protected()), from: 2, &air, at: 7.5e6)
+        pass(to(other, protected(from: ap)), from: 3, &air, at: 8e6)
+        pass(to(other, protected()), from: 2, &air, at: 8.5e6)
+        // And back, by way of data in the other order.
+        pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 9e6)
+        pass(response(status: 0), from: 1, &air, at: 9.1e6)
+        pass(protected(from: ap), from: 1, &air, at: 9.2e6)
+        pass(protected(), from: 2, &air, at: 9.9e6)
+        let moves = air.takeRecord().compactMap(\.handover)
+        #expect(moves.map(\.isUp) == [false, false, true])
+        #expect(zip(moves.compactMap(\.gap), [2, 1.2, 1.4]).allSatisfy { abs($0 - $1) < 0.01 }, "\(moves)")
+        #expect(moves.map(\.from.address) == [ap, other, other].map(\.description) && moves.map(\.to.address) == [other, ap, ap].map(\.description))
+        #expect(moves.map(\.to.nic) == [nics[2], nics[0], nics[0]] && moves.allSatisfy { $0.station == nics[1] })
+    }
+
     /// The helper has started again: the connection shows from its data, but not what the station can do.
     @Test func recognizesAConnectionFromBefore() {
         var air = Air(seed: 1)

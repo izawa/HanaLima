@@ -115,6 +115,7 @@ public struct Air: Sendable {
     private var owners: [MACBytes: Radio] = [:]
     private var channels: [UInt32: Channel] = [:]
     private var associations = AssociationTable()
+    private var handovers = HandoverMeter()
     /// The rates two radios share, with the choice for the last signal. Kept until what a radio can do changes.
     private struct Choice { var all: [PHYRate], signal: Double, rates: [PHYRate] }
     private var choices: [Path: Choice] = [:]
@@ -159,6 +160,7 @@ public struct Air: Sendable {
     public mutating func run(_ scenario: LossScenario, at now: Double) throws(ScenarioRunning) {
         guard self.scenario(at: now) == nil else { throw ScenarioRunning() }
         self.scenario = ScenarioRun(scenario, at: now)
+        handovers = HandoverMeter()
         for (station, connection) in associations.connections(at: now).sorted(by: { $0.key.description < $1.key.description }) where connection.state == .connected {
             note(.init(isConnected: true, station: station, accessPoint: connection.accessPoint, frequency: connection.frequency), at: now, wasBefore: true)
         }
@@ -192,6 +194,15 @@ public struct Air: Sendable {
     }
 
     private mutating func noteChanges(at time: Double) { for change in associations.takeChanges() { note(change, at: time) } }
+
+    private mutating func noteHandover(_ frame: WiFiFrame, frequency: UInt32, at time: Double) {
+        guard let scenario, scenario.isRunning(at: time), case .data(let address, let ap, let isUp, let isProtected) = frame.event,
+              associations.isOfConnection(station: address, ap: ap, isProtected: isProtected), let station = nic(of: address), let nic = nic(of: ap) else { return }
+        let new = HandoverMeter.Contact(accessPoint: .init(nic: nic, address: ap.description, frequency: frequency), time: time)
+        guard let old = handovers.arrived(from: address, isUp: isUp, new) else { return }
+        record.append(.init(handover: .init(time: scenario.elapsed(at: time), isUp: isUp, station: station, stationAddress: address.description,
+                                            from: old.accessPoint, to: new.accessPoint, gap: ((time - old.time) / 1e3).rounded() / 1e3)))
+    }
 
     private mutating func noteEnd(at now: Double) {
         guard let run = scenario, !run.isRecorded, now >= run.end else { return }
@@ -291,6 +302,7 @@ public struct Air: Sendable {
             if let address = frame.transmitter, owners[address]?.port == sender {
                 associations.sent(frame, frequency: done.transmission.frequency, acknowledged: done.acknowledged, at: done.end)
                 noteChanges(at: done.end)
+                if done.acknowledged { noteHandover(frame, frequency: done.transmission.frequency, at: done.end) }
             }
             out.append(answer(done.transmission, to: sender, acknowledged: done.acknowledged, attempts: done.attempts, signal: done.acknowledgementSignal))
         }
@@ -449,6 +461,7 @@ public struct Air: Sendable {
 
     private mutating func forget(_ address: MACBytes, at now: Double) {
         associations.forget(address)
+        handovers.forget(address)
         noteChanges(at: now)
         owners[address] = nil
         choices = choices.filter { $0.key.from != address && $0.key.to != address }

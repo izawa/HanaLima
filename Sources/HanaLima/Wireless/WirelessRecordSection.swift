@@ -27,7 +27,7 @@ struct WirelessRecordSection: View {
                     }
                     rows(record)
                     HStack {
-                        Text("電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。")
+                        Text("電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。")
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Button("CSV で書き出す…") { save(record) }
@@ -57,10 +57,15 @@ struct WirelessRecordSection: View {
     private func rows(_ record: ScenarioRecord) -> some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.fixed(70), alignment: .trailing), GridItem(.flexible(), alignment: .leading)], spacing: 4) {
-                ForEach(record.connections.indices, id: \.self) { index in
-                    let event = record.connections[index]
-                    time(event.time)
-                    Text(verbatim: Self.text(event, record))
+                ForEach(record.events.indices, id: \.self) { index in
+                    switch record.events[index] {
+                    case .connection(let connection):
+                        time(connection.time)
+                        Text(verbatim: Self.text(connection, record))
+                    case .handover(let handover):
+                        time(handover.time)
+                        Text(verbatim: Self.text(handover, record))
+                    }
                 }
                 if let end = record.end {
                     time(end.time)
@@ -91,6 +96,18 @@ struct WirelessRecordSection: View {
         if !event.isConnected { return String(localized: "\(station) が \(ap)（\(band)）から切断（受信 \(signal) dBm）") }
         return event.time == 0 ? String(localized: "\(station) は \(ap)（\(band)）に接続済み（受信 \(signal) dBm）")
             : String(localized: "\(station) が \(ap)（\(band)）に接続（受信 \(signal) dBm）")
+    }
+
+    private static func text(_ handover: ScenarioRecord.Handover, _ record: ScenarioRecord) -> String {
+        let station = record.name(of: handover.station)
+        let from = record.name(of: handover.from.nic), to = record.name(of: handover.to.nic)
+        let old = WirelessText.band(handover.from.frequency), new = WirelessText.band(handover.to.frequency)
+        guard let gap = handover.gap.map({ Int(($0 * 1000).rounded()).formatted() }) else {
+            return handover.isUp ? String(localized: "\(station) の上りの途切れは測定なし（\(from)（\(old)）→ \(to)（\(new)））")
+                : String(localized: "\(station) の下りの途切れは測定なし（\(from)（\(old)）→ \(to)（\(new)））")
+        }
+        return handover.isUp ? String(localized: "\(station) の上りの途切れ \(gap) ms（\(from)（\(old)）→ \(to)（\(new)））")
+            : String(localized: "\(station) の下りの途切れ \(gap) ms（\(from)（\(old)）→ \(to)（\(new)））")
     }
 
     private func save(_ record: ScenarioRecord) {

@@ -574,6 +574,70 @@
         }
       }
     },
+    "%@ の上りの途切れ %@ ms（%@（%@）→ %@（%@））": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: no upstream data for %2$@ ms (%3$@ (%4$@) → %5$@ (%6$@))"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の上りの途切れ %2$@ ms（%3$@（%4$@）→ %5$@（%6$@））"
+          }
+        }
+      }
+    },
+    "%@ の上りの途切れは測定なし（%@（%@）→ %@（%@））": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の上りの途切れは測定なし（%2$@（%3$@）→ %4$@（%5$@））"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: upstream gap not measured (%2$@ (%3$@) → %4$@ (%5$@))"
+          }
+        }
+      }
+    },
+    "%@ の下りの途切れ %@ ms（%@（%@）→ %@（%@））": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: no downstream data for %2$@ ms (%3$@ (%4$@) → %5$@ (%6$@))"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の下りの途切れ %2$@ ms（%3$@（%4$@）→ %5$@（%6$@））"
+          }
+        }
+      }
+    },
+    "%@ の下りの途切れは測定なし（%@（%@）→ %@（%@））": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の下りの途切れは測定なし（%2$@（%3$@）→ %4$@（%5$@））"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: downstream gap not measured (%2$@ (%3$@) → %4$@ (%5$@))"
+          }
+        }
+      }
+    },
     "%@ の休止に失敗しました": {
       "localizations": {
         "en": {
@@ -6822,32 +6886,32 @@
     },
     "interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは %@）。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは %@）。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "interval must be from 0.1 to 60 seconds in steps of 0.1 (now %@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは %@）。"
           }
         }
       }
     },
     "interval を書くときは、variation も書いてください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "interval を書くときは、variation も書いてください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "interval needs a variation."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "interval を書くときは、variation も書いてください。"
           }
         }
       }
@@ -7248,16 +7312,16 @@
     },
     "seed には 0〜%@ の整数を書いてください（いまは %@）。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "seed には 0〜%1$@ の整数を書いてください（いまは %2$@）。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "seed must be a whole number from 0 to %1$@ (now %2$@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "seed には 0〜%1$@ の整数を書いてください（いまは %2$@）。"
           }
         }
       }
@@ -7424,16 +7488,16 @@
     },
     "variation には %lld〜%lld dB の数を書いてください（いまは %@）。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "variation には %1$lld〜%2$lld dB の数を書いてください（いまは %3$@）。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "variation must be a number from %1$lld to %2$lld dB (now %3$@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "variation には %1$lld〜%2$lld dB の数を書いてください（いまは %3$@）。"
           }
         }
       }
@@ -29977,7 +30041,24 @@
         }
       }
     },
+    "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。UPLINK にゲスト専用ネットワークの NIC を書くと、同じ名前のアクセスポイントを何台でも有線でつなげ、端末がそのあいだを移れます（アドレスはそのネットワークが配ります）。FAST_ROAMING で 802.11r も使えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits at 2.4 GHz and 5 GHz under one name, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and the standard of each band (or turn a band off) in the added entry /etc/hanalima/wifi-ap.conf. To join any number of access points with one name by wire, so that clients can move between them, set UPLINK to the NIC of a guest-only network, which then gives the clients their addresses. FAST_ROAMING adds 802.11r. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。UPLINK にゲスト専用ネットワークの NIC を書くと、同じ名前のアクセスポイントを何台でも有線でつなげ、端末がそのあいだを移れます（アドレスはそのネットワークが配ります）。FAST_ROAMING で 802.11r も使えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
+          }
+        }
+      }
+    },
     "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -29993,7 +30074,24 @@
         }
       }
     },
+    "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかとその間隔、802.11r を使うかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The same entry sets the bands and the newest standard the client can use, whether and how often it looks for a better signal while connected, and whether it uses 802.11r. Linux in the guest decides which signal it uses. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかとその間隔、802.11r を使うかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
+          }
+        }
+      }
+    },
     "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -32369,16 +32467,16 @@
     },
     "組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "With variation: 3 in a pair, the loss varies by up to 3 dB either way. interval says how fast: the seconds from one value to the next (0.5 when left out). The same seed gives the same variation."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組に variation: 3 と書くと、減衰が上下に最大 3 dB ゆらぎます。interval はゆらぎの速さで、次の値へ移る秒数です（省略すると 0.5）。同じ seed なら、同じゆらぎになります。"
           }
         }
       }
@@ -36624,6 +36722,7 @@
       }
     },
     "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -36635,6 +36734,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。"
+          }
+        }
+      }
+    },
+    "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disconnection of a client out of reach is recorded when it starts to connect again. A gap is the time from the last data before a move to the first data after it. It includes the time in which there was nothing to send. Without data before or after the move, it isn’t measured."
           }
         }
       }

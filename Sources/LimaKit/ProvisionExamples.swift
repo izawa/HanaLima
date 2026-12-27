@@ -551,6 +551,14 @@ public enum ProvisionExamples {
         COUNTRY=JP
         # Its own address; the stations get .100 to .199
         ADDRESS=10.77.0.1
+        # For several access points with one name, between which the stations move:
+        # the NIC of a guest-only network they all have, such as lima0. The stations then get their
+        # addresses from that network, ADDRESS isn't used, and the NIC is the access point's alone.
+        UPLINK=
+        # 1 to 13. Neighbors don't disturb each other with 1, 6 and 11.
+        CHANNEL24=1
+        # on: also 802.11r, with which a station moves faster. The same on every access point.
+        FAST_ROAMING=off
 
         """#),
         ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi-ap.conf", what: "an access point (hostapd) that gives its stations addresses", packages: "hostapd iw wireless-regdb") + #"""
@@ -561,6 +569,22 @@ public enum ProvisionExamples {
         }
         band BAND5 "$BAND5" "off a n ac ax"
         band BAND24 "$BAND24" "off b g n ax"
+        case $CHANNEL24 in
+          [1-9] | 1[0-3]) ;;
+          *) echo "HanaLima example: CHANNEL24 must be from 1 to 13" >&2; exit 1 ;;
+        esac
+        case $UPLINK in
+          "") ;;
+          eth0 | wlan* | br-*) echo "HanaLima example: UPLINK must be the NIC of a guest-only network, not $UPLINK" >&2; exit 1 ;;
+          *) [ -d "/sys/class/net/$UPLINK" ] || { echo "HanaLima example: there is no NIC $UPLINK (UPLINK)" >&2; exit 1; } ;;
+        esac
+        # What the access points need of each other's keys goes between them encrypted with this.
+        between=$(printf '%s\n%s' "$SSID" "$PASSWORD" | sha256sum | cut -d ' ' -f 1)
+        case $FAST_ROAMING in
+          on) keys="WPA-PSK SAE FT-PSK FT-SAE" ;;
+          off) keys="WPA-PSK SAE" ;;
+          *) echo "HanaLima example: FAST_ROAMING must be on or off" >&2; exit 1 ;;
+        esac
         configs=
         # radio INTERFACE HW_MODE CHANNEL: the rest of hostapd's settings come from stdin
         radio() {
@@ -578,10 +602,18 @@ public enum ProvisionExamples {
             echo "channel=$3"
             # WPA2 and WPA3
             echo "wpa=2"
-            echo "wpa_key_mgmt=WPA-PSK SAE"
+            echo "wpa_key_mgmt=$keys"
             echo "rsn_pairwise=CCMP"
             echo "ieee80211w=1"
             echo "wpa_passphrase=$PASSWORD"
+            if [ "$FAST_ROAMING" = on ]; then
+              echo "mobility_domain=4a4c"
+              echo "nas_identifier=$(tr -d : < "/sys/class/net/$1/address")"
+              echo "ft_over_ds=0"
+              echo "ft_psk_generate_local=1"
+              echo "r0kh=ff:ff:ff:ff:ff:ff * $between"
+              echo "r1kh=00:00:00:00:00:00 00:00:00:00:00:00 $between"
+            fi
             cat
           )
           put 600 "/etc/hanalima/hostapd-$1.conf" <<END
@@ -603,7 +635,7 @@ public enum ProvisionExamples {
             case $BAND24 in ax) echo ieee80211ax=1 ;; esac
           } > /run/hanalima-wifi-radio
           if [ "$BAND24" = b ]; then mode=b; else mode=g; fi
-          radio wlan1 $mode 1 < /run/hanalima-wifi-radio
+          radio wlan1 $mode "$CHANNEL24" < /run/hanalima-wifi-radio
         fi
         rm -f /run/hanalima-wifi-radio
         [ -n "$configs" ] || { echo "HanaLima example: BAND24 and BAND5 are both off" >&2; exit 1; }
@@ -626,6 +658,18 @@ public enum ProvisionExamples {
         Name=br-wifi
         Kind=bridge
         END
+        if [ -n "$UPLINK" ]; then
+          network="LinkLocalAddressing=no"
+        else
+          network="Address=$ADDRESS/24
+        DHCPServer=yes
+
+        [DHCPServer]
+        PoolOffset=100
+        PoolSize=100
+        EmitDNS=no
+        EmitRouter=no"
+        fi
         put 644 /run/systemd/network/20-hanalima-wifi.network <<END
         [Match]
         Name=br-wifi
@@ -634,16 +678,27 @@ public enum ProvisionExamples {
         RequiredForOnline=no
 
         [Network]
-        Address=$ADDRESS/24
         ConfigureWithoutCarrier=yes
-        DHCPServer=yes
-
-        [DHCPServer]
-        PoolOffset=100
-        PoolSize=100
-        EmitDNS=no
-        EmitRouter=no
+        $network
         END
+        # Before Lima's own file for the NIC, which asks for an address.
+        uplink=/run/systemd/network/05-hanalima-wifi-uplink.network
+        if [ -n "$UPLINK" ]; then
+          put 644 $uplink <<END
+        [Match]
+        Name=$UPLINK
+
+        [Link]
+        RequiredForOnline=no
+
+        [Network]
+        Bridge=br-wifi
+        LinkLocalAddressing=no
+        END
+        elif [ -e $uplink ]; then
+          rm $uplink
+          changed=1
+        fi
         run hanalima-wifi-ap.service
         """#),
     ])
@@ -662,6 +717,10 @@ public enum ProvisionExamples {
         MAX_STANDARD=ax
         # on: looks for a better signal while connected. off: stays until the signal is lost.
         ROAMING=on
+        # How often it looks while the signal is weak (below -65 dBm), in seconds
+        SCAN_INTERVAL=30
+        # on: moves with 802.11r where the access points have it
+        FAST_ROAMING=off
 
         """#),
         ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi.conf", what: "a station (wpa_supplicant) that connects by itself", packages: "wpasupplicant iw wireless-regdb") + #"""
@@ -685,12 +744,23 @@ public enum ProvisionExamples {
           a | g) limit="disable_ht=1" ;;
           *) wrong "MAX_STANDARD must be g, n or ax" ;;
         esac
-        # Every 30 seconds below -65 dBm, otherwise every 5 minutes.
+        case $SCAN_INTERVAL in
+          "" | 0* | *[!0-9]* | ????*) wrong "SCAN_INTERVAL must be from 1 to 300" ;;
+        esac
+        [ "$SCAN_INTERVAL" -le 300 ] || wrong "SCAN_INTERVAL must be from 1 to 300"
+        # With a good signal, every 5 minutes. The address and the known neighbors outlast the
+        # moment without a connection.
         case $ROAMING in
-          on) roaming='bgscan="simple:30:-65:300"' ;;
-          off) roaming= ;;
+          on) roaming="bgscan=\"simple:$SCAN_INTERVAL:-65:300\"" keep=IgnoreCarrierLoss=10s evict=0 ;;
+          off) roaming= keep= evict=1 ;;
           *) wrong "ROAMING must be on or off" ;;
         esac
+        case $FAST_ROAMING in
+          on) keys="FT-SAE FT-PSK SAE WPA-PSK" ;;
+          off) keys="SAE WPA-PSK" ;;
+          *) wrong "FAST_ROAMING must be on or off" ;;
+        esac
+        sysctl -qw net.ipv4.conf.wlan0.arp_evict_nocarrier=$evict
         put 600 /etc/hanalima/wpa_supplicant.conf <<END
         ctrl_interface=/run/wpa_supplicant
         country=$COUNTRY
@@ -698,7 +768,7 @@ public enum ProvisionExamples {
         network={
           ssid="$SSID"
           psk="$PASSWORD"
-          key_mgmt=SAE WPA-PSK
+          key_mgmt=$keys
           ieee80211w=1
           # Again: above it is where to look, here what to take of what was seen a while ago.
           $bands
@@ -719,7 +789,7 @@ public enum ProvisionExamples {
         # No default route or DNS from here: the VM keeps its way to the Internet.
         # In /run, so that nothing of it is left at a boot without the simulated NIC.
         mkdir -p /run/systemd/network
-        put 644 /run/systemd/network/20-hanalima-wifi.network <<'END'
+        put 644 /run/systemd/network/20-hanalima-wifi.network <<END
         [Match]
         Name=wlan0
         Driver=mac80211_hwsim
@@ -730,6 +800,7 @@ public enum ProvisionExamples {
         [Network]
         DHCP=ipv4
         IPv6AcceptRA=no
+        $keep
 
         [DHCPv4]
         # So that the address stays the same from the first boot on

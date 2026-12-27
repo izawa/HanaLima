@@ -1482,8 +1482,8 @@
 - 330　文字列　システムには Go（go.dev の公式ビルド、/usr/local/go）と Node.js・npm（ディストリビューションのパッケージ）を、ユーザーのホームには uv（Python）と rustup（Rust、minimal プロファイル）を公式のインストーラーで入れます。uv と cargo の PATH は次のログインから有効です。 ／ Installs Go (the official build from go.dev, in /usr/local/go) and Node.js with npm (the distribution's packages) on the system, and uv (Python) and rustup (Rust, minimal profile) in your home with their official installers. uv and cargo are on the PATH from the next login.
 - 332　文字列　画面のコンソール（tty1）とシリアルコンソール（hvc0）に、パスワードなしでユーザーをログインさせます（systemd は getty@tty1 と serial-getty@hvc0 のドロップイン、Alpine は agetty を入れて inittab を書き換え）。Lima はユーザーのパスワードをロックするので、これが無いと「救出起動」の画面や、HanaLima のドライバーの仮想マシンのコンソールタブの「シリアル」からログインできません。画面やシリアルを開ける人は誰でもこのユーザーのシェル（sudo 可）を使えます。Lima の鍵で SSH できるのと同じ範囲です。 ／ Logs the user in without a password on the screen console (tty1) and the serial console (hvc0): drop-ins for getty@tty1 and serial-getty@hvc0 on systemd, agetty and a rewritten inittab on Alpine. Lima locks the user's password, so without this you can't log in from the rescue boot's screen or from the “Serial” console of a VM on HanaLima's driver. Anyone who can open the screen or the serial gets this user's shell (with sudo), the same as anyone with Lima's SSH key.
 - 334　文字列　デスクトップ（GNOME など）を入れた仮想マシンのための準備です。spice-vdagent を入れ、クリップボードの共有がオンなら spice-vdagentd を動かします（apt・dnf）。休止から戻ったあとも共有が続くよう、セッション側の spice-vdagent を起こし直す設定を置きます。GNOME のマウスのカーソルが画面に出ないので、ハードウェアのカーソルを切ります（/etc/environment.d、次のログインから）。設定タブの「Mac のクリップボードを共有」と組み合わせて使います。デスクトップ自体は入れません。 ／ Prepares a virtual machine with a desktop (GNOME and the like). Installs spice-vdagent and, while clipboard sharing is on, runs spice-vdagentd (apt, dnf). Restarts the session’s spice-vdagent so sharing continues after a resume from hibernation. GNOME’s pointer doesn’t appear on the screen, so it turns off the hardware cursor (/etc/environment.d, from the next login). Use it together with “Share the Mac’s Clipboard” in the Settings tab. It doesn’t install a desktop.
-- 336　文字列　模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits at 2.4 GHz and 5 GHz under one name, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and the standard of each band (or turn a band off) in the added entry /etc/hanalima/wifi-ap.conf. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
-- 338　文字列　模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The same entry sets the bands and the newest standard the client can use, and whether it looks for a better signal while connected. Linux in the guest decides which signal it uses. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
+- 336　文字列　模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて、2.4 GHz と 5 GHz の電波を同じ名前で出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、周波数帯ごとの規格（または停止）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。UPLINK にゲスト専用ネットワークの NIC を書くと、同じ名前のアクセスポイントを何台でも有線でつなげ、端末がそのあいだを移れます（アドレスはそのネットワークが配ります）。FAST_ROAMING で 802.11r も使えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits at 2.4 GHz and 5 GHz under one name, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and the standard of each band (or turn a band off) in the added entry /etc/hanalima/wifi-ap.conf. To join any number of access points with one name by wire, so that clients can move between them, set UPLINK to the NIC of a guest-only network, which then gives the clients their addresses. FAST_ROAMING adds 802.11r. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
+- 338　文字列　模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかとその間隔、802.11r を使うかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。 ／ Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The same entry sets the bands and the newest standard the client can use, whether and how often it looks for a better signal while connected, and whether it uses 802.11r. Linux in the guest decides which signal it uses. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file.
 - 340　文字列　この VM を、ゲスト専用ネットワークの経路役にします。ネットワークの「ルーター」にこの VM のアドレスを指定すると、後ろの VM はこの VM を通って外に出て（この VM 自身の経路への NAT）、DNS もこの VM に聞きます。通せる先は /etc/hanalima/gateway.conf の許可リストだけです。ホスト名は、後ろの VM がこの VM で名前を引いたときに覚え（dnsmasq の nftset）、アドレスや CIDR はそのまま、「*」はすべて通します。落としたパケットは「hanalima-gateway」の前置きでログに残ります。nftables と dnsmasq を入れます。リストを変えたら「今すぐ実行」か再起動で反映します。 ／ Makes this VM the router of a guest-only network. Name this VM's address as the network's “Router”, and the VMs behind it go out through it (NAT to this VM's own route) and ask it for DNS. Only the allow list in /etc/hanalima/gateway.conf gets through: host names are learned when a VM behind resolves them here (dnsmasq's nftset), addresses and CIDRs pass as written, and “*” allows everything. Dropped packets are logged with the prefix “hanalima-gateway”. Installs nftables and dnsmasq. After editing the list, “Run now” or a reboot applies it.
 
 ## ProvisionEditorSheet（Sources/HanaLima/Views/ProvisionSection.swift:165）
@@ -3094,25 +3094,25 @@
 - 124　文字列　アクセスポイントを保存できませんでした ／ Couldn’t Save the Access Point
 - `scenario`
   - 134　開閉　時間とともに変える（シナリオ） ／ Change over Time (Scenario)
-- 163　文字列　シナリオを開始できませんでした ／ Couldn’t Start the Scenario
-- 175　文字列　シナリオを中止できませんでした ／ Couldn’t Cancel the Scenario
+- 175　文字列　シナリオを開始できませんでした ／ Couldn’t Start the Scenario
+- 187　文字列　シナリオを中止できませんでした ／ Couldn’t Cancel the Scenario
 - `details`
-  - 187　開閉　向きごとの値 ／ Values for Each Direction
-  - 190　文　送信 → 受信 ／ From → To
-  - 191　文　減衰（dB） ／ Loss (dB)
-  - 192　文　周波数 ／ Frequency
-  - 193　文　受信の強さ ／ Signal
-  - 194　文　最後の送信速度 ／ Last rate
-  - 195　文　フレーム ／ Frames
-  - 196　文　再送 ／ Retries
-  - 197　文　失敗 ／ Failed
-  - 216　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
+  - 199　開閉　向きごとの値 ／ Values for Each Direction
+  - 202　文　送信 → 受信 ／ From → To
+  - 203　文　減衰（dB） ／ Loss (dB)
+  - 204　文　周波数 ／ Frequency
+  - 205　文　受信の強さ ／ Signal
+  - 206　文　最後の送信速度 ／ Last rate
+  - 207　文　フレーム ／ Frames
+  - 208　文　再送 ／ Retries
+  - 209　文　失敗 ／ Failed
+  - 228　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 237　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
-  - 239　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 241　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 246　ボタン　値を保存 ／ Save Values
-- 260　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 249　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
+  - 251　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 253　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 258　ボタン　値を保存 ／ Save Values
+- 272　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
 ## WirelessRecordSection（Sources/HanaLima/Wireless/WirelessRecordSection.swift:7）
 元: WirelessWindow
@@ -3120,19 +3120,23 @@
 - `body`
   - 23　開閉　シナリオの記録 ／ Records of Scenarios
   - 25　選択　開始した日時 ／ Started
-  - 30　文　電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。 ／ A client that loses the signal counts as disconnected only when it starts to connect again.
+  - 30　文　電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。 ／ The disconnection of a client out of reach is recorded when it starts to connect again. A gap is the time from the last data before a move to the first data after it. It includes the time in which there was nothing to send. Without data before or after the move, it isn’t measured.
   - 33　ボタン　CSV で書き出す… ／ Export as CSV…
   - 37　文　シナリオを実行すると、端末の接続と切断がここに残ります。直近 … 回まで残ります。 ／ When a scenario runs, the connections that clients get and lose are kept here, for the last … runs.
 - `rows`
-  - 67　文字列　シナリオの中止 ／ Scenario stopped
-  - 67　文字列　シナリオの終了 ／ Scenario ended
-  - 70　文　変化が多いため、… 件を記録していません。 ／ … more changes were not recorded.
-  - 74　文　終わりが記録されていません。無線 LAN のヘルパーが途中で止まったときなどに、こうなります。 ／ No end was recorded, as when the Wi-Fi network’s helper stops in the middle.
+  - 72　文字列　シナリオの中止 ／ Scenario stopped
+  - 72　文字列　シナリオの終了 ／ Scenario ended
+  - 75　文　変化が多いため、… 件を記録していません。 ／ … more changes were not recorded.
+  - 79　文　終わりが記録されていません。無線 LAN のヘルパーが途中で止まったときなどに、こうなります。 ／ No end was recorded, as when the Wi-Fi network’s helper stops in the middle.
 - `time`
-  - 85　文　… 秒 ／ … s
-- 91　文字列　… が …（…）から切断（受信 … dBm） ／ … lost … (…), receiving … dBm
-- 92　文字列　… は …（…）に接続済み（受信 … dBm） ／ … was connected to … (…), receiving … dBm
-- 93　文字列　… が …（…）に接続（受信 … dBm） ／ … connected to … (…), receiving … dBm
+  - 90　文　… 秒 ／ … s
+- 96　文字列　… が …（…）から切断（受信 … dBm） ／ … lost … (…), receiving … dBm
+- 97　文字列　… は …（…）に接続済み（受信 … dBm） ／ … was connected to … (…), receiving … dBm
+- 98　文字列　… が …（…）に接続（受信 … dBm） ／ … connected to … (…), receiving … dBm
+- 106　文字列　… の上りの途切れは測定なし（…（…）→ …（…）） ／ …: upstream gap not measured (… (…) → … (…))
+- 107　文字列　… の下りの途切れは測定なし（…（…）→ …（…）） ／ …: downstream gap not measured (… (…) → … (…))
+- 109　文字列　… の上りの途切れ … ms（…（…）→ …（…）） ／ …: no upstream data for … ms (… (…) → … (…))
+- 110　文字列　… の下りの途切れ … ms（…（…）→ …（…）） ／ …: no downstream data for … ms (… (…) → … (…))
 
 ## WirelessScenarioSection（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:8）
 中: CodeEditor、ScenarioChart ／ 元: WirelessWindow
@@ -3170,22 +3174,22 @@
   - 141　ラベル　シナリオを実行中 ／ Scenario running
   - 142　文　… 秒 / … 秒 ／ … of … s
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:289）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:301）
 元: WirelessWindow
 
 - `body`
-  - 306　文　減衰 … dB ／ Loss … dB
-  - 308　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
-  - 311　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 317　文　近い ／ Near
-  - 317　文　遠い ／ Far
-  - 320　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
+  - 318　文　減衰 … dB ／ Loss … dB
+  - 320　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
+  - 323　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 329　文　近い ／ Near
+  - 329　文　遠い ／ Far
+  - 332　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:331）
+## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:343）
 元: WirelessWindow
 
 - `body`
-  - 340　入力欄　減衰（dB） ／ Loss (dB)
+  - 352　入力欄　減衰（dB） ／ Loss (dB)
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

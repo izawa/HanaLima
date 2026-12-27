@@ -196,12 +196,12 @@ struct WirelessEndToEndTests {
 
         // The helper dies. launchd starts another, the drivers connect again, the guests notice little.
         let helperProcess = ["-f", "hanalima-netd.* --wireless \(network.id)"]
-        let before = try tool("/usr/bin/pgrep", helperProcess)
+        let before = try Self.tool("/usr/bin/pgrep", helperProcess)
         #expect(!before.isEmpty)
-        _ = try tool("/usr/bin/pkill", ["-KILL"] + helperProcess)
+        _ = try Self.tool("/usr/bin/pkill", ["-KILL"] + helperProcess)
         for _ in 0..<150 where (try? WirelessControl.send(.init(), to: network.id).connected.count) != 3 { try await Task.sleep(for: .milliseconds(200)) }
         #expect(try WirelessControl.send(.init(), to: network.id).connected.count == 3)
-        #expect(try tool("/usr/bin/pgrep", helperProcess) != before)
+        #expect(try Self.tool("/usr/bin/pgrep", helperProcess) != before)
         #expect(try WirelessControl.send(.init(), to: network.id).losses.map(\.dB) == [60, 60])
         try await waitForLink(wpa3, up: true)
         #expect(try await sh(wpa3, "for i in $(seq 60); do ping -q -c 1 -W 1 \(ap.ip) >/dev/null && break; done; ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
@@ -278,10 +278,10 @@ struct WirelessEndToEndTests {
         try wireless("loss", name, station.vm, ap.vm, dB.map { "\($0)" } ?? "default")
     }
 
-    private static let command = FileManager.default.currentDirectoryPath + "/build/HanaLima.app/Contents/Helpers/hanalima-wireless"
+    static let command = FileManager.default.currentDirectoryPath + "/build/HanaLima.app/Contents/Helpers/hanalima-wireless"
 
     @discardableResult
-    private func wireless(_ arguments: String...) throws -> String { try tool(Self.command, arguments) }
+    private func wireless(_ arguments: String...) throws -> String { try Self.tool(Self.command, arguments) }
 
     private func link(from: Guest, to: Guest) throws -> Air.LinkStatistics? {
         try WirelessControl.send(.init(), to: network.id).links.first { $0.link == .init(.init(from: from.nic, to: to.nic), frequency: 5180) }?.statistics
@@ -325,7 +325,7 @@ struct WirelessEndToEndTests {
         return (((end?["sum_received"] as? [String: Any])?["bits_per_second"] as? Double ?? 0) / 1e5).rounded() / 10
     }
 
-    private func tool(_ path: String, _ arguments: [String]) throws -> String {
+    static func tool(_ path: String, _ arguments: [String]) throws -> String {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(filePath: path)
         process.arguments = arguments

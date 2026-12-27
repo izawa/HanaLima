@@ -106,18 +106,44 @@ struct WirelessCommandTests {
             .init(connection: .init(time: time, isConnected: isConnected, station: station, stationAddress: "02:00:00:00:00:01", accessPoint: ap,
                                     accessPointAddress: "02:00:00:00:00:02", frequency: 5180, signal: -83.2))
         }
-        let lines: [ScenarioRecord.Line] = [.init(start: start), line(0, true, phone), line(27.348, false, phone), line(28, true, gone), .init(end: .init(time: 30, wasStopped: false))]
+        let lines: [ScenarioRecord.Line] = [.init(start: start), line(0, true, phone), line(27.348, false, phone), line(28, true, gone),
+                                             .init(handover: .init(time: 28.5, isUp: false, station: phone, stationAddress: "02:00:00:00:00:01", from: .init(nic: ap, address: "02:00:00:00:00:02", frequency: 5180),
+                                                                   to: .init(nic: gone, address: "02:00:00:00:00:03", frequency: 2412), gap: 1.152)), .init(end: .init(time: 30, wasStopped: false))]
         let record = try #require(ScenarioRecord(try lines.map { try JSONEncoder().encode($0) + [10] }.reduce(Data(), +)))
         #expect(record.csv == """
-            seconds,vm,address,event,access_point,access_point_address,mhz,signal_dbm
-            0.0,phone,02:00:00:00:00:01,connected,ap,02:00:00:00:00:02,5180,-83.2
-            27.348,phone,02:00:00:00:00:01,disconnected,ap,02:00:00:00:00:02,5180,-83.2
-            28.0,\(gone.uuidString.lowercased()),02:00:00:00:00:01,connected,ap,02:00:00:00:00:02,5180,-83.2
-            30.0,,,completed,,,,
+            seconds,vm,address,event,access_point,access_point_address,mhz,signal_dbm,from_access_point,from_access_point_address,from_mhz,gap_ms
+            0.0,phone,02:00:00:00:00:01,connected,ap,02:00:00:00:00:02,5180,-83.2,,,,
+            27.348,phone,02:00:00:00:00:01,disconnected,ap,02:00:00:00:00:02,5180,-83.2,,,,
+            28.0,\(gone.uuidString.lowercased()),02:00:00:00:00:01,connected,ap,02:00:00:00:00:02,5180,-83.2,,,,
+            28.5,phone,02:00:00:00:00:01,handover down,\(gone.uuidString.lowercased()),02:00:00:00:00:03,2412,,ap,02:00:00:00:00:02,5180,1152
+            30.0,,,completed,,,,,,,,
 
             """)
         let text = Report.text(record, number: 1, of: 3)
-        #expect(text.hasPrefix("run 1 of 3, started 1970-01-01T00:00:00Z, completed after 30 s\n") && text.contains("27.3     phone") && text.contains("was connected"), "\(text)")
+        #expect(text.hasPrefix("run 1 of 3, started 1970-01-01T00:00:00Z, completed after 30 s\n") && text.contains("27.3     phone") && text.contains("was connected") && text.contains("receives again") && text.contains("-           1152\n"), "\(text)")
+    }
+
+    @Test func saysWhichMovesHadNoData() throws {
+        let ap = UUID(), other = UUID(), phone = UUID()
+        let scenario = try LossScenario(tracks: [.init([.init(from: ap, to: phone)], [.init(tenths: 0, dB: 50), .init(tenths: 300, dB: 110)])])
+        let start = ScenarioRecord.Line(start: .init(date: .now, scenario: scenario, names: [:]))
+        func point(_ nic: UUID) -> ScenarioRecord.AccessPoint { .init(nic: nic, address: nic == ap ? "a" : "b", frequency: 2412) }
+        func change(_ time: Double, _ isConnected: Bool, _ nic: UUID) -> ScenarioRecord.Line {
+            .init(connection: .init(time: time, isConnected: isConnected, station: phone, stationAddress: "p", accessPoint: nic, accessPointAddress: point(nic).address, frequency: 2412, signal: -60))
+        }
+        func gaps(_ lines: [ScenarioRecord.Line]) throws -> [String] {
+            try #require(ScenarioRecord(try ([start] + lines).map { try JSONEncoder().encode($0) + [10] }.reduce(Data(), +))).events.compactMap {
+                if case .handover(let h) = $0 { "\(h.time) \(h.isUp ? "up" : "down") \(h.to.address) \(h.gap.map { "\($0)" } ?? "none")" } else { nil }
+            }
+        }
+        // Again to the same one isn't a move.
+        let first = [change(0, true, ap), change(3, false, ap), change(4, true, ap), change(5, false, ap), change(6, true, other),
+                     .init(handover: .init(time: 6.5, isUp: true, station: phone, stationAddress: "p", from: point(ap), to: point(other), gap: 1.5))]
+        // More may come while the station stays, and may have been left out.
+        #expect(try gaps(first) == ["6.5 up b 1.5"])
+        #expect(try gaps(first + [.init(end: .init(time: 9, wasStopped: false, omitted: 1))]) == ["6.5 up b 1.5"])
+        #expect(try gaps(first + [.init(end: .init(time: 9, wasStopped: false))]) == ["6.0 down b none", "6.5 up b 1.5"])
+        #expect(try gaps(first + [change(8, false, other), change(9, true, ap)]) == ["6.0 down b none", "6.5 up b 1.5"])
     }
 
     @Test func showsTheLossesOfTheMoment() throws {
@@ -216,6 +242,11 @@ struct WirelessCommandTests {
         #expect(report.contains("ap     access point  -             5180  802.11ax  80\n"))
         #expect(report.contains("phone  connected     ap            5180  802.11ax  80\n"))
         #expect(report.contains("phone  connected     ap            2412  unknown   -\n"))
+        // A slider is for a station, not for another access point.
+        #expect(try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: response).stations(of: a).map(\.name) == ["phone"])
+        var second = response
+        second.accessPoints.append(.init(nic: b, address: "02:00:00:00:00:20", frequency: 2412, profile: profile))
+        #expect(try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: second).stations(of: a).isEmpty)
         // Each access point has its own stations; a VM sees those whose signal reaches it.
         response.stations[1].state = .disconnected
         response.losses = [.init(.init(from: a, to: b), dB: 113)]

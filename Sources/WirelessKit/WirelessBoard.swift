@@ -170,9 +170,11 @@ public struct WirelessBoard: Sendable {
 
     public var isSaved: Bool { links.allSatisfy(\.isSaved) }
 
+    /// Without the other access points on the air.
     public func stations(of accessPoint: UUID?) -> [Station] {
-        vms.compactMap { vm in
-            guard let up = links.first(where: { $0.direction.from == vm.nic && $0.direction.to == accessPoint }),
+        let others = Set(accessPoints.map(\.nic))
+        return vms.compactMap { vm in
+            guard !others.contains(vm.nic), let up = links.first(where: { $0.direction.from == vm.nic && $0.direction.to == accessPoint }),
                   let down = links.first(where: { $0.direction == up.direction.reversed }) else { return nil }
             return Station(up: up, down: down)
         }

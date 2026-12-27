@@ -3,13 +3,15 @@ import Foundation
 /// What happened while a scenario ran (docs/35): a file of its own for each run, one JSON object a
 /// line, written by the helper as it happens. Without an end it still runs, or its helper was cut off.
 public struct ScenarioRecord: Equatable, Sendable, Identifiable {
-    /// One of the three.
+    /// One of these.
     public struct Line: Codable, Sendable {
         public var start: Start?
         public var connection: Connection?
+        public var handover: Handover?
         public var end: End?
         public init(start: Start) { self.start = start }
         public init(connection: Connection) { self.connection = connection }
+        public init(handover: Handover) { self.handover = handover }
         public init(end: End) { self.end = end }
     }
 
@@ -37,21 +39,55 @@ public struct ScenarioRecord: Equatable, Sendable, Identifiable {
         public var signal: Double
     }
 
+    public struct AccessPoint: Equatable, Codable, Sendable {
+        public var nic: UUID
+        public var address: String
+        /// In MHz.
+        public var frequency: UInt32
+        public init(nic: UUID, address: String, frequency: UInt32) { self.nic = nic; self.address = address; self.frequency = frequency }
+    }
+
+    /// A station's data goes by way of another access point than before. One for each direction.
+    public struct Handover: Equatable, Codable, Sendable {
+        /// Seconds since the start, when the first data arrived by way of the new one.
+        public var time: Double
+        /// From the station to the network.
+        public var isUp: Bool
+        public var station: UUID
+        public var stationAddress: String
+        public var from: AccessPoint
+        public var to: AccessPoint
+        /// Seconds since the last data by way of the old one. Also counts the time in which there was
+        /// nothing to send. Nil for a move without data to tell from; the helper writes nothing about
+        /// such a move, and `time` is that of the connection.
+        public var gap: Double?
+        public init(time: Double, isUp: Bool, station: UUID, stationAddress: String, from: AccessPoint, to: AccessPoint, gap: Double?) {
+            self.time = time; self.isUp = isUp; self.station = station; self.stationAddress = stationAddress
+            self.from = from; self.to = to; self.gap = gap
+        }
+    }
+
+    public enum Event: Equatable, Sendable {
+        case connection(Connection)
+        case handover(Handover)
+    }
+
     public struct End: Equatable, Codable, Sendable {
         public var time: Double
         public var wasStopped: Bool
-        /// The changes left out: past the limit, or when they couldn't be written.
+        /// The events left out: past the limit, or when they couldn't be written.
         public var omitted = 0
     }
 
     /// The scenario's.
     public var id: UUID { start.scenario.id }
     public let start: Start
-    public internal(set) var connections: [Connection] = []
-    public internal(set) var end: End?
+    /// In the order in which they happened.
+    public let events: [Event]
+    public let end: End?
 
-    /// Of the changes in a run.
-    public static let connectionLimit = 2000
+    /// Of the events in a run.
+    public static let eventLimit = 2000
     /// Of the runs of a network; the oldest go.
     public static let runLimit = 20
 
@@ -60,8 +96,28 @@ public struct ScenarioRecord: Equatable, Sendable, Identifiable {
         let lines = data.split(separator: 10).compactMap { try? JSONDecoder().decode(Line.self, from: $0) }
         guard let start = lines.first?.start else { return nil }
         self.start = start
-        connections = lines.compactMap(\.connection)
         end = lines.last?.end
+        events = Self.withUnmeasured(lines.compactMap { line in line.connection.map(Event.connection) ?? line.handover.map(Event.handover) }, end)
+    }
+
+    /// Adds the moves for which there was no data, once the station's stay is over.
+    private static func withUnmeasured(_ events: [Event], _ end: End?) -> [Event] {
+        var last: [String: AccessPoint] = [:], all: [Event] = []
+        for (i, event) in events.enumerated() {
+            all.append(event)
+            guard case .connection(let c) = event, c.isConnected else { continue }
+            let new = AccessPoint(nic: c.accessPoint, address: c.accessPointAddress, frequency: c.frequency)
+            guard let old = last.updateValue(new, forKey: c.stationAddress), old.address != new.address else { continue }
+            let after = events[(i + 1)...]
+            let next = after.firstIndex { if case .connection(let other) = $0 { other.stationAddress == c.stationAddress } else { false } }
+            // Without what was left out, the last stay can't be told.
+            guard next != nil || end?.omitted == 0 else { continue }
+            let measured = after[..<(next ?? events.endIndex)].compactMap { if case .handover(let h) = $0, h.stationAddress == c.stationAddress { h.isUp } else { nil } }
+            all += [true, false].filter { !measured.contains($0) }.map {
+                .handover(.init(time: c.time, isUp: $0, station: c.station, stationAddress: c.stationAddress, from: old, to: new, gap: nil))
+            }
+        }
+        return all
     }
 
     public static func directory(of network: UUID) -> URL {
@@ -108,7 +164,7 @@ public final class ScenarioRecorder: @unchecked Sendable {
     public func append(_ lines: [ScenarioRecord.Line]) {
         queue.async { [self] in
             for var line in lines {
-                if line.connection != nil, count == ScenarioRecord.connectionLimit { omitted += 1; continue }
+                if line.end == nil, count == ScenarioRecord.eventLimit { omitted += 1; continue }
                 line.end?.omitted = omitted
                 do {
                     try handle.write(contentsOf: Self.encoded(line))

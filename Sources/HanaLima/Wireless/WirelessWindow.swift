@@ -141,6 +141,18 @@ struct WirelessWindow: View {
     /// For the VMs there are, to change and try.
     private func example(_ network: WirelessNetwork, _ board: WirelessBoard) -> String {
         let link = board.stations(of: network.accessPoint).first?.down ?? board.links[0]
+        // From one access point to another, and back.
+        if let other = board.accessPoints.first(where: { $0.nic != link.direction.from && $0.nic != link.direction.to && $0.name != nil })?.name,
+           board.accessPoints.contains(where: { $0.nic == link.direction.from }) {
+            return """
+                tracks:
+                  - between: [\(link.from), \(link.to)]
+                    loss: [[0, 50], [10, 98], [60, 98], [70, 50], [120, 50]]
+                  - between: [\(other), \(link.to)]
+                    loss: [[0, 98], [10, 50], [60, 50], [70, 98], [120, 98]]
+
+                """
+        }
         return """
             tracks:
               - between: [\(link.from), \(link.to)]

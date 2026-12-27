@@ -144,7 +144,7 @@ import Testing
         try await Task.sleep(for: .milliseconds(500))
         for _ in 0..<100 where try records()[0].end == nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(try records()[0].end == .init(time: 0.5, wasStopped: false) && records()[0].start.names == [nics[0].uuidString: "phone"])
-        #expect(try records()[0].connections.map(\.station) == [nics[1]] && records()[0].connections[0].time == 0)
+        #expect(try records()[0].events.count == 1 && records()[0].events.first?.connection?.station == nics[1] && records()[0].events.first?.connection?.time == 0)
 
         // One in place of another: each record has its own end.
         let long = try LossScenario(tracks: [.init([away], [.init(tenths: 0, dB: 50), .init(tenths: 600, dB: 60)])])
@@ -154,7 +154,7 @@ import Testing
         func end(_ scenario: LossScenario) throws -> ScenarioRecord.End? { try records().first { $0.id == scenario.id }?.end }
         for _ in 0..<100 where try end(next) == nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(try end(long)?.wasStopped == true && end(next) == .init(time: 0.5, wasStopped: false))
-        #expect(try records().allSatisfy { $0.connections.count == 1 })
+        #expect(try records().allSatisfy { $0.events.count == 1 })
         // Nor is there one of a request that fails for another reason.
         _ = try NetdControl.exchange(JSONEncoder().encode(WirelessControl.Request(changes: [.init(away, dB: 201)], scenario: LossScenario(tracks: scenario.tracks))), socketPath: control, timeout: 5)
         #expect(try records().count == 3)
@@ -184,10 +184,10 @@ import Testing
         #expect(files.count == ScenarioRecord.runLimit)
         let file = try #require(files.first { $0.lastPathComponent == "\(last!.uuidString.lowercased()).jsonl" })
         var data = try Data(contentsOf: file)
-        #expect(ScenarioRecord(data)?.connections.count == 2000 && ScenarioRecord(data)?.end?.omitted == 3)
+        #expect(ScenarioRecord(data)?.events.count == 2000 && ScenarioRecord(data)?.end?.omitted == 3)
         // Cut off in the middle of a line.
         data.removeLast(10)
-        #expect(ScenarioRecord(data)?.connections.count == 2000 && ScenarioRecord(data)?.end == nil)
+        #expect(ScenarioRecord(data)?.events.count == 2000 && ScenarioRecord(data)?.end == nil)
     }
 
     @Test func theSocketPathsAreShortEnough() {
@@ -199,4 +199,8 @@ import Testing
         #expect(MACBytes(string: "02:00:00:00:00:ff")?.next.description == "02:00:00:00:00:00")
         for bad in ["", "02:00:00:00:00", "02:00:00:00:00:00:00", "2:0:0:0:0:0", "02:00:00:00:00:zz", "02:00:00:00:00:0'"] { #expect(MACBytes(string: bad) == nil) }
     }
+}
+
+private extension ScenarioRecord.Event {
+    var connection: ScenarioRecord.Connection? { if case .connection(let c) = self { c } else { nil } }
 }

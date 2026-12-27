@@ -50,15 +50,23 @@ enum Report {
     }
 
     static func text(_ record: ScenarioRecord, number: Int, of count: Int) -> String {
-        let rows = record.connections.map { event in
-            [String(format: "%.1f", event.time), record.name(of: event.station), event.isConnected ? (event.time == 0 ? "was connected" : "connected") : "disconnected",
-             record.name(of: event.accessPoint), "\(event.frequency)", decimal(event.signal)]
+        let rows = record.events.map { event in
+            switch event {
+            case .connection(let c):
+                [String(format: "%.1f", c.time), record.name(of: c.station), c.isConnected ? (c.time == 0 ? "was connected" : "connected") : "disconnected",
+                 record.name(of: c.accessPoint), "\(c.frequency)", decimal(c.signal), "-"]
+            case .handover(let h):
+                [String(format: "%.1f", h.time), record.name(of: h.station), h.isUp ? (h.gap == nil ? "no data sent" : "sends again") : (h.gap == nil ? "no data received" : "receives again"),
+                 record.name(of: h.to.nic), "\(h.to.frequency)", "-", h.gap.map { "\(Int(($0 * 1000).rounded()))" } ?? "not measured"]
+            }
         }
         let end = record.end.map { "\($0.wasStopped ? "stopped" : "completed") after \(decimal($0.time)) s" } ?? "no end recorded: it still runs, or its helper was cut off"
         return "run \(number) of \(count), started \(record.start.date.formatted(.iso8601)), \(end)\n\n"
-            + (rows.isEmpty ? "No station got or lost a connection.\n" : table([["SECONDS", "VM", "EVENT", "ACCESS POINT", "MHz", "SIGNAL dBm"]] + rows))
-            + (record.end.map { $0.omitted > 0 ? "\($0.omitted) more changes were not recorded.\n" : "" } ?? "")
+            + (rows.isEmpty ? "No station got or lost a connection.\n" : table([["SECONDS", "VM", "EVENT", "ACCESS POINT", "MHz", "SIGNAL dBm", "GAP ms"]] + rows))
+            + (record.end.map { $0.omitted > 0 ? "\($0.omitted) more events were not recorded.\n" : "" } ?? "")
             + "A station that hears nothing any more is noticed only when it tries to connect again.\n"
+            + (record.events.contains { if case .handover = $0 { true } else { false } }
+                ? "The gap is the time without data around a move to another access point. It includes the time in which there was nothing to send.\n" : "")
     }
 
     private static func cells(_ c: WirelessBoard.Channel) -> [String] { ["\(c.frequency)", c.profile?.standard ?? "unknown", c.profile.map { "\($0.width)" } ?? "-"] }

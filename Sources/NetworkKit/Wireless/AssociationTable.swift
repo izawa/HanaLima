@@ -97,7 +97,7 @@ struct AssociationTable: Sendable {
                 set(address, entry)
             }
         // Only now is it sure that the password was right: the keys are exchanged in plain data.
-        case .data(let station, let ap, let isUp, let isProtected) where acknowledged && (isProtected || beacons[ap]?.isProtected == false):
+        case .data(let station, let ap, let isUp, let isProtected) where acknowledged && isNetworkData(isProtected: isProtected, of: ap):
             guard var entry = entries[station] else {
                 // It connected before the helper started.
                 if isUp { set(station, Entry(phase: .connected, accessPoint: ap, frequency: frequency, since: now)) }
@@ -109,6 +109,15 @@ struct AssociationTable: Sendable {
             }
         default: break
         }
+    }
+
+    /// Unlike the exchange of the keys.
+    private func isNetworkData(isProtected: Bool, of ap: MACBytes) -> Bool { isProtected || beacons[ap]?.isProtected == false }
+
+    /// Whether data that arrived belongs to the station's connection. An access point that still has
+    /// an old connection may send before the new one is ready, and the station drops that.
+    func isOfConnection(station: MACBytes, ap: MACBytes, isProtected: Bool) -> Bool {
+        entries[station].map { $0.phase == .connected && $0.accessPoint == ap } == true && isNetworkData(isProtected: isProtected, of: ap)
     }
 
     mutating func forget(_ address: MACBytes) {
