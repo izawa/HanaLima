@@ -58,6 +58,17 @@ public struct Air: Sendable {
         public var profile: PHYProfile?
     }
 
+    /// A scenario that is running, with its losses at the time asked for.
+    public struct ScenarioState: Equatable, Codable, Sendable {
+        public var id: UUID
+        /// In seconds, as `duration`.
+        public var elapsed: Double
+        public var duration: Double
+        public var losses: [LossTable.Change]
+    }
+
+    public struct ScenarioRunning: Error, Equatable {}
+
     private struct Radio: Equatable { var port: PortID; var address: MACBytes }
 
     private struct Port {
@@ -95,7 +106,9 @@ public struct Air: Sendable {
     static let queueLimit = 1024
     private static let addressLimit = 64, radioLimit = 4, linkLimit = 4096
 
+    /// Those set by hand. A scenario covers them while it runs, and leaves them as they are.
     public private(set) var losses: LossTable
+    private var scenario: ScenarioRun?
     public private(set) var statistics: [Link: LinkStatistics] = [:]
     private var ports: [PortID: Port] = [:]
     private var owners: [MACBytes: Radio] = [:]
@@ -133,14 +146,29 @@ public struct Air: Sendable {
     }
 
     /// Counts for every frame that hasn't started. `advance` first, so that those that should have
-    /// started by now go with the losses there were.
-    public mutating func change(_ changes: [LossTable.Change]) throws(LossTable.OutOfRange) {
+    /// started by now go with the losses there were. Not while a scenario runs.
+    public mutating func change(_ changes: [LossTable.Change], at now: Double) throws {
+        guard scenario(at: now) == nil else { throw ScenarioRunning() }
         try losses.apply(changes)
     }
 
-    /// The signal on a way as a frame starts. Whatever makes it change, over time too, belongs here.
-    private func signal(from: UUID, to: UUID, frequency: UInt32) -> Double {
-        RadioModel.signal(loss: losses[from, to], frequency: frequency)
+    /// Runs the scenario from `now` on, unless one is running. `advance` first, as for `change`.
+    public mutating func run(_ scenario: LossScenario, at now: Double) throws(ScenarioRunning) {
+        guard self.scenario(at: now) == nil else { throw ScenarioRunning() }
+        self.scenario = ScenarioRun(scenario, at: now)
+    }
+
+    /// `advance` first, as for `change`.
+    public mutating func stopScenario(at now: Double) { if let end = scenario?.end { scenario!.end = min(end, now) } }
+
+    public func scenario(at now: Double) -> ScenarioState? { scenario?.state(at: now) }
+
+    /// When the scenario started last is over, or was.
+    public var scenarioEnd: Double? { scenario?.end }
+
+    /// The signal on a way for a frame that starts at `time`. Whatever makes it change belongs here.
+    private func signal(from: UUID, to: UUID, frequency: UInt32, at time: Double) -> Double {
+        RadioModel.signal(loss: scenario?.loss(.init(from: from, to: to), at: time) ?? losses[from, to], frequency: frequency)
     }
 
     /// The addresses each connected NIC has used.
@@ -251,8 +279,8 @@ public struct Air: Sendable {
             associations.beacons[frame.receiver].map { $0.frequency == t.frequency } ?? true ? $0 : nil
         }
         let direction = target.map { LossTable.Direction(from: nic, to: ports[$0.port]!.nic) }
-        let there = direction.map { signal(from: $0.from, to: $0.to, frequency: t.frequency) } ?? -.infinity
-        let back = direction.map { signal(from: $0.to, to: $0.from, frequency: t.frequency) } ?? -.infinity
+        let there = direction.map { signal(from: $0.from, to: $0.to, frequency: t.frequency, at: start) } ?? -.infinity
+        let back = direction.map { signal(from: $0.to, to: $0.from, frequency: t.frequency, at: start) } ?? -.infinity
         let guestRates = band.guestRates
 
         // `heard` is the place in the band's list that the receiver is told: the last for newer rates.
@@ -317,7 +345,7 @@ public struct Air: Sendable {
                            attempts: [.init(index: index, count: 1)], acknowledgementSignal: RadioModel.noise, rateIndex: index)
         // Sorted, so that the same seed gives the same draws.
         for (id, other) in ports.sorted(by: { $0.key < $1.key }) where id != port {
-            let signal = signal(from: nic, to: other.nic, frequency: t.frequency)
+            let signal = signal(from: nic, to: other.nic, frequency: t.frequency, at: start)
             guard draw(RadioModel.chance(signal: signal, rates[index], bytes: t.frame.count)) else { continue }
             out.receivers += other.radios.map { (Radio(port: id, address: $0), signal) }
         }
@@ -345,6 +373,8 @@ public struct Air: Sendable {
             choices[path] = Choice(all: PHYGeneration.rates(from: isUp ? other : beacon.elements, to: isUp ? beacon.elements : other, ap: beacon.elements, band: band),
                                    signal: .nan, rates: [])
         }
+        // In steps of 0.1 dB: in a scenario the signal is another for every frame.
+        let signal = (signal * 10).rounded() / 10
         if choices[path]!.signal != signal {
             choices[path]!.signal = signal
             choices[path]!.rates = RadioModel.choice(from: choices[path]!.all, signal: signal)

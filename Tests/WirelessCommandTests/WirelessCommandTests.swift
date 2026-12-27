@@ -36,6 +36,50 @@ struct WirelessCommandTests {
         }
     }
 
+    @Test func readsScenarios() throws {
+        #expect(try Command(["run", "cafe", "walk.yaml"]) == .run(network: "cafe", file: "walk.yaml"))
+        #expect(try Command(["stop", "cafe"]) == .stop(network: "cafe"))
+        // What the help shows.
+        let example = try #require(Command.usage.range(of: "  tracks:")).lowerBound
+        let draft = try ScenarioDraft(yaml: String(Command.usage[example...]))
+        let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b)])
+        let there = LossTable.Direction(from: a, to: b), scenario = try draft.resolved(radios)
+        #expect(scenario.duration == 60 && scenario.tracks.map(\.directions) == [[there, there.reversed]])
+        #expect(scenario.tracks[0].points == [(0, 50.0), (300, 110), (400, 110), (400, 60), (600, 50)].map { .init(tenths: $0.0, dB: $0.1) })
+        let oneWay = try ScenarioDraft(yaml: "tracks:\n  - from: phone  # 歩く\n    to: ap\n    loss:\n      - [0, 50.5]\n      - [0.3, 60]\n").resolved(radios)
+        #expect(oneWay.tracks == [.init([there.reversed], [.init(tenths: 0, dB: 50.5), .init(tenths: 3, dB: 60)])])
+        #expect(throws: WirelessRefusal.self) { try ScenarioDraft(yaml: "tracks: [{between: [ap, tablet], loss: [[0, 1], [1, 1]]}]").resolved(radios) }
+    }
+
+    @Test(arguments: ["", "tracks", "tracks: 5", "track: []", "tracks: []\nseed: 1", "tracks: [", "tracks: []\ntracks: []", "tracks: []\n---\ntracks: []",
+                      "tracks: [{loss: [[0, 1]]}]", "tracks: [{between: [ap], loss: [[0, 1]]}]", "tracks: [{between: [ap, b], from: ap, loss: [[0, 1]]}]",
+                      "tracks: [{from: ap, loss: [[0, 1]]}]", "tracks: [{between: [ap, b]}]", "tracks: [{between: [ap, b], loss: [[0]]}]",
+                      "tracks: [{between: [ap, b], loss: [0, 1]}]", "tracks: [{between: [ap, b], loss: [[0.25, 1]]}]", "tracks: [{between: [ap, b], loss: [[010, 1]]}]",
+                      "tracks: [{between: [ap, b], loss: [[1:30, 1]]}]", "tracks: [{between: [ap, b], loss: [[-1, 1]]}]", "tracks: [{between: [ap, b], loss: [[0, 1e2]]}]",
+                      "tracks: [{between: [ap, b], loss: [[0, .inf]]}]", "tracks: [{between: [ap, b], loss: &x [[0, 1]]}]", "? [a, b]\n: 1\n",
+                      String(repeating: "[", count: 200_000)])
+    func refusesScenariosThatItCannotRead(yaml: String) {
+        #expect(throws: ScenarioDraft.Problem.self) { try ScenarioDraft(yaml: yaml) }
+    }
+
+    @Test func readsAnHourForFive() throws {
+        let track = "  - between: [ap, phone]\n    loss:\n" + (0..<4000).map { "      - [\($0).5, 110.125]\n" }.joined()
+        let clock = ContinuousClock(), begin = clock.now
+        #expect(try ScenarioDraft(yaml: "tracks:\n" + String(repeating: track, count: 5)).tracks.count == 5)
+        print("read 20000 points in \(clock.now - begin)")
+    }
+
+    @Test func showsTheLossesOfTheMoment() throws {
+        let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b)]), there = LossTable.Direction(from: a, to: b)
+        var air = Air(seed: 1)
+        try air.run(LossScenario(tracks: [.init([there], [.init(tenths: 0, dB: 60), .init(tenths: 100, dB: 80)])]), at: 0)
+        let cafe = WirelessNetwork(id: network, name: "cafe")
+        let board = try WirelessBoard(cafe, radios, now: .init(air, now: 5e6))
+        #expect(board.links.first { $0.direction == there }?.loss == 70 && board.isSaved)
+        #expect(Report.text("cafe", network, board).contains("scenario running: 5 of 10 s"))
+        #expect(try WirelessBoard(cafe, radios, now: .init(air, now: 11e6)).links.allSatisfy { $0.loss == 50 })
+    }
+
     @Test func doesNotGuessBetweenAVMAndItsCopy() throws {
         let radios = Radios(of: network, among: [try vm("ap", a), try vm("phone", b), try vm("phone-copy", b)])
         #expect(throws: WirelessRefusal.sameNIC("phone", "phone-copy")) { try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) }
@@ -157,7 +201,7 @@ private extension Air {
     func connectAndChange(_ nic: UUID, _ change: LossTable.Change, _ body: (WirelessControl.Response) throws -> Void) throws {
         var air = self
         _ = air.connect(1, nic: nic)
-        try air.change([change])
+        try air.change([change], at: 0)
         try body(.init(air, now: 0))
     }
 }

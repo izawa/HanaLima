@@ -153,6 +153,31 @@ struct WirelessEndToEndTests {
         #expect(try state(of: wpa3)?.state == .connected && state(of: wpa3)?.profile == ax)
         #expect(back > 50, "\(back) Mbit/s after coming back")
 
+        // A scenario: slowly away, then a jump out of reach, for long enough to be lost. It goes on
+        // by itself, nothing else may change the losses, and afterwards they are as before.
+        try lose(55, wpa2)
+        let file = FileManager.default.temporaryDirectory.appending(path: "hanalima-e2e-\(UUID().uuidString).yaml")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try "tracks:\n  - between: [\(ap.vm), \(wpa3.vm)]\n    loss: [[0, 50], [10, 62], [10, 130], [22, 130]]\n".write(to: file, atomically: true, encoding: .utf8)
+        try wireless("run", name, file.path)
+        let walking = try await speed(wpa3)
+        #expect(walking > back / 2, "\(walking) Mbit/s while the loss changes all the time, \(back) before")
+        #expect(throws: (any Error).self) { try lose(60, wpa2) }
+        #expect(throws: (any Error).self) { try wireless("save", name) }
+        #expect(throws: (any Error).self) { try wireless("run", name, file.path) }
+        #expect(try wireless("show", name).contains("scenario running"))
+        try await waitForLink(wpa3, up: false)
+        #expect(try await sh(wpa2, "ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
+        for _ in 0..<150 where try WirelessControl.send(.init(), to: network.id).scenario != nil { try await Task.sleep(for: .milliseconds(200)) }
+        try await waitForLink(wpa3, up: true)
+        #expect(try WirelessControl.send(.init(), to: network.id).losses.map(\.dB) == [55, 55])
+        // Stopped early.
+        try wireless("run", name, file.path)
+        try wireless("stop", name)
+        #expect(try WirelessControl.send(.init(), to: network.id).scenario == nil)
+        #expect(throws: (any Error).self) { try wireless("stop", name) }
+        try await expect(wpa3, ax, 5180)
+
         // Of these two, only the first is there when the helper has started again.
         try lose(60, wpa2)
         try wireless("save", name)
@@ -225,7 +250,7 @@ struct WirelessEndToEndTests {
         let radios = Radios(of: network.id, among: try await client.list()).radios
         #expect(radios.count == 4 && Set(radios.map(\.nic)).count == 4)
 
-        print("802.11ax: \(near) up, \(nearDown) down; shared \(shares); 88 dB \(far); 93 dB \(farther); back \(back); new helper \(again) Mbit/s\n\(ping)")
+        print("802.11ax: \(near) up, \(nearDown) down; shared \(shares); 88 dB \(far); 93 dB \(farther); back \(back); walking \(walking); new helper \(again) Mbit/s\n\(ping)")
     }
 
     // MARK: -

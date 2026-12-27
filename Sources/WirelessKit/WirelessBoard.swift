@@ -56,7 +56,7 @@ public struct WirelessBoard: Sendable {
         public var from: String
         public var to: String
         public var loss: Double
-        /// Whether the loss is also the one that the network starts with.
+        /// Whether the loss, but for a scenario's, is also the one that the network starts with.
         public var isSaved: Bool
         /// One for each frequency used, the lowest first.
         public var traffic: [Traffic]
@@ -88,6 +88,8 @@ public struct WirelessBoard: Sendable {
     public let copies: [String]
     /// Every direction between two of the VMs, but for `copies`.
     public var links: [Link]
+    /// While it runs, the losses are those of that moment.
+    public var scenario: Air.ScenarioState?
 
     private let losses: LossTable
 
@@ -100,6 +102,9 @@ public struct WirelessBoard: Sendable {
             try losses.apply(now.losses)
         }
         try losses.apply(asked)
+        let base = losses
+        scenario = now?.scenario
+        try losses.apply(scenario?.losses ?? [])
         defaultLoss = losses.defaultLoss
         self.losses = losses
         let connected = Dictionary((now?.connected ?? []).map { ($0.id, $0.addresses) }) { a, _ in a }
@@ -128,7 +133,7 @@ public struct WirelessBoard: Sendable {
             for to in distinct where to.name != from.name {
                 let direction = LossTable.Direction(from: from.nic, to: to.nic), loss = losses[from.nic, to.nic]
                 links.append(Link(direction: direction, from: from.name, to: to.name, loss: loss,
-                                  isSaved: loss == saved[from.nic, to.nic], traffic: traffic[direction] ?? []))
+                                  isSaved: base[from.nic, to.nic] == saved[from.nic, to.nic], traffic: traffic[direction] ?? []))
             }
         }
     }

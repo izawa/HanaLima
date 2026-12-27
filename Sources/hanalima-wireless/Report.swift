@@ -4,7 +4,11 @@ import WirelessKit
 /// The state of a network as text.
 enum Report {
     static func text(_ name: String, _ id: UUID, _ board: WirelessBoard) -> String {
-        var out = "\(name)  \(id.uuidString.lowercased())\ndefault loss \(decimal(board.defaultLoss)) dB\n\n"
+        var out = "\(name)  \(id.uuidString.lowercased())\ndefault loss \(decimal(board.defaultLoss)) dB\n"
+        if let s = board.scenario {
+            out += "scenario running: \(Int(s.elapsed)) of \(decimal(s.duration)) s; the losses are those of this moment\n"
+        }
+        out += "\n"
         out += table([["VM", "STATE", "ADDRESS"]] + board.vms.map { vm in
             let state = switch vm.state {
             case .connected: "connected"
@@ -30,7 +34,7 @@ enum Report {
         }
         if !board.links.isEmpty {
             out += "\n" + table([["FROM", "TO", "LOSS dB", "MHz", "SIGNAL dBm", "LAST RATE", "RATE Mbit/s", "FRAMES", "RETRIES", "FAILED"]] + board.links.flatMap { link in
-                let row = [link.from, link.to, decimal(link.loss) + (link.isSaved ? "" : "*")]
+                let row = [link.from, link.to, decimal(link.loss) + (link.isSaved || board.scenario != nil ? "" : "*")]
                 guard !link.traffic.isEmpty else { return [row + Array(repeating: "-", count: 7)] }
                 return link.traffic.map { t in
                     let s = t.statistics
@@ -40,7 +44,7 @@ enum Report {
             out += "The loss is the one at 2.4 GHz. At 5 GHz a signal arrives about 7 dB weaker.\n"
             out += "The rate is what the radio sends at; an application gets less.\n"
         }
-        if !board.isSaved { out += "* not saved: it goes back when the network's helper ends (\"save\" keeps it)\n" }
+        if !board.isSaved, board.scenario == nil { out += "* not saved: it goes back when the network's helper ends (\"save\" keeps it)\n" }
         return out
     }
 

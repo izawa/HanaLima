@@ -198,7 +198,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     /// Whatever becomes of a frame, the guest gets one answer to it.
     @Test(arguments: [50.0, 95, 104, 113, 140]) func answersEachFrameOnce(loss: Double) {
         var air = network()
-        try! air.change([.init(.init(from: nics[1], to: nics[0]), dB: loss), .init(.init(from: nics[0], to: nics[1]), dB: loss)])
+        try! air.change([.init(.init(from: nics[1], to: nics[0]), dB: loss), .init(.init(from: nics[0], to: nics[1]), dB: loss)], at: 0)
         let count = Air.queueLimit + 200
         let out = send(count, in: &air).out
         let cookies = out.filter { $0.kind == .result && $0.port == 2 }.map { attributes($0.message)[8]! }
@@ -212,7 +212,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     /// With only the way back broken, every try arrives and none is acknowledged: the AP gets the frame once.
     @Test func deliversARepeatedFrameOnce() {
         var air = network()
-        try! air.change([.init(.init(from: nics[0], to: nics[1]), dB: 200)])
+        try! air.change([.init(.init(from: nics[0], to: nics[1]), dB: 200)], at: 0)
         let link = Air.Link(.init(from: nics[1], to: nics[0]), frequency: 5180), before = air.statistics[link]!
         let out = send(1, in: &air).out
         #expect(out.count == 2)
@@ -224,7 +224,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
 
     @Test func eachDirectionHasItsOwnLoss() throws {
         var air = network()
-        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 95)])
+        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 95)], at: 0)
         let up = send(1, in: &air).out.first { $0.kind == .frame }
         let down = send(1, from: 1, data(from: ap, to: station), in: &air).out.first { $0.kind == .frame }
         #expect(Int32(bitPattern: try #require(up.map { attributes($0.message)[6]! }).le32(0)) == -82)  // 5 GHz arrives 7 dB weaker than the loss says.
@@ -245,15 +245,93 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         var air = network(), out: [Air.Output] = []
         for i in 0..<100 { out += air.submit(sent(data(from: station, to: ap), cookie: UInt64(i)), from: 2, now: 2e6) }
         for _ in 0..<10 { out += air.advance(to: air.nextDue!) }
-        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 200)])
+        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 200)], at: 0)
         while let due = air.nextDue { out += air.advance(to: due) }
         // The eleventh was on the air when the loss changed.
         #expect(out.filter { $0.kind == .result && isAcknowledged($0) }.count == 11)
         #expect(throws: LossTable.OutOfRange.self) {
-            try air.change([.init(.init(from: nics[0], to: nics[1]), dB: 60), .init(.init(from: nics[1], to: nics[0]), dB: 201)])
+            try air.change([.init(.init(from: nics[0], to: nics[1]), dB: 60), .init(.init(from: nics[1], to: nics[0]), dB: 201)], at: 0)
         }
         #expect(air.losses[nics[0], nics[1]] == 50)
         #expect(throws: LossTable.OutOfRange.self) { try LossTable(defaultLoss: .infinity) }
+    }
+
+    private func scenario(_ points: [(Int, Double)], _ from: Int = 1, _ to: Int = 0, more: [LossScenario.Track] = []) throws -> LossScenario {
+        try LossScenario(tracks: [.init([.init(from: nics[from], to: nics[to])], points.map { .init(tenths: $0.0, dB: $0.1) })] + more)
+    }
+
+    @Test func aScenarioMovesTheLossInStraightLines() throws {
+        var air = network()
+        let there = LossTable.Direction(from: nics[1], to: nics[0])
+        let short = LossScenario.Track([there.reversed], [.init(tenths: 0, dB: 70), .init(tenths: 20, dB: 80)])
+        try air.run(scenario([(0, 50), (100, 100), (100, 60), (103, 60), (200, 40)], more: [short]), at: 5e6)
+        func loss(_ direction: LossTable.Direction, _ seconds: Double) -> Double? {
+            air.scenario(at: 5e6 + seconds * 1e6)?.losses.first { $0.direction == direction }?.dB
+        }
+        #expect(loss(there, 0) == 50 && loss(there, 5) == 75 && loss(there, 9.98)! > 99.8)
+        #expect(loss(there, 10) == 60 && loss(there, 10.2) == 60 && loss(there, 15.15) == 50)
+        // The shorter track keeps its last loss until the longer one is over; then neither has a say.
+        #expect(loss(there.reversed, 1) == 75 && loss(there.reversed, 2) == 80 && loss(there.reversed, 19.9) == 80)
+        #expect(air.scenario(at: 25e6) == nil && air.scenario(at: 4.9e6) == nil && air.scenarioEnd == 25e6)
+        #expect(air.scenario(at: 6e6)?.elapsed == 1 && air.scenario(at: 6e6)?.duration == 20)
+    }
+
+    /// The time at which a frame starts decides, whenever the helper gets to it.
+    @Test func framesGoWithTheLossOfTheirTime() throws {
+        var air = network()
+        try air.run(scenario([(0, 50), (10, 50), (10, 200), (20, 200)]), at: 2e6)
+        func signal(_ time: Double) -> Int32? {
+            send(1, in: &air, now: time).out.first { $0.kind == .frame }.flatMap { attributes($0.message)[6] }.map { Int32(bitPattern: $0.le32(0)) }
+        }
+        #expect(signal(2.5e6) == -37 && signal(3.5e6) == nil)
+        // Over: as before, without anyone's help.
+        #expect(signal(4.5e6) == -37 && air.losses == LossTable())
+        // Sent before the jump, but one after another: those that start after it are lost.
+        var jump = network()
+        try jump.run(scenario([(0, 50), (1, 50), (1, 200), (20, 200)]), at: 2e6)
+        let sentThen = send(100, in: &jump, now: 2.1e6 - 1000)
+        let arrived = sentThen.out.filter { $0.kind == .result && isAcknowledged($0) }.count
+        #expect(arrived > 0 && arrived < 100, "\(arrived)")
+    }
+
+    @Test func nothingElseChangesTheLossesMeanwhile() throws {
+        var air = network()
+        let change = LossTable.Change(.init(from: nics[0], to: nics[2]), dB: 60)
+        try air.run(scenario([(0, 90), (10, 100)]), at: 1e6)
+        #expect(throws: Air.ScenarioRunning.self) { try air.change([change], at: 1.5e6) }
+        #expect(throws: Air.ScenarioRunning.self) { try air.run(scenario([(0, 90), (10, 100)]), at: 1.5e6) }
+        air.stopScenario(at: 1.5e6)
+        #expect(air.scenario(at: 1.5e6) == nil && air.scenarioEnd == 1.5e6 && air.losses == LossTable())
+        try air.change([change], at: 1.5e6)
+        try air.run(scenario([(0, 90), (10, 100)]), at: 1.6e6)
+        try air.run(scenario([(0, 90), (10, 100)]), at: 2.6e6)
+        #expect(air.scenario(at: 2.7e6) != nil && air.losses[nics[0], nics[2]] == 60)
+    }
+
+    @Test func refusesScenariosThatMakeNoSense() throws {
+        for points in [[], [(1, 50.0), (2, 50)], [(0, 50)], [(0, 50), (20, 60), (10, 50)], [(0, 50), (10, 201)], [(0, 50), (10, 1), (10, 2), (10, 3)]] {
+            #expect(throws: LossScenario.Problem.self) { try scenario(points) }
+        }
+        #expect(throws: LossScenario.Problem.self) { try LossScenario(tracks: []) }
+        #expect(throws: LossScenario.Problem.self) { try scenario([(0, 1), (9, 1)], 1, 1) }
+        #expect(throws: LossScenario.Problem(track: 2, "an earlier track has the same direction")) {
+            try scenario([(0, 1), (9, 1)], more: try scenario([(0, 1), (9, 1)]).tracks)
+        }
+        // From the socket too.
+        let bad = String(decoding: try JSONEncoder().encode(scenario([(0, 50), (10, 60)])), as: UTF8.self).replacing("[10,60]", with: "[10,900]")
+        #expect(throws: (any Error).self) { try JSONDecoder().decode(LossScenario.self, from: Data(bad.utf8)) }
+    }
+
+    /// Five pairs for an hour, at the longest that YAML can say: the helper reads it in one request, and finds its way quickly.
+    @Test func theLongestScenarioFitsInARequest() throws {
+        let tracks = (0..<5).map { _ in
+            let there = LossTable.Direction(from: UUID(), to: UUID())
+            return LossScenario.Track([there, there.reversed], (0..<4000).map { .init(tenths: $0 * 2_000_000, dB: 100 + Double($0 % 1000) / 1000) })
+        }
+        let scenario = try LossScenario(tracks: tracks), line = try JSONEncoder().encode(WirelessControl.Request(scenario: scenario))
+        #expect(line.count < WirelessControl.requestLimit, "\(line.count)")
+        #expect(try JSONDecoder().decode(WirelessControl.Request.self, from: line).scenario == scenario)
+        #expect(throws: LossScenario.Problem.self) { try LossScenario(tracks: tracks + [.init([.init(from: nics[0], to: nics[1])], [.init(tenths: 0, dB: 1)])]) }
     }
 
     /// One guest with a long queue doesn't hold up another: they take turns.
@@ -283,7 +361,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
 
     @Test func groupFramesReachWhoCanHear() throws {
         var air = network()
-        try air.change([.init(.init(from: nics[0], to: nics[2]), dB: 150)])
+        try air.change([.init(.init(from: nics[0], to: nics[2]), dB: 150)], at: 0)
         let out = send(1, from: 1, beacon(Elements.ht40), in: &air).out
         #expect(out.filter { $0.kind == .frame }.map(\.port) == [2])
         #expect(out.filter { $0.kind == .result }.count == 1)
@@ -293,7 +371,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     @Test func olderNetworksKeepTheGuestsRate() {
         var air = network([])
         let attempts: [HwsimMessage.Attempt] = [.init(index: 7, count: 2), .init(index: 0, count: 3)]
-        try! air.change([.init(.init(from: nics[1], to: nics[0]), dB: 97)])  // Enough for 6 Mbit/s, not for 54.
+        try! air.change([.init(.init(from: nics[1], to: nics[0]), dB: 97)], at: 0)  // Enough for 6 Mbit/s, not for 54.
         let t = sent(data(from: station, to: ap), attempts: attempts)
         _ = air.submit(t, from: 2, now: 2e6)
         let result = air.advance(to: 3e6).first { $0.kind == .result }!
@@ -511,12 +589,12 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     /// A station that loses its access point says so only by trying again.
     @Test func givesUpOnAStationThatGetsNoAnswer() throws {
         var air = connected()
-        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 200)])
+        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 200)], at: 0)
         pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 5e6)
         #expect(air.stations(at: 6e6).map(\.state) == [.joining])
         #expect(air.stations(at: 16e6).map(\.state) == [.disconnected])
         // An answer that never arrives lets nobody in.
-        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 50), .init(.init(from: nics[0], to: nics[1]), dB: 200)])
+        try air.change([.init(.init(from: nics[1], to: nics[0]), dB: 50), .init(.init(from: nics[0], to: nics[1]), dB: 200)], at: 0)
         pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 20e6)
         pass(response(status: 0), from: 1, &air, at: 20.2e6)
         pass(protected(), from: 2, &air, at: 20.4e6)

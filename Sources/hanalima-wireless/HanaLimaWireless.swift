@@ -47,6 +47,14 @@ struct HanaLimaWireless {
             try await networks.ask(network.id, changes)
             let value = Report.decimal(dB ?? network.defaultLoss)
             print("\(from) \(oneWay ? "->" : "<->") \(to): \(value) dB, until the network's helper ends (\"save\" keeps it)")
+        case .run(let reference, let file):
+            let network = try find(reference), draft = try ScenarioDraft(yaml: String(contentsOf: URL(filePath: file), encoding: .utf8))
+            let scenario = try draft.resolved(Radios(of: network.id, among: try await client().list()))
+            try await networks.run(scenario, in: network.id)
+            print("Started, for \(Report.decimal(scenario.duration)) s. Then the losses go back to what they were (\"stop\" ends it early).")
+        case .stop(let reference):
+            try await networks.stopScenario(in: find(reference).id)
+            print("Stopped. The losses are what they were before.")
         case .save(let reference):
             let network = try find(reference)
             try await networks.saveLosses(of: network.id) { try await client().list() }

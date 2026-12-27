@@ -16,7 +16,7 @@ func serveWireless(_ id: UUID, socket: String?, control: String?, idleTimeout: T
     let hub = WirelessHub(air: Air(losses: losses, seed: .random(in: .min ... .max)))
     log("wireless network \(network.name): ready")
     if let control = control.map(bindSocket) ?? (socket == nil ? launchdSocket("Control") : nil) {
-        Thread.detachNewThread { serveControl(control, limit: 1 << 20) { hub.answer($0) } }
+        Thread.detachNewThread { serveControl(control, limit: WirelessControl.requestLimit) { hub.answer($0) } }
     }
     Thread.detachNewThread {
         while idleTimeout > 0 {
@@ -57,7 +57,8 @@ private final class WirelessHub: @unchecked Sendable {
     /// Microseconds that don't jump.
     private static var now: Double { Double(DispatchTime.now().uptimeNanoseconds) / 1000 }
 
-    var idleTime: TimeInterval { lock.withLock { clients.isEmpty ? (Self.now - idleSince) / 1e6 : 0 } }
+    /// Not idle until a scenario is over, with or without VMs.
+    var idleTime: TimeInterval { lock.withLock { clients.isEmpty ? (Self.now - max(idleSince, air.scenarioEnd ?? 0)) / 1e6 : 0 } }
 
     /// Lets the air go on at the times it asks for.
     private func runClock() {
@@ -129,8 +130,19 @@ private final class WirelessHub: @unchecked Sendable {
                 let now = Self.now
                 pass(air.advance(to: now))
                 do {
-                    if let changes = request.changes { try air.change(changes) }
+                    if let changes = request.changes { try air.change(changes, at: now) }
+                    if request.stopsScenario == true {
+                        guard air.scenario(at: now) != nil else { return .init(error: "no scenario is running") }
+                        air.stopScenario(at: now)
+                        log("scenario stopped")
+                    }
+                    if let scenario = request.scenario {
+                        try air.run(scenario, at: now)
+                        log("scenario \(scenario.id) started, \(scenario.duration) s")
+                    }
                     return .init(air, now: now)
+                } catch is Air.ScenarioRunning {
+                    return .init(error: "a scenario is running; stop it first")
                 } catch {
                     return .init(error: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
                 }

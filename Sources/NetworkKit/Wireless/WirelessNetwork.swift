@@ -218,8 +218,16 @@ public enum WirelessControl {
     public struct Request: Codable, Sendable {
         /// Changes to the running air, all or none; the definition's file stays as it is. Nil only asks.
         public var changes: [LossTable.Change]?
-        public init(changes: [LossTable.Change]? = nil) { self.changes = changes }
+        /// To run from now on. Refused while another one runs, as are changes.
+        public var scenario: LossScenario?
+        public var stopsScenario: Bool?
+        public init(changes: [LossTable.Change]? = nil, scenario: LossScenario? = nil, stopsScenario: Bool? = nil) {
+            self.changes = changes; self.scenario = scenario; self.stopsScenario = stopsScenario
+        }
     }
+
+    /// The bytes of a request that the helper reads.
+    public static let requestLimit = 1 << 20
 
     public struct Response: Codable, Sendable {
         public struct NIC: Codable, Sendable {
@@ -238,6 +246,8 @@ public enum WirelessControl {
         public var links: [Link] = []
         public var accessPoints: [Air.AccessPoint] = []
         public var stations: [Air.Station] = []
+        /// Its losses hold instead of `losses` while it runs.
+        public var scenario: Air.ScenarioState?
 
         public init(error: String) { self.error = error }
         /// `now` is in microseconds, as for the air's frames.
@@ -248,11 +258,14 @@ public enum WirelessControl {
             links = air.statistics.map { Link(link: $0.key, statistics: $0.value) }
             accessPoints = air.accessPoints(at: now)
             stations = air.stations(at: now)
+            scenario = air.scenario(at: now)
         }
     }
 
     public static func send(_ request: Request, to id: UUID, timeout: TimeInterval = 10) throws -> Response {
-        let reply = try NetdControl.exchange(try JSONEncoder().encode(request), socketPath: WirelessNetwork.control(of: id).path, timeout: timeout)
+        let line = try JSONEncoder().encode(request)
+        guard line.count < requestLimit else { throw NetdControl.Failure(message: "too much for one request") }
+        let reply = try NetdControl.exchange(line, socketPath: WirelessNetwork.control(of: id).path, timeout: timeout)
         let response = try JSONDecoder().decode(Response.self, from: reply)
         if let error = response.error { throw NetdControl.Failure(message: error) }
         return response

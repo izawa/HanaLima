@@ -28,7 +28,7 @@ let package = Package(
         // The command for simulated Wi-Fi networks (docs/35).
         .executableTarget(name: "hanalima-wireless", dependencies: ["WirelessKit", "LimaKit", "NetworkKit"]),
         // What the command and the app do with those networks and the VMs in them.
-        .target(name: "WirelessKit", dependencies: ["LimaKit", "NetworkKit"]),
+        .target(name: "WirelessKit", dependencies: ["LimaKit", "NetworkKit", "Yams"]),
         .executableTarget(
             name: "HanaLima",
             dependencies: [
