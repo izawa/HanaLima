@@ -538,7 +538,8 @@ public enum ProvisionExamples {
     /// DHCP server needs no other package. A guest without the radio only gets the settings file.
     static let wifiAccessPoint = ProvisionExample(id: .wifiAccessPoint, distributions: ["Ubuntu 26.04"], entries: [
         ProvisionConfig(mode: .data, path: "/etc/hanalima/wifi-ap.conf", content: #"""
-        # The Wi-Fi network of this access point, read as shell variables.
+        # The Wi-Fi network of this access point, read as shell variables. Written at every boot
+        # from the VM's settings in HanaLima: change it there.
         SSID="HanaLima"
         # 8 to 63 characters
         PASSWORD="hanalima-wifi"
@@ -627,6 +628,7 @@ public enum ProvisionExamples {
     static let wifiStation = ProvisionExample(id: .wifiStation, distributions: ["Ubuntu 26.04"], entries: [
         ProvisionConfig(mode: .data, path: "/etc/hanalima/wifi.conf", content: #"""
         # The Wi-Fi network to join, read as shell variables: as in the access point's wifi-ap.conf.
+        # Written at every boot from the VM's settings in HanaLima: change it there.
         SSID="HanaLima"
         PASSWORD="hanalima-wifi"
         COUNTRY=JP

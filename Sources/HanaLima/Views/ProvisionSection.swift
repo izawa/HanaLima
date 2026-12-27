@@ -333,9 +333,9 @@ extension ProvisionExample {
         case .clipboard:
             String(localized: "デスクトップ（GNOME など）を入れた仮想マシンのための準備です。spice-vdagent を入れ、クリップボードの共有がオンなら spice-vdagentd を動かします（apt・dnf）。休止から戻ったあとも共有が続くよう、セッション側の spice-vdagent を起こし直す設定を置きます。GNOME のマウスのカーソルが画面に出ないので、ハードウェアのカーソルを切ります（/etc/environment.d、次のログインから）。設定タブの「Mac のクリップボードを共有」と組み合わせて使います。デスクトップ自体は入れません。")
         case .wifiAccessPoint:
-            String(localized: "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は /etc/hanalima/wifi-ap.conf に書きます。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは何もしません。")
+            String(localized: "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。")
         case .wifiStation:
-            String(localized: "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは /etc/hanalima/wifi.conf に、アクセスポイントと同じものを書きます。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは何もしません。")
+            String(localized: "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。")
         case .gateway:
             String(localized: "この VM を、ゲスト専用ネットワークの経路役にします。ネットワークの「ルーター」にこの VM のアドレスを指定すると、後ろの VM はこの VM を通って外に出て（この VM 自身の経路への NAT）、DNS もこの VM に聞きます。通せる先は /etc/hanalima/gateway.conf の許可リストだけです。ホスト名は、後ろの VM がこの VM で名前を引いたときに覚え（dnsmasq の nftset）、アドレスや CIDR はそのまま、「*」はすべて通します。落としたパケットは「hanalima-gateway」の前置きでログに残ります。nftables と dnsmasq を入れます。リストを変えたら「今すぐ実行」か再起動で反映します。")
         }

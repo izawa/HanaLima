@@ -29096,34 +29096,34 @@
         }
       }
     },
-    "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は /etc/hanalima/wifi-ap.conf に書きます。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは何もしません。": {
+    "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits on wlan0, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and standard (a, b, g, n, ac or ax) in /etc/hanalima/wifi-ap.conf. It doesn’t route the clients to the Internet. Does nothing in a VM without a simulated Wi-Fi NIC."
+            "value": "Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits on wlan0, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and standard (a, b, g, n, ac or ax) in the added entry /etc/hanalima/wifi-ap.conf. The file is written again at every start, so don’t change it in the guest. It doesn’t route the clients to the Internet. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は /etc/hanalima/wifi-ap.conf に書きます。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは何もしません。"
+            "value": "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は、追加される項目 /etc/hanalima/wifi-ap.conf で変えます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
           }
         }
       }
     },
-    "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは /etc/hanalima/wifi.conf に、アクセスポイントと同じものを書きます。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは何もしません。": {
+    "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in /etc/hanalima/wifi.conf. The route to the Internet doesn’t change. Does nothing in a VM without a simulated Wi-Fi NIC."
+            "value": "Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in the added entry /etc/hanalima/wifi.conf. The file is written again at every start, so don’t change it in the guest. The route to the Internet doesn’t change. In a VM without a simulated Wi-Fi NIC, it only places the settings file."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは /etc/hanalima/wifi.conf に、アクセスポイントと同じものを書きます。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは何もしません。"
+            "value": "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。"
           }
         }
       }
