@@ -33,7 +33,8 @@ final class WirelessMonitor {
             waiting = [:]
             let changes = sent.isEmpty ? nil : sent.map { LossTable.Change($0, dB: $1) }
             do {
-                response = try await Self.send(changes, to: id, isRegistered ? nil : tool)
+                // In a task of its own: closing the window cancels this one.
+                response = try await Task { [id, tool = isRegistered ? nil : tool] in try await Self.send(changes, to: id, tool) }.value
                 isRegistered = true
                 failure = nil
             } catch {
