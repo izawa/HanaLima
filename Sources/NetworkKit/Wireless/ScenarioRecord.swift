@@ -110,8 +110,8 @@ public struct ScenarioRecord: Equatable, Sendable, Identifiable {
             guard let old = last.updateValue(new, forKey: c.stationAddress), old.address != new.address else { continue }
             let after = events[(i + 1)...]
             let next = after.firstIndex { if case .connection(let other) = $0 { other.stationAddress == c.stationAddress } else { false } }
-            // Without what was left out, the last stay can't be told.
-            guard next != nil || end?.omitted == 0 else { continue }
+            // Not while the stay goes on, and not when a measurement may be among what was left out.
+            guard end.map({ $0.omitted == 0 }) ?? (next != nil) else { continue }
             let measured = after[..<(next ?? events.endIndex)].compactMap { if case .handover(let h) = $0, h.stationAddress == c.stationAddress { h.isUp } else { nil } }
             all += [true, false].filter { !measured.contains($0) }.map {
                 .handover(.init(time: c.time, isUp: $0, station: c.station, stationAddress: c.stationAddress, from: old, to: new, gap: nil))

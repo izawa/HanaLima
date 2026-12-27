@@ -142,7 +142,7 @@ struct WirelessWindow: View {
     private func example(_ network: WirelessNetwork, _ board: WirelessBoard) -> String {
         let link = board.stations(of: network.accessPoint ?? board.accessPoints.first?.nic).first?.down ?? board.links[0]
         // From one access point to another, and back.
-        if let other = board.accessPoints.first(where: { $0.nic != link.direction.from && $0.nic != link.direction.to && $0.name != nil })?.name,
+        if let other = board.accessPoints.lazy.compactMap({ ap in board.links.first { $0.direction.from == ap.nic && ap.nic != link.direction.from && $0.direction.to == link.direction.to } }).first?.from,
            board.accessPoints.contains(where: { $0.nic == link.direction.from }) {
             return """
                 tracks:
