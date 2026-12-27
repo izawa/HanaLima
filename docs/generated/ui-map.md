@@ -3119,30 +3119,30 @@
 
 - `body`
   - 41　文字列　シナリオ ／ Scenario
-  - 52　ボタン　ファイルから読み込む… ／ Load from File…
-  - 54　ボタン　開始 ／ Start
-  - 61　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
-- 83　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
+  - 55　ボタン　ファイルから読み込む… ／ Load from File…
+  - 57　ボタン　開始 ／ Start
+  - 64　文　loss には [秒, 減衰（dB）] の点を並べます。点のあいだは直線で変わり、同じ時刻に 2 点を書くと一瞬で変わります。片方向だけを変えるには、between の代わりに from と to を書きます。終わると、始める前の値に戻ります。 ／ Under loss, list points of [seconds, loss in dB]. The loss goes in a straight line from one point to the next, and jumps between two at the same time. To change only one direction, write from and to instead of between. Afterwards, the values go back to what they were.
+- 86　文字列　1 MiB 以下の UTF-8 のテキストファイルを選んでください。 ／ Choose a UTF-8 text file of at most 1 MiB.
 
-## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:93）
+## ScenarioChart（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:96）
 元: WirelessScenarioSection
 
 - `body`
-  - 100　文字列　秒 ／ Seconds
-  - 100　文字列　減衰（dB） ／ Loss (dB)
-  - 101　文字列　組 ／ Pair
-  - 103　文字列　組 ／ Pair
-  - 108　文字列　秒 ／ Seconds
-  - 109　文字列　減衰（dB） ／ Loss (dB)
-  - 111　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+  - 103　文字列　秒 ／ Seconds
+  - 103　文字列　減衰（dB） ／ Loss (dB)
+  - 104　文字列　組 ／ Pair
+  - 106　文字列　組 ／ Pair
+  - 111　文字列　秒 ／ Seconds
+  - 112　文字列　減衰（dB） ／ Loss (dB)
+  - 114　文字列　時間と減衰のグラフ ／ Graph of the loss over time
 
-## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:116）
+## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:119）
 元: WirelessWindow
 
 - `body`
-  - 124　ボタン　シナリオを中止 ／ Cancel Scenario
-  - 126　ラベル　シナリオを実行中 ／ Scenario running
-  - 127　文　… 秒 / … 秒 ／ … of … s
+  - 127　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 129　ラベル　シナリオを実行中 ／ Scenario running
+  - 130　文　… 秒 / … 秒 ／ … of … s
 
 ## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:287）
 元: WirelessWindow

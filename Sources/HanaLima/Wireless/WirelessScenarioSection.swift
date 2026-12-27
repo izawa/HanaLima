@@ -40,6 +40,9 @@ struct WirelessScenarioSection: View {
                 .frame(height: 170)
                 .accessibilityLabel("シナリオ")
                 .task(id: text.wrappedValue) {
+                    // Not after every key.
+                    if reading != nil { try? await Task.sleep(for: .milliseconds(200)) }
+                    guard !Task.isCancelled else { return }
                     let new = await Reading.of(text.wrappedValue)
                     if !Task.isCancelled { reading = new }
                 }

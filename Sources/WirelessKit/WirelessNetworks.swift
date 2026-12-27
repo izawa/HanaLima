@@ -82,7 +82,7 @@ public struct WirelessNetworks: Sendable {
     public func stopScenario(_ scenario: UUID? = nil, in id: UUID) async throws {
         try await registerIfDefined(id)
         guard let running = try WirelessControl.send(.init(), to: id).scenario?.id, scenario == nil || scenario == running else { throw WirelessRefusal.noScenario }
-        _ = try WirelessControl.send(.init(stops: running), to: id)
+        guard try WirelessControl.send(.init(stops: running), to: id).scenario?.id != running else { throw WirelessRefusal.oldHelper }
     }
 
     /// Makes sure that launchd starts this app's helper for the network, unless one is running.

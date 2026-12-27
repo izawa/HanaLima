@@ -231,9 +231,10 @@ struct WirelessEndToEndTests {
             try await configure(wpa3, .wifiStation, "wifi.conf", ["BANDS": bands, "MAX_STANDARD": newest])
             try await expect(wpa3, PHYProfile(standard: standard, width: width), UInt32(frequency))
         }
-        // Too far for 5 GHz, but not for 2.4: it finds that by itself. When it moves is up to its Linux.
+        // Too far for 5 GHz, but not for 2.4: it finds that by itself. When it moves is up to its
+        // Linux, which waits longer each time that a beacon still gets through (8 to 24 s in 20 tries).
         try lose(108, wpa3)
-        try await expect(wpa3, PHYProfile(standard: "802.11ax", width: 20), 2412)
+        try await expect(wpa3, PHYProfile(standard: "802.11ax", width: 20), 2412, within: 90)
         try lose(nil, wpa3)
         for (band24, band5, standard, width, frequency) in [("b", "off", "802.11b", 20, 2412), ("n", "ac", "802.11ac", 80, 5180), ("ax", "a", "802.11a", 20, 5180)] {
             try await configure(ap, .wifiAccessPoint, "wifi-ap.conf", ["BAND24": band24, "BAND5": band5])
@@ -284,13 +285,13 @@ struct WirelessEndToEndTests {
     }
 
     /// Waits for the station to use this standard on this frequency, and tries the way.
-    private func expect(_ guest: Guest, _ profile: PHYProfile, _ frequency: UInt32) async throws {
+    private func expect(_ guest: Guest, _ profile: PHYProfile, _ frequency: UInt32, within seconds: Int = 30, at line: SourceLocation = #_sourceLocation) async throws {
         func now() throws -> Bool { try state(of: guest).map { $0.state == .connected && $0.profile == profile && $0.frequency == frequency } ?? false }
-        for _ in 0..<150 where try !now() { try await Task.sleep(for: .milliseconds(200)) }
+        for _ in 0..<seconds * 5 where try !now() { try await Task.sleep(for: .milliseconds(200)) }
         let last = try state(of: guest)
-        #expect(try now(), "\(profile) at \(frequency) MHz, not \(String(describing: last))")
+        #expect(try now(), "\(profile) at \(frequency) MHz, not \(String(describing: last))", sourceLocation: line)
         let got = try await sh(guest, "for i in $(seq 100); do ping -q -c 1 -W 1 \(ap.ip) >/dev/null 2>&1 && break; sleep 0.1; done; ping -q -i 0.05 -c 10 \(ap.ip) | grep loss")
-        #expect(got.contains(" 0% packet loss"), "\(profile): \(got)")
+        #expect(got.contains(" 0% packet loss"), "\(profile): \(got)", sourceLocation: line)
     }
 
     private func state(of guest: Guest) throws -> Air.Station? {

@@ -125,8 +125,8 @@ struct WirelessWindow: View {
 
     // MARK: - Over time
 
-    /// Only the scenario changes the losses now.
-    private func isLocked(_ board: WirelessBoard) -> Bool { board.scenario != nil || isSwitching }
+    /// Only the scenario changes the losses now, or may do so.
+    private func isLocked(_ board: WirelessBoard) -> Bool { monitor.response == nil || board.scenario != nil || isSwitching }
 
     private func scenario(_ network: WirelessNetwork, _ board: WirelessBoard) -> some View {
         Section {
