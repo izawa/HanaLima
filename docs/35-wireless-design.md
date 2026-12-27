@@ -177,10 +177,33 @@ seed 値を決めれば乱数の列は同じになる。ただし、VM がフレ
 
 E2E（`WirelessEndToEndTests`、約 2 分）は、手を加えていない Ubuntu 26.04 の 3 台で通った。ax（80 MHz）で上り 456、下り 439 Mbit/s、2 台が同時に送って 233 ずつ、95 dB で 123、100 dB で 52 Mbit/s だった。130 dB で切断し、戻すと自動で再接続した。ヘルパーを強制終了しても、launchd が起動し直し、ドライバーがつなぎ直して通信が戻った。
 
+同じ日に、ターミナルで使うコマンド `hanalima-wireless`（アプリの `Contents/Helpers`）を作り、段階 1 を終えた。E2E もこのコマンドで無線 LAN を作り、減衰を変える。
+
+```text
+hanalima-wireless create NAME
+hanalima-wireless list
+hanalima-wireless show NETWORK
+hanalima-wireless attach NETWORK VM
+hanalima-wireless detach VM
+hanalima-wireless loss NETWORK VM1 VM2 DB [--one-way]
+hanalima-wireless save NETWORK
+hanalima-wireless delete NETWORK
+```
+
+- `loss` は、つないだまますぐに変える。`--one-way` を付けると VM1 から VM2 への向きだけを変える。値はヘルパーが終わるまで有効で、`save` でいまの値を次回にも残す。
+- `show` は、向きごとの減衰、信号、送信速度、再送と失敗の数を示す。保存していない値には `*` を付ける。
+- `attach` と `detach` は、停止中で休止していない、HanaLima のドライバーの Linux の VM に限る。NIC の UUID と MAC アドレスは `attach` のたびに新しくする。
+- 複製した VM は元の VM と同じ NIC を持つので、どちらの減衰か区別できない。その場合 `loss` は断り、片方を付け直すよう案内する。
+- つないだ VM があるあいだは、`delete` を断る。設定を読めない VM があるときも断る。
+- ヘルパーの写しは `wireless/bin` に置く。0.30.0 までのアプリは、`bin` にある写しのうち、自分の知らない登録が使うものを消すためである。
+
+0.30.0 のドライバーは `vmOpts.hanalima.wireless` を読み飛ばす。無線を付けた VM を起動しても、エラーなしに、無線の無いまま動く（Alpine で確かめた）。`show` はその VM を `no radio` と示す。
+
+コマンドは、Codex が作った設計案を元にし、Claude が見直して決めた。ヘルパーの写しを分けて置くことと `save` は、その案による。VM を外したときに減衰も消す案は、`save` がつながる VM の組だけを書くので採らなかった。
+
 まだ無いものは次のとおり。
 
-- 無線 LAN を作って減衰を変えるコマンド（段階 1 の残り）。いまは試験のコードからだけ操作できる。
-- アプリの対応（段階 2）。無線の VM の休止はドライバーの英語のエラーで断られる。アプリの起動時の登録し直しと、ヘルパーの入れ替えも、無線を対象にしていない。
+- アプリの対応（段階 2）。無線の VM の休止はドライバーの英語のエラーで断られる。launchd への登録し直しとヘルパーの入れ替えは、`hanalima-wireless` の実行時にだけ行われ、アプリの起動時には行われない。
 - NIC を外したあとの片付け。ゲストに `/etc/systemd/network/10-hanalima-wlan0.link` が残る。
 
 確かめていないことは、長時間つないだままの通信、集約の中の 1 フレームだけの損失、無線の VM の一時停止と再開、Ubuntu 24.04 である。
