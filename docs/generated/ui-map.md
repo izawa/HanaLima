@@ -2726,12 +2726,15 @@
   - 47　文　保存した減衰の値も削除されます。この操作は取り消せません。 ／ The saved losses are deleted too. This can’t be undone.
 - `row`
   - 71　文　アクセスポイント ／ Access point
-  - 81　ボタン　電波を調整… ／ Adjust Signal…
-  - 82　ボタン　名前を変更… ／ Rename…
-  - 83　ボタン　ログを表示 ／ Show Log
-  - 85　ボタン　削除… ／ Delete…
-- 98　文字列　無線 LAN を作成できませんでした ／ Couldn’t Create the Wi-Fi Network
-- 100　文字列　無線 LAN の名前を変更できませんでした ／ Couldn’t Rename the Wi-Fi Network
+  - 79　メニュー　その他の操作 ／ More Actions
+  - 84　ヘルプ　その他の操作 ／ More Actions
+- `menu`
+  - 92　ボタン　電波を調整… ／ Adjust Signal…
+  - 93　ボタン　名前を変更… ／ Rename…
+  - 94　ボタン　ログを表示 ／ Show Log
+  - 96　ボタン　削除… ／ Delete…
+- 108　文字列　無線 LAN を作成できませんでした ／ Couldn’t Create the Wi-Fi Network
+- 110　文字列　無線 LAN の名前を変更できませんでした ／ Couldn’t Rename the Wi-Fi Network
 
 ## RenameInstanceSheet（Sources/HanaLima/Views/RenameInstanceSheet.swift:5）
 元: ContentView

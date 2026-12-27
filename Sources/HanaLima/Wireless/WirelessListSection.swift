@@ -74,16 +74,26 @@ struct WirelessListSection: View {
                 }
             }
             Spacer()
-            WirelessWindowButton(id: network.id)
+            HStack(spacing: 10) {
+                WirelessWindowButton(id: network.id)
+                Menu("その他の操作", systemImage: "ellipsis.circle") { menu(for: network) }
+                    .labelStyle(.iconOnly)
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .help("その他の操作")
+            }
         }
         .padding(.vertical, 4)
-        .contextMenu {
-            Button("電波を調整…") { openWindow(id: WirelessWindow.id, value: network.id) }
-            Button("名前を変更…") { ask(.rename(network), name: network.name) }
-            Button("ログを表示") { NSWorkspace.shared.open(WirelessNetwork.log(of: network.id)) }
-            Divider()
-            Button("削除…", role: .destructive) { deleting = Target(id: network.id, name: network.name) }
-        }
+        .contextMenu { menu(for: network) }
+    }
+
+    @ViewBuilder private func menu(for network: WirelessNetwork) -> some View {
+        Button("電波を調整…") { openWindow(id: WirelessWindow.id, value: network.id) }
+        Button("名前を変更…") { ask(.rename(network), name: network.name) }
+        Button("ログを表示") { NSWorkspace.shared.open(WirelessNetwork.log(of: network.id)) }
+        Divider()
+        Button("削除…", role: .destructive) { deleting = Target(id: network.id, name: network.name) }
     }
 
     private func ask(_ naming: Naming, name: String) {

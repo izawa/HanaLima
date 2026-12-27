@@ -10654,6 +10654,22 @@
         }
       }
     },
+    "その他の操作": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Actions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他の操作"
+          }
+        }
+      }
+    },
     "その障害は、もう入っていません。": {
       "localizations": {
         "en": {
