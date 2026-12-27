@@ -127,7 +127,8 @@ public struct LaunchAgentManager: Sendable {
         try? fm.removeItem(at: NetworkPaths.leases(for: name))
     }
 
-    /// Whether `registerWireless` would do something, apart from a new `bundled` helper. Cheap.
+    /// Whether the plist names another helper than the current copy, or is missing. Reads only
+    /// files: whether launchd still knows it is for `registerWireless`, at the app's start.
     public func isWirelessOutdated(_ id: UUID) -> Bool {
         registeredProgram(in: WirelessNetwork.agent(of: id).plist) != NetworkPaths.currentHelper(in: WirelessNetwork.helperDirectory).path
     }

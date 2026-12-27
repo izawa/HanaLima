@@ -1,5 +1,6 @@
 import Foundation
 import LimaKit
+import WirelessKit
 
 /// Copying VMs (`limactl clone` plus `InstanceCopy`), and the records that keep their lineage.
 extension AppModel {
@@ -120,7 +121,7 @@ extension AppModel {
         // Another operation on the name: leave its state alone.
         guard !isBusy(name) else { throw CopyFailure(errorDescription: CopyBlock.busy.text) }
         pendingGroups[name] = sourceRecord?.group  // shown in the source's group while it copies
-        if let error = await perform(.clone, on: name, client.clone(source, as: name, set: InstanceCopy.cloneExpressions(sourceConfig: config)),
+        if let error = await perform(.clone, on: name, client.clone(source, as: name, set: InstanceCopy.cloneExpressions(sourceConfig: config) + RadioSetting.cloneExpressions(sourceConfig: config)),
                                      keepBusy: true) {
             pendingGroups[name] = nil
             throw CopyFailure(errorDescription: error)

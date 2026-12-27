@@ -2,6 +2,7 @@ import AppKit
 import LimaKit
 import NetworkKit
 import SwiftUI
+import WirelessKit
 
 /// Settings editor: a form for common fields, or the raw lima.yaml. Changes go through
 /// `limactl edit`, so Lima validates them; Lima only allows edits while the VM is stopped.
@@ -182,6 +183,10 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: conflict.reason)
                 return
             }
+            if model.instance(named: instance.name)?.wirelessOption != nil, RadioLimit.refusesDriver(proposed.vmType) {
+                model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
+                return
+            }
             model.edit(instance.name, set: pendingExpressions, completion: done)
         case .yaml: model.replaceConfig(instance.name, yaml: yamlDraft, completion: done)
         }
@@ -237,6 +242,7 @@ private struct ConfigForm: View {
             if #available(macOS 27, *), instance.usesHanaLimaDriver {
                 FaultDiskSection(instance: instance, detached: detachedFaultDisks, isDirty: config != original)
                 BoardSection(instance: instance, isDirty: config != original, loads: loads)
+                WirelessSection(instance: instance, isDirty: config != original)
             }
             // Acts right away (not part of the draft), and handles its own lock.
             DiskLocationSection(instance: instance)
@@ -284,7 +290,8 @@ private struct HardwareSection: View {
             }
             if isVZ, AppModel.hasDriver || config.vmType?.lowercased() == "hanalima" {
                 let reasons = [FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID) ? FaultDiskPolicy.switchDriver.reason : nil,
-                               original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil].compactMap(\.self)
+                               original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil,
+                               original.vmType?.lowercased() == "hanalima" && original.wireless != nil ? RadioLimit.switchDriver.reason : nil].compactMap(\.self)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
                                                        config.vmType = $0

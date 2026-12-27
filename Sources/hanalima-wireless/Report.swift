@@ -9,6 +9,7 @@ enum Report {
             let state = switch vm.state {
             case .connected: "connected"
             case .noRadio: "no radio"
+            case .unknown: "unknown"
             case .notRunning(let status): status.rawValue.lowercased()
             }
             return [vm.name, state, vm.address ?? "-"]

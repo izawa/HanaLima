@@ -63,16 +63,20 @@ public struct RadioSetting: Equatable, Sendable {
 }
 
 extension LimaInstance {
-    /// Also with a value the driver would refuse.
+    /// Also with a value the driver would refuse, or another driver: that VM may come back.
     public var wirelessOption: JSONValue? {
-        let value = usesHanaLimaDriver ? config?["vmOpts"]?["hanalima"]?["wireless"] : nil
+        let value = config?["vmOpts"]?["hanalima"]?["wireless"]
         return value == .null ? nil : value
+    }
+
+    /// Why the VM can't have a radio.
+    public func checkCanHaveRadio() throws(WirelessRefusal) {
+        guard usesHanaLimaDriver else { throw .wrongDriver(name) }
+        guard isLinuxGuest else { throw .notLinux(name) }
     }
 
     /// Why the VM's radio can't be added or removed now.
     public func checkWirelessEditable() throws(WirelessRefusal) {
-        guard usesHanaLimaDriver else { throw .wrongDriver(name) }
-        guard isLinuxGuest else { throw .notLinux(name) }
         guard status == .stopped else { throw .notStopped(name, status: status.rawValue) }
         guard !SavedState.exists(instanceDir: instanceDir) else { throw .hibernated(name) }
     }

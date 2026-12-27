@@ -3818,6 +3818,22 @@
         }
       }
     },
+    "HanaLima の中で見分けるための名前です。SSID は、アクセスポイントにする仮想マシンの中で決めます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This name is only for telling networks apart in HanaLima. The SSID is set inside the VM that acts as the access point."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima の中で見分けるための名前です。SSID は、アクセスポイントにする仮想マシンの中で決めます。"
+          }
+        }
+      }
+    },
     "HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。": {
       "localizations": {
         "en": {
@@ -4456,6 +4472,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lima の _config/default.yaml か _config/override.yaml が、仮想 I2C・GPIO の設定を決めています。HanaLima からは変更できません。"
+          }
+        }
+      }
+    },
+    "Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lima’s _config/default.yaml or _config/override.yaml decides the Wi-Fi setting. HanaLima can’t change it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。"
           }
         }
       }
@@ -7433,6 +7465,22 @@
         }
       }
     },
+    "「%@」と「%@」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” and “%2$@” have the same Wi-Fi NIC (one is a copy). Disconnect one of them from the Wi-Fi network and connect it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "「%1$@」と「%2$@」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。"
+          }
+        }
+      }
+    },
     "「%@」という名前のグループがすでにあります。": {
       "localizations": {
         "en": {
@@ -7461,6 +7509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」という名前の線が 2 本あります。"
+          }
+        }
+      }
+    },
+    "「%@」という無線 LAN が、すでにあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is already a Wi-Fi network named “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」という無線 LAN が、すでにあります。"
           }
         }
       }
@@ -9774,6 +9838,22 @@
         }
       }
     },
+    "この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This name can’t be used. A name can’t be blank, start with “-”, or look like a UUID."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。"
+          }
+        }
+      }
+    },
     "この基板は、いま Mac につながっていません。": {
       "localizations": {
         "en": {
@@ -9914,6 +9994,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この機器は見分けられないので、規則を作れません。挿し直すと読み直します。"
+          }
+        }
+      }
+    },
+    "この無線 LAN は、もうありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Wi-Fi network no longer exists."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この無線 LAN は、もうありません。"
           }
         }
       }
@@ -10638,6 +10734,22 @@
         }
       }
     },
+    "つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No VMs are connected. Connect a VM in its Settings → Wi-Fi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つないだ仮想マシンはありません。仮想マシンの「設定 → 無線 LAN」で接続します。"
+          }
+        }
+      }
+    },
     "つながっていない機器の規則（%@）の受け取り先を「%@」にします。": {
       "localizations": {
         "en": {
@@ -11266,6 +11378,86 @@
         }
       }
     },
+    "アクセスポイント": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access point"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイント"
+          }
+        }
+      }
+    },
+    "アクセスポイントとの電波": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal to the Access Point"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイントとの電波"
+          }
+        }
+      }
+    },
+    "アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the VM that acts as the access point to change the signal of each client. The guests’ settings don’t change."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイントにした仮想マシンを選ぶと、端末ごとに電波の弱さを変えられます。ゲストの設定は変わりません。"
+          }
+        }
+      }
+    },
+    "アクセスポイントの仮想マシン": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access point VM"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイントの仮想マシン"
+          }
+        }
+      }
+    },
+    "アクセスポイントを保存できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Save the Access Point"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスポイントを保存できませんでした"
+          }
+        }
+      }
+    },
     "アップデート": {
       "localizations": {
         "en": {
@@ -11376,6 +11568,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "アドレスは 0x08〜0x77 です。"
+          }
+        }
+      }
+    },
+    "アプリに同梱したヘルパーが見つかりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper that comes with the app is missing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリに同梱したヘルパーが見つかりません。"
           }
         }
       }
@@ -12368,6 +12576,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストに「%@」がありません。"
+          }
+        }
+      }
+    },
+    "ゲストには、無線の NIC（wlan0）として見えます。アクセスポイントと端末の設定は、下の「プロビジョニング」の例から追加できます（Ubuntu 26.04）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest sees a wireless NIC (wlan0). Add the setup for an access point or a client from the examples under Provisioning below (Ubuntu 26.04)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストには、無線の NIC（wlan0）として見えます。アクセスポイントと端末の設定は、下の「プロビジョニング」の例から追加できます（Ubuntu 26.04）。"
           }
         }
       }
@@ -13378,6 +13602,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "サイドバーで仮想マシンをこのグループへドラッグするか、仮想マシンのメニューの「グループへ移動」で入れます。"
+          }
+        }
+      }
+    },
+    "サイドバーの「ネットワーク」で無線 LAN を作ると、ここで選べます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Wi-Fi network under Networks in the sidebar to choose it here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドバーの「ネットワーク」で無線 LAN を作ると、ここで選べます。"
           }
         }
       }
@@ -16811,6 +17051,22 @@
         }
       }
     },
+    "フレーム": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレーム"
+          }
+        }
+      }
+    },
     "ブリッジ": {
       "localizations": {
         "en": {
@@ -17079,6 +17335,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "プロビジョニングを追加"
+          }
+        }
+      }
+    },
+    "ヘルパーから応答がありません: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper doesn’t respond: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパーから応答がありません: %@"
           }
         }
       }
@@ -19311,6 +19583,38 @@
         }
       }
     },
+    "仮想マシン「%@」がありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no VM named “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシン「%@」がありません。"
+          }
+        }
+      }
+    },
+    "仮想マシン「%@」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The settings of the VM “%@” can’t be read, so HanaLima can’t tell whether it uses this Wi-Fi network."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシン「%@」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。"
+          }
+        }
+      }
+    },
     "仮想マシンから Mac のホームフォルダ（~/.ssh などの認証情報を含む）を読めます。AI のエージェントなど、信頼しきれないものを動かすならオフにしてください。": {
       "localizations": {
         "en": {
@@ -19435,6 +19739,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンと共有するフォルダを選んでください。仮想マシンから見えるのは、このフォルダだけになります。"
+          }
+        }
+      }
+    },
+    "仮想マシンに模擬の無線の NIC を付け、電波の弱さを変えて試せます。Mac や実物の無線 LAN にはつながりません。HanaLima のドライバーの Linux の仮想マシンで、「設定 → 無線 LAN」から接続します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives VMs a simulated wireless NIC, with a signal that you can weaken. It isn’t connected to the Mac or to real Wi-Fi. Connect a Linux VM that uses HanaLima’s driver in its Settings → Wi-Fi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンに模擬の無線の NIC を付け、電波の弱さを変えて試せます。Mac や実物の無線 LAN にはつながりません。HanaLima のドライバーの Linux の仮想マシンで、「設定 → 無線 LAN」から接続します。"
           }
         }
       }
@@ -20093,6 +20413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想化方式を変更するには、仮想 I2C・GPIO を外してください。"
+          }
+        }
+      }
+    },
+    "仮想化方式を変更するには、無線 LAN から外してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To change the VM type, disconnect the VM from the Wi-Fi network."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想化方式を変更するには、無線 LAN から外してください。"
           }
         }
       }
@@ -21089,6 +21425,22 @@
         }
       }
     },
+    "保存した減衰の値も削除されます。この操作は取り消せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved losses are deleted too. This can’t be undone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した減衰の値も削除されます。この操作は取り消せません。"
+          }
+        }
+      }
+    },
     "保存した状態から再開できません": {
       "localizations": {
         "en": {
@@ -21213,6 +21565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存した記録"
+          }
+        }
+      }
+    },
+    "保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。"
           }
         }
       }
@@ -21630,6 +21998,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "値"
+          }
+        }
+      }
+    },
+    "値を保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Values"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値を保存"
+          }
+        }
+      }
+    },
+    "値を保存できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Save the Values"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値を保存できませんでした"
           }
         }
       }
@@ -22478,6 +22878,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "再起動中"
+          }
+        }
+      }
+    },
+    "再送": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retries"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再送"
           }
         }
       }
@@ -23978,6 +24394,22 @@
         }
       }
     },
+    "受信の強さ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信の強さ"
+          }
+        }
+      }
+    },
     "古いドライバーで動いています。この HanaLima から仮想マシンを再起動してください。": {
       "localizations": {
         "en": {
@@ -24390,6 +24822,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前を変更中"
+          }
+        }
+      }
+    },
+    "向きごとの値": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values for Each Direction"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向きごとの値"
           }
         }
       }
@@ -25470,6 +25918,22 @@
         }
       }
     },
+    "失敗": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        }
+      }
+    },
     "失敗した通信": {
       "localizations": {
         "en": {
@@ -25566,6 +26030,22 @@
         }
       }
     },
+    "定義のない無線 LAN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing Wi-Fi network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義のない無線 LAN"
+          }
+        }
+      }
+    },
     "定義のファイルがありません。": {
       "localizations": {
         "en": {
@@ -25610,6 +26090,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "定義のファイルを読み取れません（%@）。"
+          }
+        }
+      }
+    },
+    "定義を読み取れません（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read the definition (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義を読み取れません（%@）"
           }
         }
       }
@@ -28232,6 +28728,38 @@
         }
       }
     },
+    "最後の送信速度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last rate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後の送信速度"
+          }
+        }
+      }
+    },
+    "最後の送信速度: 上り %@・下り %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last rate: %1$@ up, %2$@ down"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "最後の送信速度: 上り %1$@・下り %2$@"
+          }
+        }
+      }
+    },
     "最新のバージョンです": {
       "localizations": {
         "en": {
@@ -28568,6 +29096,38 @@
         }
       }
     },
+    "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は /etc/hanalima/wifi-ap.conf に書きます。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは何もしません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes a VM in a simulated Wi-Fi network the access point. Installs hostapd, which transmits on wlan0, and gives connected clients addresses in 10.77.0.0/24. Set the SSID, password and standard (a, b, g, n, ac or ax) in /etc/hanalima/wifi-ap.conf. It doesn’t route the clients to the Internet. Does nothing in a VM without a simulated Wi-Fi NIC."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬の無線 LAN につないだ仮想マシンを、アクセスポイントにします。hostapd を入れて wlan0 で電波を出し、つながった端末に 10.77.0.0/24 のアドレスを配ります。SSID、パスワード、規格（a・b・g・n・ac・ax）は /etc/hanalima/wifi-ap.conf に書きます。端末からインターネットへの中継はしません。無線 LAN につないでいない仮想マシンでは何もしません。"
+          }
+        }
+      }
+    },
+    "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは /etc/hanalima/wifi.conf に、アクセスポイントと同じものを書きます。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは何もしません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes a VM in a simulated Wi-Fi network a client. Installs wpa_supplicant, which connects wlan0 automatically, and gets an address by DHCP. Set the same SSID and password as the access point’s in /etc/hanalima/wifi.conf. The route to the Internet doesn’t change. Does nothing in a VM without a simulated Wi-Fi NIC."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは /etc/hanalima/wifi.conf に、アクセスポイントと同じものを書きます。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは何もしません。"
+          }
+        }
+      }
+    },
     "模擬の部品が長さを理由に断ったので、対応する信号がありません。": {
       "localizations": {
         "en": {
@@ -28633,6 +29193,22 @@
         }
       }
     },
+    "次に動かすときも、この値で始まります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network starts with these values next time too."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次に動かすときも、この値で始まります。"
+          }
+        }
+      }
+    },
     "次の仮想マシンがこのネットワークを使っています: %@。削除すると、実行中のものはこのネットワークで通信できなくなり、次の起動前にこの NIC を外すことになります（起動するときに外すかどうかを尋ねます）。": {
       "localizations": {
         "en": {
@@ -28645,6 +29221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "次の仮想マシンがこのネットワークを使っています: %@。削除すると、実行中のものはこのネットワークで通信できなくなり、次の起動前にこの NIC を外すことになります（起動するときに外すかどうかを尋ねます）。"
+          }
+        }
+      }
+    },
+    "次の仮想マシンがつながっています: %@。それぞれの設定で無線 LAN から外すと、削除できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These VMs are connected: %@. Disconnect each of them from the Wi-Fi network in its settings first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の仮想マシンがつながっています: %@。それぞれの設定で無線 LAN から外すと、削除できます。"
           }
         }
       }
@@ -28886,6 +29478,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "消去"
+          }
+        }
+      }
+    },
+    "減衰 %@ dB（受信 %@ dBm）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loss %1$@ dB (signal %2$@ dBm)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "減衰 %1$@ dB（受信 %2$@ dBm）"
+          }
+        }
+      }
+    },
+    "減衰 上り %@ dB・下り %@ dB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loss %1$@ dB up, %2$@ dB down"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "減衰 上り %1$@ dB・下り %2$@ dB"
+          }
+        }
+      }
+    },
+    "減衰には %lld〜%lld dB の数を入力してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a loss from %1$lld to %2$lld dB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "減衰には %1$lld〜%2$lld dB の数を入力してください。"
+          }
+        }
+      }
+    },
+    "減衰（dB）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loss (dB)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰（dB）"
           }
         }
       }
@@ -29146,6 +29802,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "無効"
+          }
+        }
+      }
+    },
+    "無線 LAN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN"
+          }
+        }
+      }
+    },
+    "無線 LAN につないだ仮想マシンは休止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A VM connected to a Wi-Fi network can’t hibernate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN につないだ仮想マシンは休止できません。"
+          }
+        }
+      }
+    },
+    "無線 LAN につなげるのは、HanaLima のドライバーで動く仮想マシンだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only VMs that use HanaLima’s driver can connect to a Wi-Fi network."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN につなげるのは、HanaLima のドライバーで動く仮想マシンだけです。"
+          }
+        }
+      }
+    },
+    "無線 LAN につなげるのは、Linux の仮想マシンだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only Linux VMs can connect to a Wi-Fi network."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN につなげるのは、Linux の仮想マシンだけです。"
+          }
+        }
+      }
+    },
+    "無線 LAN のアクセスポイント": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Access Point"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN のアクセスポイント"
+          }
+        }
+      }
+    },
+    "無線 LAN の名前を変更": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Wi-Fi Network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN の名前を変更"
+          }
+        }
+      }
+    },
+    "無線 LAN の名前を変更できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Rename the Wi-Fi Network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN の名前を変更できませんでした"
+          }
+        }
+      }
+    },
+    "無線 LAN の準備で問題が発生しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem Setting Up Wi-Fi Networks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN の準備で問題が発生しました"
+          }
+        }
+      }
+    },
+    "無線 LAN の端末": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi Client"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN の端末"
+          }
+        }
+      }
+    },
+    "無線 LAN を作成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Wi-Fi Network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN を作成"
+          }
+        }
+      }
+    },
+    "無線 LAN を作成…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Wi-Fi Network…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN を作成…"
+          }
+        }
+      }
+    },
+    "無線 LAN を作成できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Create the Wi-Fi Network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN を作成できませんでした"
+          }
+        }
+      }
+    },
+    "無線 LAN「%@」を削除しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the Wi-Fi network “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN「%@」を削除しますか？"
+          }
+        }
+      }
+    },
+    "無線 LAN「%@」を削除できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Delete the Wi-Fi Network “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN「%@」を削除できませんでした"
+          }
+        }
+      }
+    },
+    "無線 LAN（模擬）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi (Simulated)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線 LAN（模擬）"
+          }
+        }
+      }
+    },
+    "無線の NIC が動いていません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wireless NIC not running"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線の NIC が動いていません"
+          }
+        }
+      }
+    },
+    "無線の NIC が同じ仮想マシンがあります: %@。片方を無線 LAN から外して、つなぎ直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These VMs have the same Wi-Fi NIC: %@. Disconnect one of them from the Wi-Fi network and connect it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線の NIC が同じ仮想マシンがあります: %@。片方を無線 LAN から外して、つなぎ直してください。"
           }
         }
       }
@@ -30201,6 +31129,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。"
+          }
+        }
+      }
+    },
+    "端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。"
           }
         }
       }
@@ -31716,48 +32660,48 @@
     },
     "記録は %@、模擬は %@": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "記録は %1$@、模擬は %2$@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Recorded: %1$@, simulated: %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "記録は %1$@、模擬は %2$@"
           }
         }
       }
     },
     "記録は失敗、模擬は成功": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録は失敗、模擬は成功"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Failed in the recording, succeeded in the simulation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録は失敗、模擬は成功"
           }
         }
       }
     },
     "記録は成功、模擬は失敗": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録は成功、模擬は失敗"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Succeeded in the recording, failed in the simulation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録は成功、模擬は失敗"
           }
         }
       }
@@ -32530,6 +33474,22 @@
         }
       }
     },
+    "起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wireless NIC takes a few seconds after a start. If it doesn’t come up, restart the VM from this HanaLima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動してから無線の NIC が動くまで数秒かかります。つながらないままなら、この HanaLima から起動し直してください。"
+          }
+        }
+      }
+    },
     "起動して準備ができると実行できます。": {
       "localizations": {
         "en": {
@@ -32909,6 +33869,22 @@
         }
       }
     },
+    "近い": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Near"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近い"
+          }
+        }
+      }
+    },
     "追加": {
       "localizations": {
         "en": {
@@ -33113,6 +34089,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "送るフォルダにシンボリックリンクが %@ あります。リンクではなく、リンク先の中身を送ります。"
+          }
+        }
+      }
+    },
+    "送信 → 受信": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From → To"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信 → 受信"
           }
         }
       }
@@ -33325,6 +34317,22 @@
         }
       }
     },
+    "遠い": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Far"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遠い"
+          }
+        }
+      }
+    },
     "選んだ 2 点の差: %@": {
       "localizations": {
         "en": {
@@ -33466,6 +34474,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "選んだ部分は確保されただけで、まだ書き込まれていません。"
+          }
+        }
+      }
+    },
+    "選んでください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んでください"
           }
         }
       }
@@ -34506,6 +35530,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "障害を開始"
+          }
+        }
+      }
+    },
+    "電波が使えます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio ready"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電波が使えます"
+          }
+        }
+      }
+    },
+    "電波を調整…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust Signal…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電波を調整…"
           }
         }
       }

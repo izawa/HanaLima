@@ -67,6 +67,8 @@ struct NetworkListView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            if AppModel.hasWireless { WirelessListSection() }
+
             Section {
                 BuiltinRow(name: String(localized: "ユーザーモード NAT"), detail: String(localized: "192.168.5.0/24・全 VM に常に存在・ホストからゲスト IP へは届かない"),
                            icon: "network")

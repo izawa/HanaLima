@@ -8,7 +8,7 @@ import Foundation
 /// lima.yaml.
 public struct ProvisionExample: Identifiable, Sendable {
     public enum ID: String, CaseIterable, Sendable {
-        case basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway, clipboard
+        case basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway, clipboard, wifiAccessPoint, wifiStation
     }
 
     public let id: ID
@@ -18,7 +18,7 @@ public struct ProvisionExample: Identifiable, Sendable {
 }
 
 public enum ProvisionExamples {
-    public static let all: [ProvisionExample] = [basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway, clipboard]
+    public static let all: [ProvisionExample] = [basicTools, dotfiles, containerEngine, xdp, japan, noAutoUpdates, swap, devLanguages, fullUpgrade, consoleLogin, gateway, clipboard, wifiAccessPoint, wifiStation]
 
     public static func example(_ id: ProvisionExample.ID) -> ProvisionExample {
         all.first { $0.id == id }!
@@ -533,4 +533,173 @@ public enum ProvisionExamples {
         echo "HanaLima gateway: out via ${WAN:-none}, VMs on ${LANS:-no interface yet}, DNS upstream $UPSTREAM"
         """#),
     ])
+
+    /// The two ends of a simulated Wi-Fi network (docs/35), with networkd for the addresses: its
+    /// DHCP server needs no other package. A guest without the radio boots as if the example weren't there.
+    static let wifiAccessPoint = ProvisionExample(id: .wifiAccessPoint, distributions: ["Ubuntu 26.04"], entries: [
+        ProvisionConfig(mode: .data, path: "/etc/hanalima/wifi-ap.conf", content: #"""
+        # The Wi-Fi network of this access point, read as shell variables.
+        SSID="HanaLima"
+        # 8 to 63 characters
+        PASSWORD="hanalima-wifi"
+        # a, b, g, n, ac or ax (b and g: 2.4 GHz, the others: 5 GHz)
+        STANDARD=ax
+        COUNTRY=JP
+        # Its own address; the stations get .100 to .199
+        ADDRESS=10.77.0.1
+
+        """#),
+        ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi-ap.conf", what: "an access point (hostapd) that gives its stations addresses", packages: "hostapd iw wireless-regdb") + #"""
+
+        n=0 ac=0 ax=0 mode=a channel=36
+        case $STANDARD in
+          a) ;;
+          b | g) mode=$STANDARD channel=1 ;;
+          n) n=1 ;;
+          ac) n=1 ac=1 ;;
+          ax) n=1 ac=1 ax=1 ;;
+          *) echo "HanaLima example: STANDARD must be a, b, g, n, ac or ax" >&2; exit 1 ;;
+        esac
+        settings=$(
+          echo "interface=wlan0"
+          echo "driver=nl80211"
+          echo "ssid=$SSID"
+          echo "country_code=$COUNTRY"
+          echo "hw_mode=$mode"
+          echo "channel=$channel"
+          # WPA2 and WPA3
+          echo "wpa=2"
+          echo "wpa_key_mgmt=WPA-PSK SAE"
+          echo "rsn_pairwise=CCMP"
+          echo "ieee80211w=1"
+          echo "wpa_passphrase=$PASSWORD"
+          if [ $n = 1 ]; then
+            echo "wmm_enabled=1"
+            echo "ieee80211n=1"
+            echo "ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]"
+          fi
+          if [ $ac = 1 ]; then
+            echo "ieee80211ac=1"
+            echo "vht_oper_chwidth=1"
+            echo "vht_oper_centr_freq_seg0_idx=42"
+          fi
+          if [ $ax = 1 ]; then
+            echo "ieee80211ax=1"
+            echo "he_oper_chwidth=1"
+            echo "he_oper_centr_freq_seg0_idx=42"
+          fi
+        )
+        put 600 /etc/hanalima/hostapd.conf <<END
+        $settings
+        END
+        put 644 /etc/systemd/system/hanalima-wifi-ap.service <<'END'
+        [Unit]
+        Description=Access point of a simulated Wi-Fi network
+        After=network.target
+
+        [Service]
+        ExecStart=/usr/sbin/hostapd /etc/hanalima/hostapd.conf
+        Restart=on-failure
+        RestartSec=2
+
+        [Install]
+        WantedBy=multi-user.target
+        END
+        put 644 /etc/systemd/network/20-hanalima-wifi.network <<END
+        [Match]
+        Name=wlan0
+
+        [Link]
+        RequiredForOnline=no
+
+        [Network]
+        Address=$ADDRESS/24
+        DHCPServer=yes
+
+        [DHCPServer]
+        PoolOffset=100
+        PoolSize=100
+        EmitDNS=no
+        EmitRouter=no
+        END
+        run hanalima-wifi-ap.service
+        """#),
+    ])
+
+    static let wifiStation = ProvisionExample(id: .wifiStation, distributions: ["Ubuntu 26.04"], entries: [
+        ProvisionConfig(mode: .data, path: "/etc/hanalima/wifi.conf", content: #"""
+        # The Wi-Fi network to join, read as shell variables: as in the access point's wifi-ap.conf.
+        SSID="HanaLima"
+        PASSWORD="hanalima-wifi"
+        COUNTRY=JP
+
+        """#),
+        ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi.conf", what: "a station (wpa_supplicant) that connects by itself", packages: "wpasupplicant iw wireless-regdb") + #"""
+
+        put 600 /etc/wpa_supplicant/wpa_supplicant-wlan0.conf <<END
+        ctrl_interface=/run/wpa_supplicant
+        country=$COUNTRY
+        network={
+          ssid="$SSID"
+          psk="$PASSWORD"
+          key_mgmt=SAE WPA-PSK
+          ieee80211w=1
+        }
+        END
+        # No default route or DNS from here: the VM keeps its way to the Internet.
+        put 644 /etc/systemd/network/20-hanalima-wifi.network <<'END'
+        [Match]
+        Name=wlan0
+
+        [Link]
+        RequiredForOnline=no
+
+        [Network]
+        DHCP=ipv4
+
+        [DHCPv4]
+        # So that the address stays the same from the first boot on
+        ClientIdentifier=mac
+        UseDNS=no
+        UseRoutes=no
+        UseGateway=no
+        END
+        run wpa_supplicant@wlan0.service
+        """#),
+    ])
+
+    /// What both start with: leaves a VM without the simulated radio alone, installs, and defines
+    /// `put` (writes a file when it differs) and `run` (starts the service, again after a change).
+    private static func wifiScript(conf: String, what: String, packages: String) -> String {
+        #"""
+        #!/bin/sh
+        # HanaLima example: make this VM \#(what)
+        # in a simulated Wi-Fi network. /etc/hanalima/\#(conf) has the settings. Runs at every
+        # boot: it installs once, and restarts the service only when a setting has changed.
+        set -eu
+        case $(readlink -f /sys/class/net/wlan0/device/driver 2>/dev/null) in
+          */mac80211_hwsim) ;;
+          *) echo "HanaLima example: no simulated Wi-Fi NIC (wlan0); nothing to do"; exit 0 ;;
+        esac
+        . /etc/hanalima/\#(conf)
+        dpkg -s \#(packages) >/dev/null 2>&1 || {
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y \#(packages)
+        }
+        changed=0
+        put() {
+          (umask 077; cat > "$2.new")
+          if cmp -s "$2.new" "$2"; then rm "$2.new"; else chmod "$1" "$2.new"; mv "$2.new" "$2"; changed=1; fi
+        }
+        run() {
+          if [ $changed = 1 ]; then
+            systemctl daemon-reload
+            networkctl reload
+            systemctl restart "$1"
+          fi
+          systemctl enable --now "$1"
+        }
+        """#
+    }
 }

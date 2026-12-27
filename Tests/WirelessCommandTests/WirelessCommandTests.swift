@@ -41,6 +41,7 @@ struct WirelessCommandTests {
         #expect(throws: WirelessRefusal.sameNIC("phone", "phone-copy")) { try radios.changes(from: "ap", to: "phone", dB: 90, oneWay: false) }
         let board = try WirelessBoard(WirelessNetwork(id: network, name: "cafe"), radios, now: nil)
         #expect(board.copies == ["phone", "phone-copy"])
+        #expect(board.vms.count == 3 && board.links.isEmpty)
     }
 
     @Test func savesOnlyLossesOfAttachedVMs() throws {
@@ -62,7 +63,12 @@ struct WirelessCommandTests {
         #expect(throws: WirelessRefusal.self) { try vm("ap", nil, status: .running).checkWirelessEditable() }
         var vz = try vm("ap", nil)
         vz.vmType = "vz"
-        #expect(throws: WirelessRefusal.self) { try vz.checkWirelessEditable() }
+        #expect(throws: WirelessRefusal.wrongDriver("ap")) { try vz.checkCanHaveRadio() }
+        // It may come back to HanaLima's driver, so its setting counts, and can be taken away.
+        vz = try vm("ap", a)
+        vz.vmType = "vz"
+        #expect(throws: WirelessRefusal.inUse(["ap"])) { try Radios.checkUnused(network, among: [vz]) }
+        try vz.checkWirelessEditable()
     }
 
     /// Lima replaces the whole table of `_config/default.yaml` by the instance's own, so a VM that is

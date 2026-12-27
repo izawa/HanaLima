@@ -43,7 +43,7 @@ let package = Package(
         .testTarget(name: "MCPKitTests", dependencies: ["MCPKit"]),
         .testTarget(name: "AgentKitTests", dependencies: ["AgentKit", "MCPKit", "LimaKit", "NetworkKit"]),
         .testTarget(name: "WirelessCommandTests", dependencies: ["hanalima-wireless", "WirelessKit", "LimaKit", "NetworkKit"]),
-        .testTarget(name: "NetworkKitTests", dependencies: ["NetworkKit", "LimaKit", "AgentKit"]),
+        .testTarget(name: "NetworkKitTests", dependencies: ["WirelessKit", "NetworkKit", "LimaKit", "AgentKit"]),
         .testTarget(
             name: "LimaKitTests",
             dependencies: ["LimaKit", "NetworkKit"],

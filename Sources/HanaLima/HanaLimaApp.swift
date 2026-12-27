@@ -74,6 +74,14 @@ struct HanaLimaApp: App {
         .restorationBehavior(.disabled)
         .windowResizability(.contentSize)
 
+        // The losses between the VMs of a simulated Wi-Fi network, beside the main window's consoles.
+        WindowGroup("無線 LAN", id: WirelessWindow.id, for: UUID.self) { $network in
+            if let network { WirelessWindow(id: network).environment(model) }
+        }
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
+        .defaultSize(width: 780, height: 680)
+
         // The rescue boot's screen (the VM run by HanaLima, see RescueSession).
         Window("救出起動", id: "rescue") {
             RescueWindowView()

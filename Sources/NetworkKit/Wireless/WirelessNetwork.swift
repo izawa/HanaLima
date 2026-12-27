@@ -76,6 +76,8 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
     /// know Wi-Fi networks (0.30 and older) deletes those that it doesn't see used.
     static var helperDirectory: URL { NetworkPaths.supportDirectory.appending(path: "wireless/bin", directoryHint: .isDirectory) }
 
+    public static func log(of id: UUID) -> URL { agent(of: id).log }
+
     /// The helper's registration. Not under the prefix of the other networks, whose list the app compares with `networks.json`.
     static func agent(of id: UUID) -> LaunchAgentManager.Agent {
         .init(label: labelPrefix + id.uuidString.lowercased(), arguments: ["--wireless", id.uuidString],

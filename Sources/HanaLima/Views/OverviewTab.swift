@@ -1,6 +1,7 @@
 import AppKit
 import LimaKit
 import SwiftUI
+import WirelessKit
 
 struct OverviewTab: View {
     @Environment(AppModel.self) private var model
@@ -138,6 +139,9 @@ struct OverviewTab: View {
                             }
                         }
                     }
+                }
+                if instance.wirelessOption != nil {
+                    LabeledContent("無線 LAN") { Text(model.wirelessNetwork(of: instance)?.name ?? String(localized: "定義のない無線 LAN")) }
                 }
             }
 

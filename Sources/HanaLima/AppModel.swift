@@ -2,6 +2,7 @@ import Foundation
 import LimaKit
 import NetworkKit
 import Observation
+import WirelessKit
 
 /// A long-running limactl command (create/start/stop/...) tied to one instance.
 struct Operation: Sendable {
@@ -138,6 +139,9 @@ final class AppModel {
     var virtualNetworks: [VirtualNetwork] = []
     var networkStates: [String: LaunchAgentManager.State] = [:]
     var networkStatuses: [String: NetworkDaemonStatus] = [:]
+    /// Simulated Wi-Fi networks (docs/35), and those whose definition can't be read.
+    var wirelessNetworks: [WirelessNetwork] = []
+    var unreadableWireless: [UUID] = []
     /// macOS's DHCP leases (written by vmnet), for showing VM addresses.
     var dhcpLeases: [DHCPLease] = []
     /// True while a `limactl disk` command runs.
@@ -414,6 +418,7 @@ final class AppModel {
         #endif
         networks = LimaNetworks.load()
         await setUpVirtualNetworks()
+        await setUpWirelessNetworks()
         #if DEBUG
         // After the networks are loaded, so the conflict check sees them.
         if let name = DebugSnapshot.env["HANALIMA_SNAPSHOT_START"] { start(name) }
@@ -579,6 +584,7 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(5))
                 await refresh()
                 await refreshNetworkStates()
+                await refreshWirelessNetworks()
             }
         }
     }
@@ -867,6 +873,10 @@ final class AppModel {
             if options?["board"] != nil,
                let conflict = BoardRefusal.conflict(vmType: proposed["vmType"]?.stringValue, disposable: options?["disposable"]?.boolValue) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
+                return completion(false)
+            }
+            if options?["wireless"] != nil, RadioLimit.refusesDriver(proposed["vmType"]?.stringValue) {
+                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
                 return completion(false)
             }
         } catch {

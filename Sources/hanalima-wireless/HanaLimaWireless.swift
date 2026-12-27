@@ -49,8 +49,7 @@ struct HanaLimaWireless {
             print("\(from) \(oneWay ? "->" : "<->") \(to): \(value) dB, until the network's helper ends (\"save\" keeps it)")
         case .save(let reference):
             let network = try find(reference)
-            try networks.registerIfDefined(network.id)
-            try networks.saveLosses(of: network.id, among: try await client().list())
+            try await networks.saveLosses(of: network.id) { try await client().list() }
             print("Saved the losses of \(network.name).")
         case .delete(let reference):
             // A definition that can't be read any more can still be deleted by its UUID.

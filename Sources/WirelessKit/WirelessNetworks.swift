@@ -36,12 +36,16 @@ public struct WirelessNetworks: Sendable {
 
     public func setAccessPoint(_ nic: UUID?, of id: UUID) throws { try change(id) { $0.accessPoint = nic } }
 
-    /// Keeps the losses as they are now for the next time. `vms` are all of Lima's.
-    public func saveLosses(of id: UUID, among vms: [LimaInstance]) throws {
+    /// Keeps the losses as they are now for the next time. `vms` lists all of Lima's.
+    public func saveLosses(of id: UUID, vms: () async throws -> [LimaInstance]) async throws {
+        let lock = try WirelessNetwork.lock()
+        defer { try? lock.close() }
+        var network = try WirelessNetwork.load(id)
+        let vms = try await vms()
         try Radios.checkReadable(vms)
-        try change(id) { network in
-            network.losses = Radios(of: id, among: vms).current(try WirelessControl.send(.init(), to: id).losses)
-        }
+        try register(id)
+        network.losses = Radios(of: id, among: vms).current(try WirelessControl.send(.init(), to: id).losses)
+        try network.save()
     }
 
     /// Also a network whose definition can't be read any more. `vms` lists all of Lima's.
@@ -78,6 +82,7 @@ public struct WirelessNetworks: Sendable {
         defer { try? lock.close() }
         _ = try WirelessNetwork.load(id)
         let instance = try await Self.instance(vm, client)
+        try instance.checkCanHaveRadio()
         guard instance.wirelessOption == nil else { throw WirelessRefusal.alreadyAttached(vm) }
         try await set(RadioSetting.new(in: id), of: instance, client: client, log: log) { try register(id) }
     }

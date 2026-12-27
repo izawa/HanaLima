@@ -1,5 +1,6 @@
 import Foundation
 import LimaKit
+import WirelessKit
 
 /// Starting, stopping and hibernating every VM of a group (docs/12 chapter 5). The plan comes
 /// from `GroupPlan.make` (which VMs, in which order, which are skipped or need a confirmation);
@@ -91,7 +92,7 @@ extension AppModel {
                 refusal: refusal,
                 deletedNetworks: deletedNetworkSockets(of: inst).map(Self.networkName(ofSocket:)),
                 networkConflict: conflict, inOtherRun: others.contains(id), disposable: isDisposable(name),
-                faultDiskID: inst.faultDiskID, hasBoard: inst.hasBoard)
+                faultDiskID: inst.faultDiskID, hasBoard: inst.hasBoard, hasRadio: inst.wirelessOption != nil)
         }
     }
 

@@ -120,7 +120,8 @@ public enum VMArchive {
         }
         let raw = (try? String(contentsOf: instance.configURL, encoding: .utf8)).flatMap { try? JSONValue.parseYAML($0) }
         var omitted = Manifest.Omitted()
-        omitted.networks = (instance.networks ?? []).count
+        // The simulated Wi-Fi NIC (docs/35) is left behind like the others.
+        omitted.networks = (instance.networks ?? []).count + (config?["vmOpts"]?["hanalima"]?["wireless"]?.objectValue == nil ? 0 : 1)
         omitted.mounts = config?["mounts"]?.arrayValue?.count ?? 0
         omitted.portForwards = raw?["portForwards"]?.arrayValue?.count ?? 0
         omitted.provision = raw?["provision"]?.arrayValue?.count ?? 0

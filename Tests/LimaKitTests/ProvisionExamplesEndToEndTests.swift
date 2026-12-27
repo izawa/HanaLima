@@ -105,6 +105,9 @@ struct ProvisionExamplesEndToEndTests {
                 #expect(try await sh("sudo nft list table inet hanalima | grep -c 'chain forward'") == "1")
                 #expect(try await sh("cat /proc/sys/net/ipv4/ip_forward") == "1")
                 #expect(try await sh("pgrep dnsmasq >/dev/null && echo ok") == "ok")
+            case .wifiAccessPoint, .wifiStation:
+                // This VM has no radio, so they leave it alone. The rest is WirelessEndToEndTests.
+                #expect(try await sh("command -v hostapd wpa_supplicant || echo none") == "none")
             case .clipboard:
                 // Installed; the daemon runs only with the agent's port (HanaLima's driver with the clipboard
                 // setting), and the clipboard itself is checked by hand.

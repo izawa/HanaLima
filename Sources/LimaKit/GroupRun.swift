@@ -22,11 +22,12 @@ public struct GroupMemberFacts: Equatable, Sendable {
     public var disposable: Bool
     public var faultDiskID: UUID?
     public var hasBoard: Bool
+    public var hasRadio: Bool
 
     public init(name: String, id: UUID, running: Bool, busy: Bool, hibernated: Bool,
                 ready: Bool, hanaLimaDriver: Bool, memory: Int64, refusal: String?,
                 deletedNetworks: [String], networkConflict: String?, inOtherRun: Bool,
-                disposable: Bool = false, faultDiskID: UUID? = nil, hasBoard: Bool = false) {
+                disposable: Bool = false, faultDiskID: UUID? = nil, hasBoard: Bool = false, hasRadio: Bool = false) {
         self.name = name
         self.id = id
         self.running = running
@@ -42,6 +43,7 @@ public struct GroupMemberFacts: Equatable, Sendable {
         self.disposable = disposable
         self.faultDiskID = faultDiskID
         self.hasBoard = hasBoard
+        self.hasRadio = hasRadio
     }
 }
 
@@ -50,7 +52,7 @@ public enum GroupConfirmation: String, Sendable, Hashable, CaseIterable {
 }
 
 public enum GroupSkipReason: Equatable, Sendable {
-    case alreadyRunning, alreadyStopped, hibernated, busy, notHanaLimaDriver, notReady, inOtherRun, disposable, faultDisk, board
+    case alreadyRunning, alreadyStopped, hibernated, busy, notHanaLimaDriver, notReady, inOtherRun, disposable, faultDisk, board, radio
     case refused(String)
     case deletedNetworksWhileHibernated
 }
@@ -122,6 +124,7 @@ public struct GroupPlan: Equatable, Sendable {
                 else if action == .hibernate && member.disposable { reason = .disposable }
                 else if action == .hibernate && FaultDiskPolicy.hibernate.refused(with: member.faultDiskID) { reason = .faultDisk }
                 else if action == .hibernate && member.hasBoard { reason = .board }
+                else if action == .hibernate && member.hasRadio { reason = .radio }
                 else { reason = nil }
             }
             if let reason {

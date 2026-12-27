@@ -1,11 +1,12 @@
 import Foundation
 import LimaKit
 import Testing
+import WirelessKit
 @testable import NetworkKit
 
 /// The simulated Wi-Fi network (docs/35) with three real guests, which know nothing of HanaLima:
 /// from the first boot of an unchanged image, with Linux's default of two radios and ordinary
-/// hostapd and wpa_supplicant. An 802.11ax access point (WPA2 and WPA3), one station of each kind;
+/// hostapd and wpa_supplicant, set up by the provisioning examples but for one station. An 802.11ax access point (WPA2 and WPA3), one station of each kind;
 /// the speed follows the signal; a station out of reach is lost and comes back; two stations share
 /// the air; the network survives its helper. Needs `scripts/build-app.sh` first, macOS 27 and the
 /// Internet (packages). About 4 minutes. `HANALIMA_E2E_KEEP=1` leaves everything in place.
@@ -17,7 +18,8 @@ struct WirelessEndToEndTests {
     /// Its radio is what `hanalima-wireless attach` gave it.
     private final class Guest: @unchecked Sendable {
         let vm: String
-        let ip: String
+        /// Of a station of the example, what DHCP gave it.
+        var ip: String
         var nic = UUID()
         var mac = MACBytes([0, 0, 0, 0, 0, 0])!
         init(_ name: String, _ number: Int) {
@@ -28,7 +30,7 @@ struct WirelessEndToEndTests {
 
     private let ap = Guest("ap", 1), wpa3 = Guest("s1", 2), wpa2 = Guest("s2", 3)
     private var guests: [Guest] { [ap, wpa3, wpa2] }
-    private let name = "hanalima-e2e-wireless"
+    private let name = "hanalima-e2e-wireless", copy = "hanalima-e2e-wl-copy"
     private var network: WirelessNetwork {
         get throws { try #require(try WirelessNetwork.all().networks.first { $0.name == name }) }
     }
@@ -39,12 +41,12 @@ struct WirelessEndToEndTests {
     func guestsTalkOverWiFi() async throws {
         try #require(FileManager.default.isExecutableFile(atPath: Self.command), "run scripts/build-app.sh first")
         let keep = ProcessInfo.processInfo.environment["HANALIMA_E2E_KEEP"] == "1"
-        E2ECleanup.deleteInstances(guests.map(\.vm))
+        E2ECleanup.deleteInstances(guests.map(\.vm) + [copy])
         // Of a run that was kept or interrupted.
         _ = try? wireless("delete", name)
         defer {
             if !keep {
-                E2ECleanup.deleteInstances(guests.map(\.vm), environment: ["LIMA_DRIVERS_PATH": Self.drivers.path])
+                E2ECleanup.deleteInstances(guests.map(\.vm) + [copy], environment: ["LIMA_DRIVERS_PATH": Self.drivers.path])
                 _ = try? wireless("delete", name)
             }
         }
@@ -55,7 +57,9 @@ struct WirelessEndToEndTests {
             try await Task.sleep(for: .seconds(8 * index))
             try await drain(client.create(CreateOptions(name: guest.vm, template: "ubuntu-26.04", cpus: 2, memoryGiB: 2, diskGiB: 10,
                                                         vmType: .hanalima, mountNone: true)))
-            try await drain(client.edit(guest.vm, set: [".containerd = {\"system\":false,\"user\":false}"]))
+            let example: ProvisionExample.ID? = index == 0 ? .wifiAccessPoint : index == 1 ? .wifiStation : nil
+            try await drain(client.edit(guest.vm, set: [".containerd = {\"system\":false,\"user\":false}"]
+                + (example.map { [".provision = \(JSONValue.array(ProvisionExamples.example($0).entries.map(\.json)).yqText)"] } ?? [])))
             try wireless("attach", name, guest.vm)
             let radio = try #require(try await client.list().first { $0.name == guest.vm }?.config?["vmOpts"]?["hanalima"]?["wireless"])
             guest.nic = try #require(radio["nic"]?.stringValue.flatMap(UUID.init(uuidString:)))
@@ -65,50 +69,27 @@ struct WirelessEndToEndTests {
                 == [guest.mac.description, guest.mac.next.description])
             try await sh(guest, """
                 export DEBIAN_FRONTEND=noninteractive
-                apt-get update -q; apt-get install -qy hostapd wpasupplicant iw iperf3 wireless-regdb
-                systemctl disable --now hostapd wpa_supplicant 2>/dev/null || true
-                iw reg set JP
+                apt-get update -q; apt-get install -qy wpasupplicant iw iperf3 wireless-regdb
                 """)
         }
 
         try await sh(ap, """
-            cat > /root/ap.conf <<'END'
-            interface=wlan0
-            driver=nl80211
-            ssid=hanalima-e2e
-            country_code=JP
-            wmm_enabled=1
-            hw_mode=a
-            channel=36
-            ieee80211n=1
-            ieee80211ac=1
-            ieee80211ax=1
-            ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]
-            vht_oper_chwidth=1
-            vht_oper_centr_freq_seg0_idx=42
-            he_oper_chwidth=1
-            he_oper_centr_freq_seg0_idx=42
-            wpa=2
-            wpa_key_mgmt=WPA-PSK SAE
-            rsn_pairwise=CCMP
-            ieee80211w=1
-            wpa_passphrase=hanalima-test
-            END
-            hostapd -B -f /var/log/hostapd.log /root/ap.conf
-            ip address add \(ap.ip)/24 dev wlan0
             iperf3 -s -D -p 5201; iperf3 -s -D -p 5202
             """)
-        try await each { _, guest in
-            guard guest.vm != ap.vm else { return }
-            try await sh(guest, """
-                printf 'ctrl_interface=/run/wpa_supplicant\\nnetwork={\\n ssid="hanalima-e2e"\\n psk="hanalima-test"\\n key_mgmt=\(guest.vm == wpa3.vm ? "SAE" : "WPA-PSK")\\n ieee80211w=1\\n}\\n' > /root/sta.conf
-                ip link set wlan0 up
-                wpa_supplicant -B -i wlan0 -c /root/sta.conf -f /var/log/wpa.log
-                ip address add \(guest.ip)/24 dev wlan0
-                """)
+        try await sh(wpa2, """
+            printf 'ctrl_interface=/run/wpa_supplicant\\nnetwork={\\n ssid="HanaLima"\\n psk="hanalima-wifi"\\n key_mgmt=WPA-PSK\\n ieee80211w=1\\n}\\n' > /root/sta.conf
+            ip link set wlan0 up
+            wpa_supplicant -B -i wlan0 -c /root/sta.conf -f /var/log/wpa.log
+            ip address add \(wpa2.ip)/24 dev wlan0
+            """)
+        for guest in [wpa3, wpa2] {
             try await waitForLink(guest, up: true)
             #expect(try await sh(guest, "wpa_cli -i wlan0 status").contains(guest.vm == wpa3.vm ? "key_mgmt=SAE" : "key_mgmt=WPA2-PSK"))
         }
+        wpa3.ip = try await address(wpa3)
+        #expect(wpa3.ip.hasPrefix("10.77.0.1") && wpa3.ip.count == 11, "\(wpa3.ip)")
+        // The Internet stays where it was.
+        #expect(try await sh(wpa3, "ip route show default; resolvectl dns wlan0").contains("10.77.0") == false)
 
         // Near the access point: fast both ways, at an 802.11ax rate, with the signal the loss gives.
         #expect(try await sh(wpa3, "iw dev wlan0 link").contains("signal: -30 dBm"))
@@ -174,11 +155,26 @@ struct WirelessEndToEndTests {
 
         #expect(try link(from: wpa3, to: ap)?.rate == rate)
 
-        // A service that starts early at the next boot finds the address in place.
+        // At the next boot, out of reach at first: that doesn't hold it up. The service finds the
+        // radio's own address in place, and connects by itself once it can.
+        try await drain(client.stop(wpa3.vm))
+        try lose(130, wpa3)
+        let clock = ContinuousClock(), begin = clock.now
+        try await drain(client.start(wpa3.vm))
+        #expect(clock.now - begin < .seconds(90), "networkd must not wait for wlan0")
+        #expect(try await sh(wpa3, "cat /sys/class/net/wlan0/address") == wpa3.mac.description)
+        #expect(try await sh(wpa3, "udevadm info /sys/class/net/wlan0 | grep ID_NET_LINK_FILE").contains("10-hanalima-wlan0.link"))
+        try lose(nil, wpa3)
+        try await waitForLink(wpa3, up: true)
+        #expect(try await address(wpa3) == wpa3.ip)
+
+        // A copy made as the app makes it is a VM of its own in the same network.
         try await drain(client.stop(wpa2.vm))
-        try await drain(client.start(wpa2.vm))
-        #expect(try await sh(wpa2, "cat /sys/class/net/wlan0/address") == wpa2.mac.description)
-        #expect(try await sh(wpa2, "udevadm info /sys/class/net/wlan0 | grep ID_NET_LINK_FILE").contains("10-hanalima-wlan0.link"))
+        let source = try #require(try await client.list().first { $0.name == wpa2.vm })
+        try await drain(client.clone(wpa2.vm, as: copy, set: RadioSetting.cloneExpressions(sourceConfig: client.configYAML(of: source))))
+        let radios = Radios(of: network.id, among: try await client.list()).radios
+        #expect(radios.count == 4 && Set(radios.map(\.nic)).count == 4)
+
         print("802.11ax: \(near) up, \(nearDown) down; shared \(shares); 95 dB \(far); 100 dB \(farther); back \(back); new helper \(again) Mbit/s\n\(ping)")
     }
 
@@ -203,6 +199,11 @@ struct WirelessEndToEndTests {
 
     private func link(from: Guest, to: Guest) throws -> Air.LinkStatistics? {
         try WirelessControl.send(.init(), to: network.id).links.first { $0.direction == .init(from: from.nic, to: to.nic) }?.statistics
+    }
+
+    /// What DHCP gave the station.
+    private func address(_ guest: Guest) async throws -> String {
+        try await sh(guest, "for i in $(seq 300); do a=$(ip -4 -o address show dev wlan0 | awk '{ sub(\"/.*\", \"\", $4); print $4 }'); [ -n \"$a\" ] && break; sleep 0.1; done; echo $a")
     }
 
     private func waitForLink(_ guest: Guest, up: Bool) async throws {

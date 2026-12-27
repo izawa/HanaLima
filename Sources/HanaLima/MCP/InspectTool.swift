@@ -410,6 +410,8 @@ struct InspectTool {
         .devLanguages: "Go, Node.js, uv, rustup",
         .fullUpgrade: "upgrade all packages, once",
         .consoleLogin: "autologin on the screen console and serial (for rescue)",
+        .wifiAccessPoint: "access point of a simulated Wi-Fi network (hostapd, DHCP)",
+        .wifiStation: "client of a simulated Wi-Fi network (wpa_supplicant, DHCP)",
         .gateway: "egress-filtering gateway for a guest-only network's router VM (NAT, DNS, allow list)",
     ]
 

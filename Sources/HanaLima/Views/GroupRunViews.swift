@@ -144,6 +144,7 @@ struct GroupRunSheet: View {
         case .disposable: String(localized: "使い捨ての仮想マシンは休止できません。")
         case .faultDisk: FaultDiskPolicy.hibernate.reason
         case .board: BoardRefusal.hibernate.reason
+        case .radio: RadioLimit.hibernate.reason
         case .notReady: String(localized: "起動の完了を待っています。")
         case .inOtherRun: String(localized: "ほかのグループの一括操作の対象です。")
         case .refused(let why): why

@@ -10,6 +10,7 @@ public enum DeclaredProvisioning {
         case .gateway: "use the gateway field (gateway: {allow: [...]})"
         case .dotfiles: "it needs your repository and keys: run your own script with exec instead"
         case .clipboard: "the clipboard is shared only by a VM setting a person turns on in HanaLima"
+        case .wifiAccessPoint, .wifiStation: "a declaration can't attach a simulated Wi-Fi network"
         default: nil
         }
     }
