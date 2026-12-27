@@ -694,6 +694,15 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         #expect(moves.map(\.isUp) == [false, false, true])
         #expect(zip(moves.compactMap(\.gap), [2, 1.2, 1.4]).allSatisfy { abs($0 - $1) < 0.01 }, "\(moves)")
         #expect(moves.map(\.from.address) == [ap, other, other].map(\.description) && moves.map(\.to.address) == [other, ap, ap].map(\.description))
+        // Only upwards by way of the other one: downwards there is nothing to tell the way back from.
+        pass(to(other, management(0xb0, from: station, to: ap)), from: 2, &air, at: 10e6)
+        pass(to(other, response(status: 0)), from: 3, &air, at: 10.1e6)
+        pass(to(other, protected()), from: 2, &air, at: 10.2e6)
+        pass(management(0xb0, from: station, to: ap), from: 2, &air, at: 11e6)
+        pass(response(status: 0), from: 1, &air, at: 11.1e6)
+        pass(protected(), from: 2, &air, at: 11.2e6)
+        pass(protected(from: ap), from: 1, &air, at: 11.3e6)
+        #expect(air.takeRecord().compactMap(\.handover).map(\.isUp) == [true, true])
         #expect(moves.map(\.to.nic) == [nics[2], nics[0], nics[0]] && moves.allSatisfy { $0.station == nics[1] })
     }
 

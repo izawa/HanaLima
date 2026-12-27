@@ -85,10 +85,13 @@ struct RoamingEndToEndTests {
             let result = try await sh(phone, """
                 (timeout 37 ip monitor address dev wlan0 > /tmp/address || true) &
                 ping -q -i 0.02 -w 36 \(server) > /tmp/ping || true &
-                iperf3 -J -c \(server) -b 5M -t 36 | grep -c '"error"' || true
+                iperf3 -J -c \(server) -b 5M -t 36 > /tmp/tcp && echo ended well || true
+                python3 -c 'import json; print(json.load(open("/tmp/tcp"))["end"]["sum_received"]["bytes"])'
                 wait; grep -c Deleted /tmp/address || true; grep loss /tmp/ping; wpa_cli -i wlan0 status | grep ^key_mgmt; \(address)
                 """)
-            #expect(result.hasPrefix("0\n0\n"), "one connection, and the address stays: \(result)")
+            let lines = result.split(separator: "\n")
+            #expect(lines.first == "ended well" && Int(lines[1]) ?? 0 > 15_000_000, "one connection: \(result)")
+            #expect(lines[2] == "0", "the address stays: \(result)")
             #expect(result.contains(isFast ? "key_mgmt=FT-" : "key_mgmt=SAE") && result.hasSuffix(before), "\(result)")
             for _ in 0..<50 where try WirelessControl.send(.init(), to: network.id).scenario != nil { try await Task.sleep(for: .milliseconds(200)) }
             let record = try #require(ScenarioRecord.all(of: network.id).first)

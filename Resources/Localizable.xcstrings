@@ -592,16 +592,16 @@
     },
     "%@ の上りの途切れは測定なし（%@（%@）→ %@（%@））": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ の上りの途切れは測定なし（%2$@（%3$@）→ %4$@（%5$@））"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@: upstream gap not measured (%2$@ (%3$@) → %4$@ (%5$@))"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の上りの途切れは測定なし（%2$@（%3$@）→ %4$@（%5$@））"
           }
         }
       }
@@ -624,16 +624,16 @@
     },
     "%@ の下りの途切れは測定なし（%@（%@）→ %@（%@））": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ の下りの途切れは測定なし（%2$@（%3$@）→ %4$@（%5$@））"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@: downstream gap not measured (%2$@ (%3$@) → %4$@ (%5$@))"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ の下りの途切れは測定なし（%2$@（%3$@）→ %4$@（%5$@））"
           }
         }
       }
@@ -36740,16 +36740,16 @@
     },
     "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The disconnection of a client out of reach is recorded when it starts to connect again. A gap is the time from the last data before a move to the first data after it. It includes the time in which there was nothing to send. Without data before or after the move, it isn’t measured."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電波が届かなくなった端末の切断は、つなぎ直しを始めた時点で記録します。途切れは、移る前の最後のデータから、移った後の最初のデータまでの時間です。送るデータが無かった時間も含みます。移る前か後のデータが無ければ「測定なし」です。"
           }
         }
       }

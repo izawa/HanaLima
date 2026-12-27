@@ -193,15 +193,20 @@ public struct Air: Sendable {
             signal: (signal(from: ap, to: station, frequency: change.frequency, at: time) * 10).rounded() / 10)))
     }
 
-    private mutating func noteChanges(at time: Double) { for change in associations.takeChanges() { note(change, at: time) } }
+    private mutating func noteChanges(at time: Double) {
+        for change in associations.takeChanges() {
+            if !change.isConnected { handovers.left(change.accessPoint, change.station) }
+            note(change, at: time)
+        }
+    }
 
     private mutating func noteHandover(_ frame: WiFiFrame, frequency: UInt32, at time: Double) {
         guard let scenario, scenario.isRunning(at: time), case .data(let address, let ap, let isUp, let isProtected) = frame.event,
               associations.isOfConnection(station: address, ap: ap, isProtected: isProtected), let station = nic(of: address), let nic = nic(of: ap) else { return }
-        let new = HandoverMeter.Contact(accessPoint: .init(nic: nic, address: ap.description, frequency: frequency), time: time)
+        let new = HandoverMeter.Contact(accessPoint: ap, nic: nic, frequency: frequency, time: time)
         guard let old = handovers.arrived(from: address, isUp: isUp, new) else { return }
         record.append(.init(handover: .init(time: scenario.elapsed(at: time), isUp: isUp, station: station, stationAddress: address.description,
-                                            from: old.accessPoint, to: new.accessPoint, gap: ((time - old.time) / 1e3).rounded() / 1e3)))
+                                            from: old.recorded, to: new.recorded, gap: ((time - old.time) / 1e3).rounded() / 1e3)))
     }
 
     private mutating func noteEnd(at now: Double) {

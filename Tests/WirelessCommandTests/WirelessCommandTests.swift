@@ -120,7 +120,7 @@ struct WirelessCommandTests {
 
             """)
         let text = Report.text(record, number: 1, of: 3)
-        #expect(text.hasPrefix("run 1 of 3, started 1970-01-01T00:00:00Z, completed after 30 s\n") && text.contains("27.3     phone") && text.contains("was connected") && text.contains("receives again") && text.contains("-           1152\n"), "\(text)")
+        #expect(text.hasPrefix("run 1 of 3, started 1970-01-01T00:00:00Z, completed after 30 s\n") && text.contains("27.3     phone") && text.contains("was connected") && text.contains("handover down") && text.contains("-           1152\n"), "\(text)")
     }
 
     @Test func saysWhichMovesHadNoData() throws {

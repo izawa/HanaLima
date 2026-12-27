@@ -56,7 +56,7 @@ enum Report {
                 [String(format: "%.1f", c.time), record.name(of: c.station), c.isConnected ? (c.time == 0 ? "was connected" : "connected") : "disconnected",
                  record.name(of: c.accessPoint), "\(c.frequency)", decimal(c.signal), "-"]
             case .handover(let h):
-                [String(format: "%.1f", h.time), record.name(of: h.station), h.isUp ? (h.gap == nil ? "no data sent" : "sends again") : (h.gap == nil ? "no data received" : "receives again"),
+                [String(format: "%.1f", h.time), record.name(of: h.station), h.isUp ? "handover up" : "handover down",
                  record.name(of: h.to.nic), "\(h.to.frequency)", "-", h.gap.map { "\(Int(($0 * 1000).rounded()))" } ?? "not measured"]
             }
         }
