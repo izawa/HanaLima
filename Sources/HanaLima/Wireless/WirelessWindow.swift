@@ -292,7 +292,7 @@ enum WirelessText {
 
     static func progress(_ scenario: Air.ScenarioState) -> String {
         guard scenario.duration >= 60 else { return String(localized: "\(Int(scenario.elapsed)) 秒 / \(decimal(scenario.duration)) 秒") }
-        return "\(clock(scenario.elapsed, of: scenario.duration)) / \(clock(scenario.duration, of: scenario.duration))"
+        return "\(clock(scenario.elapsed, of: scenario.duration)) / \(clock(scenario.duration.rounded(.up), of: scenario.duration))"
     }
 
     static func band(_ frequency: UInt32) -> String {

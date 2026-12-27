@@ -3155,21 +3155,21 @@
 - `body`
   - 128　文字列　時間と減衰のグラフ ／ Graph of the loss over time
 
-## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:142）
+## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:140）
 元: ScenarioChart
 
 - `body`
-  - 156　文字列　秒 ／ Seconds
-  - 156　文字列　減衰（dB） ／ Loss (dB)
-  - 156　文字列　減衰（dB） ／ Loss (dB)
+  - 154　文字列　秒 ／ Seconds
+  - 154　文字列　減衰（dB） ／ Loss (dB)
+  - 154　文字列　減衰（dB） ／ Loss (dB)
+  - 155　文字列　組 ／ Pair
   - 157　文字列　組 ／ Pair
-  - 159　文字列　組 ／ Pair
-  - 164　文字列　秒 ／ Seconds
-  - 164　文字列　減衰（dB） ／ Loss (dB)
+  - 162　文字列　秒 ／ Seconds
+  - 162　文字列　減衰（dB） ／ Loss (dB)
+  - 163　文字列　組 ／ Pair
   - 165　文字列　組 ／ Pair
-  - 167　文字列　組 ／ Pair
-  - 181　文字列　秒 ／ Seconds
-  - 182　文字列　減衰（dB） ／ Loss (dB)
+  - 179　文字列　秒 ／ Seconds
+  - 180　文字列　減衰（dB） ／ Loss (dB)
 
 ## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:216）
 元: WirelessWindow

@@ -120,14 +120,12 @@ private struct ScenarioChart: View {
                     ScenarioDrawing(curves: curves.map { $0.part(in: window) }, seconds: window, limits: limits,
                                     now: now, clock: WirelessText.clock(now, of: scenario.duration))
                 }
-                // The status at the top of the window says where it is.
-                .accessibilityHidden(true)
             } else {
                 ScenarioDrawing(curves: overview, seconds: 0...Double(overview.first?.points.last?.tenths ?? 0) / 10, limits: limits, now: nil, clock: "")
                     .equatable()
-                    .accessibilityLabel("時間と減衰のグラフ")
             }
         }
+        .accessibilityLabel("時間と減衰のグラフ")
         .frame(height: 180)
     }
 
@@ -170,7 +168,7 @@ private struct ScenarioDrawing: View, Equatable {
         .chartXScale(domain: seconds)
         .chartYScale(domain: limits)
         .chartXAxis {
-            if now == nil {
+            if now == nil || seconds.upperBound - seconds.lowerBound < 60 {
                 AxisMarks { mark($0) }
             } else {
                 // At the same times wherever the window is.
@@ -209,6 +207,8 @@ private struct ScenarioDrawing: View, Equatable {
             }
         }
         .allowsHitTesting(false)
+        // The status at the top of the window says where it is.
+        .accessibilityHidden(true)
     }
 }
 

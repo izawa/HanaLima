@@ -46,7 +46,9 @@ public struct ScenarioCurve: Equatable, Sendable, Identifiable {
     /// What there is to draw between two times in seconds, up to the next point on either side.
     public func part(in range: ClosedRange<Double>) -> ScenarioCurve {
         let first = points.lastIndex { Double($0.tenths) <= range.lowerBound * 10 } ?? 0
-        let last = points.firstIndex { Double($0.tenths) >= range.upperBound * 10 } ?? points.count - 1
+        let next = points.first { Double($0.tenths) >= range.upperBound * 10 }?.tenths ?? .max
+        // With both points of a jump there.
+        let last = points.lastIndex { $0.tenths <= next } ?? -1
         return ScenarioCurve(id: id, name: name, points: first <= last ? Array(points[first...last]) : [], variation: variation)
     }
 

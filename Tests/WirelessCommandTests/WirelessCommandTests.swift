@@ -90,8 +90,8 @@ struct WirelessCommandTests {
         #expect([2.5, 5, 20].map { curves[1].loss(at: $0) } == [65, 70, 70])
         // A part reaches over its ends, and starts after a jump.
         func times(_ range: ClosedRange<Double>) -> [Int] { curves[0].part(in: range).points.map(\.tenths) }
-        #expect(times(2...8) == [0, 100] && times(2...12) == [0, 100, 100, 200] && times(10...20) == [100, 200])
-        #expect(curves[0].part(in: 10...20).points.first?.dB == 60)
+        #expect(times(2...8) == [0, 100, 100] && times(2...10) == [0, 100, 100] && times(2...12) == [0, 100, 100, 200] && times(10...20) == [100, 200])
+        #expect(curves[0].part(in: 10...20).points.first?.dB == 60 && curves[0].part(in: 2...10).loss(at: 10) == 60)
     }
 
     @Test func showsAStretchOfALongScenario() {
