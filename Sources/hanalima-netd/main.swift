@@ -13,6 +13,7 @@
 // Usage:
 //   hanalima-netd --network NAME            (under launchd; the socket comes from launchd)
 //   hanalima-netd --network NAME --socket P (standalone, binds P itself; for development)
+//   hanalima-netd --wireless UUID           (a simulated Wi-Fi network, docs/35; also with --socket and --control)
 //   hanalima-netd --check                   (verify vmnet works, then exit)
 
 import Foundation
@@ -34,6 +35,7 @@ func fail(_ message: String) -> Never {
 // MARK: - Arguments
 
 var networkName: String?
+var wirelessID: UUID?
 var standaloneSocket: String?
 var standaloneControl: String?
 var checkOnly = false
@@ -43,6 +45,7 @@ do {
     while let arg = it.next() {
         switch arg {
         case "--network": networkName = it.next()
+        case "--wireless": wirelessID = it.next().flatMap(UUID.init(uuidString:)) ?? { fail("--wireless needs a UUID") }()
         case "--socket": standaloneSocket = it.next()
         case "--control": standaloneControl = it.next()
         case "--idle-timeout": idleTimeout = it.next().flatMap(TimeInterval.init) ?? idleTimeout
@@ -114,6 +117,9 @@ if checkOnly {
     print("ok")
     exit(0)
 }
+
+// Nothing below is for a simulated Wi-Fi network: no Ethernet, no vmnet.
+if let wirelessID { serveWireless(wirelessID, socket: standaloneSocket, control: standaloneControl, idleTimeout: idleTimeout) }
 
 guard let networkName else { fail("--network is required") }
 let config: VirtualNetwork
@@ -980,7 +986,7 @@ if let guestSwitch {
     let control = standaloneControl.map(bindSocket) ?? (standaloneSocket == nil ? launchdSocket("Control") : nil)
     if let control {
         let name = config.name
-        Thread.detachNewThread { serveControl(control, guestSwitch: guestSwitch, network: name, runID: registry.runID) }
+        Thread.detachNewThread { serveControl(control, limit: 4096) { answerControl($0, guestSwitch: guestSwitch, network: name, runID: registry.runID) } }
     } else {
         log("no control socket (an older registration?): counters only")
     }

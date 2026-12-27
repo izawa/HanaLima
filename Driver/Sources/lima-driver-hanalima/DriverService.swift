@@ -86,7 +86,8 @@ struct DriverService: Driver.SimpleServiceProtocol {
 
     /// Scripts added to cidata's boot.Linux (see BootScripts).
     func bootScripts(request: Google_Protobuf_Empty, context: ServerContext) async throws -> BootScriptsResponse {
-        .with { $0.scripts = BootScripts.all.mapValues { Data($0.utf8) } }
+        let spec = await core.spec
+        return .with { $0.scripts = BootScripts.all(for: spec).mapValues { Data($0.utf8) } }
     }
 
     func sshAddress(request: Google_Protobuf_Empty, context: ServerContext) async throws -> SSHAddressResponse {

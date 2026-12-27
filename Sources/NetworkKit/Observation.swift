@@ -312,25 +312,39 @@ public enum NetdControl {
         return response
     }
 
-    /// One line in, one line out, over a unix stream socket.
-    static func exchange(_ line: Data, socketPath: String, timeout: TimeInterval) throws -> Data {
+    /// A connection to a unix stream socket of a helper; the caller closes it.
+    static func connect(to socketPath: String) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw Failure(message: "socket: \(String(cString: strerror(errno)))") }
-        defer { close(fd) }
+        var isConnected = false
+        defer { if !isConnected { close(fd) } }
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-        var tv = timeval(tv_sec: Int(timeout), tv_usec: 0)
-        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
-        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(socketPath.utf8)
         guard bytes.count < MemoryLayout.size(ofValue: address.sun_path) else { throw Failure(message: "socket path too long") }
         withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes + [0]) }
         let connected = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
         guard connected == 0 else { throw Failure(message: "the helper isn't listening (\(String(cString: strerror(errno))))") }
+        isConnected = true
+        return fd
+    }
+
+    /// How long reads and writes may take; 0 for no limit.
+    static func setTimeout(_ timeout: TimeInterval, of fd: Int32) {
+        var tv = timeval(tv_sec: Int(timeout), tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
+    }
+
+    /// One line in, one line out, over a unix stream socket.
+    static func exchange(_ line: Data, socketPath: String, timeout: TimeInterval) throws -> Data {
+        let fd = try connect(to: socketPath)
+        defer { close(fd) }
+        setTimeout(timeout, of: fd)
         let out = [UInt8](line) + [10]
         var sent = 0
         while sent < out.count {

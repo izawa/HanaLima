@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import NetworkKit
 import LimaKit
 
 /// What the driver needs from the instance JSON Lima sends in `Configure` (the same shape as
@@ -77,6 +78,23 @@ struct InstanceSpec: Sendable {
     var dir: URL
     var limaHome: URL
     var os: String
+    struct Wireless: Sendable {
+        let network: UUID
+        let nic: UUID
+        /// What a real card would have burned in: Linux gives the radio of every VM the same address.
+        let mac: MACBytes
+
+        init(_ value: Any) throws {
+            guard let table = value as? [String: Any],
+                  let network = (table["network"] as? String).flatMap(UUID.init(uuidString:)),
+                  let nic = (table["nic"] as? String).flatMap(UUID.init(uuidString:)),
+                  let mac = (table["mac"] as? String).flatMap(MACBytes.init(string:)), !mac.isGroup else {
+                throw DriverError("hanalima: vmOpts.hanalima.wireless must have network and nic (UUIDs) and mac")
+            }
+            self.network = network; self.nic = nic; self.mac = mac
+        }
+    }
+
     var arch: String
     var cpus: Int
     var memoryBytes: UInt64
@@ -87,6 +105,8 @@ struct InstanceSpec: Sendable {
     var faultDisk: FaultDisk?
     /// `vmOpts.hanalima.board`: the simulated I2C bus and GPIO lines (docs/30). Its definition is read at boot.
     var board: UUID?
+    /// `vmOpts.hanalima.wireless`: a radio in a simulated Wi-Fi network (docs/35).
+    var wireless: Wireless?
     /// `video.display` other than "none": graphics, keyboard and pointer, shown in a window.
     var display: Bool
     var mountType: String
@@ -197,6 +217,12 @@ struct InstanceSpec: Sendable {
             board = id
         }
         clipboard = try Self.strictBool(hanalimaOpts, "clipboard")
+        wireless = try hanalimaOpts?["wireless"].map(Wireless.init)
+    }
+
+    func validateWireless() throws {
+        guard wireless != nil else { return }
+        guard #available(macOS 27, *) else { throw DriverError("hanalima: wireless requires macOS 27 or later") }
     }
 
     func validateFaultDisk() throws {

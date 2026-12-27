@@ -60,6 +60,9 @@ public enum HwsimMessage {
         return Transmission(radio: radio, frame: frame, flags: flags, attempts: attempts, cookie: cookie, frequency: frequency)
     }
 
+    /// Whether a message for a guest is the answer to one of its transmissions.
+    public static func isResult(_ m: [UInt8]) -> Bool { m.count > 16 && m[16] == commandResult }
+
     /// What became of a transmission.
     public static func result(of t: Transmission, acknowledged acked: Bool, attempts: [Attempt], signal: Int) -> [UInt8] {
         message(commandResult) { m in
@@ -110,6 +113,17 @@ public struct MACBytes: Hashable, Sendable, CustomStringConvertible {
         guard bytes.count == 6 else { return nil }
         value = bytes.reduce(0) { $0 << 8 | UInt64($1) }
     }
+
+    /// Six hexadecimal numbers with colons between them.
+    public init?(string: String) {
+        let parts = string.split(separator: ":", omittingEmptySubsequences: false)
+        let bytes = parts.compactMap { $0.count == 2 ? UInt8($0, radix: 16) : nil }
+        guard parts.count == 6 else { return nil }
+        self.init(bytes)
+    }
+
+    /// The address after this one.
+    public var next: MACBytes { MACBytes(bytes.dropLast() + [bytes[5] &+ 1])! }
 
     public var bytes: [UInt8] { (0..<6).map { UInt8(truncatingIfNeeded: value >> (40 - 8 * $0)) } }
     public var isGroup: Bool { value >> 40 & 1 != 0 }

@@ -1,0 +1,184 @@
+import Foundation
+import NetworkKit
+
+/// Serves one simulated Wi-Fi network (docs/35): each connection is a VM's radio, whose frames go
+/// through the `Air` they share. Never returns.
+func serveWireless(_ id: UUID, socket: String?, control: String?, idleTimeout: TimeInterval) -> Never {
+    let network: WirelessNetwork, losses: LossTable
+    do {
+        network = try WirelessNetwork.load(id)
+        losses = try network.lossTable()
+    } catch {
+        fail("cannot use \(WirelessNetwork.definition(of: id).path): \(error)")
+    }
+    guard let listener = socket.map(bindSocket) ?? launchdSocket() else { fail("no launchd socket; pass --socket PATH to run standalone") }
+    signal(SIGPIPE, SIG_IGN)
+    let hub = WirelessHub(air: Air(losses: losses, seed: .random(in: .min ... .max)))
+    log("wireless network \(network.name): ready")
+    if let control = control.map(bindSocket) ?? (socket == nil ? launchdSocket("Control") : nil) {
+        Thread.detachNewThread { serveControl(control, limit: 1 << 20) { hub.answer($0) } }
+    }
+    Thread.detachNewThread {
+        while idleTimeout > 0 {
+            Thread.sleep(forTimeInterval: 10)
+            if hub.idleTime > idleTimeout { log("idle for \(Int(idleTimeout))s, exiting"); exit(0) }
+        }
+    }
+    while true {
+        let fd = accept(listener, nil, nil)
+        if fd < 0 {
+            if errno == EINTR { continue }
+            fail("accept: \(String(cString: strerror(errno)))")
+        }
+        Thread.detachNewThread { hub.serve(fd) }
+    }
+}
+
+/// Connects the `Air` to the clock and the VMs.
+private final class WirelessHub: @unchecked Sendable {
+    /// How long the clock sleeps at least. Frames follow each other within tens of microseconds;
+    /// they come out in small groups, as real radios send them too.
+    private static let step = 100.0
+
+    private let lock = NSCondition()
+    private var air: Air
+    private var clients: [Air.PortID: WirelessClient] = [:]
+    private var lastPort = 0
+    private var idleSince = WirelessHub.now
+
+    init(air: Air) {
+        self.air = air
+        let clock = Thread { [self] in runClock() }
+        clock.qualityOfService = .userInteractive
+        clock.start()
+    }
+
+    /// Microseconds that don't jump.
+    private static var now: Double { Double(DispatchTime.now().uptimeNanoseconds) / 1000 }
+
+    var idleTime: TimeInterval { lock.withLock { clients.isEmpty ? (Self.now - idleSince) / 1e6 : 0 } }
+
+    /// Lets the air go on at the times it asks for.
+    private func runClock() {
+        while true {
+            lock.lock()
+            while air.nextDue == nil { lock.wait() }
+            let now = Self.now, due = air.nextDue!
+            if due <= now { pass(air.advance(to: now)) }
+            lock.unlock()
+            let sleep = UInt64(max(due - now, Self.step) * 1000)
+            var wait = timespec(tv_sec: Int(sleep / 1_000_000_000), tv_nsec: Int(sleep % 1_000_000_000))
+            nanosleep(&wait, nil)
+        }
+    }
+
+    /// Only with the lock held, so that messages keep their order.
+    private func pass(_ outputs: [Air.Output]) {
+        for (port, some) in Dictionary(grouping: outputs, by: \.port) { clients[port]?.send(some.map(\.message)) }
+    }
+
+    /// One VM, until it goes.
+    func serve(_ fd: Int32) {
+        defer { close(fd) }
+        var uid: uid_t = 0, gid: gid_t = 0
+        guard getpeereid(fd, &uid, &gid) == 0, uid == getuid(),
+              let hello = WirelessRelay.read(from: fd).flatMap({ try? JSONDecoder().decode(WirelessRelay.Hello.self, from: Data($0)) }) else {
+            return log("a connection that isn't a VM's")
+        }
+        let client = WirelessClient(fd: fd)
+        let port: Air.PortID? = lock.withLock {
+            lastPort += 1
+            guard hello.version == WirelessRelay.version, air.connect(lastPort, nic: hello.nic) else { return nil }
+            clients[lastPort] = client
+            return lastPort
+        }
+        let refusal = port != nil ? nil : hello.version == WirelessRelay.version
+            ? "another VM is using this wireless NIC (a copy?)" : "the VM's driver speaks version \(hello.version), this helper \(WirelessRelay.version)"
+        client.send([Array((try? JSONEncoder().encode(WirelessRelay.Answer(refusal: refusal))) ?? Data())])
+        guard let port else {
+            log("NIC \(hello.nic) refused: \(refusal ?? "")")
+            return client.finish()
+        }
+        log("NIC \(hello.nic) connected")
+        while let message = WirelessRelay.read(from: fd) {
+            guard let transmission = HwsimMessage.transmission(message) else { continue }
+            lock.lock()
+            let wasIdle = air.nextDue == nil
+            pass(air.submit(transmission, from: port, now: Self.now))
+            if wasIdle { lock.signal() }
+            lock.unlock()
+        }
+        lock.withLock {
+            air.disconnect(port)
+            clients[port] = nil
+            if clients.isEmpty { idleSince = Self.now }
+        }
+        client.finish()
+        log("NIC \(hello.nic) disconnected")
+    }
+
+    /// The control socket's answer to one line.
+    func answer(_ line: Data) -> Data? {
+        let response: WirelessControl.Response
+        if let request = try? JSONDecoder().decode(WirelessControl.Request.self, from: line) {
+            response = lock.withLock {
+                do {
+                    if let changes = request.changes { try air.change(changes) }
+                    return .init(air)
+                } catch {
+                    return .init(error: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
+                }
+            }
+        } else {
+            response = .init(error: "bad request")
+        }
+        return try? JSONEncoder().encode(response)
+    }
+}
+
+/// The way to one VM. It has a thread of its own, so that a slow VM holds up nobody else.
+private final class WirelessClient: @unchecked Sendable {
+    private let fd: Int32
+    private let lock = NSCondition()
+    private var queue = RelayQueue()
+    private var isOver = false
+    private let done = DispatchSemaphore(value: 0)
+
+    init(fd: Int32) {
+        self.fd = fd
+        let writer = Thread { [self] in write() }
+        writer.qualityOfService = .userInteractive
+        writer.start()
+    }
+
+    func send(_ messages: [[UInt8]]) {
+        lock.lock()
+        for message in messages where !queue.append(message) {
+            log("a VM takes no answers any more; ending its connection")
+            shutdown(fd, SHUT_RDWR)
+            break
+        }
+        lock.signal()
+        lock.unlock()
+    }
+
+    private func write() {
+        while true {
+            lock.lock()
+            while queue.isEmpty, !isOver { lock.wait() }
+            var bytes: [UInt8] = []
+            queue.drain { bytes += WirelessRelay.framed($0); return bytes.count < 1 << 18 }
+            lock.unlock()
+            guard !bytes.isEmpty, WirelessRelay.write(bytes, to: fd) else { break }
+        }
+        // The reader may still wait for the VM.
+        shutdown(fd, SHUT_RDWR)
+        done.signal()
+    }
+
+    /// Sends what is left, then ends the thread; the socket may be closed after this.
+    func finish() {
+        lock.withLock { isOver = true; lock.signal() }
+        done.wait()
+    }
+}

@@ -34,7 +34,7 @@ private func sent(_ frame: [UInt8], cookie: UInt64 = 1, attempts: [HwsimMessage.
 }
 
 /// The attributes of a message, by number.
-private func attributes(_ m: [UInt8]) -> [UInt16: [UInt8]] {
+func attributes(_ m: [UInt8]) -> [UInt16: [UInt8]] {
     var out: [UInt16: [UInt8]] = [:], at = 20
     while at + 4 <= m.count {
         let n = Int(m.le16(at))
@@ -49,7 +49,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
 
 @Suite struct HwsimMessageTests {
     /// As the guest writes it: an empty header, then attributes in the kernel's order.
-    private func encoded(_ t: HwsimMessage.Transmission) -> [UInt8] {
+    static func encoded(_ t: HwsimMessage.Transmission) -> [UInt8] {
         var m: [UInt8] = [UInt8](repeating: 0, count: 16) + [2, 1, 0, 0]
         func put(_ id: UInt16, _ v: [UInt8]) {
             m += UInt16(v.count + 4).littleEndianBytes + id.littleEndianBytes + v
@@ -64,7 +64,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     @Test func readsATransmission() throws {
         let attempts: [HwsimMessage.Attempt] = [.init(index: 3, count: 2), .init(index: 0, count: 5), .init(index: -1, count: 0), .init(index: -1, count: 0)]
         let t = sent(data(from: station, to: ap, bytes: 101), cookie: 0x1122_3344_5566_7788, attempts: attempts)
-        #expect(HwsimMessage.transmission(encoded(t)) == t)
+        #expect(HwsimMessage.transmission(Self.encoded(t)) == t)
         #expect(t.wantsAck)
     }
 
@@ -81,7 +81,7 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
 
     /// The guest isn't trusted: cut short or changed anywhere, a message must not stop the helper.
     @Test func survivesBrokenMessages() {
-        let whole = encoded(sent(association(Elements.ht40 + Elements.vht + Elements.he)))
+        let whole = Self.encoded(sent(association(Elements.ht40 + Elements.vht + Elements.he)))
         for n in 0..<whole.count { _ = HwsimMessage.transmission(Array(whole[..<n])) }
         var random = SplitMix64(seed: 1)
         var air = Air(seed: 1)

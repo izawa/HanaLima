@@ -45,9 +45,10 @@ final class VZMachine: @unchecked Sendable {
     /// `serial`: the guest's end of the console socket pair. `usbController`: an xHCI controller
     /// for USB passthrough (docs/19; a hosted boot gets one for its media regardless).
     init(spec: InstanceSpec, networkHandles: [FileHandle?], serial: FileHandle, usbController: Bool,
-         faultDisk: (any FaultDiskSession)?, board: (any BoardSession)?, onStop: @escaping @Sendable (Error?) -> Void) throws {
+         faultDisk: (any FaultDiskSession)?, board: (any BoardSession)?, wireless: (any WirelessSession)?,
+         onStop: @escaping @Sendable (Error?) -> Void) throws {
         let config = try Self.configuration(spec: spec, networkHandles: networkHandles, serial: serial,
-                                            usbController: usbController, faultDisk: faultDisk, board: board)
+                                            usbController: usbController, faultDisk: faultDisk, board: board, wireless: wireless)
         do { try config.validateSaveRestoreSupport(); saveRestoreUnsupported = nil } catch { saveRestoreUnsupported = "\(error.localizedDescription)" }
         let vm = VZVirtualMachine(configuration: config, queue: queue)
         let delegate = Delegate(onStop: onStop)
@@ -273,7 +274,8 @@ final class VZMachine: @unchecked Sendable {
     // MARK: - Configuration
 
     static func configuration(spec: InstanceSpec, networkHandles: [FileHandle?], serial: FileHandle,
-                              usbController: Bool, faultDisk: (any FaultDiskSession)?, board: (any BoardSession)?) throws -> VZVirtualMachineConfiguration {
+                              usbController: Bool, faultDisk: (any FaultDiskSession)?, board: (any BoardSession)?,
+                              wireless: (any WirelessSession)?) throws -> VZVirtualMachineConfiguration {
         let fm = FileManager.default
         let config = VZVirtualMachineConfiguration()
         config.cpuCount = max(VZVirtualMachineConfiguration.minimumAllowedCPUCount,
@@ -397,6 +399,7 @@ final class VZMachine: @unchecked Sendable {
             var custom: [VZCustomVirtioDeviceConfiguration] = []
             if let faultDisk { custom.append(faultDisk.configuration()) }
             if let board { custom += board.configurations() }
+            if let wireless { custom.append(wireless.configuration()) }
             config.customVirtioDevices = custom
         }
         config.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]

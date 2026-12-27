@@ -49,8 +49,8 @@ struct ObservationTests {
 
     @Test func guestOnlyAgentsGetAControlSocket() {
         let manager = LaunchAgentManager()
-        let guestOnly = manager.sockets(for: VirtualNetwork(name: "g", mode: .guestOnly))
+        let guestOnly = manager.agent(for: VirtualNetwork(name: "g", mode: .guestOnly)).sockets
         #expect(guestOnly["Control"] != nil && guestOnly["Listener"] != nil)
-        #expect(manager.sockets(for: VirtualNetwork(name: "n", mode: .shared))["Control"] == nil)
+        #expect(manager.agent(for: VirtualNetwork(name: "n", mode: .shared)).sockets["Control"] == nil)
     }
 }

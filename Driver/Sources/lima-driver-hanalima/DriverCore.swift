@@ -18,6 +18,7 @@ actor DriverCore {
         /// VZ keeps both custom Virtio delegates weakly.
         var faultDisk: (any FaultDiskSession)?
         var board: (any BoardSession)?
+        var wireless: (any WirelessSession)?
         var exposedLocal: String?
         /// The sockets of the NICs on a usernet (NIC 0, `lima:user-v2`), kept for the VM's lifetime.
         var handovers: [DatagramHandover] = []
@@ -133,6 +134,7 @@ actor DriverCore {
         let spec = try requireSpec()
         try spec.validateFaultDisk()
         _ = try spec.loadBoard()
+        try spec.validateWireless()
         guard spec.os == "Linux" else { throw DriverError("hanalima: only Linux guests are supported, got \(spec.os)") }
         guard spec.arch == "aarch64" else { throw DriverError("hanalima: only aarch64 guests are supported, got \(spec.arch)") }
         guard spec.mounts.isEmpty || spec.mountType == "virtiofs" else {
@@ -260,8 +262,9 @@ actor DriverCore {
                 }
                 current.board = VirtualBoard(board, instanceDir: spec.dir, serial: serial)
             }
-            let vm = try VZMachine(spec: spec, networkHandles: handles, serial: serial.guestHandle,
-                                   usbController: current.xhci, faultDisk: current.faultDisk, board: current.board) { error in
+            if #available(macOS 27, *), let wireless = spec.wireless { current.wireless = try WirelessDevice(wireless) }
+            let vm = try VZMachine(spec: spec, networkHandles: handles, serial: serial.guestHandle, usbController: current.xhci,
+                                   faultDisk: current.faultDisk, board: current.board, wireless: current.wireless) { error in
                 Task { await self.guestStopped(generation: gen, error: error) }
             }
             current.machine = vm
@@ -596,6 +599,7 @@ actor DriverCore {
             if let window = run.window { await MainActor.run { window.dismiss() } }
             run.sshBridge?.close()
             run.board?.close()
+            run.wireless?.close()
             run.serial?.close()
             run.guestAgentBridge?.close()
             for handover in run.handovers { handover.close() }
@@ -776,6 +780,7 @@ actor DriverCore {
         guard let spec, let current = run, let vm = current.machine else { return .failure("the VM is not running") }
         guard current.faultDisk == nil else { return .failure("a VM with a fault disk can't be hibernated") }
         guard current.board == nil else { return .failure("a VM with a virtual board can't be hibernated") }
+        guard current.wireless == nil else { return .failure("a VM in a wireless network can't be hibernated") }
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running || vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }
@@ -876,6 +881,7 @@ actor DriverCore {
         if spec.sharesClipboard { configuration.append("clipboard=true") }
         if let disk = spec.faultDisk { configuration.append("faultDisk=\(disk.id.uuidString)") }
         if let board = spec.board { configuration.append("board=\(board.uuidString)") }
+        if let wireless = spec.wireless { configuration.append("wireless=\(wireless.nic.uuidString)") }
         let urls = [spec.diskURL, spec.efiURL] + spec.disks.map(\.image)
         let files = try urls.map { url in
             guard let stamp = SavedState.FileStamp(url: url, instanceDir: spec.dir) else { throw DriverError("\(url.lastPathComponent) is missing") }

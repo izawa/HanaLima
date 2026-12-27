@@ -135,10 +135,7 @@ final class CaptureSession: @unchecked Sendable {
 // MARK: - Control socket
 
 /// Answers the app on the control socket: one JSON request per connection, from the same user only.
-func serveControl(_ listener: Int32, guestSwitch: GuestSwitch, network: String, runID: String) {
-    let decoder = JSONDecoder()
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
+func serveControl(_ listener: Int32, limit: Int, answer: (Data) -> Data?) {
     while true {
         let fd = accept(listener, nil, nil)
         if fd < 0 {
@@ -151,20 +148,20 @@ func serveControl(_ listener: Int32, guestSwitch: GuestSwitch, network: String, 
         var tv = timeval(tv_sec: 5, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         var uid: uid_t = 0, gid: gid_t = 0
-        let response: NetdControl.Response
-        if getpeereid(fd, &uid, &gid) != 0 || uid != getuid() {
-            response = .init(ok: false, error: "not allowed")
-        } else if let line = readLine(fd, limit: 4096), let request = try? decoder.decode(NetdControl.Request.self, from: line) {
-            response = handle(request, guestSwitch: guestSwitch, network: network, runID: runID)
-        } else {
-            response = .init(ok: false, error: "bad request")
-        }
-        if var data = try? encoder.encode(response) {
+        if getpeereid(fd, &uid, &gid) == 0, uid == getuid(), let line = readLine(fd, limit: limit), var data = answer(line) {
             data.append(10)
             _ = data.withUnsafeBytes { writeFully(fd, $0.baseAddress!, $0.count) }
         }
         close(fd)
     }
+}
+
+/// The control socket's answer to one line about a guest-only network.
+func answerControl(_ line: Data, guestSwitch: GuestSwitch, network: String, runID: String) -> Data? {
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    let request = try? JSONDecoder().decode(NetdControl.Request.self, from: line)
+    return try? encoder.encode(request.map { handle($0, guestSwitch: guestSwitch, network: network, runID: runID) } ?? .init(ok: false, error: "bad request"))
 }
 
 private func handle(_ request: NetdControl.Request, guestSwitch: GuestSwitch, network: String, runID: String) -> NetdControl.Response {

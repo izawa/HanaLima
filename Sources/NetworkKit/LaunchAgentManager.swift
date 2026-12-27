@@ -25,18 +25,39 @@ public struct LaunchAgentManager: Sendable {
 
     public init() {}
 
+    /// What one registration of the helper consists of.
+    struct Agent {
+        var label: String
+        var arguments: [String]
+        /// By the name the helper asks launchd for. The VMs connect to "Listener".
+        var sockets: [String: URL]
+        var log: URL
+        var plist: URL { NetworkPaths.launchAgentsDirectory.appending(path: "\(label).plist") }
+    }
+
+    func agent(for network: VirtualNetwork) -> Agent {
+        var sockets = ["Listener": URL(fileURLWithPath: network.socketPath)]
+        // The control socket is for guest-only networks (docs/17).
+        if network.isGuestOnly { sockets["Control"] = NetworkPaths.control(for: network.name) }
+        return Agent(label: network.launchLabel, arguments: ["--network", network.name], sockets: sockets, log: NetworkPaths.log(for: network.name))
+    }
+
     /// The LaunchAgent property list for `network`.
     public func plist(for network: VirtualNetwork, helper: URL = NetworkPaths.installedHelper) -> [String: Any] {
+        plist(for: agent(for: network), helper: helper)
+    }
+
+    func plist(for agent: Agent, helper: URL) -> [String: Any] {
         var env: [String: String] = [:]
         if let dir = ProcessInfo.processInfo.environment["HANALIMA_SUPPORT_DIR"], !dir.isEmpty {
             env["HANALIMA_SUPPORT_DIR"] = dir
         }
         var plist: [String: Any] = [
-            "Label": network.launchLabel,
-            "ProgramArguments": [helper.path, "--network", network.name],
-            "Sockets": sockets(for: network),
-            "StandardOutPath": NetworkPaths.log(for: network.name).path,
-            "StandardErrorPath": NetworkPaths.log(for: network.name).path,
+            "Label": agent.label,
+            "ProgramArguments": [helper.path] + agent.arguments,
+            "Sockets": agent.sockets.mapValues { ["SockPathName": $0.path, "SockPathMode": 0o600] as [String: Any] },
+            "StandardOutPath": agent.log.path,
+            "StandardErrorPath": agent.log.path,
             // Background QoS would starve packet forwarding.
             "ProcessType": "Interactive",
         ]
@@ -44,33 +65,32 @@ public struct LaunchAgentManager: Sendable {
         return plist
     }
 
-    /// The VMs' socket, and for a guest-only network the control socket too (docs/17).
-    func sockets(for network: VirtualNetwork) -> [String: Any] {
-        var sockets: [String: Any] = ["Listener": ["SockPathName": network.socketPath, "SockPathMode": 0o600]]
-        if network.isGuestOnly {
-            sockets["Control"] = ["SockPathName": NetworkPaths.control(for: network.name).path, "SockPathMode": 0o600]
-        }
-        return sockets
-    }
-
     /// Writes the plist and (re)loads it. Any running helper is stopped, so attached VMs lose
     /// this network until they are restarted.
     public func install(_ network: VirtualNetwork, helper: URL = NetworkPaths.installedHelper) throws {
-        let fm = FileManager.default
+        // Written by the previous helper.
+        try install(agent(for: network), helper: helper, stale: [NetworkPaths.control(for: network.name), NetworkPaths.status(for: network.name)])
+    }
+
+    /// Registers the helper for a simulated Wi-Fi network (docs/35).
+    public func install(_ network: WirelessNetwork, helper: URL = NetworkPaths.installedHelper) throws {
+        try install(network.agent, helper: helper, stale: [])
+    }
+
+    private func install(_ agent: Agent, helper: URL, stale: [URL]) throws {
+        let fm = FileManager.default, socket = agent.sockets["Listener"]!
         try fm.createDirectory(at: NetworkPaths.launchAgentsDirectory, withIntermediateDirectories: true)
-        try fm.createDirectory(at: NetworkPaths.socketDirectory, withIntermediateDirectories: true)
+        try fm.createDirectory(at: socket.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.createDirectory(at: NetworkPaths.logDirectory, withIntermediateDirectories: true)
 
-        let url = NetworkPaths.launchAgentPlist(for: network.name)
-        let data = try PropertyListSerialization.data(fromPropertyList: plist(for: network, helper: helper),
+        let url = agent.plist
+        let data = try PropertyListSerialization.data(fromPropertyList: plist(for: agent, helper: helper),
                                                       format: .xml, options: 0)
         try data.write(to: url, options: .atomic)
 
-        bootoutAndWait(network.name)
+        bootoutAndWait(label: agent.label)
         // launchd refuses to bind over a stale socket file.
-        try? fm.removeItem(at: NetworkPaths.socket(for: network.name))
-        try? fm.removeItem(at: NetworkPaths.control(for: network.name))
-        try? fm.removeItem(at: NetworkPaths.status(for: network.name))
+        for file in Set(agent.sockets.values).union(stale) { try? fm.removeItem(at: file) }
         var out = launchctl(["bootstrap", domain, url.path])
         for _ in 0..<5 where out.status != 0 {
             Thread.sleep(forTimeInterval: 0.5)
@@ -82,24 +102,30 @@ public struct LaunchAgentManager: Sendable {
         // launchd creates the socket asynchronously; wait so a VM started right away can connect.
         // The first registration of a new helper file can take several seconds (Background Task
         // Management checks it), more so when several agents register at once.
-        let socket = NetworkPaths.socket(for: network.name).path
-        for _ in 0..<300 where !fm.fileExists(atPath: socket) {
+        for _ in 0..<300 where !fm.fileExists(atPath: socket.path) {
             Thread.sleep(forTimeInterval: 0.05)
         }
-        guard fm.fileExists(atPath: socket) else {
-            throw Failure(message: String(localized: "launchd がソケット \(socket) を作成しませんでした"))
+        guard fm.fileExists(atPath: socket.path) else {
+            throw Failure(message: String(localized: "launchd がソケット \(socket.path) を作成しませんでした"))
         }
     }
 
     /// Unloads the agent and removes its plist, socket and status file.
     public func uninstall(_ name: String) {
-        bootoutAndWait(name)
+        bootoutAndWait(label: NetworkPaths.launchLabel(for: name))
         let fm = FileManager.default
         try? fm.removeItem(at: NetworkPaths.launchAgentPlist(for: name))
         try? fm.removeItem(at: NetworkPaths.socket(for: name))
         try? fm.removeItem(at: NetworkPaths.control(for: name))
         try? fm.removeItem(at: NetworkPaths.status(for: name))
         try? fm.removeItem(at: NetworkPaths.leases(for: name))
+    }
+
+    /// Ends a simulated Wi-Fi network's registration. Its definition stays.
+    public func uninstall(_ network: WirelessNetwork) {
+        let agent = network.agent
+        bootoutAndWait(label: agent.label)
+        for file in [agent.plist] + agent.sockets.values { try? FileManager.default.removeItem(at: file) }
     }
 
     /// Stops the helper without unregistering; launchd starts it again on the next connection.
@@ -109,7 +135,11 @@ public struct LaunchAgentManager: Sendable {
 
     /// The program path in `name`'s plist on disk.
     public func registeredProgram(of name: String) -> String? {
-        guard let data = try? Data(contentsOf: NetworkPaths.launchAgentPlist(for: name)),
+        registeredProgram(in: NetworkPaths.launchAgentPlist(for: name))
+    }
+
+    private func registeredProgram(in plist: URL) -> String? {
+        guard let data = try? Data(contentsOf: plist),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let args = plist["ProgramArguments"] as? [String] else { return nil }
         return args.first
@@ -155,6 +185,14 @@ public struct LaunchAgentManager: Sendable {
         }
     }
 
+    /// The helper copies that any registration uses, those of simulated Wi-Fi networks included.
+    func programsInUse() -> [String] {
+        let dir = NetworkPaths.launchAgentsDirectory
+        return ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+            .filter { ($0.hasPrefix(NetworkPaths.labelPrefix) || $0.hasPrefix(WirelessNetwork.labelPrefix)) && $0.hasSuffix(".plist") }
+            .compactMap { registeredProgram(in: dir.appending(path: $0)) }
+    }
+
     static func parseState(_ output: String) -> State {
         var pid: Int32?
         var running = false
@@ -177,16 +215,12 @@ public struct LaunchAgentManager: Sendable {
             .map { String($0.split(separator: " ", maxSplits: 1).last ?? $0) }
     }
 
-    private func bootout(_ name: String) {
-        _ = launchctl(["bootout", "\(domain)/\(NetworkPaths.launchLabel(for: name))"])
-    }
-
     /// `bootout` can return while the job is still exiting: a helper with VMs attached stops its
     /// vmnet interfaces on SIGTERM first. Bootstrapping the same label meanwhile fails with
     /// "Bootstrap failed: 5: Input/output error", so wait (up to 10 s) until launchd forgets it.
-    private func bootoutAndWait(_ name: String) {
-        bootout(name)
-        let service = "\(domain)/\(NetworkPaths.launchLabel(for: name))"
+    private func bootoutAndWait(label: String) {
+        let service = "\(domain)/\(label)"
+        launchctl(["bootout", service])
         for _ in 0..<200 where launchctl(["print", service]).status == 0 {
             Thread.sleep(forTimeInterval: 0.05)
         }
@@ -238,8 +272,7 @@ public enum HelperInstaller {
 
     /// Deletes helper copies that are neither current nor used by a registered agent.
     public static func removeUnusedCopies(agents: LaunchAgentManager = LaunchAgentManager()) {
-        let programs = agents.installedNetworkNames().compactMap { agents.registeredProgram(of: $0) }
-        removeUnusedCopies(in: NetworkPaths.helperDirectory, inUse: programs)
+        removeUnusedCopies(in: NetworkPaths.helperDirectory, inUse: agents.programsInUse())
     }
 
     static func removeUnusedCopies(in dir: URL, inUse programs: [String]) {
