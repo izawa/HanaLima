@@ -303,7 +303,7 @@ td.hl, th.hl { background: color-mix(in srgb, var(--hana) 7%, var(--panel)); }
 
 /* Quick start */
 .qs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
-@media (max-width: 900px) { .qs { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .qs { grid-template-columns: minmax(0, 1fr); } }
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
 .steps li::before { content: counter(step); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--mono); background: var(--panel-2); border: 1px solid var(--line); }
