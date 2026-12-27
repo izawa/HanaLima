@@ -55,6 +55,6 @@ final class WirelessMonitor {
     }
 
     @concurrent private nonisolated static func send(_ changes: [LossTable.Change]?, to id: UUID, _ tool: WirelessNetworks?) async throws -> WirelessControl.Response {
-        if let tool { try tool.ask(id, changes) } else { try WirelessControl.send(.init(changes: changes), to: id) }
+        if let tool { try await tool.ask(id, changes) } else { try WirelessControl.send(.init(changes: changes), to: id) }
     }
 }

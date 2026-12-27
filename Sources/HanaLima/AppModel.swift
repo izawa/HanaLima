@@ -875,7 +875,8 @@ final class AppModel {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: conflict.reason)
                 return completion(false)
             }
-            if options?["wireless"] != nil, instance(named: name)?.usesHanaLimaDriver == true, RadioLimit.refusesDriver(proposed["vmType"]?.stringValue) {
+            if options?["wireless"] != nil, instance(named: name)?.usesHanaLimaDriver == true, 
+               RadioLimit.refusesDriver(proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
                 return completion(false)
             }

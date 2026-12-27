@@ -17,10 +17,12 @@ extension AppModel {
         guard let tool = Self.wirelessTool, !wirelessNetworks.isEmpty else { return }
         let networks = wirelessNetworks
         let problems = await Task.detached {
-            networks.compactMap { network -> String? in
-                do { try tool.registerIfDefined(network.id); return nil }
-                catch { return "\(network.name): \(Self.wirelessMessage(error))" }
+            var problems: [String] = []
+            for network in networks {
+                do { try await tool.registerIfDefined(network.id) }
+                catch { problems.append("\(network.name): \(Self.wirelessMessage(error))") }
             }
+            return problems
         }.value
         if !problems.isEmpty {
             alert = AlertMessage(title: String(localized: "無線 LAN の準備で問題が発生しました"), message: problems.joined(separator: "\n"))
@@ -33,7 +35,7 @@ extension AppModel {
         let found = await Task.detached { () -> (networks: [WirelessNetwork], unreadable: [UUID])? in
             guard let found = try? WirelessNetwork.all() else { return nil }
             let agents = LaunchAgentManager()
-            for network in found.networks where agents.isWirelessOutdated(network.id) { try? tool?.registerIfDefined(network.id) }
+            for network in found.networks where agents.isWirelessOutdated(network.id) { try? await tool?.registerIfDefined(network.id) }
             return found
         }.value
         guard let found else { return }
@@ -125,7 +127,11 @@ extension AppModel {
 enum RadioLimit {
     case hibernate, switchDriver
 
-    static func refusesDriver(_ vmType: String?) -> Bool { vmType.map { $0.lowercased() != "hanalima" } ?? false }
+    /// Whether `vmType` leaves HanaLima's driver, also when it was there and is gone: Lima's default is another.
+    static func refusesDriver(_ vmType: String?, replacing current: String?) -> Bool {
+        guard let vmType else { return current != nil }
+        return vmType.lowercased() != "hanalima"
+    }
 
     var reason: String {
         switch self {

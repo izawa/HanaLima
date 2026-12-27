@@ -535,7 +535,7 @@ public enum ProvisionExamples {
     ])
 
     /// The two ends of a simulated Wi-Fi network (docs/35), with networkd for the addresses: its
-    /// DHCP server needs no other package. A guest without the radio boots as if the example weren't there.
+    /// DHCP server needs no other package. A guest without the radio only gets the settings file.
     static let wifiAccessPoint = ProvisionExample(id: .wifiAccessPoint, distributions: ["Ubuntu 26.04"], entries: [
         ProvisionConfig(mode: .data, path: "/etc/hanalima/wifi-ap.conf", content: #"""
         # The Wi-Fi network of this access point, read as shell variables.
@@ -634,7 +634,7 @@ public enum ProvisionExamples {
         """#),
         ProvisionConfig(mode: .system, script: wifiScript(conf: "wifi.conf", what: "a station (wpa_supplicant) that connects by itself", packages: "wpasupplicant iw wireless-regdb") + #"""
 
-        put 600 /etc/wpa_supplicant/wpa_supplicant-wlan0.conf <<END
+        put 600 /etc/hanalima/wpa_supplicant.conf <<END
         ctrl_interface=/run/wpa_supplicant
         country=$COUNTRY
         network={
@@ -643,6 +643,16 @@ public enum ProvisionExamples {
           key_mgmt=SAE WPA-PSK
           ieee80211w=1
         }
+        END
+        put 644 /etc/systemd/system/hanalima-wifi.service <<'END'
+        [Unit]
+        Description=Station of a simulated Wi-Fi network
+        After=network.target
+
+        [Service]
+        ExecStart=/usr/sbin/wpa_supplicant -c /etc/hanalima/wpa_supplicant.conf -D nl80211 -i wlan0
+        Restart=on-failure
+        RestartSec=2
         END
         # No default route or DNS from here: the VM keeps its way to the Internet.
         put 644 /etc/systemd/network/20-hanalima-wifi.network <<'END'
@@ -655,6 +665,7 @@ public enum ProvisionExamples {
 
         [Network]
         DHCP=ipv4
+        IPv6AcceptRA=no
 
         [DHCPv4]
         # So that the address stays the same from the first boot on
@@ -663,7 +674,7 @@ public enum ProvisionExamples {
         UseRoutes=no
         UseGateway=no
         END
-        run wpa_supplicant@wlan0.service
+        run hanalima-wifi.service
         """#),
     ])
 

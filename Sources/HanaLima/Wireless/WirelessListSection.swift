@@ -95,9 +95,9 @@ struct WirelessListSection: View {
         let name = name.trimmingCharacters(in: .whitespaces)
         Task {
             switch naming {
-            case .new: await model.changeWirelessNetworks(String(localized: "無線 LAN を作成できませんでした")) { try $0.create(name) }
+            case .new: await model.changeWirelessNetworks(String(localized: "無線 LAN を作成できませんでした")) { try await $0.create(name) }
             case .rename(let network):
-                await model.changeWirelessNetworks(String(localized: "無線 LAN の名前を変更できませんでした")) { try $0.rename(network.id, to: name) }
+                await model.changeWirelessNetworks(String(localized: "無線 LAN の名前を変更できませんでした")) { try await $0.rename(network.id, to: name) }
             }
         }
     }

@@ -183,7 +183,7 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: conflict.reason)
                 return
             }
-            if let now = model.instance(named: instance.name), now.wirelessOption != nil, now.usesHanaLimaDriver, RadioLimit.refusesDriver(proposed.vmType) {
+            if let now = model.instance(named: instance.name), now.wirelessOption != nil, now.usesHanaLimaDriver, RadioLimit.refusesDriver(proposed.vmType, replacing: original?.vmType) {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
                 return
             }

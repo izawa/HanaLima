@@ -11,8 +11,8 @@ public struct WirelessNetworks: Sendable {
     public init(bundledHelper: URL) { self.bundledHelper = bundledHelper }
 
     @discardableResult
-    public func create(_ name: String) throws -> WirelessNetwork {
-        let lock = try WirelessNetwork.lock()
+    public func create(_ name: String) async throws -> WirelessNetwork {
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         try Self.check(name, for: nil)
         let network = WirelessNetwork(name: name)
@@ -27,18 +27,18 @@ public struct WirelessNetworks: Sendable {
         return network
     }
 
-    public func rename(_ id: UUID, to name: String) throws {
-        try change(id) { network in
+    public func rename(_ id: UUID, to name: String) async throws {
+        try await change(id) { network in
             try Self.check(name, for: id)
             network.name = name
         }
     }
 
-    public func setAccessPoint(_ nic: UUID?, of id: UUID) throws { try change(id) { $0.accessPoint = nic } }
+    public func setAccessPoint(_ nic: UUID?, of id: UUID) async throws { try await change(id) { $0.accessPoint = nic } }
 
     /// Keeps the losses as they are now for the next time. `vms` lists all of Lima's.
     public func saveLosses(of id: UUID, vms: () async throws -> [LimaInstance]) async throws {
-        let lock = try WirelessNetwork.lock()
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         var network = try WirelessNetwork.load(id)
         let vms = try await vms()
@@ -50,7 +50,7 @@ public struct WirelessNetworks: Sendable {
 
     /// Also a network whose definition can't be read any more. `vms` lists all of Lima's.
     public func delete(_ id: UUID, vms: () async throws -> [LimaInstance]) async throws {
-        let lock = try WirelessNetwork.lock()
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         let definition = WirelessNetwork.definition(of: id)
         guard FileManager.default.fileExists(atPath: definition.path) else { throw WirelessRefusal.noNetwork(id.uuidString.lowercased()) }
@@ -61,14 +61,14 @@ public struct WirelessNetworks: Sendable {
 
     /// Changes the losses of the running network, or only asks. Starts its helper if need be.
     @discardableResult
-    public func ask(_ id: UUID, _ changes: [LossTable.Change]? = nil) throws -> WirelessControl.Response {
-        try registerIfDefined(id)
+    public func ask(_ id: UUID, _ changes: [LossTable.Change]? = nil) async throws -> WirelessControl.Response {
+        try await registerIfDefined(id)
         return try WirelessControl.send(.init(changes: changes), to: id)
     }
 
     /// Makes sure that launchd starts this app's helper for the network, unless one is running.
-    public func registerIfDefined(_ id: UUID) throws {
-        let lock = try WirelessNetwork.lock()
+    public func registerIfDefined(_ id: UUID) async throws {
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         guard FileManager.default.fileExists(atPath: WirelessNetwork.definition(of: id).path) else { throw WirelessRefusal.noNetwork(id.uuidString.lowercased()) }
         try register(id)
@@ -78,7 +78,7 @@ public struct WirelessNetworks: Sendable {
 
     /// Gives a stopped VM a radio in the network from its next start; `replacing` the one it has, if any.
     public func attach(_ vm: String, to id: UUID, replacing: Bool = false, client: LimaClient, log: @escaping @Sendable (LogEntry) async -> Void = { _ in }) async throws {
-        let lock = try WirelessNetwork.lock()
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         _ = try WirelessNetwork.load(id)
         let instance = try await Self.instance(vm, client)
@@ -89,7 +89,7 @@ public struct WirelessNetworks: Sendable {
 
     /// Takes the VM's radio away, also one of a network that is gone.
     public func detach(_ vm: String, client: LimaClient, log: @escaping @Sendable (LogEntry) async -> Void = { _ in }) async throws {
-        let lock = try WirelessNetwork.lock()
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         let instance = try await Self.instance(vm, client)
         guard instance.wirelessOption != nil else { throw WirelessRefusal.notAttached(vm) }
@@ -119,8 +119,8 @@ public struct WirelessNetworks: Sendable {
 
     private func register(_ id: UUID) throws { try agents.registerWireless(id, bundled: bundledHelper) }
 
-    private func change(_ id: UUID, _ body: (inout WirelessNetwork) throws -> Void) throws {
-        let lock = try WirelessNetwork.lock()
+    private func change(_ id: UUID, _ body: (inout WirelessNetwork) throws -> Void) async throws {
+        let lock = try await WirelessNetwork.lock()
         defer { try? lock.close() }
         var network = try WirelessNetwork.load(id)
         try body(&network)

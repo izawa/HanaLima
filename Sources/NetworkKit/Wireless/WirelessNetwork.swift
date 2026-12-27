@@ -48,14 +48,18 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
         try encoder.encode(self).write(to: url, options: .atomic)
     }
 
-    /// Keeps others from changing networks, and who uses them, until the result is closed.
-    public static func lock() throws -> FileHandle {
+    /// Keeps others from changing networks, and who uses them, until the result is closed. Asks again and
+    /// again instead of blocking in flock: who has it may be waiting for limactl, and needs a thread to go on.
+    public static func lock() async throws -> FileHandle {
         let path = definition(of: UUID()).deletingLastPathComponent().appending(path: ".lock")
         try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
         let fd = open(path.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
         let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        guard flock(fd, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            guard errno == EWOULDBLOCK || errno == EINTR else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            try await Task.sleep(for: .milliseconds(20))
+        }
         return file
     }
 

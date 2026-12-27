@@ -28,12 +28,12 @@ struct HanaLimaWireless {
         switch command {
         case .help: print(Command.usage)
         case .create(let name):
-            let network = try networks.create(name)
+            let network = try await networks.create(name)
             print("Created \(name) (\(network.id.uuidString.lowercased())), \(Report.decimal(network.defaultLoss)) dB between any two VMs.")
         case .list: try await list()
         case .show(let reference):
             let network = try find(reference), radios = Radios(of: network.id, among: try await client().list())
-            print(Report.text(network.name, network.id, try WirelessBoard(network, radios, now: try networks.ask(network.id))), terminator: "")
+            print(Report.text(network.name, network.id, try WirelessBoard(network, radios, now: try await networks.ask(network.id))), terminator: "")
         case .attach(let reference, let vm):
             let network = try find(reference)
             try await networks.attach(vm, to: network.id, client: try client())
@@ -44,7 +44,7 @@ struct HanaLimaWireless {
         case .loss(let reference, let from, let to, let dB, let oneWay):
             let network = try find(reference)
             let changes = try Radios(of: network.id, among: try await client().list()).changes(from: from, to: to, dB: dB, oneWay: oneWay)
-            try networks.ask(network.id, changes)
+            try await networks.ask(network.id, changes)
             let value = Report.decimal(dB ?? network.defaultLoss)
             print("\(from) \(oneWay ? "->" : "<->") \(to): \(value) dB, until the network's helper ends (\"save\" keeps it)")
         case .save(let reference):

@@ -103,7 +103,7 @@ struct WirelessWindow: View {
     }
 
     private func choose(_ nic: UUID?) {
-        Task { await model.changeWirelessNetworks(String(localized: "アクセスポイントを保存できませんでした")) { [id] in try $0.setAccessPoint(nic, of: id) } }
+        Task { await model.changeWirelessNetworks(String(localized: "アクセスポイントを保存できませんでした")) { [id] in try await $0.setAccessPoint(nic, of: id) } }
     }
 
     // MARK: - Every direction
