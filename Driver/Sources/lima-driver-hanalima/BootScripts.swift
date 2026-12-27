@@ -22,20 +22,23 @@ enum BootScripts {
     # HanaLima: the address of this VM's simulated Wi-Fi radio.
     set -eu
     modprobe mac80211_hwsim 2>/dev/null || { echo "hanalima: this kernel has no mac80211_hwsim; no Wi-Fi" >&2; exit 0; }
-    set_address() {
+    # Only the simulated ones: a real adapter passed to the VM may be wlan0.
+    number=0
+    for radio in /sys/class/net/*; do
+      [ "$(basename "$(readlink -f "$radio/device/driver")")" = mac80211_hwsim ] || continue
+      name=$(basename "$radio")
+      case $number in 0) address=\#(mac) ;; 1) address=\#(mac.next) ;; *) break ;; esac
+      number=$((number + 1))
       if [ -d /etc/systemd ]; then
         mkdir -p /etc/systemd/network
-        printf '[Match]\nOriginalName=%s\nDriver=mac80211_hwsim\n\n[Link]\nMACAddress=%s\n' "$1" "$2" > "/etc/systemd/network/10-hanalima-$1.link"
+        printf '[Match]\nOriginalName=%s\nDriver=mac80211_hwsim\n\n[Link]\nMACAddress=%s\n' "$name" "$address" > "/etc/systemd/network/10-hanalima-$name.link"
       fi
-      [ -e "/sys/class/net/$1/address" ] || return 0
-      [ "$(cat "/sys/class/net/$1/address")" != "$2" ] || return 0
-      up=$(($(cat "/sys/class/net/$1/flags") & 1))
-      ip link set "$1" down
-      ip link set "$1" address "$2"
-      [ "$up" = 0 ] || ip link set "$1" up
-    }
-    set_address wlan0 \#(mac)
-    set_address wlan1 \#(mac.next)
+      [ "$(cat "$radio/address")" != "$address" ] || continue
+      up=$(($(cat "$radio/flags") & 1))
+      ip link set "$name" down
+      ip link set "$name" address "$address"
+      [ "$up" = 0 ] || ip link set "$name" up
+    done
     """# }
 
     /// The scripts are written indented inside this file; the guest gets them flush left.

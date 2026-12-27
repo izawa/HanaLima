@@ -333,18 +333,19 @@ public enum NetdControl {
         return fd
     }
 
-    /// How long reads and writes may take; 0 for no limit.
-    static func setTimeout(_ timeout: TimeInterval, of fd: Int32) {
-        var tv = timeval(tv_sec: Int(timeout), tv_usec: 0)
-        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
-        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
+    /// How long a read and a write may wait; 0 for no limit.
+    static func setTimeouts(read: TimeInterval, write: TimeInterval, of fd: Int32) {
+        for (option, seconds) in [(SO_RCVTIMEO, read), (SO_SNDTIMEO, write)] {
+            var tv = timeval(tv_sec: Int(seconds), tv_usec: 0)
+            setsockopt(fd, SOL_SOCKET, option, &tv, socklen_t(MemoryLayout<timeval>.size))
+        }
     }
 
     /// One line in, one line out, over a unix stream socket.
     static func exchange(_ line: Data, socketPath: String, timeout: TimeInterval) throws -> Data {
         let fd = try connect(to: socketPath)
         defer { close(fd) }
-        setTimeout(timeout, of: fd)
+        setTimeouts(read: timeout, write: timeout, of: fd)
         let out = [UInt8](line) + [10]
         var sent = 0
         while sent < out.count {

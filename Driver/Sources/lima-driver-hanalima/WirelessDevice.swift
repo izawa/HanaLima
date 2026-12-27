@@ -36,7 +36,7 @@ final class WirelessDevice: NSObject, WirelessSession, VZCustomVirtioDeviceConfi
             var fd = first
             while true {
                 while let message = WirelessRelay.read(from: fd) { self?.queue.sync { self?.receive(message) } }
-                let goesOn = self?.queue.sync { self?.fd = nil; return self?.isClosed == false } ?? false
+                let goesOn = self?.queue.sync { () -> Bool in self?.fd = nil; return self?.isClosed == false } ?? false
                 Darwin.close(fd)
                 guard goesOn else { return }
                 // The helper was replaced or has died. The guest gives up the frames that were with it by itself.
@@ -105,7 +105,11 @@ final class WirelessDevice: NSObject, WirelessSession, VZCustomVirtioDeviceConfi
             guard available <= WirelessRelay.longestMessage, let bytes = try? element.readBytes(withExactLength: available), bytes.count >= 4 else { continue }
             let length = Int(bytes.withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) })
             guard length >= 16, length <= bytes.count, let fd else { continue }
-            _ = WirelessRelay.write(WirelessRelay.framed(Array(bytes.prefix(length))), to: fd)
+            // A helper that has stopped reading must not hold up the VM: the reading thread then connects again.
+            if !WirelessRelay.write(WirelessRelay.framed(Array(bytes.prefix(length))), to: fd) {
+                shutdown(fd, SHUT_RDWR)
+                self.fd = nil
+            }
         }
     }
 

@@ -1,0 +1,204 @@
+import Foundation
+import LimaKit
+import Testing
+@testable import NetworkKit
+
+/// The simulated Wi-Fi network (docs/35) with three real guests, which know nothing of HanaLima:
+/// from the first boot of an unchanged image, with Linux's default of two radios and ordinary
+/// hostapd and wpa_supplicant. An 802.11ax access point (WPA2 and WPA3), one station of each kind;
+/// the speed follows the signal; a station out of reach is lost and comes back; two stations share
+/// the air; the network survives its helper. Needs `scripts/build-app.sh release` first (a debug helper
+/// is too slow for the speeds checked here), macOS 27 and the
+/// Internet (packages). About 4 minutes. `HANALIMA_E2E_KEEP=1` leaves everything in place.
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
+struct WirelessEndToEndTests {
+    static let drivers = URL(filePath: FileManager.default.currentDirectoryPath)
+        .appending(path: "build/HanaLima.app/Contents/Helpers/HanaLimaDriver.app/Contents/MacOS")
+
+    private struct Guest: Sendable {
+        let vm: String
+        let nic = UUID()
+        let mac: MACBytes
+        let ip: String
+        init(_ name: String, _ number: UInt8) {
+            vm = "hanalima-e2e-wl-\(name)"
+            mac = MACBytes([0x02, 0xe2, 0xe0, 0x35, 0, number * 16])!
+            ip = "10.77.0.\(number)"
+        }
+    }
+
+    private let ap = Guest("ap", 1), wpa3 = Guest("s1", 2), wpa2 = Guest("s2", 3)
+    private var guests: [Guest] { [ap, wpa3, wpa2] }
+    private let network = WirelessNetwork(name: "e2e-wireless")
+    private let agents = LaunchAgentManager()
+    private let client = LimaClient(limactlURL: LimaClient.locate()!,
+                                    environment: ProcessInfo.processInfo.environment.merging(["LIMA_DRIVERS_PATH": drivers.path]) { $1 })
+
+    @Test(.timeLimit(.minutes(20)))
+    func guestsTalkOverWiFi() async throws {
+        let helper = ObservationEndToEndTests.bundledHelper
+        try #require(FileManager.default.isExecutableFile(atPath: helper.path), "run scripts/build-app.sh first")
+        let keep = ProcessInfo.processInfo.environment["HANALIMA_E2E_KEEP"] == "1"
+        try network.save()
+        try agents.install(network, helper: helper)
+        E2ECleanup.deleteInstances(guests.map(\.vm))
+        defer {
+            if !keep {
+                E2ECleanup.deleteInstances(guests.map(\.vm), environment: ["LIMA_DRIVERS_PATH": Self.drivers.path])
+                agents.uninstall(network)
+                try? FileManager.default.removeItem(at: WirelessNetwork.definition(of: network.id))
+            }
+        }
+        // One after another by some seconds: three at once have failed to boot for other reasons.
+        try await each { index, guest in
+            try await Task.sleep(for: .seconds(8 * index))
+            try await drain(client.create(CreateOptions(name: guest.vm, template: "ubuntu-26.04", cpus: 2, memoryGiB: 2, diskGiB: 10,
+                                                        vmType: .hanalima, mountNone: true)))
+            try await drain(client.edit(guest.vm, set: [
+                #".vmOpts.hanalima.wireless = {"network":"\#(network.id)","nic":"\#(guest.nic)","mac":"\#(guest.mac)"}"#,
+                ".containerd = {\"system\":false,\"user\":false}",
+            ]))
+            try await drain(client.start(guest.vm))
+            #expect(try await sh(guest, "cat /sys/class/net/wlan0/address /sys/class/net/wlan1/address").split(separator: "\n").map(String.init)
+                == [guest.mac.description, guest.mac.next.description])
+            try await sh(guest, """
+                export DEBIAN_FRONTEND=noninteractive
+                apt-get update -q; apt-get install -qy hostapd wpasupplicant iw iperf3 wireless-regdb
+                systemctl disable --now hostapd wpa_supplicant 2>/dev/null || true
+                iw reg set JP
+                """)
+        }
+
+        try await sh(ap, """
+            cat > /root/ap.conf <<'END'
+            interface=wlan0
+            driver=nl80211
+            ssid=hanalima-e2e
+            country_code=JP
+            wmm_enabled=1
+            hw_mode=a
+            channel=36
+            ieee80211n=1
+            ieee80211ac=1
+            ieee80211ax=1
+            ht_capab=[HT40+][SHORT-GI-20][SHORT-GI-40]
+            vht_oper_chwidth=1
+            vht_oper_centr_freq_seg0_idx=42
+            he_oper_chwidth=1
+            he_oper_centr_freq_seg0_idx=42
+            wpa=2
+            wpa_key_mgmt=WPA-PSK SAE
+            rsn_pairwise=CCMP
+            ieee80211w=1
+            wpa_passphrase=hanalima-test
+            END
+            hostapd -B -f /var/log/hostapd.log /root/ap.conf
+            ip address add \(ap.ip)/24 dev wlan0
+            iperf3 -s -D -p 5201; iperf3 -s -D -p 5202
+            """)
+        try await each { _, guest in
+            guard guest.vm != ap.vm else { return }
+            try await sh(guest, """
+                printf 'ctrl_interface=/run/wpa_supplicant\\nnetwork={\\n ssid="hanalima-e2e"\\n psk="hanalima-test"\\n key_mgmt=\(guest.vm == wpa3.vm ? "SAE" : "WPA-PSK")\\n ieee80211w=1\\n}\\n' > /root/sta.conf
+                ip link set wlan0 up
+                wpa_supplicant -B -i wlan0 -c /root/sta.conf -f /var/log/wpa.log
+                ip address add \(guest.ip)/24 dev wlan0
+                """)
+            try await waitForLink(guest, up: true)
+            #expect(try await sh(guest, "wpa_cli -i wlan0 status").contains(guest.vm == wpa3.vm ? "key_mgmt=SAE" : "key_mgmt=WPA2-PSK"))
+        }
+
+        // Near the access point: fast both ways, at an 802.11ax rate, with the signal the loss gives.
+        #expect(try await sh(wpa3, "iw dev wlan0 link").contains("signal: -30 dBm"))
+        let near = try await speed(wpa3), nearDown = try await speed(wpa3, down: true)
+        #expect(near > 250 && nearDown > 250, "\(near) up, \(nearDown) down (Mbit/s)")
+        // The best of what both can do; the air never chooses less at this distance.
+        let rate = try link(from: wpa3, to: ap)?.rate
+        #expect(rate == "802.11ax 80 MHz MCS11 x2")
+        let ping = try await sh(wpa3, "ping -q -i 0.01 -c 300 \(ap.ip) | tail -2")
+        #expect(ping.contains(" 0% packet loss"), "\(ping)")
+        // Between the stations, by way of the access point.
+        #expect(try await sh(wpa3, "ping -q -i 0.05 -c 20 \(wpa2.ip) | grep loss").contains(" 0% packet loss"))
+
+        // Two stations at the same distance get about the same.
+        async let one = speed(wpa3, port: 5201), two = speed(wpa2, port: 5202)
+        let shares = try await [one, two]
+        #expect(shares.min()! > shares.max()! * 0.7 && shares.reduce(0, +) < near * 1.3, "\(shares) Mbit/s")
+
+        // Farther away, slower, at once and for new connections too; and only that station.
+        try lose(95, wpa3)
+        let far = try await speed(wpa3)
+        #expect(far > 30 && far < near / 2, "\(far) Mbit/s at 95 dB")
+        #expect(try await sh(wpa2, "iw dev wlan0 link").contains("signal: -30 dBm"))
+        try lose(100, wpa3)
+        let farther = try await speed(wpa3)
+        #expect(farther > 5 && farther < far, "\(farther) Mbit/s at 100 dB")
+
+        // Out of reach, and back without anyone's help.
+        try lose(130, wpa3)
+        try await waitForLink(wpa3, up: false)
+        #expect(try await sh(wpa2, "ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
+        try lose(nil, wpa3)
+        try await waitForLink(wpa3, up: true)
+        let back = try await speed(wpa3)
+        #expect(back > 250, "\(back) Mbit/s after coming back")
+
+        // The helper dies. launchd starts another, the drivers connect again, the guests notice little.
+        let label = network.agent.label
+        _ = try? Process.run(URL(filePath: "/bin/launchctl"), arguments: ["kill", "SIGKILL", "gui/\(getuid())/\(label)"]).waitUntilExit()
+        for _ in 0..<150 where (try? WirelessControl.send(.init(), to: network.id).connected.count) != 3 { try await Task.sleep(for: .milliseconds(200)) }
+        #expect(try WirelessControl.send(.init(), to: network.id).connected.count == 3)
+        try await waitForLink(wpa3, up: true)
+        #expect(try await sh(wpa3, "for i in $(seq 60); do ping -q -c 1 -W 1 \(ap.ip) >/dev/null && break; done; ping -q -i 0.05 -c 20 \(ap.ip) | grep loss").contains(" 0% packet loss"))
+        let again = try await speed(wpa3)
+        #expect(again > 250, "\(again) Mbit/s with the new helper")
+
+        #expect(try link(from: wpa3, to: ap)?.rate == rate)
+
+        // A service that starts early at the next boot finds the address in place.
+        try await drain(client.stop(wpa2.vm))
+        try await drain(client.start(wpa2.vm))
+        #expect(try await sh(wpa2, "cat /sys/class/net/wlan0/address") == wpa2.mac.description)
+        #expect(try await sh(wpa2, "udevadm info /sys/class/net/wlan0 | grep ID_NET_LINK_FILE").contains("10-hanalima-wlan0.link"))
+        print("802.11ax: \(near) up, \(nearDown) down; shared \(shares); 95 dB \(far); 100 dB \(farther); back \(back); new helper \(again) Mbit/s\n\(ping)")
+    }
+
+    // MARK: -
+
+    private func each(_ body: @Sendable @escaping (Int, Guest) async throws -> Void) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for (i, guest) in guests.enumerated() { group.addTask { try await body(i, guest) } }
+            try await group.waitForAll()
+        }
+    }
+
+    /// Both ways between a station and the access point.
+    private func lose(_ dB: Double?, _ station: Guest) throws {
+        let up = LossTable.Direction(from: station.nic, to: ap.nic)
+        _ = try WirelessControl.send(.init(changes: [.init(up, dB: dB), .init(up.reversed, dB: dB)]), to: network.id)
+    }
+
+    private func link(from: Guest, to: Guest) throws -> Air.LinkStatistics? {
+        try WirelessControl.send(.init(), to: network.id).links.first { $0.direction == .init(from: from.nic, to: to.nic) }?.statistics
+    }
+
+    private func waitForLink(_ guest: Guest, up: Bool) async throws {
+        let state = try await sh(guest, "for i in $(seq 300); do iw dev wlan0 link | grep -q Connected && s=up || s=down; [ $s = \(up ? "up" : "down") ] && break; sleep 0.1; done; echo $s")
+        #expect(state == (up ? "up" : "down"), "\(guest.vm)")
+    }
+
+    /// Mbit/s of a new TCP connection to the access point's VM, over a few seconds.
+    private func speed(_ guest: Guest, down: Bool = false, port: Int = 5201) async throws -> Double {
+        let json = try await sh(guest, "iperf3 -J -t 4 -O 1 -p \(port) -c \(ap.ip) --connect-timeout 5000 \(down ? "-R" : "")")
+        let end = (try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])?["end"] as? [String: Any]
+        return (((end?["sum_received"] as? [String: Any])?["bits_per_second"] as? Double ?? 0) / 1e5).rounded() / 10
+    }
+
+    @discardableResult
+    private func sh(_ guest: Guest, _ script: String) async throws -> String {
+        let result = try await client.runner.run(["shell", "--workdir=/", guest.vm, "sudo", "bash", "-c", "set -e\n" + script])
+        return result.stdoutString.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func drain(_ stream: AsyncThrowingStream<some Sendable, Error>) async throws { for try await _ in stream {} }
+}

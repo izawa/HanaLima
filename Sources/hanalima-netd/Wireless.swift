@@ -36,9 +36,10 @@ func serveWireless(_ id: UUID, socket: String?, control: String?, idleTimeout: T
 
 /// Connects the `Air` to the clock and the VMs.
 private final class WirelessHub: @unchecked Sendable {
-    /// How long the clock sleeps at least. Frames follow each other within tens of microseconds;
-    /// they come out in small groups, as real radios send them too.
-    private static let step = 100.0
+    /// How long the clock sleeps while something is on the air. At least: frames follow each other
+    /// within tens of microseconds, and come out in small groups, as real radios send them too.
+    /// At most: a shorter frame may start on another frequency meanwhile.
+    private static let steps = 100.0...500.0
 
     private let lock = NSCondition()
     private var air: Air
@@ -66,8 +67,7 @@ private final class WirelessHub: @unchecked Sendable {
             let now = Self.now, due = air.nextDue!
             if due <= now { pass(air.advance(to: now)) }
             lock.unlock()
-            let sleep = UInt64(max(due - now, Self.step) * 1000)
-            var wait = timespec(tv_sec: Int(sleep / 1_000_000_000), tv_nsec: Int(sleep % 1_000_000_000))
+            var wait = timespec(tv_sec: 0, tv_nsec: Int(min(max(due - now, Self.steps.lowerBound), Self.steps.upperBound) * 1000))
             nanosleep(&wait, nil)
         }
     }
@@ -89,14 +89,16 @@ private final class WirelessHub: @unchecked Sendable {
         let port: Air.PortID? = lock.withLock {
             lastPort += 1
             guard hello.version == WirelessRelay.version, air.connect(lastPort, nic: hello.nic) else { return nil }
+            // Before any frame from the air.
+            client.send([Self.encoded(.init())])
             clients[lastPort] = client
             return lastPort
         }
-        let refusal = port != nil ? nil : hello.version == WirelessRelay.version
-            ? "another VM is using this wireless NIC (a copy?)" : "the VM's driver speaks version \(hello.version), this helper \(WirelessRelay.version)"
-        client.send([Array((try? JSONEncoder().encode(WirelessRelay.Answer(refusal: refusal))) ?? Data())])
         guard let port else {
-            log("NIC \(hello.nic) refused: \(refusal ?? "")")
+            let refusal = hello.version == WirelessRelay.version
+                ? "another VM is using this wireless NIC (a copy?)" : "the VM's driver speaks version \(hello.version), this helper \(WirelessRelay.version)"
+            client.send([Self.encoded(.init(refusal: refusal))])
+            log("NIC \(hello.nic) refused: \(refusal)")
             return client.finish()
         }
         log("NIC \(hello.nic) connected")
@@ -116,6 +118,8 @@ private final class WirelessHub: @unchecked Sendable {
         client.finish()
         log("NIC \(hello.nic) disconnected")
     }
+
+    private static func encoded(_ answer: WirelessRelay.Answer) -> [UInt8] { Array((try? JSONEncoder().encode(answer)) ?? Data()) }
 
     /// The control socket's answer to one line.
     func answer(_ line: Data) -> Data? {
@@ -167,7 +171,11 @@ private final class WirelessClient: @unchecked Sendable {
             lock.lock()
             while queue.isEmpty, !isOver { lock.wait() }
             var bytes: [UInt8] = []
-            queue.drain { bytes += WirelessRelay.framed($0); return bytes.count < 1 << 18 }
+            queue.drain { message in
+                guard bytes.count < 1 << 18 else { return false }
+                bytes += WirelessRelay.framed(message)
+                return true
+            }
             lock.unlock()
             guard !bytes.isEmpty, WirelessRelay.write(bytes, to: fd) else { break }
         }

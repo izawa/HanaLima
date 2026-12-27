@@ -78,7 +78,7 @@ import Testing
         }
         let guests = try nics.map { try WirelessRelay.connect(nic: $0, to: socket) }
         defer { guests.forEach { close($0) } }
-        for fd in guests { NetdControl.setTimeout(5, of: fd) }
+        for fd in guests { NetdControl.setTimeouts(read: 5, write: 5, of: fd) }
         // A copy of a VM has the same NIC.
         #expect(throws: NetdControl.Failure.self) { close(try WirelessRelay.connect(nic: nics[0], to: socket)) }
 
@@ -108,6 +108,21 @@ import Testing
         #expect(state.losses.isEmpty && Set(state.connected.map(\.id)) == Set(nics))
         #expect(state.links.first { $0.direction == away }?.statistics.failed == 1)
         #expect(try send(0, tag: 4))
+
+        // More than the helper writes in one go: each frame arrives once.
+        _ = try #require(WirelessRelay.read(from: guests[1]))
+        for i in 0..<400 {
+            let frame: [UInt8] = [8, 0, 0, 0] + macs[1].bytes + macs[0].bytes + macs[0].bytes + [UInt8(i & 255), UInt8(i >> 8)] + [UInt8](repeating: 0, count: 1500)
+            let t = HwsimMessage.Transmission(radio: Air.firstRadio, frame: frame, flags: 0, attempts: [.init(index: 11, count: 3)],
+                                              cookie: [0, 0, 0, 0, 0, 0, 0, 0], frequency: 2412)
+            #expect(WirelessRelay.write(WirelessRelay.framed(HwsimMessageTests.encoded(t)), to: guests[0]))
+        }
+        var arrived: [Int] = []
+        while arrived.last != 399 {
+            let message = try #require(WirelessRelay.read(from: guests[1])), frame = try #require(attributes(message)[3])
+            arrived.append(Int(frame[22]) | Int(frame[23]) << 8)
+        }
+        #expect(arrived == Array(0..<400))
 
         // The NIC may come back once it has gone.
         shutdown(guests[0], SHUT_RDWR)

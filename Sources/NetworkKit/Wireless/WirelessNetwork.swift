@@ -73,16 +73,17 @@ public enum WirelessRelay {
         public init(refusal: String? = nil) { self.refusal = refusal }
     }
 
-    /// Connects a NIC to its network's helper, which launchd starts if need be. The caller closes the socket.
+    /// Connects a NIC to its network's helper, which launchd starts if need be. The caller closes the
+    /// socket, whose writes fail after 5 seconds with a helper that has stopped reading.
     public static func connect(nic: UUID, to socket: URL) throws -> Int32 {
         let fd = try NetdControl.connect(to: socket.path)
         do {
-            NetdControl.setTimeout(10, of: fd)
+            NetdControl.setTimeouts(read: 10, write: 5, of: fd)
             guard write(framed(Array(try JSONEncoder().encode(Hello(nic: nic)))), to: fd), let answer = read(from: fd) else {
                 throw NetdControl.Failure(message: "the helper closed the connection")
             }
             if let refusal = try JSONDecoder().decode(Answer.self, from: Data(answer)).refusal { throw NetdControl.Failure(message: refusal) }
-            NetdControl.setTimeout(0, of: fd)
+            NetdControl.setTimeouts(read: 0, write: 5, of: fd)
             return fd
         } catch {
             close(fd)
