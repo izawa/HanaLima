@@ -8,8 +8,8 @@ import WirelessKit
 @MainActor @Observable
 final class WirelessMonitor {
     private(set) var response: WirelessControl.Response?
-    /// When `response` came.
-    private(set) var answered = Date.distantPast
+    /// When `response` came, on a clock that stops while the Mac sleeps, as the helper's does.
+    private(set) var answered = SuspendingClock.now
     private(set) var failure: String?
     private var waiting: [LossTable.Direction: Double] = [:]
     private var sent: [LossTable.Direction: Double] = [:]

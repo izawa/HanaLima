@@ -153,10 +153,10 @@ private struct ScenarioPlayhead: View {
         if let scenario = monitor.response?.scenario, scenario.id == run {
             GeometryReader { geometry in
                 if let plot = proxy.plotFrame.map({ geometry[$0] }) {
-                    TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
-                        let seconds = min(max(scenario.elapsed + timeline.date.timeIntervalSince(monitor.answered), 0), scenario.duration)
+                    TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
+                        let seconds = min(max(scenario.elapsed + (SuspendingClock.now - monitor.answered) / .seconds(1), 0), scenario.duration)
                         if let x = proxy.position(forX: seconds) {
-                            Rectangle().fill(.primary).frame(width: 1, height: plot.height)
+                            Rectangle().fill(.primary).frame(width: 2, height: plot.height + 8)
                                 .position(x: plot.minX + x, y: plot.midY)
                             ForEach(curves) { curve in
                                 if let y = curve.loss(at: seconds).flatMap({ proxy.position(forY: $0) }) {
@@ -167,7 +167,7 @@ private struct ScenarioPlayhead: View {
                             Text("\(seconds.formatted(.number.precision(.fractionLength(1)))) 秒")
                                 .font(.caption).monospacedDigit()
                                 // Above the plot, and left of the axis's label there.
-                                .position(x: plot.minX + min(max(x, 24), plot.width - 50), y: plot.minY - 10)
+                                .position(x: plot.minX + min(max(x, 24), plot.width - 50), y: plot.minY - 13)
                         }
                     }
                 }
