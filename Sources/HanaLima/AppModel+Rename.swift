@@ -25,6 +25,7 @@ extension AppModel {
             return String(localized: "救出起動かインストールで動いている間は名前を変更できません。")
         }
         if pendingInstall(name) != nil { return String(localized: "OS のインストールが終わると名前を変更できます。") }
+        if case .unrecognized = diskPlacement(of: inst) { return Self.unrecognizedDiskText }
         if case .missing = diskPlacement(of: inst) {
             return String(localized: "ディスクのある外付けドライブを接続すると名前を変更できます。")
         }
@@ -64,6 +65,7 @@ extension AppModel {
         operations[name] = Operation(kind: .rename)
         operations[newName] = Operation(kind: .rename)
         renameGeneration += 1
+        let id = metadata[name]?.id
         let task = Task {
             do {
                 try await InstanceRename.run(inst, to: newName, client: client) { entry in
@@ -72,11 +74,13 @@ extension AppModel {
                 operations[name] = nil
                 operations[newName] = nil
                 moveNameKeyedState(from: name, to: newName)
+                if let id { agentHost.agentState.renameVM(id, to: newName) }
             } catch let error as InstanceRename.FinishError {
                 // Renamed; only the rest failed (retried at the next launch).
                 operations[name] = nil
                 operations[newName] = nil
                 moveNameKeyedState(from: name, to: newName)
+                if let id { agentHost.agentState.renameVM(id, to: newName) }
                 alert = AlertMessage(title: String(localized: "「\(name)」を「\(newName)」に変更しましたが、残りの処理に失敗しました"),
                                      message: error.localizedDescription)
             } catch {

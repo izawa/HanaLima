@@ -124,6 +124,8 @@ struct InstanceDetailView: View {
                 Text("仮想マシンのディスクを含むすべてのデータが削除されます。外部の保存先 \(url.deletingLastPathComponent().path) にあるディスクも削除します。この操作は取り消せません。")
             case .missing(let url):
                 Text("仮想マシンの設定などが削除されます。外付けドライブが接続されていないため、\(url.deletingLastPathComponent().path) にあるディスクは残ります（あとで手作業で削除してください）。この操作は取り消せません。")
+            case .unrecognized(let url):
+                Text("仮想マシンの設定などが削除されます。\(url.deletingLastPathComponent().path) にあるディスクは、登録したものと違うため残ります。この操作は取り消せません。")
             }
             }
         }
@@ -274,6 +276,11 @@ private struct InstanceNoticeBanner: View {
         } else if case .missing(let url) = model.diskPlacement(of: instance) {
             banner(icon: "externaldrive.badge.xmark", color: .red,
                    text: String(localized: "ディスクの保存先 \(url.deletingLastPathComponent().path) が見つかりません。外付けドライブを接続してください。")) {
+                EmptyView()
+            }
+        } else if case .unrecognized(let url) = model.diskPlacement(of: instance) {
+            banner(icon: "externaldrive.badge.questionmark", color: .red,
+                   text: String(localized: "\(url.deletingLastPathComponent().path) にあるディスクは、この仮想マシンのものとして登録したディスクと違います。確かめるまで起動できません。「設定」タブの「ディスクの保存場所」を見てください。")) {
                 EmptyView()
             }
         } else if !deleted.isEmpty {

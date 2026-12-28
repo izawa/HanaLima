@@ -621,6 +621,8 @@ struct SidebarRow: View {
             parts.append(String(localized: "ディスクを共有"))
         } else if case .missing = model.diskPlacement(of: instance) {
             parts.append(String(localized: "ディスクが見つからない"))
+        } else if case .unrecognized = model.diskPlacement(of: instance) {
+            parts.append(String(localized: "ディスクが違う"))
         } else if !model.deletedNetworkSockets(of: instance).isEmpty {
             parts.append(String(localized: "NIC の接続先なし"))
         } else if instance.isRunning, !(model.restartNeeded[name] ?? []).isEmpty {

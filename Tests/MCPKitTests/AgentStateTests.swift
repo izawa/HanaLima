@@ -28,6 +28,9 @@ struct AgentStateTests {
         // A retry of a finished request still finds its job; numbering goes on.
         #expect(try again.jobs.existing(key: "a", tool: "apply", input: [:])?.state == .succeeded)
         #expect(try again.jobs.submit(key: "c", tool: "apply", input: [:], summary: "c", needsApproval: false).job.id == "j3")
+        again.renameVM(id, to: "gw")
+        again.renameVM(UUID(), to: "x")
+        #expect(AgentState(url: url).ownedVMs.values.map(\.name) == ["gw"])
         again.forgetVM(id)
         #expect(AgentState(url: url).ownsVM(id) == false)
     }

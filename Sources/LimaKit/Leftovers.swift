@@ -60,13 +60,13 @@ public enum Leftovers {
 
     /// Deletes a leftover, then tidies up the folder that held it if that is now empty.
     public static func remove(_ leftover: Leftover) throws {
+        if leftover.kind == .externalDisk {
+            guard try ExternalDisk.removeFolder(leftover.url, opened: OpenFolder(leftover.url)) else { throw CocoaError(.fileWriteNoPermission) }
+            return
+        }
         try FileManager.default.removeItem(at: leftover.url)
         let parent = leftover.url.deletingLastPathComponent()
-        let tidy = switch leftover.kind {
-        case .snapshots: parent.lastPathComponent == DiskSnapshot.localFolderName
-        case .externalDisk: ExternalDisk.isDisksFolder(parent)
-        }
-        if tidy, (try? FileManager.default.contentsOfDirectory(atPath: parent.path))?.allSatisfy({ $0 == ".DS_Store" }) == true {
+        if parent.lastPathComponent == DiskSnapshot.localFolderName, (try? FileManager.default.contentsOfDirectory(atPath: parent.path))?.allSatisfy({ $0 == ".DS_Store" }) == true {
             try? FileManager.default.removeItem(at: parent)
         }
     }

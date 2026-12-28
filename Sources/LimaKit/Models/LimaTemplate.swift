@@ -29,6 +29,9 @@ public struct LimaTemplate: Hashable, Sendable, Identifiable {
         return TemplateCatalog.family(of: baseName)?.version != nil ? baseName : nil
     }
 
+    /// Whether `text` can be a `creationImage`: a record can hold one from a VM file someone else made.
+    public static func isImageName(_ text: String) -> Bool { text.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._+-]{0,63}/) != nil }
+
     /// The name without the `experimental/` directory.
     var baseName: String { name.split(separator: "/").last.map(String.init) ?? name }
 

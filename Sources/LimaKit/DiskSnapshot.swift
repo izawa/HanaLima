@@ -29,8 +29,10 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
     static let externalFolderName = "snapshots"
     static let infoName = "snapshot.json"
     static let efiName = "vz-efi"
+    /// The store is 128 KiB; a drive can hold anything under its name.
+    static let maxEFIBytes = 64 << 20
 
-    /// Where `instanceDir`'s snapshots are kept; nil while a moved disk's drive is away, or (for
+    /// Where `instanceDir`'s snapshots are kept; nil while a moved disk's drive is away (or another is in its place), or (for
     /// a local disk) when the VM has no record yet and `createRecord` is false.
     public static func folder(instanceDir: URL, createRecord: Bool = false) -> URL? {
         switch ExternalDisk.placement(instanceDir: instanceDir) {
@@ -43,7 +45,7 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
             return record.map { localFolder(limaHome: instanceDir.deletingLastPathComponent(), id: $0.id) }
         case .external(let disk):
             return disk.deletingLastPathComponent().appending(path: externalFolderName, directoryHint: .isDirectory)
-        case .missing:
+        case .missing, .unrecognized:
             return nil
         }
     }
@@ -66,54 +68,83 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
     static func list(in folder: URL) -> [DiskSnapshot] {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return [] }
         return entries.compactMap { dir in
-            guard let data = try? Data(contentsOf: dir.appending(path: infoName)) else { return nil }
-            return try? decoder.decode(DiskSnapshot.self, from: data)
+            guard let data = try? OpenFolder(dir).read(infoName, limit: maxInfoBytes),
+                  let info = try? decoder.decode(DiskSnapshot.self, from: data), info.id.uuidString == dir.lastPathComponent else { return nil }
+            return info
         }
         .sorted { $0.createdAt < $1.createdAt }
     }
 
+    /// `folder` held open, made if `creating`. On a drive, `snapshots` must be a real folder in the disk's.
+    private static func openFolder(instanceDir: URL, disk: ExternalDisk.Opened, creating: Bool = false) throws -> OpenFolder {
+        guard let url = folder(instanceDir: instanceDir, createRecord: creating) else { throw failure(String(localized: "ディスクが見つかりません。")) }
+        if case .local = ExternalDisk.placement(instanceDir: instanceDir) {
+            if creating { try PrivateFolder.create(url) }
+            return try OpenFolder(url)
+        }
+        return try creating ? disk.folder.makeFolder(externalFolderName) : disk.folder.folder(externalFolderName)
+    }
+
     /// Saves the current disk. The instance must be stopped.
     public static func create(instanceDir: URL, name: String) throws -> DiskSnapshot {
-        guard let folder = folder(instanceDir: instanceDir, createRecord: true) else { throw failure(String(localized: "ディスクが見つかりません。")) }
+        let disk = try ExternalDisk.open(instanceDir: instanceDir)
         let snapshot = DiskSnapshot(name: name, instance: instanceDir.lastPathComponent)
-        let dir = folder.appending(path: snapshot.id.uuidString, directoryHint: .isDirectory)
-        let fm = FileManager.default
-        try PrivateFolder.create(dir)
+        let info = try encoder.encode(snapshot)
+        // One the list wouldn't read back could be neither restored nor deleted.
+        guard info.count <= maxInfoBytes else { throw failure(String(localized: "スナップショットの名前が長すぎます。")) }
+        let folder = try openFolder(instanceDir: instanceDir, disk: disk, creating: true)
+        let dir = try folder.makeFolder(snapshot.id.uuidString)
         do {
-            try cloneFile(ExternalDisk.diskURL(instanceDir: instanceDir).resolvingSymlinksInPath(), to: dir.appending(path: "disk"))
-            let efi = instanceDir.appending(path: efiName)
-            if fm.fileExists(atPath: efi.path) { try fm.copyItem(at: efi, to: dir.appending(path: efiName)) }
-            try encoder.encode(snapshot).write(to: dir.appending(path: infoName))
+            try clone(disk.file, as: "disk", in: dir)
+            if let efi = try OpenFolder(instanceDir).read(efiName, limit: maxEFIBytes) { try dir.write(efi, to: efiName, replacing: false) }
+            try dir.write(info, to: infoName, replacing: false)
         } catch {
-            try? fm.removeItem(at: dir)
+            remove(snapshot.id.uuidString, in: folder)
             throw error
         }
         return snapshot
     }
 
+    static let restoringName = "disk.hanalima-restoring"
+    private static let maxInfoBytes = 64 << 10
+
+    private static func remove(_ name: String, in folder: OpenFolder) {
+        guard let dir = try? folder.folder(name) else { return }
+        for file in ["disk", efiName, infoName, ".DS_Store"] { dir.remove(file) }
+        unlinkat(folder.fd, name, AT_REMOVEDIR)
+    }
+
+    /// Deletes the snapshots kept next to a moved disk, in `folder`.
+    static func removeAll(in folder: OpenFolder) {
+        guard let snapshots = try? folder.folder(externalFolderName) else { return }
+        for name in snapshots.names where UUID(uuidString: name) != nil { remove(name, in: snapshots) }
+        snapshots.remove(".DS_Store")
+        unlinkat(folder.fd, externalFolderName, AT_REMOVEDIR)
+    }
+
     /// Puts `snapshot` of `sourceDir` in place of `targetDir`'s disk (the same instance, or a
     /// copy of it made with `limactl clone`). The target must be stopped. The snapshot stays.
     public static func restore(_ snapshot: DiskSnapshot, of sourceDir: URL, into targetDir: URL) throws {
-        guard let folder = folder(instanceDir: sourceDir) else { throw failure(String(localized: "ディスクが見つかりません。")) }
-        let dir = folder.appending(path: snapshot.id.uuidString, directoryHint: .isDirectory)
-        let disk = ExternalDisk.diskURL(instanceDir: targetDir).resolvingSymlinksInPath()
-        guard FileManager.default.fileExists(atPath: disk.path) else { throw failure(String(localized: "ディスクが見つかりません。")) }
-        // The disk may have been enlarged since: keep the larger length (the extension is a hole;
-        // the guest grows its partition at boot, as after a resize).
-        let currentLength = length(disk)
-        let restoring = disk.deletingLastPathComponent().appending(path: "disk.hanalima-restoring")
-        try? FileManager.default.removeItem(at: restoring)
-        try cloneFile(dir.appending(path: "disk"), to: restoring)
-        if length(restoring) < currentLength { _ = truncate(restoring.path, off_t(currentLength)) }
-        try replace(disk, with: restoring)
-        let efi = dir.appending(path: efiName)
-        if FileManager.default.fileExists(atPath: efi.path) {
-            let target = targetDir.appending(path: efiName)
-            let temp = targetDir.appending(path: "vz-efi.hanalima-restoring")
-            try? FileManager.default.removeItem(at: temp)
-            try FileManager.default.copyItem(at: efi, to: temp)
-            try replace(target, with: temp)
+        let dir = try openFolder(instanceDir: sourceDir, disk: ExternalDisk.open(instanceDir: sourceDir)).folder(snapshot.id.uuidString)
+        // Everything that is put in place is read before anything is replaced.
+        let saved = try dir.file("disk")
+        let efi = try dir.read(efiName, limit: maxEFIBytes)
+        let disk = try ExternalDisk.open(instanceDir: targetDir)
+        let restoring = restoringName
+        disk.folder.remove(restoring)
+        try clone(saved, as: restoring, in: disk.folder)
+        do {
+            // The disk may have been enlarged since: keep the larger length (the extension is a hole;
+            // the guest grows its partition at boot, as after a resize).
+            if saved.length < disk.file.length {
+                guard truncateFile(restoring, in: disk.folder, to: disk.file.length) else { throw CheckedFile.systemError() }
+            }
+            try disk.folder.rename(restoring, to: disk.url.lastPathComponent, replacing: true)
+        } catch {
+            disk.folder.remove(restoring)
+            throw failure(String(localized: "ファイルを置き換えられませんでした: \(error.localizedDescription)"))
         }
+        if let efi { try OpenFolder(targetDir).write(efi, to: efiName, replacing: true) }
         forgetPinnedHostKey(instanceDir: targetDir)
     }
 
@@ -155,23 +186,22 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
 
     /// An APFS clone: only within a volume, and only on APFS (a byte copy would defeat the point).
     static func cloneFile(_ source: URL, to destination: URL) throws {
-        guard clonefile(source.path, destination.path, 0) == 0 else {
-            let reason = String(cString: strerror(errno))
-            throw failure(String(localized: "APFS のクローンを作れませんでした（\(reason)）。ディスクのあるボリュームが APFS でない可能性があります。"))
-        }
+        guard clonefile(source.path, destination.path, 0) == 0 else { throw cloneFailure(CheckedFile.systemError()) }
     }
 
-    private static func replace(_ target: URL, with replacement: URL) throws {
-        guard rename(replacement.path, target.path) == 0 else {
-            let reason = String(cString: strerror(errno))
-            try? FileManager.default.removeItem(at: replacement)
-            throw failure(String(localized: "ファイルを置き換えられませんでした: \(reason)"))
-        }
+    private static func clone(_ source: OpenFile, as name: String, in folder: OpenFolder) throws {
+        do { try folder.clone(source, as: name) } catch { throw cloneFailure(error) }
     }
 
-    private static func length(_ url: URL) -> Int {
-        var info = stat()
-        return stat(url.path, &info) == 0 ? Int(info.st_size) : 0
+    private static func cloneFailure(_ error: any Error) -> ExternalDisk.Failure {
+        failure(String(localized: "APFS のクローンを作れませんでした（\(error.localizedDescription)）。ディスクのあるボリュームが APFS でない可能性があります。"))
+    }
+
+    private static func truncateFile(_ name: String, in folder: OpenFolder, to length: Int64) -> Bool {
+        let fd = openat(folder.fd, name, O_WRONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        return ftruncate(fd, length) == 0
     }
 
     private static func failure(_ message: String) -> ExternalDisk.Failure { ExternalDisk.Failure(message: message) }

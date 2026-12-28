@@ -23,7 +23,7 @@ extension AppModel {
         var shared: [String: String] = [:]
         for inst in instances where current[inst.name]?.externalURL != nil {
             let dir = URL(filePath: inst.dir, directoryHint: .isDirectory)
-            ExternalDisk.claimIfOrphaned(instanceDir: dir, name: inst.name)
+            ExternalDisk.claim(instanceDir: dir, name: inst.name)
             ExternalDisk.closeToOthers(instanceDir: dir)
             if let owner = ExternalDisk.owner(sharingWith: dir) {
                 shared[inst.name] = instances.first { ExternalDisk.samePath(URL(filePath: $0.dir), owner) }?.name ?? owner.lastPathComponent
@@ -45,8 +45,7 @@ extension AppModel {
 
     /// Space the disk takes now (follows a link to a moved disk).
     func diskAllocatedSize(of instance: LimaInstance) -> Int64 {
-        let disk = ExternalDisk.diskURL(instanceDir: URL(filePath: instance.dir))
-        return StorageReport.allocatedSize(of: disk.resolvingSymlinksInPath())
+        StorageReport.allocatedSize(of: diskPlacement(of: instance).externalURL ?? ExternalDisk.diskURL(instanceDir: instance.instanceDir))
     }
 
     /// A VM whose disk is on a drive that isn't connected can't start; say so instead of letting
@@ -67,7 +66,16 @@ extension AppModel {
             return AlertMessage(title: String(localized: "「\(name)」は「\(owner)」とディスクを共有しています"),
                                 message: String(localized: "このまま起動すると「\(owner)」のディスクを書き換えてしまいます。「設定」タブの「ディスクを独立させる」で、この仮想マシン専用のディスクを作ってから起動してください。"))
         }
-        guard let inst = instance(named: name), case .missing(let url) = diskPlacement(of: inst) else { return nil }
+        // Read now, not from the last refresh: this is asked just before the disk is used.
+        guard let inst = instance(named: name) else { return nil }
+        let url: URL
+        switch Self.placement(of: inst) {
+        case .local, .external: return nil
+        case .unrecognized(let disk):
+            return AlertMessage(title: String(localized: "「\(name)」のディスクは、登録したものと違います"),
+                                message: ExternalDisk.unrecognizedMessage(disk) + "\n" + String(localized: "心当たりがあれば、「設定」タブの「ディスクの保存場所」で、このディスクを使うことを選べます。"))
+        case .missing(let disk): url = disk
+        }
         return AlertMessage(title: String(localized: "「\(name)」のディスクが見つかりません"),
                             message: String(localized: "ディスクの保存先 \(url.deletingLastPathComponent().path) が見つかりません。外付けドライブを接続してから、もう一度起動してください。"))
     }
@@ -102,6 +110,18 @@ extension AppModel {
             try await ExternalDisk.separate(instanceDir: dir, name: name, progress: progress)
         } completion: { _ in }
     }
+
+    /// Registers what is at the link as the VM's disk, after the user checked it.
+    func acceptDisk(_ name: String) {
+        guard let inst = instance(named: name), !inst.isRunning, !isBusy(name) else { return }
+        do { try ExternalDisk.accept(instanceDir: inst.instanceDir, name: name) } catch {
+            alert = AlertMessage(title: String(localized: "このディスクは使えません"), message: error.localizedDescription)
+        }
+        updateDiskPlacements()
+    }
+
+    /// Why nothing that needs the disk works meanwhile.
+    nonisolated static var unrecognizedDiskText: String { String(localized: "外付けドライブのディスクが、登録したものと違います。「設定」タブの「ディスクの保存場所」で確かめるまで使えません。") }
 
     func cancelDiskMove(_ name: String) {
         diskMoveTasks[name]?.cancel()
@@ -141,15 +161,18 @@ extension AppModel {
 
     /// After `limactl delete` (which removes only the link): delete the moved disk too, or say
     /// where it was left when the drive is away.
-    func cleanUpExternalDisk(after name: String, placement: DiskPlacement, instanceDir: URL) {
+    func cleanUpExternalDisk(after name: String, placement: DiskPlacement, key: String?, instanceDir: URL) {
         switch placement {
         case .local:
             break
         case .external(let url):
-            if !ExternalDisk.removeExternalFolder(of: url, for: instanceDir) {
+            if !ExternalDisk.removeExternalFolder(of: url, for: instanceDir, key: key) {
                 alert = AlertMessage(title: String(localized: "外部のディスクを削除できませんでした"),
                                      message: String(localized: "\(url.deletingLastPathComponent().path) を手作業で削除してください。"))
             }
+        case .unrecognized(let url):
+            alert = AlertMessage(title: String(localized: "外部のディスクは残っています"),
+                                 message: String(localized: "登録したディスクと違うため、\(url.deletingLastPathComponent().path) は削除していません。不要なら、中身を確かめてから手作業で削除してください。"))
         case .missing(let url):
             alert = AlertMessage(title: String(localized: "外部のディスクは残っています"),
                                  message: String(localized: "ドライブが接続されていなかったため、\(url.deletingLastPathComponent().path) は削除していません。ドライブを接続して、手作業で削除してください。"))

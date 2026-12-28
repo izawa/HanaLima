@@ -22,6 +22,7 @@ extension AppModel {
         if metadata[name]?.pendingIsolation == true { return String(localized: "一度起動して停止し、最初の準備が済むと書き出せます。") }
         if isHibernated(name) { return String(localized: "休止中は書き出せません。起動して再開してから停止するか、保存した状態を捨ててください。") }
         if sharedDiskOwners[name] != nil { return String(localized: "ほかの仮想マシンとディスクを共有しているあいだは書き出せません。") }
+        if case .unrecognized = diskPlacement(of: inst) { return Self.unrecognizedDiskText }
         if case .missing = diskPlacement(of: inst) { return String(localized: "ディスクのある外付けドライブを接続すると書き出せます。") }
         return nil
     }

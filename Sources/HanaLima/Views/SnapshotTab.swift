@@ -19,7 +19,10 @@ struct SnapshotTab: View {
     private var canOperate: Bool { !instance.isRunning && !busy }
 
     var body: some View {
-        if instance.vmType?.lowercased() != "qemu" {
+        if case .unrecognized(let url) = model.diskPlacement(of: instance) {
+            ContentUnavailableView("登録したディスクと違います", systemImage: "externaldrive.badge.questionmark",
+                                   description: Text(ExternalDisk.unrecognizedMessage(url)))
+        } else if instance.vmType?.lowercased() != "qemu" {
             DiskSnapshotContent(instance: instance)
         } else {
             content

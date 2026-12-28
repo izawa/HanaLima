@@ -17,6 +17,10 @@ extension AppModel {
             records[inst.name] = metadata[inst.name]
         }
         if records != metadata { metadata = records }
+        // A rename outside the app and a CLI copy whose original is gone look the same, and the copy
+        // may hold the user's work: neither stays MCP's.
+        let state = agentHost.agentState
+        for (name, record) in records where state.ownedVMs[record.id].map({ $0.name != name }) == true { state.forgetVM(record.id) }
     }
 
     /// Records how HanaLima created `name` (the listing has already given it a bare record).
@@ -52,7 +56,7 @@ extension AppModel {
     func copyBlocker(_ name: String) -> String? { copyBlock(name)?.text }
 
     enum CopyBlock {
-        case missing, running, busy, installing, isolating, hibernated, diskMissing
+        case missing, running, busy, installing, isolating, hibernated, diskMissing, diskUnrecognized
         var text: String {
             switch self {
             case .missing: ""
@@ -62,6 +66,7 @@ extension AppModel {
             case .isolating: String(localized: "隔離の準備中は複製できません。一度起動して停止し、NIC 0 が外れると複製できます。")
             case .hibernated: String(localized: "休止中は複製できません。起動して再開するか、保存した状態を捨ててください。")
             case .diskMissing: String(localized: "ディスクのある外付けドライブを接続すると複製できます。")
+            case .diskUnrecognized: AppModel.unrecognizedDiskText
             }
         }
         /// For MCP, in English.
@@ -74,6 +79,7 @@ extension AppModel {
             case .isolating: "NIC 0 isn't removed yet: start it once and stop it when it has booted"
             case .hibernated: "hibernated; start it or discard the saved state first"
             case .diskMissing: "the external drive with its disk isn't connected"
+            case .diskUnrecognized: "what is on the external drive isn't the disk registered for it; the user can check it in the app"
             }
         }
     }
@@ -86,6 +92,7 @@ extension AppModel {
         if isIsolationPending(name) { return .isolating }
         if isHibernated(name) { return .hibernated }
         if case .missing = diskPlacement(of: inst) { return .diskMissing }
+        if case .unrecognized = diskPlacement(of: inst) { return .diskUnrecognized }
         return nil
     }
 

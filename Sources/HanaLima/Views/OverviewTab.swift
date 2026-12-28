@@ -104,6 +104,8 @@ struct OverviewTab: View {
                         Text("\(Formatting.bytes(instance.disk))（外部: \(DiskLocationText.describe(url))）")
                     case .missing:
                         Text("\(Formatting.bytes(instance.disk))（外部・見つかりません）").foregroundStyle(.red)
+                    case .unrecognized:
+                        Text("\(Formatting.bytes(instance.disk))（外部・登録したディスクと違います）").foregroundStyle(.red)
                     }
                 }
                 if let disks = instance.additionalDisks, !disks.isEmpty {

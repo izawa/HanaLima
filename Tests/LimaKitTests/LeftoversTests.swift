@@ -43,10 +43,10 @@ import Testing
         try link(renamed, to: try movedDisk(base, "old-name", owner: home.appending(path: "old-name")))
 
         // Deleted with limactl: its snapshots and its moved disk remain.
-        let gone = UUID()
-        let snapDir = home.appending(path: "_hanalima-snapshots/\(gone)/\(UUID())", directoryHint: .isDirectory)
+        let gone = UUID(), snapshot = DiskSnapshot(name: "x", instance: "gone")
+        let snapDir = home.appending(path: "_hanalima-snapshots/\(gone)/\(snapshot.id)", directoryHint: .isDirectory)
         try fm.createDirectory(at: snapDir, withIntermediateDirectories: true)
-        try JSONEncoder.iso.encode(DiskSnapshot(name: "x", instance: "gone")).write(to: snapDir.appending(path: "snapshot.json"))
+        try JSONEncoder.iso.encode(snapshot).write(to: snapDir.appending(path: "snapshot.json"))
         _ = try movedDisk(base, "gone", owner: home.appending(path: "gone"))
         // Not HanaLima's (no marker): never touched.
         try fm.createDirectory(at: base.appending(path: "mine"), withIntermediateDirectories: true)

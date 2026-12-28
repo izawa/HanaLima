@@ -133,7 +133,7 @@ public enum InstanceRename {
     /// rename a quit cut short), and points the record at the new folder without the flag.
     public static func finish(instanceDir: URL, name: String, client: LimaClient, registerAutostart: Bool? = nil) async throws {
         // First, and whatever fails later: until then a CLI copy sharing the disk could take it.
-        ExternalDisk.claimIfOrphaned(instanceDir: instanceDir, name: name)
+        ExternalDisk.claim(instanceDir: instanceDir, name: name)
         // Point the record here at once (not at the next listing), before anything can fail:
         // a CLI copy of the old folder could otherwise take its id.
         if var record = InstanceMetadata.load(instanceDir: instanceDir),

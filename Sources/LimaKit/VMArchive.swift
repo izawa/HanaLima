@@ -109,7 +109,7 @@ public enum VMArchive {
         let config = instance.config
         guard let user = config?["user"], let name = user["name"]?.stringValue, let uid = user["uid"]?.intValue,
               let home = user["home"]?.stringValue else { throw Problem.noGuestUser }
-        let disk = ExternalDisk.diskURL(instanceDir: instance.instanceDir).resolvingSymlinksInPath()
+        guard let disk = try? ExternalDisk.open(instanceDir: instance.instanceDir).url else { throw Problem.diskMissing }
         let efi = instance.instanceDir.appending(path: efiName)
         guard let diskSize = fileSize(disk), let memory = instance.memory, let cpus = instance.cpus else { throw Problem.diskMissing }
         // The driver makes vz-efi at the first start.
@@ -137,7 +137,7 @@ public enum VMArchive {
             containerdUser: config?["containerd"]?["user"]?.boolValue ?? false,
             display: config?["video"]?["display"]?.stringValue,
             usernet: instance.usesUsernet, sshOverVsock: config?["ssh"]?["overVsock"]?.boolValue,
-            creationImage: record?.creationImage, observedOS: record?.lastObservedOS?.name, omitted: omitted)
+            creationImage: record?.creationImage.flatMap { LimaTemplate.isImageName($0) ? $0 : nil }, observedOS: record?.lastObservedOS?.name, omitted: omitted)
         try validate(manifest)
         return manifest
     }
@@ -168,7 +168,8 @@ public enum VMArchive {
         try require(m.user.comment.map { isPlainText($0) && !$0.contains(":") } ?? true, "user.comment")
         try require(m.display.map { $0.wholeMatch(of: /[a-z0-9-]{1,32}/) != nil } ?? true, "display")
         try require(m.usernet || m.vmType == "hanalima", "usernet")
-        for (field, text) in [("creationImage", m.creationImage), ("observedOS", m.observedOS),
+        try require(m.creationImage.map(LimaTemplate.isImageName) ?? true, "creationImage")
+        for (field, text) in [("observedOS", m.observedOS),
                               ("producer.hanalima", m.producer.hanalima), ("producer.lima", m.producer.lima),
                               ("producer.macOS", m.producer.macOS)] {
             try require(text.map(isPlainText) ?? true, field)
@@ -183,7 +184,7 @@ public enum VMArchive {
     }
 
     private static func isPlainText(_ text: String) -> Bool {
-        text.count <= 128 && !text.unicodeScalars.contains { $0.properties.generalCategory == .control || $0 == "\u{2028}" || $0 == "\u{2029}" }
+        text.utf8.count <= 512 && !text.unicodeScalars.contains { $0.properties.generalCategory == .control || $0 == "\u{2028}" || $0 == "\u{2029}" }
     }
 
     // MARK: lima.yaml
@@ -235,10 +236,10 @@ public enum VMArchive {
     public static func export(instanceDir: URL, manifest: Manifest, to destination: URL, chosen: Place? = nil,
                               written: @escaping @Sendable (Int64) -> Void) async throws {
         let fm = FileManager.default
-        let disk = ExternalDisk.diskURL(instanceDir: instanceDir).resolvingSymlinksInPath()
+        guard let disk = try? ExternalDisk.open(instanceDir: instanceDir).url else { throw Problem.diskMissing }
         let efi = instanceDir.appending(path: efiName)
         // tar stores the name it is given: the disk must be called "disk" where it really is.
-        guard disk.lastPathComponent == diskName, let before = Stamp(disk), let efiBefore = Stamp(efi) else { throw Problem.diskMissing }
+        guard disk.lastPathComponent == diskName, let before = Stamp(disk, following: false), let efiBefore = Stamp(efi, following: false) else { throw Problem.diskMissing }
         let staging = fm.temporaryDirectory.appending(path: "hanalima-export-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: staging) }
@@ -262,13 +263,13 @@ public enum VMArchive {
         defer { monitor.cancel() }
         // The manifest may be a little older than this moment (the sheet, the save panel).
         guard before.size == manifest.diskSize, efiBefore.size == manifest.efiSize else { throw Problem.changedWhileExporting }
-        // -L: a linked vz-efi goes in as the file it points to.
-        try await tar(["--options", "gzip:compression-level=1", "--gzip", "-L", "-cf", partial.path,
+        // Without -L, a link put there meanwhile goes in as a link, not as what it leads to.
+        try await tar(["--options", "gzip:compression-level=1", "--gzip", "-cf", partial.path,
                            "-C", staging.path, manifestName,
                            "-C", instanceDir.path, efiName,
                            "-C", disk.deletingLastPathComponent().path, diskName])
         try Task.checkCancellation()
-        guard Stamp(disk) == before, Stamp(efi) == efiBefore else { throw Problem.changedWhileExporting }
+        guard Stamp(disk, following: false) == before, Stamp(efi, following: false) == efiBefore else { throw Problem.changedWhileExporting }
         // A file the user agreed to replace is replaced only if it is still that file; anything
         // that appeared or changed there since isn't ours to replace. rename keeps the new file's
         // 0600 (replaceItemAt would give it the old file's mode).
@@ -284,9 +285,9 @@ public enum VMArchive {
     private struct Stamp: Equatable, Sendable {
         var inode: UInt64, size: Int64, modified: timespec
 
-        init?(_ url: URL) {
+        init?(_ url: URL, following: Bool = true) {
             var st = stat()
-            guard stat(url.path, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { return nil }
+            guard (following ? stat(url.path, &st) : lstat(url.path, &st)) == 0, st.st_mode & S_IFMT == S_IFREG else { return nil }
             inode = st.st_ino
             size = st.st_size
             modified = st.st_mtimespec

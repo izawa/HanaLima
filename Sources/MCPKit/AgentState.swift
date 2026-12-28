@@ -6,6 +6,7 @@ import Foundation
 @MainActor
 public final class AgentState {
     public struct LedgerVM: Codable, Equatable, Sendable {
+        /// Kept with a rename in the app; a VM found under another name isn't MCP's any more.
         public var name: String
         public var job: String
         /// What it was made from (the planner's fingerprint); nil in files written before.
@@ -67,10 +68,17 @@ public final class AgentState {
 
     public func ownsVM(_ id: UUID) -> Bool { vms[id] != nil }
     public func ownsNetwork(_ name: String) -> Bool { networks[name] != nil }
+    /// The job that made it, which tells it from a network made later under the same name.
+    public func networkJob(_ name: String) -> String? { networks[name]?.job }
     public var ownedVMs: [UUID: LedgerVM] { vms }
 
     public func recordVM(_ id: UUID, name: String, job: String, fingerprint: String? = nil, settings: String? = nil, reach: Reach? = nil) {
         vms[id] = LedgerVM(name: name, job: job, fingerprint: fingerprint, settings: settings, reach: reach); changed()
+    }
+    /// Renamed in the app, which keeps it MCP's.
+    public func renameVM(_ id: UUID, to name: String) {
+        guard vms[id] != nil else { return }
+        vms[id]?.name = name; changed()
     }
     public func forgetVM(_ id: UUID) { vms[id] = nil; changed() }
     public func markBootstrapped(_ id: UUID) {

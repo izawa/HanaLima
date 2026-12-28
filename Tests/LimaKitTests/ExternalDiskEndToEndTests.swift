@@ -62,7 +62,7 @@ struct ExternalDiskEndToEndTests {
         _ = try await client.runner.run(["clone", "--tty=false", vm, copy])
         let copyDir = dir.deletingLastPathComponent().appending(path: copy, directoryHint: .isDirectory)
         #expect(ExternalDisk.owner(sharingWith: copyDir).map { ExternalDisk.samePath($0, dir) } == true)
-        #expect(!ExternalDisk.removeExternalFolder(of: check.target, for: copyDir))
+        #expect(!ExternalDisk.removeExternalFolder(of: check.target, for: copyDir, key: ExternalDisk.key(instanceDir: copyDir)))
         try await ExternalDisk.separate(instanceDir: copyDir, name: copy) { _ in }
         #expect(ExternalDisk.owner(sharingWith: copyDir) == nil)
         _ = try await drain(client.start(copy))
@@ -70,8 +70,9 @@ struct ExternalDiskEndToEndTests {
         _ = try await client.runner.run(["shell", copy, "sudo", "sh", "-c", "echo copy > /root/marker && sync"])
         _ = try await drain(client.stop(copy))
         let copyDisk = try #require(ExternalDisk.placement(instanceDir: copyDir).externalURL)
+        let copyKey = ExternalDisk.key(instanceDir: copyDir)
         _ = try await drain(client.delete(copy))
-        #expect(ExternalDisk.removeExternalFolder(of: copyDisk, for: copyDir))
+        #expect(ExternalDisk.removeExternalFolder(of: copyDisk, for: copyDir, key: copyKey))
         #expect(FileManager.default.fileExists(atPath: check.target.path))
 
         // Back: a real file again, data intact, external folder gone.
@@ -84,9 +85,10 @@ struct ExternalDiskEndToEndTests {
 
         // Deleting removes only the link; the app then removes the external folder.
         try await ExternalDisk.moveOut(instanceDir: dir, name: vm, to: check.target) { _ in }
+        let key = ExternalDisk.key(instanceDir: dir)
         _ = try await drain(client.delete(vm))
         #expect(FileManager.default.fileExists(atPath: check.target.path))
-        #expect(ExternalDisk.removeExternalFolder(of: check.target, for: dir))
+        #expect(ExternalDisk.removeExternalFolder(of: check.target, for: dir, key: key))
         #expect(!FileManager.default.fileExists(atPath: check.target.deletingLastPathComponent().path))
     }
 

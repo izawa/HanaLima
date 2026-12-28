@@ -137,6 +137,8 @@ final class AppModel {
     private(set) var networks: LimaNetworks = .defaults
     /// HanaLima's own vmnet networks (served by hanalima-netd).
     var virtualNetworks: [VirtualNetwork] = []
+    /// The last change of `networks.json` begun; the next waits for it.
+    @ObservationIgnored var networkChange: Task<Void, Never>?
     var networkStates: [String: LaunchAgentManager.State] = [:]
     var networkStatuses: [String: NetworkDaemonStatus] = [:]
     /// Simulated Wi-Fi networks (docs/35), and those whose definition can't be read.
@@ -855,7 +857,7 @@ final class AppModel {
     private func deletionCleanUp(_ name: String) -> @MainActor () -> Void {
         let placement = instance(named: name).map { diskPlacement(of: $0) } ?? .local
         let dir = instance(named: name).map { URL(filePath: $0.dir, directoryHint: .isDirectory) }
-        let shared = sharedDiskOwners[name] != nil
+        let shared = sharedDiskOwners[name] != nil, key = dir.flatMap(ExternalDisk.key(instanceDir:))
         let recordID = metadata[name]?.id
         return { [weak self] in
             guard let self else { return }
@@ -863,7 +865,7 @@ final class AppModel {
                 DiskSnapshot.removeLocalSnapshots(limaHome: dir.deletingLastPathComponent(), id: recordID)
             }
             if let recordID { self.agentHost.agentState.forgetVM(recordID) }
-            if let dir, !shared { self.cleanUpExternalDisk(after: name, placement: placement, instanceDir: dir) }
+            if let dir, !shared { self.cleanUpExternalDisk(after: name, placement: placement, key: key, instanceDir: dir) }
             self.operations[name] = nil
             self.events[name] = nil
             let formKey = recordID?.uuidString ?? "name:" + name

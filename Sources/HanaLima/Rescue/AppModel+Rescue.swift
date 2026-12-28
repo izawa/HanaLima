@@ -17,6 +17,7 @@ extension AppModel {
         if pendingInstall(name) != nil { return String(localized: "OS のインストールが終わると使えます。") }
         if isHibernated(name) { return String(localized: "休止中は救出起動できません。保存した状態を捨ててから使えます。") }
         if let owner = sharedDiskOwners[name] { return String(localized: "「\(owner)」とディスクを共有しているため起動できません。") }
+        if case .unrecognized = diskPlacement(of: inst) { return Self.unrecognizedDiskText }
         if case .missing = diskPlacement(of: inst) { return String(localized: "ディスクの保存先が見つかりません。") }
         if let session = rescueSession, session.isRunning, session.name != name {
             return String(localized: "「\(session.name)」を救出起動中です。")

@@ -34,6 +34,7 @@ struct DiskLocationSection: View {
     let instance: LimaInstance
     @State private var showMove = false
     @State private var confirmBack = false
+    @State private var confirmAccept = false
 
     var body: some View {
         let placement = model.diskPlacement(of: instance)
@@ -53,13 +54,15 @@ struct DiskLocationSection: View {
                     .help(url.path)
                 case .missing(let url):
                     Text("見つかりません（\(url.deletingLastPathComponent().path)）").foregroundStyle(.red)
+                case .unrecognized(let url):
+                    Text("登録したディスクと違います（\(url.deletingLastPathComponent().path)）").foregroundStyle(.red)
                 }
             }
             if let owner = model.sharedDiskOwners[instance.name] {
                 Label("「\(owner)」のディスクと同じファイルを指しています。", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
             }
-            if case .missing = placement {} else {
+            if placement.isUsable {
                 LabeledContent("使用量") {
                     Text(Formatting.fileSize(model.diskAllocatedSize(of: instance))).monospacedDigit()
                 }
@@ -83,6 +86,8 @@ struct DiskLocationSection: View {
                     Button("この Mac に戻す…") { confirmBack = true }.disabled(locked)
                 case .missing:
                     EmptyView()
+                case .unrecognized:
+                    Button("このディスクを使う…") { confirmAccept = true }.disabled(instance.isRunning || model.isBusy(instance.name))
                 }
             }
         } header: {
@@ -98,6 +103,8 @@ struct DiskLocationSection: View {
                     Text("ディスクは外付けドライブなどにあります。そのドライブを外しているあいだは起動できません。仮想マシンを削除すると、このディスクも削除します。")
                 case .missing:
                     Text("ディスクのあるドライブが接続されていません。接続すると、そのまま使えます。")
+                case .unrecognized:
+                    Text("つながっているドライブにあるのは、ここへ移したディスクではないようです。同じ名前の別のドライブがつながっているか、ドライブの中身が変えられた可能性があります。確かめるまで起動できません。")
                 }
             }
             .font(.caption).foregroundStyle(.secondary)
@@ -106,6 +113,11 @@ struct DiskLocationSection: View {
         #if DEBUG
         .task { if DebugSnapshot.env["HANALIMA_SNAPSHOT_MOVEDISK"] != nil { showMove = true } }
         #endif
+        .confirmationDialog("このディスクを「\(instance.name)」のディスクとして使いますか？", isPresented: $confirmAccept) {
+            Button("使う") { model.acceptDisk(instance.name) }
+        } message: {
+            Text("\(placement.externalURL?.path ?? "") を、この仮想マシンのディスクとして登録し直します。ドライブを自分で複製したか、中身を戻したなど、心当たりがあるときだけ使ってください。中身が変えられたディスクを起動すると、変えられたプログラムが仮想マシンの中で動きます。")
+        }
         .confirmationDialog("ディスクをこの Mac に戻しますか？", isPresented: $confirmBack) {
             Button("戻す") { model.moveDiskBack(instance.name) }
                 .disabled(!backFits)

@@ -194,6 +194,8 @@ actor DriverCore {
         var spec = try requireSpec()
         guard run == nil, !busy else { throw DriverError("already started") }
         try spec.validateFaultDisk()
+        // The app checks this too, but not a start from a terminal or at login.
+        if let problem = ExternalDisk.startProblem(instanceDir: spec.dir) { throw DriverError(problem) }
         let board = try spec.loadBoard()
         busy = true
         defer { busy = false }
