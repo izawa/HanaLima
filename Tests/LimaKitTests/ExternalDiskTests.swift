@@ -313,6 +313,26 @@ import Testing
         #expect(try Data(contentsOf: target) == Data("other".utf8))  // not ours to delete
     }
 
+    /// The marker replaced, or the copy made unreadable, before the swap.
+    @Test func failedMoveKeepsWhatIsNotItsOwn() async throws {
+        defer { try? fm.removeItem(at: root) }
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("disk".utf8).write(to: dir.appending(path: "disk"))
+        let marker = marker, partial = target.deletingLastPathComponent().appending(path: ExternalDisk.partialName)
+        await #expect(throws: ExternalDisk.Failure.self) {
+            try await ExternalDisk.moveOut(instanceDir: dir, name: "vm", to: target) { fraction in
+                if fraction == 1 { try? Data("other".utf8).write(to: marker, options: .atomic) }
+            }
+        }
+        #expect(try Data(contentsOf: marker) == Data("other".utf8))
+        try fm.removeItem(at: target.deletingLastPathComponent())
+        await #expect(throws: ExternalDisk.Failure.self) {
+            try await ExternalDisk.moveOut(instanceDir: dir, name: "vm", to: target) { if $0 == 1 { chmod(partial.path, 0) } }
+        }
+        #expect(!fm.fileExists(atPath: target.deletingLastPathComponent().path))
+        #expect(ExternalDisk.placement(instanceDir: dir) == .local)
+    }
+
     /// Only a disk under the name it is deleted by can be registered.
     @Test func otherNamesAreNotRegistered() throws {
         defer { try? fm.removeItem(at: root) }
@@ -332,6 +352,9 @@ import Testing
         let folder = target.deletingLastPathComponent().appending(path: "snapshots/\(snap.id.uuidString)")
         try Data(count: 1 << 20).write(to: folder.appending(path: "snapshot.json"))
         #expect(DiskSnapshot.list(instanceDir: dir).isEmpty && DiskSnapshot.exist(instanceDir: dir))
+        #expect(chmod(folder.deletingLastPathComponent().path, 0) == 0)
+        #expect(DiskSnapshot.exist(instanceDir: dir))
+        #expect(chmod(folder.deletingLastPathComponent().path, 0o700) == 0)
         let disk = folder.appending(path: "disk"), key = ExternalDisk.key(instanceDir: dir)
         #expect(chflags(disk.path, UInt32(UF_IMMUTABLE)) == 0)
         #expect(!ExternalDisk.removeExternalFolder(of: target, for: dir, key: key))

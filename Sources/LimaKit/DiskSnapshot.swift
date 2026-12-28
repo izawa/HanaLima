@@ -115,9 +115,11 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// Whether there are snapshots, also ones `list` can't read: moving the VM's disk would delete
-    /// them unseen.
+    /// them unseen. A folder that can't be read counts.
     public static func exist(instanceDir: URL) -> Bool {
-        guard let url = folder(instanceDir: instanceDir), let names = try? OpenFolder(url).names() else { return false }
+        guard let url = folder(instanceDir: instanceDir) else { return false }
+        let names: [String]
+        do { names = try OpenFolder(url).names() } catch { return (error as? POSIXError)?.code != .ENOENT }
         return !list(in: url).isEmpty || names.contains { UUID(uuidString: $0) != nil && FileManager.default.fileExists(atPath: url.appending(path: "\($0)/disk").path) }
     }
 

@@ -54,9 +54,12 @@ final class OpenFolder: @unchecked Sendable {
         guard renameatx_np(fd, name, fd, other, replacing ? 0 : UInt32(RENAME_EXCL)) == 0 else { throw CheckedFile.systemError() }
     }
 
-    /// Removes `name` if it is `file`.
-    func remove(_ name: String, ifSameAs file: OpenFile) {
-        if (try? self.file(name))?.isSame(as: file) == true { remove(name) }
+    /// Removes `name` if it is `file`, readable or not; false when that failed.
+    @discardableResult
+    func remove(_ name: String, ifSameAs file: OpenFile) -> Bool {
+        var there = stat()
+        guard fstatat(fd, name, &there, AT_SYMLINK_NOFOLLOW) == 0, there.st_dev == file.info.st_dev, there.st_ino == file.info.st_ino else { return true }
+        return unlinkat(fd, name, 0) == 0
     }
 
     /// What is in it.

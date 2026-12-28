@@ -685,9 +685,9 @@
 
 - 80　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
 - 94　文字列　スナップショットの名前が長すぎます。 ／ The snapshot’s name is too long.
-- 155　文字列　ファイルを置き換えられませんでした: … ／ Couldn’t replace the file: …
-- 170　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
-- 207　文字列　APFS のクローンを作れませんでした（…）。ディスクのあるボリュームが APFS でない可能性があります。 ／ Couldn’t make an APFS clone (…). The volume with the disk may not be APFS.
+- 157　文字列　ファイルを置き換えられませんでした: … ／ Couldn’t replace the file: …
+- 172　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
+- 209　文字列　APFS のクローンを作れませんでした（…）。ディスクのあるボリュームが APFS でない可能性があります。 ／ Couldn’t make an APFS clone (…). The volume with the disk may not be APFS.
 
 ## ExternalDisk（Sources/LimaKit/ExternalDisk.swift:41）
 
@@ -703,12 +703,12 @@
 - 390　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
 - 406　文字列　「…」が既にあります。 ／ “…” already exists.
 - 440　文字列　コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。 ／ The destination changed during the copy. Check that the destination folder is a real folder on the same drive, not a symbolic link.
-- 470　文字列　ディスクをリンクに置き換えられませんでした: … ／ Couldn't replace the disk with a link: …
-- 524　文字列　コピーに失敗しました: … ／ Copy failed: …
+- 471　文字列　ディスクをリンクに置き換えられませんでした: … ／ Couldn't replace the disk with a link: …
+- 525　文字列　コピーに失敗しました: … ／ Copy failed: …
 
-## is（Sources/LimaKit/ExternalDisk.swift:526）
+## is（Sources/LimaKit/ExternalDisk.swift:527）
 
-- 529　文字列　コピーしたディスクのサイズが元と一致しません。 ／ The copied disk's size doesn't match the original.
+- 530　文字列　コピーしたディスクのサイズが元と一致しません。 ／ The copied disk's size doesn't match the original.
 
 ## FetchStage（Sources/LimaKit/FetchStage.swift:7）
 

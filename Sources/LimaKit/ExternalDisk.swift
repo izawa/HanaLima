@@ -347,8 +347,8 @@ public enum ExternalDisk {
         try PrivateFolder.create(folder)
         let opened = try OpenFolder(folder)
         var copy: OpenFile?
+        let key = UUID().uuidString
         do {
-            let key = UUID().uuidString
             try Marker(name: name, instanceDir: instanceDir, key: key).write(in: opened)
             copy = try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
             try opened.rename(partialName, to: target.lastPathComponent, replacing: false)
@@ -358,7 +358,7 @@ public enum ExternalDisk {
             try swapInLink(at: disk, to: target, in: instanceDir)
         } catch {
             if placement(instanceDir: instanceDir) == .local {
-                discard(copy, in: opened, at: folder)
+                discard(copy, key: key, in: opened, at: folder)
                 try? setKey(nil, instanceDir: instanceDir)
             }
             throw error
@@ -408,8 +408,8 @@ public enum ExternalDisk {
         try PrivateFolder.create(folder)
         let opened = try OpenFolder(folder)
         var copy: OpenFile?
+        let key = UUID().uuidString
         do {
-            let key = UUID().uuidString
             try Marker(name: name, instanceDir: instanceDir, key: key).write(in: opened)
             do {
                 try opened.clone(source.file, as: partialName)
@@ -424,7 +424,7 @@ public enum ExternalDisk {
             try swapInLink(at: diskURL(instanceDir: instanceDir), to: target, in: instanceDir)
         } catch {
             if links(instanceDir, to: shared) {
-                discard(copy, in: opened, at: folder)
+                discard(copy, key: key, in: opened, at: folder)
                 try? setKey(sharedKey, instanceDir: instanceDir)
             }
             throw error
@@ -441,10 +441,11 @@ public enum ExternalDisk {
         }
     }
 
-    /// Undoes a copy into `folder`, made for it: anything else that got there stays.
-    private static func discard(_ copy: OpenFile?, in opened: OpenFolder, at folder: URL) {
-        if let copy { for name in [partialName, "disk"] { opened.remove(name, ifSameAs: copy) } }
-        opened.remove(markerName)
+    /// Undoes a copy into `folder`, made for it: anything else that got there stays, and so does the
+    /// marker while the copy does (it is how what remains is found).
+    private static func discard(_ copy: OpenFile?, key: String, in opened: OpenFolder, at folder: URL) {
+        if let copy { for name in [partialName, "disk"] where !opened.remove(name, ifSameAs: copy) { return } }
+        if marker(in: opened)?.key == key { opened.remove(markerName) }
         removeEmpty(folder)
     }
 
