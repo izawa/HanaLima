@@ -1013,7 +1013,11 @@ actor DriverCore {
                 guard (try? p.run()) != nil else { return -1 }
                 let killer = DispatchWorkItem { p.terminate() }
                 DispatchQueue.global().asyncAfter(deadline: .now() + 30, execute: killer)
-                let message = err.fileHandleForReading.readDataToEndOfFile()
+                // The guest decides how much this is: read it all, keep the beginning.
+                var message = Data()
+                while case let chunk = err.fileHandleForReading.availableData, !chunk.isEmpty {
+                    message += chunk.prefix(4096 - message.count)
+                }
                 p.waitUntilExit()
                 killer.cancel()
                 if p.terminationStatus != 0, !message.isEmpty {

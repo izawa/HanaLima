@@ -80,6 +80,15 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
     }
 
     /// The guest isn't trusted: cut short or changed anywhere, a message must not stop the helper.
+    @Test func limitsAFrameAsTheGuestsKernelDoes() {
+        func read(_ bytes: Int, _ tries: Int) -> HwsimMessage.Transmission? {
+            HwsimMessage.transmission(Self.encoded(sent(data(from: station, to: ap, bytes: bytes), attempts: [.init(index: 0, count: tries)])))
+        }
+        #expect(read(HwsimMessage.longestFrame, 11)?.attempts.first?.count == 11)
+        #expect(read(1500, 255)?.attempts.first?.count == HwsimMessage.maxTries)
+        #expect(read(HwsimMessage.longestFrame + 1, 1) == nil)
+    }
+
     @Test func survivesBrokenMessages() {
         let whole = Self.encoded(sent(association(Elements.ht40 + Elements.vht + Elements.he)))
         for n in 0..<whole.count { _ = HwsimMessage.transmission(Array(whole[..<n])) }
@@ -460,11 +469,54 @@ private func isAcknowledged(_ o: Air.Output) -> Bool { attributes(o.message)[4]!
         #expect(out.count == 1 && !isAcknowledged(out[0]))
     }
 
-    /// The limit is for the guest, however many channels it names.
-    @Test func manyChannelsDontMakeTheQueueLonger() {
-        var air = network(), refused = 0
-        for i in 0..<3000 { refused += air.submit(sent(data(from: station, to: ap), cookie: UInt64(i), frequency: UInt32(5000 + i % 900)), from: 2, now: 2e6).count }
-        #expect(refused == 3000 - 900 - Air.queueLimit)
+    /// A guest gets frames on a few frequencies at a time, and those it is done with are free again.
+    @Test func aGuestCantFillTheBands() {
+        var air = network(), now = 2e6
+        func refused(_ air: inout Air) -> Int {
+            (0..<900).reduce(0) { n, i in n + air.submit(sent(data(from: station, to: ap), cookie: UInt64(i), frequency: UInt32(5000 + i)), from: 2, now: now).count }
+        }
+        #expect(refused(&air) == 900 - Air.frequencyLimit)
+        // Another guest has its own.
+        #expect(air.submit(sent(data(from: other, to: ap)), from: 3, now: now).isEmpty)
+        while let due = air.nextDue { now = due; _ = air.advance(to: due) }
+        now += 1
+        #expect(refused(&air) == 900 - Air.frequencyLimit)
+    }
+
+    /// The longest frame at the lowest rate, to nobody: the next guest's turn comes soon.
+    @Test func aFrameHoldsItsFrequencyOnlySoLong() throws {
+        var air = network()
+        let long = sent(data(from: station, to: MACBytes([2, 9, 9, 9, 9, 9])!, bytes: HwsimMessage.longestFrame),
+                        attempts: .init(repeating: .init(index: 0, count: 255), count: 4), frequency: 2412)
+        _ = air.submit(long, from: 2, now: 2e6)
+        let due = try #require(air.nextDue)
+        #expect((Air.frameLifetime..<(Air.frameLifetime + 1e5)).contains(due - 2e6))
+    }
+
+    @Test func anAddressStaysWithItsNIC() {
+        var air = network()
+        func hears(_ port: Int, _ now: Double) -> Bool {
+            var copy = air
+            return send(1, from: 2, in: &copy, now: now).out.contains { $0.kind == .frame && $0.port == port }
+        }
+        pass(beacon(ax), from: 1, &air, at: 2e6)
+        // Refused, or on the air: neither takes the access point's address.
+        for frequency in [UInt32(0), 5180] { pass(beacon(ax), from: 3, &air, at: 3e6, frequency: frequency) }
+        #expect(hears(1, 4e6) && !hears(3, 4e6))
+        // The NIC that had it is silent.
+        pass(beacon(ax), from: 3, &air, at: 2e6 + Air.addressHold)
+        #expect(hears(3, 14e6) && !hears(1, 14e6))
+    }
+
+    /// An association that arrives after its station's address has been forgotten.
+    @Test func noConnectionForAForgottenAddress() {
+        var air = joining()
+        _ = air.submit(sent(response(status: 0)), from: 1, now: 3e6)
+        air.disconnect(2, at: 3e6)
+        #expect(joins(2, nics[1], &air))
+        _ = air.advance(to: 4e6)
+        pass(association(Elements.ht40), from: 2, &air, at: 5e6)
+        #expect(air.stations(at: 6e6).isEmpty)
     }
 
     /// A guest that scans with a new address each time stays reachable at the one it talks with.

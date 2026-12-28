@@ -295,6 +295,10 @@ struct WirelessCommandTests {
             #expect(!board.isSaved && board.stations(of: nil).isEmpty)
         }
     }
+
+    @Test func printsNothingATerminalObeys() {
+        #expect(Report.printable("a\u{1B}]52;c;eA==\u{7}\r\u{9B}2K\u{202E}b\n無線 LAN") == "a\u{FFFD}]52;c;eA==\u{FFFD}\u{FFFD}\u{FFFD}2K\u{FFFD}b\n無線 LAN")
+    }
 }
 
 private extension Air {

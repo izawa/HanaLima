@@ -18,6 +18,8 @@ final class SerialConsole: @unchecked Sendable {
     private var clients: [Int32] = []
     private var closed = false
 
+    private static let logLimit = 64 << 20
+
     init(logURL: URL, socketPath: String) throws {
         var pair: [Int32] = [-1, -1]
         guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { throw DriverError("socketpair: \(String(cString: strerror(errno)))") }
@@ -73,13 +75,16 @@ final class SerialConsole: @unchecked Sendable {
     /// stalling the console (the sends don't block; the log never blocks for long).
     private func relayGuestOutput() {
         defer { Darwin.close(host) }
-        var buffer = [UInt8](repeating: 0, count: 4096)
+        var buffer = [UInt8](repeating: 0, count: 4096), logged = 0
         while true {
             let n = buffer.withUnsafeMutableBytes { recv(host, $0.baseAddress, $0.count, 0) }
             if n < 0 && errno == EINTR { continue }
             guard n > 0 else { return }
             let chunk = Data(buffer[0..<n])
+            // The guest must not fill the Mac's disk. Readers take a shorter file for a new one.
+            if logged + n > Self.logLimit { try? log.truncate(atOffset: 0); logged = 0 }
             try? log.write(contentsOf: chunk)
+            logged += n
             lock.lock()
             for client in clients {
                 let sent = chunk.withUnsafeBytes { send(client, $0.baseAddress, n, MSG_DONTWAIT) }
