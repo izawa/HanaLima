@@ -272,6 +272,12 @@ public struct TopologyPlan: Equatable, Sendable {
     }
     /// `network`'s NIC is the port of an access point: it has no address, and no lease.
     public static func isUplink(_ network: String, of vm: PlannedVM) -> Bool { vm.wifi?.uplink == network }
+    /// The guest-only network that serves the stations of a Wi-Fi network, when its access points have one.
+    public func uplink(of wireless: String) -> String? { vms.lazy.compactMap { $0.wifi?.network == wireless ? $0.wifi?.uplink : nil }.first }
+    /// The stations that are on `network` by air.
+    public func stations(on network: String) -> [PlannedVM] {
+        vms.filter { vm in vm.wifi.map { $0.role == .station && uplink(of: $0.network) == network } == true }
+    }
     public struct PlannedNIC: Equatable, Sendable {
         public var network: String
         public var mac: String

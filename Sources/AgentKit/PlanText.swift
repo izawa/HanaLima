@@ -27,14 +27,14 @@ extension TopologyPlan {
         }
         for entry in wireless {
             lines.append(row(entry.action.rawValue, entry.name, "wireless ssid=\(entry.ssid)" + (entry.fastRoaming ? " fastRoaming=on" : "") + " addresses="
-                + (vms.compactMap { $0.wifi?.network == entry.name ? $0.wifi?.uplink : nil }.first.map { "from \($0)'s DHCP" } ?? "\(DeclaredWiFi.subnet) from the access point")))
+                + (uplink(of: entry.name).map { "from \($0)'s DHCP" } ?? "\(DeclaredWiFi.subnet) from the access point")))
         }
         let l2 = Set(networks.filter { $0.network.mode == .guestOnlyL2 }.map(\.network.name))
         for vm in vms {
             var detail = vm.template
             if let cpus = vm.options.cpus { detail += " \(cpus)cpu" }
             if let memory = vm.options.memoryGiB { detail += " \(Self.number(memory))GiB" }
-            detail += " nics=" + vm.nics.map { "\($0.network):\(l2.contains($0.network) ? "l2" : $0.ip ?? "dhcp")" }.joined(separator: ",")
+            detail += " nics=" + vm.nics.map { "\($0.network):\(l2.contains($0.network) ? "l2" : Self.isUplink($0.network, of: vm) ? "uplink" : $0.ip ?? "dhcp")" }.joined(separator: ",")
             let off = vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false")
             detail += " usernet=" + (vm.bootstrapUsernet ? "bootstrap→off" : off ? "off" : "on")
             if vm.hasGateway { detail += " gateway" }
@@ -65,7 +65,7 @@ extension TopologyPlan {
             lines.append(row("verify", "config, boot, DHCP lease, traffic (outside: \(verifyOutside ?? "not checked; give verifyOutside"))"
                              + (l2.isEmpty ? "" : "; guestOnlyL2: connection only")))
         }
-        if !wireless.isEmpty { lines.append(row("verify", "Wi-Fi: access point on the air, stations connected, ping over wlan0")) }
+        if !wireless.isEmpty { lines.append(row("verify", "Wi-Fi: access points on the air, stations connected, then over wlan0 a ping to the access point (with an uplink: to a wired VM with an ip, or just the address)")) }
         return lines.joined(separator: "\n")
     }
 

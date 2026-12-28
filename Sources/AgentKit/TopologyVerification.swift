@@ -85,12 +85,12 @@ public enum TopologyVerification {
             }
             let ping = { (address: String) in "ping -c 1 -W 1 -I wlan0 \(address)" }
             // Through several access points' uplink, to a VM on the wire: names there aren't for the station.
-            if let uplink = plan.vms.compactMap({ $0.wifi?.network == wifi.network ? $0.wifi?.uplink : nil }).first {
+            if let uplink = plan.uplink(of: wifi.network) {
                 let wired = plan.vms.lazy.compactMap { peer in peer.nics.first { $0.network == uplink }?.ip.map { (peer.name, $0) } }.first
                 if let (name, address) = wired {
                     overWiFi("\(name) \(address) on \(uplink)", ping(address), "no reply")
-                } else {
-                    overWiFi("an address from \(uplink)'s DHCP", "ip -4 -o address show dev wlan0 scope global | grep -q inet", "no address")
+                } else if let subnet = plan.networks.first(where: { $0.network.name == uplink })?.network.subnet {
+                    overWiFi("an address from \(uplink)'s DHCP", "ip -4 route show dev wlan0 | grep -qF \"\(subnet) \"", "no address")
                 }
             } else {
                 overWiFi("access point \(DeclaredWiFi.accessPointAddress)", ping(DeclaredWiFi.accessPointAddress), "no reply")

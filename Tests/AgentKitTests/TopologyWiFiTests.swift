@@ -161,6 +161,18 @@ import Testing
         #expect(unknown["phone"]?.checks.map(\.description) == ["phone → an address from back's DHCP"])
     }
 
+    /// They are on the uplink too: for its addresses, and for the person whose network it is.
+    @Test func countsTheStationsOnTheUplink() throws {
+        let narrow = #""mode":"guestOnly","cidr":"192.168.77.0/24","dhcpStart":"192.168.77.100","dhcpEnd":"192.168.77.100""#
+        #expect(try plan(roaming(network: narrow)).problems.isEmpty)
+        #expect(paths(try plan(roaming(peerIP: "", network: narrow)).problems) == ["INVALID /networks/0/dhcpStart"])
+        #expect(try plan(roaming(peerIP: "", network: #""mode":"guestOnly","cidr":"10.77.0.0/24""#)).problems.isEmpty)
+        let lab = VirtualNetwork(name: "lab", mode: .guestOnly, gateway: "192.168.77.254", prefixLength: 24)
+        let joined = try plan(roaming(peerIP: "", network: #""existing":"lab""#), facts { $0.networks = [lab] })
+        #expect(joined.problems.isEmpty && joined.approvals == ["connect ap1, ap2, peer, phone to lab, the user's guest-only network"], "\(joined.problems) \(joined.approvals)")
+        #expect(joined.vms[0].wifi?.uplink == "lab" && joined.text(planID: "p", expires: .now).contains("nics=lab:uplink "))
+    }
+
     @Test func refusesUplinksThatCannotWork() throws {
         #expect(paths(try decode(roaming(ap2: #""channel24":11"#)).problems) == ["INVALID /wireless/0"])
         #expect(paths(try decode(roaming(ap2NIC: #","ip":"192.168.77.9""#)).problems) == ["INVALID /vms/2/nics/0/ip"])

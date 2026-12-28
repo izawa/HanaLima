@@ -34,7 +34,7 @@ struct BuildApprovalSheet: View {
                             Text("\(name): プロビジョニングの例「コンソールに自動ログイン（画面・シリアル）」を入れます。画面やシリアルコンソールを開ける人は、パスワードなしでこのユーザーのシェル（sudo 可）を使えます。")
                         }
                         ForEach(plan.networks.filter(\.theUsers).map(\.network.name), id: \.self) { network in
-                            let names = plan.vms.filter { vm in vm.nics.contains { $0.network == network } }.map(\.name)
+                            let names = (plan.vms.filter { vm in vm.nics.contains { $0.network == network } } + plan.stations(on: network)).map(\.name)
                             if !names.isEmpty {
                                 Text("\(names.joined(separator: ", ")) を、あなたのゲスト専用ネットワーク「\(network)」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。")
                             }

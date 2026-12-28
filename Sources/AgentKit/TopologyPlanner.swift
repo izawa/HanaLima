@@ -347,11 +347,12 @@ public enum TopologyPlanner {
                 default: problem("INVALID", path, validationMessage(error))
                 }
             }
-            let dynamic = nics.filter { $0.1.ip == nil }.count
+            let dynamic = result.vms.filter { !TopologyPlan.isUplink(declaration.ref, of: $0) }.flatMap(\.nics)
+                .filter { $0.network == declaration.ref && $0.ip == nil }.count + result.stations(on: declaration.ref).count
             // Counted on the network that will be used: an owned one keeps its other reservations.
             if errors.isEmpty, let left = network.leasableAddressCount, dynamic > left {
                 problem("INVALID", path + (network.hasDHCPRange ? "/dhcpStart" : "/cidr"),
-                        "\(dynamic) NICs take an address by DHCP, but only \(left) are left to lease", "a wider range, or fixed ips")
+                        "\(dynamic) NICs and Wi-Fi stations take an address by DHCP, but only \(left) are left to lease", "a wider range, or fixed ips")
             }
             result.networks.append(.init(action: owned ? .unchanged : .create, network: network))
         }
@@ -360,7 +361,7 @@ public enum TopologyPlanner {
             if let uplink = result.vms[i].wifi?.uplink, let net = result.networks.first(where: { $0.network.name == uplink }), net.network.mode != .guestOnly {
                 problem("UNSUPPORTED", "/vms/\(i)/wifi/uplink", "\(uplink) hands out no addresses, which the stations need", "a guestOnly network")
             }
-            if let net = result.networks.first(where: { nics.contains($0.network.name) && $0.network.subnet?.overlaps(DeclaredWiFi.subnet) == true }) {
+            if let air = vm.wifi?.network, result.uplink(of: air) == nil, let net = result.networks.first(where: { nics.contains($0.network.name) && $0.network.subnet?.overlaps(DeclaredWiFi.subnet) == true }) {
                 problem("CONFLICT", "/vms/\(i)/nics", "\(net.network.name) overlaps \(DeclaredWiFi.subnet), which the access point hands out", "a network with another cidr")
             }
         }
@@ -423,7 +424,7 @@ public enum TopologyPlanner {
         }
         let theUsers = !facts.ownedNetworks.contains(target)
         if theUsers {
-            result.approvals.append("connect \(joining.map(\.name).joined(separator: ", ")) to \(target), the user's guest-only network")
+            result.approvals.append("connect \((joining + result.stations(on: target)).map(\.name).joined(separator: ", ")) to \(target), the user's guest-only network")
         }
         result.filled.append("dhcpServer[\(target)]=\(network.gateway)")
         var planned = TopologyPlan.PlannedNetwork(action: .existing, network: network)

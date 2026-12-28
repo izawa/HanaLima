@@ -476,6 +476,11 @@ extension MCPEndToEndTests {
         process.standardError = log
         try process.run()
         defer {
+            // Through the app while it runs: it knows how to delete the wire.
+            if isBuilding, let left = try? existingVMs(limactl).filter(vms.contains), let nets = try? storedNames("networks", supportFile("networks.json")).filter({ $0 == wire }), !left.isEmpty || !nets.isEmpty {
+                let client = Client(helper: helpers.appending(path: "hanalima-mcp"), home: home, log: log)
+                _ = try? client.wait(client.call("delete", arguments: ["key": UUID().uuidString, "vms": left, "networks": nets]).text, seconds: 120)
+            }
             stop(process)
             if isBuilding {
                 for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], timeout: 60) }
@@ -521,11 +526,13 @@ extension MCPEndToEndTests {
                 loss: [[0, 98], [4, 50], [18, 50], [22, 98], [36, 98]]
             """
         let walked = try client.wait(client.call("wireless", arguments: ["key": UUID().uuidString, "network": air, "action": "run", "scenario": scenario, "wait": 60]).text, seconds: 60)
-        try require(try jobHeader(walked).state == .succeeded && walked.contains("moves=2 "), walked)
+        try require(try jobHeader(walked).state == .succeeded && walked.contains("moves=2 ") && !walked.contains("_ms=-"), walked)
         let after = try phone("\(address); sleep 5; grep loss /tmp/ping")
         print(walked, after, separator: "\n")
         let own = try require(before.firstMatch(of: /192\.168\.224\.\d+\/24/), before).output
         try require(after.contains(own), "the address changed: \(before) \(after)")
+        let ping = try require(after.firstMatch(of: /(\d+)% packet loss/).flatMap { Int($0.output.1) }, after)
+        try require(ping < 5, after)
 
         let deleted = try client.wait(client.call("delete", arguments: ["key": UUID().uuidString, "vms": vms, "networks": [wire], "wireless": [air]]).text, seconds: 180)
         try require(try jobHeader(deleted).state == .succeeded, deleted)
