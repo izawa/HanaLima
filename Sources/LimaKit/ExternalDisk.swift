@@ -445,6 +445,7 @@ public enum ExternalDisk {
     /// marker while the copy does (it is how what remains is found).
     private static func discard(_ copy: OpenFile?, key: String, in opened: OpenFolder, at folder: URL) {
         if let copy { for name in [partialName, "disk"] where !opened.remove(name, ifSameAs: copy) { return } }
+        else if !opened.lacks(partialName) { return }  // of a copy that failed and couldn't be removed
         if marker(in: opened)?.key == key { opened.remove(markerName) }
         removeEmpty(folder)
     }
@@ -490,8 +491,7 @@ public enum ExternalDisk {
         // Each step only after the one before worked, the marker last: it is how what remains is found.
         guard DiskSnapshot.removeAll(in: opened) else { return false }
         for name in ["disk", partialName, DiskSnapshot.restoringName, ".DS_Store"] { opened.remove(name) }
-        var info = stat()
-        guard fstatat(opened.fd, "disk", &info, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT else { return false }
+        guard opened.lacks("disk") else { return false }
         opened.remove(markerName)
         removeEmpty(folder)
         return true

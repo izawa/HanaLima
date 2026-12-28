@@ -58,8 +58,15 @@ final class OpenFolder: @unchecked Sendable {
     @discardableResult
     func remove(_ name: String, ifSameAs file: OpenFile) -> Bool {
         var there = stat()
-        guard fstatat(fd, name, &there, AT_SYMLINK_NOFOLLOW) == 0, there.st_dev == file.info.st_dev, there.st_ino == file.info.st_ino else { return true }
+        guard fstatat(fd, name, &there, AT_SYMLINK_NOFOLLOW) == 0 else { return errno == ENOENT }
+        guard there.st_dev == file.info.st_dev, there.st_ino == file.info.st_ino else { return true }
         return unlinkat(fd, name, 0) == 0
+    }
+
+    /// Whether `name` is surely not there.
+    func lacks(_ name: String) -> Bool {
+        var info = stat()
+        return fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT
     }
 
     /// What is in it.
