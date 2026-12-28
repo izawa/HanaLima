@@ -2,7 +2,7 @@
 
 This branch holds only the static teaser site for [HanaLima](https://github.com/izawa/HanaLima). The app's source code lives on `main`; the two branches share no history.
 
-Published by GitHub Pages at **https://izawa.github.io/HanaLima/**
+Published by GitHub Pages at **https://hanalima.org/** (custom domain in `CNAME`; https://izawa.github.io/HanaLima/ redirects there)
 (Settings → Pages → Build and deployment → Source: *Deploy from a branch*, Branch: `gh-pages` / `/ (root)`).
 
 ## Layout
@@ -32,7 +32,7 @@ When a feature ships on `main`:
 2. **Roadmap** (`#roadmap`): change the milestone's class from `next` to `done`, and mark the following one `next`. Postponed work uses `later` (cards: `class="status later"`).
 3. **How it works** (`#how`): if the feature relies on a non-obvious technique, add an `article.dive` with the next number — a short explanation on the left, a concept figure (`figure.fig`, a small inline SVG) on the right. Keep each figure to one idea, ideally a before/after contrast.
 4. **Comparison tables**: add a row to the one in `#networking` if the feature is network-related, or to "Compared with Lima on its own" at the end of `#how` if it adds to what Lima does by itself (disks, snapshots, copies).
-5. **Roadmap rows**: `.road` in `site.css` is two rows of five (`repeat(5, 1fr)`, plain wrap: the second row starts at the left; chosen over a U-turn on 2026-11-05 because the U-turn reads out of order). Add milestones in order; at 11 milestones, go to three rows or six columns, and bump `?v=`.
+5. **Roadmap rows**: `.road` in `site.css` has four columns (`repeat(4, 1fr)`, plain wrap: each row starts at the left; a U-turn was tried and rejected because it reads out of order). Add milestones in order; rows are added by themselves.
 6. **Version**: when the app's version (`CFBundleShortVersionString` on `main`) changes, update it in the hero's eyebrow line (`● v0.8.0 · macOS 26+ · …`).
 
 Screenshots can go in `assets/img/` (prefer 2× PNG or WebP, with `width`/`height` attributes).
