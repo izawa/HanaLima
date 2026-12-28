@@ -90,8 +90,9 @@ extension DeviceJobs {
                 let now = await Self.answer(of: network.id)
                 if let failure {
                     guard let now else { return record("unverified", Self.unverified) }
-                    // A scenario that started meanwhile keeps the losses it goes back to, and refuses new ones.
-                    guard now.scenario == nil, changes.allSatisfy({ change in now.losses.first { $0.direction == change.direction }?.dB == change.dB }) else { throw failure }
+                    guard changes.allSatisfy({ change in now.losses.first { $0.direction == change.direction }?.dB == change.dB }) else { throw failure }
+                    // A scenario that started meanwhile may have refused what was already so, or have come after the change.
+                    guard now.scenario == nil else { return record("unverified", "a scenario is running: inspect wireless after it to see whether the loss changed") }
                 }
                 record("done", "set until the network's helper ends (10 minutes after its last VM stops); the user can save it in the app" + Self.silence(now))
             case .run(let draft, let scenario):
