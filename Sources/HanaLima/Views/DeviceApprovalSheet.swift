@@ -63,21 +63,24 @@ struct DeviceApprovalSheet: View {
                 Spacer()
                 Button("許可しない", role: .cancel) { model.agentHost.deviceJobs.deny(request) }
                     .keyboardShortcut(.cancelAction)
-                switch request.kind {
-                case .captureStart: Button("記録を始める") { model.agentHost.deviceJobs.approve(request) }
-                case .captureStop: Button("記録を止める") { model.agentHost.deviceJobs.approve(request) }
-                case .usbRoutes(let pending, _):
-                    Button(pending.taken.isEmpty ? "変更する" : "外して変更") { model.agentHost.deviceJobs.approve(request) }
-                case .usbReattach: Button("付け直す") { model.agentHost.deviceJobs.approve(request) }
-                case .fault(_, let work):
-                    switch work {
-                    case .create: Button("作成して付ける") { model.agentHost.deviceJobs.approve(request) }
-                    case .start(let draft, _, _, _):
-                        Button("障害を開始", role: draft.endsInPowerCut ? .destructive : nil) { model.agentHost.deviceJobs.approve(request) }
-                    case .clear: Button("障害を終わらせる") { model.agentHost.deviceJobs.approve(request) }
-                    case .clearSectors: Button("すべて削除", role: .destructive) { model.agentHost.deviceJobs.approve(request) }
+                Group {
+                    switch request.kind {
+                    case .captureStart: Button("記録を始める") { model.agentHost.deviceJobs.approve(request) }
+                    case .captureStop: Button("記録を止める") { model.agentHost.deviceJobs.approve(request) }
+                    case .usbRoutes(let pending, _):
+                        Button(pending.taken.isEmpty ? "変更する" : "外して変更") { model.agentHost.deviceJobs.approve(request) }
+                    case .usbReattach: Button("付け直す") { model.agentHost.deviceJobs.approve(request) }
+                    case .fault(_, let work):
+                        switch work {
+                        case .create: Button("作成して付ける") { model.agentHost.deviceJobs.approve(request) }
+                        case .start(let draft, _, _, _):
+                            Button("障害を開始", role: draft.endsInPowerCut ? .destructive : nil) { model.agentHost.deviceJobs.approve(request) }
+                        case .clear: Button("障害を終わらせる") { model.agentHost.deviceJobs.approve(request) }
+                        case .clearSectors: Button("すべて削除", role: .destructive) { model.agentHost.deviceJobs.approve(request) }
+                        }
                     }
                 }
+                .approvalPause(request.jobID)
             }
             .padding()
         }

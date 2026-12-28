@@ -47,10 +47,13 @@ struct BuildApprovalSheet: View {
                 Spacer()
                 Button("許可しない", role: .cancel) { model.agentHost.buildJobs.deny(request) }
                     .keyboardShortcut(.cancelAction)
-                switch request.kind {
-                case .delete: Button("削除する", role: .destructive) { model.agentHost.buildJobs.approve(request) }
-                case .build: Button("構築する") { model.agentHost.buildJobs.approve(request) }.keyboardShortcut(.defaultAction)
+                Group {
+                    switch request.kind {
+                    case .delete: Button("削除する", role: .destructive) { model.agentHost.buildJobs.approve(request) }
+                    case .build: Button("構築する") { model.agentHost.buildJobs.approve(request) }
+                    }
                 }
+                .approvalPause(request.jobID)
             }
             .padding()
         }

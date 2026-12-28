@@ -86,7 +86,7 @@ struct AgentApprovalSheet: View {
                 Button("許可しない", role: .cancel) { model.agentHost.vmJobs.deny(plan) }
                     .keyboardShortcut(.cancelAction)
                 Button("許可する") { model.agentHost.vmJobs.approve(plan, confirmations: approved) }
-                    .keyboardShortcut(.defaultAction)
+                    .approvalPause(plan.jobID)
                     .disabled(plan.steps.isEmpty)
             }
             .padding()

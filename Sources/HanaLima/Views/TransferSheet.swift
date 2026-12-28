@@ -95,8 +95,13 @@ struct TransferSheet: View {
                 } else {
                     Button("キャンセル", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 }
-                Button(isSend ? "送る" : "取り出す") { check() }
-                    .keyboardShortcut(.defaultAction)
+                Group {
+                    if let agentPlan {
+                        Button("取り出す") { check() }.approvalPause(agentPlan.jobID)
+                    } else {
+                        Button(isSend ? "送る" : "取り出す") { check() }.keyboardShortcut(.defaultAction)
+                    }
+                }
                     .disabled(checking || hostURL == nil || guestPath.isEmpty)
             }
             .padding()
