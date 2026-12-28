@@ -17,11 +17,11 @@ enum WirelessWork {
 /// Every change needs the person's approval: MCP doesn't make these networks yet.
 extension DeviceJobs {
     private static let acceptTime: Duration = .seconds(15)
-    private static let noHelper = "no answer from the network's helper; try again"
 
     func wireless(_ arguments: MCPKit.JSONValue, asked: Int) async throws -> String {
         try await call("wireless", arguments, asked: asked, noted: Self.acceptTime) { [self] args in
-            let command = try WirelessCommand(args)
+            // Off the main thread: a long scenario takes a second to read.
+            let command = try await Task.detached { try WirelessCommand(args) }.value
             do {
                 let network = try WirelessInspection.find(command.network, among: try WirelessNetwork.all().networks)
                 let (work, summary) = try await plan(command.action, network)
@@ -31,7 +31,8 @@ extension DeviceJobs {
     }
 
     private func plan(_ action: WirelessCommand.Action, _ network: WirelessNetwork) async throws -> (WirelessWork, String) {
-        let running = try await scenario(in: network.id)
+        // Only asked: nothing is registered or started anew before the approval. Without an answer the job finds out.
+        let running = await Self.answer(of: network.id)?.scenario?.id
         switch action {
         case .loss(let from, let to, let dB, let oneWay):
             let changes = try await radios(network.id).changes(from: from, to: to, dB: dB, oneWay: oneWay)
@@ -64,11 +65,6 @@ extension DeviceJobs {
         return text
     }
 
-    /// The scenario that runs. Starts the helper if need be.
-    private func scenario(in network: UUID) async throws -> UUID? {
-        try await change { try await $0.ask(network) }.scenario?.id
-    }
-
     /// Off the main thread: it waits for launchd and the helper.
     private func change<T: Sendable>(_ body: @escaping @Sendable (WirelessNetworks) async throws -> T) async throws -> T {
         guard let tool = AppModel.wirelessTool else { throw Failure.invalid("this build has no helper for Wi-Fi networks") }
@@ -78,43 +74,61 @@ extension DeviceJobs {
     // MARK: - Running
 
     func runWireless(_ work: WirelessWork, in network: WirelessNetwork, jobID: String) async {
-        func done(_ message: String) {
-            state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "done", message: message))
+        func record(_ outcome: String, _ message: String) {
+            state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: outcome, message: message))
         }
         do {
+            // First, since it may have to wait for others that change networks.
+            try await change { try await $0.registerIfDefined(network.id) }
             // The person may have taken minutes to approve.
             switch work {
             case .loss(let from, let to, let dB, let oneWay, let changes):
-                guard try await radios(network.id).changes(from: from, to: to, dB: dB, oneWay: oneWay) == changes else { throw Failure.invalid(Self.stale) }
+                let radios = try await radios(network.id)
+                guard (try? radios.changes(from: from, to: to, dB: dB, oneWay: oneWay)) == changes else { throw Failure.invalid(Self.stale) }
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
-                _ = try await change { try await $0.ask(network.id, changes) }
-                done("set until the network's helper ends (soon after its last VM stops); the user can save it in the app")
+                let failure = await sent { _ = try await $0.ask(network.id, changes) }
+                let now = await Self.answer(of: network.id)
+                if let failure {
+                    guard let now else { return record("unverified", Self.unverified) }
+                    guard changes.allSatisfy({ change in now.losses.first { $0.direction == change.direction }?.dB == change.dB }) else { throw failure }
+                }
+                record("done", "set until the network's helper ends (10 minutes after its last VM stops); the user can save it in the app" + Self.silence(now))
             case .run(let draft, let scenario):
                 let radios = try await radios(network.id)
-                guard try draft.resolved(radios).tracks == scenario.tracks else { throw Failure.invalid(Self.stale) }
+                guard (try? draft.resolved(radios))?.tracks == scenario.tracks else { throw Failure.invalid(Self.stale) }
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
-                var isOver = false
-                do {
-                    try await change { try await $0.run(scenario, names: radios.names, in: network.id) }
-                } catch {
-                    // It may have started, and even ended, although its answer got lost: one that is refused leaves no record.
-                    // The helper answers one after another, so it is through with the start once it answers again.
-                    _ = try? await self.scenario(in: network.id)
-                    guard let record = await Self.record(of: scenario.id, in: network.id) else { throw error }
-                    isOver = record.end != nil
+                let failure = await sent { try await $0.run(scenario, names: radios.names, in: network.id) }
+                let now = await Self.answer(of: network.id)
+                // Although the answer got lost it may have started, and even ended. One that is refused leaves no record.
+                if let failure, now?.scenario?.id != scenario.id, await Self.record(of: scenario.id, in: network.id) == nil { throw failure }
+                if failure == nil || now?.scenario?.id == scenario.id {
+                    state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s" + Self.silence(now))
                 }
-                if !isOver { state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s") }
                 await follow(scenario.id, in: network, jobID: jobID)
             case .stop(let run):
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
-                try await change { try await $0.stopScenario(run, in: network.id) }
-                done("stopped; the losses are what they were before")
+                if let failure = await sent({ try await $0.stopScenario(run, in: network.id) }) {
+                    guard let now = await Self.answer(of: network.id) else { return record("unverified", Self.unverified) }
+                    guard now.scenario?.id != run else { throw failure }
+                }
+                record("done", "stopped, or already over; the losses are what they were before")
             }
         } catch {
             fail(jobID, network.name, Self.message(error))
         }
     }
 
+    /// Why a change failed, or seems to: the helper may have made it although its answer got lost.
+    private func sent(_ body: @escaping @Sendable (WirelessNetworks) async throws -> Void) async -> Error? {
+        do { try await change(body); return nil } catch { return error }
+    }
+
+    /// Nobody hears a change on empty air.
+    private static func silence(_ now: WirelessControl.Response?) -> String {
+        now?.connected.isEmpty == true ? "; no VM of this network is on the air now" : ""
+    }
+
+    private static let unverified = "no answer from the network's helper: inspect wireless to see whether it changed"
     private static let stale = "STALE: the VMs' radios changed; inspect wireless and try again"
     private static let withdrawn = "cancelled, or HanaLima can't save its MCP state; nothing was changed"
 
@@ -141,7 +155,7 @@ extension DeviceJobs {
             }
             silent = answer == nil ? silent + 1 : 0
             if silent == 10 {
-                return state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "unverified", message: Self.noHelper + ": inspect wireless"))
+                return state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "unverified", message: "no answer from the network's helper: inspect wireless"))
             }
             try? await Task.sleep(for: .seconds(1))
         }

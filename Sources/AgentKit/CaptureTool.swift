@@ -3,7 +3,7 @@ import MCPKit
 import NetworkKit
 
 /// A retry may wait for a different time without changing the job's identity.
-public struct DeviceArguments {
+public struct DeviceArguments: Sendable {
     public enum Failure: Error { case invalid(String) }
 
     public let key: String

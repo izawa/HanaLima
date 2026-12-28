@@ -498,11 +498,12 @@ struct InspectTool {
             move (station to network, network to station); it includes the time in which nothing was sent, so keep traffic \
             flowing (ping -i 0.02); - = not measured. query <run ID>: its events. A station that hears nothing any more \
             counts as connected until it tries anew. \
-            Tool wireless changes the losses; the user approves each change. A loss runs from 0 to 200 dB: 50 = near, about 95 = weak, 110 = out of reach. \
+            Tool wireless changes the losses; the user approves each change. A loss runs from 0 to 200 dB. \
+            What arrives is 20 - loss dBm at 2.4 GHz (at 5 GHz about 7 dB less), and the noise is at -95 dBm: 50 dB = near, 98 = weak and slow, 120 = out of reach. \
             While a scenario runs, loss is refused. Scenario (YAML):
             tracks:
               - between: [ap1, phone]   # or from: ap1, to: phone for one way
-                loss: [[0, 50], [30, 110]]   # [seconds, dB], straight lines between; two points at one time = a jump
+                loss: [[0, 50], [30, 120]]   # [seconds, dB], straight lines between; two points at one time = a jump
                 variation: 3   # optional: strays up to 3 dB at random
                 interval: 0.5  # with a new value every 0.5 s
             seed: 1   # optional: the same seed, the same variation
