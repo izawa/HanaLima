@@ -321,6 +321,33 @@ import Testing
         #expect(try addresses(server, "lima-db") == [3])
     }
 
+    @Test func aVMsFirstNICCountsForItsPlaceInTheOrder() throws {
+        let clock = Clock()
+        let old = server(clock: clock), new = server(clock: clock)
+        old.connect(1, process: 100); old.connect(2, process: 200); old.connect(3, process: 100)
+        for (mac, port) in [(Self.first, 1), (Self.second, 2), (Self.third, 3)] { try lease(old, mac: mac, name: "db", port: port) }
+        #expect(try addresses(old, "db") == [2, 4])
+        new.restore(DHCPLeases.parse(old.leaseFileText()))
+        new.connect(1, process: 200); new.connect(2, process: 100)
+        try lease(new, mac: Self.second, name: "db", port: 1)
+        try lease(new, mac: Self.third, name: "db", port: 2)
+        #expect(try addresses(new, "db") == [2, 4])
+        // Another VM gets the number of the process that ended.
+        old.disconnect(1); old.disconnect(2); old.disconnect(3)
+        old.connect(4, process: 100)
+        try lease(old, mac: [2, 0, 0, 0, 0, 9], name: "db", port: 4)
+        #expect(try addresses(old, "db") == [5])
+    }
+
+    @Test func aNewNameInTheDiscoverAloneCounts() throws {
+        let server = server()
+        try lease(server, mac: Self.first, name: "old")
+        _ = try #require(handle(server, Self.request(1, hostname: "new")))
+        #expect(try addresses(server, "old") == [2])
+        _ = try #require(handle(server, Self.request(3, requested: [192, 168, 233, 2])))
+        #expect(try addresses(server, "new") == [2] && addresses(server, "old") == nil)
+    }
+
     /// Two clients that one VM bridged, each behind another VM after the restart.
     @Test func bridgedClientsPartWithTheirVM() throws {
         let clock = Clock()
