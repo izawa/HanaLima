@@ -306,7 +306,8 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     /// is addressed to the server's IP and UDP port 53 (checked by the caller).
     private func dnsReply(_ bytes: [UInt8], udp: Int, length: Int) -> [UInt8]? {
         let message = Array(bytes[(udp + 8)..<(udp + length)])
-        guard message.count >= 12, message[2] & 0x80 == 0, Self.word(message, 4) == 1 else { return nil }
+        // 512 bytes is the most a query over UDP may have; the reply holds the question again.
+        guard (12...512).contains(message.count), message[2] & 0x80 == 0, Self.word(message, 4) == 1 else { return nil }
         // The question: labels, then type and class.
         var labels: [String] = []
         var i = 12

@@ -295,6 +295,17 @@ import Testing
         #expect(Self.aRecords(one, question: "lima-vm") == [[192, 168, 233, 2]])
     }
 
+    @Test func hugeQueriesAreDropped() throws {
+        let clock = Clock()
+        let server = server(clock: clock)
+        let label = String(repeating: "a", count: 63)
+        // A jumbo frame's worth: the reply's length wouldn't fit in 16 bits.
+        for labels in [8, 1000, 1023] {
+            #expect(handle(server, Self.dnsQuery(Array(repeating: label, count: labels).joined(separator: "."))) == nil)
+        }
+        #expect(handle(server, Self.dnsQuery(Array(repeating: label, count: 3).joined(separator: "."))) != nil)
+    }
+
     @Test func answersAreCapped() throws {
         let wide = GuestOnlyDHCP(subnet: IPv4Subnet(cidr: "192.168.233.0/24")!, serverIP: Self.serverIP, serverMAC: Self.serverMAC,
                                  reservations: [], leaseTime: 80)

@@ -114,6 +114,8 @@ extension JSONValue {
         switch node {
         case .scalar(let scalar):
             switch node.tag.rawValue {
+            // Yams reads 1:05 as base 60, and traps on a long one. Lima takes it as text.
+            case _ where scalar.string.utf8.contains(UInt8(ascii: ":")): self = .string(scalar.string)
             case Tag.Name.null.rawValue: self = .null
             case Tag.Name.bool.rawValue: self = node.bool.map(JSONValue.bool) ?? .string(scalar.string)
             case Tag.Name.int.rawValue: self = node.int.map(JSONValue.int) ?? .string(scalar.string)
