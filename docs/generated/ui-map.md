@@ -290,15 +290,15 @@
 元: ContentView
 
 - `body`
-  - 18　区画　AI が削除を求めています ／ AI is asking to delete
-  - 20　文　MCP で作った仮想マシンとネットワークです。仮想マシンはディスクとスナップショットも消え、元に戻せません。 ／ These virtual machines and networks were made through MCP. Deleting a virtual machine removes its disk and snapshots too, and can’t be undone.
-  - 28　区画　AI が構築を求めています ／ AI Is Asking to Build
-  - 30　区画　確認が要る理由 ／ Why It Needs Your OK
-  - 32　文　…: プロビジョニングの例「コンソールに自動ログイン（画面・シリアル）」を入れます。画面やシリアルコンソールを開ける人は、パスワードなしでこのユーザーのシェル（sudo 可）を使えます。 ／ …: adds the provisioning example “Log In Automatically on the Consoles (Screen and Serial)”. Anyone who can open the screen or the serial console gets this user's shell (with sudo) without a password.
-  - 37　文　… を、あなたのゲスト専用ネットワーク「…」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。 ／ Connects … to your guest-only network “…” by DHCP. They can then talk to the other VMs on that network. The network's settings stay as they are.
-  - 48　ボタン　許可しない ／ Don’t Allow
-  - 52　ボタン　削除する ／ Delete
-  - 53　ボタン　構築する ／ Build
+  - 19　区画　AI が削除を求めています ／ AI is asking to delete
+  - 21　文　MCP で作った仮想マシンとネットワークです。仮想マシンはディスクとスナップショットも消え、元に戻せません。 ／ These virtual machines and networks were made through MCP. Deleting a virtual machine removes its disk and snapshots too, and can’t be undone.
+  - 30　区画　AI が構築を求めています ／ AI Is Asking to Build
+  - 32　区画　確認が要る理由 ／ Why It Needs Your OK
+  - 34　文　…: プロビジョニングの例「コンソールに自動ログイン（画面・シリアル）」を入れます。画面やシリアルコンソールを開ける人は、パスワードなしでこのユーザーのシェル（sudo 可）を使えます。 ／ …: adds the provisioning example “Log In Automatically on the Consoles (Screen and Serial)”. Anyone who can open the screen or the serial console gets this user's shell (with sudo) without a password.
+  - 39　文　… を、あなたのゲスト専用ネットワーク「…」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。 ／ Connects … to your guest-only network “…” by DHCP. They can then talk to the other VMs on that network. The network's settings stay as they are.
+  - 50　ボタン　許可しない ／ Don’t Allow
+  - 54　ボタン　削除する ／ Delete
+  - 55　ボタン　構築する ／ Build
 
 ## SetupView（Sources/HanaLima/Views/ContentView.swift:238）
 元: ContentView

@@ -181,7 +181,7 @@ final class BuildJobs {
         // 2. VMs, stopped. A group that didn't exist is the build's, so a delete can remove it
         //    once it's empty.
         let groupIsNew = plan.group.map { model.groupLayout.index(ofGroup: $0) == nil } ?? false
-        var failed: Set<String> = []
+        var failed: Set<String> = [], skipped: Set<String> = [], passed: Set<String> = []
         for vm in plan.vms where vm.action == .create {
             if jobs.job(id)?.cancelRequested == true { return finish(id) }
             if let error = state.saveError {
@@ -240,10 +240,12 @@ final class BuildJobs {
             if jobs.job(id)?.cancelRequested == true { return finish(id) }
             if routerFailed && !routers.contains(vm.name) {
                 jobs.record(id, JobTargetResult(target: vm.name, outcome: "skipped", message: "a router failed; not started"))
+                skipped.insert(vm.name)
                 continue
             }
             if vm.wifi?.role == .station, plan.vms.contains(where: { failed.contains($0.name) && $0.wifi?.role == .ap && $0.wifi?.network == vm.wifi?.network }) {
                 jobs.record(id, JobTargetResult(target: vm.name, outcome: "skipped", message: "its access point failed; not started"))
+                skipped.insert(vm.name)
                 continue
             }
             jobs.setCurrent(id, vm.name)
@@ -262,15 +264,14 @@ final class BuildJobs {
         }
         // 4. Check what can be checked without running anything in the guests.
         jobs.setCurrent(id, nil)
-        for vm in plan.vms where !failed.contains(vm.name) && jobs.job(id)?.results.contains(where: { $0.target == vm.name }) != true {
+        for vm in plan.vms where !failed.contains(vm.name) && !skipped.contains(vm.name) {
             let error = await verify(vm, in: plan)
             let disk = model.faultDiskID(vm.name).map { "fault disk \(FaultDiskRequest.guestPath(for: $0))" }
             jobs.record(id, JobTargetResult(target: vm.name, outcome: error == nil ? "done" : "failed", message: error ?? disk))
-            if error != nil { failed.insert(vm.name) }
+            if error == nil { passed.insert(vm.name) } else { failed.insert(vm.name) }
         }
         // guestOnlyL2 NICs, all within one wait. A guest may send nothing on one until it is
         // configured, which looks the same as a NIC that isn't connected: say so, don't fail it.
-        let passed = Set(jobs.job(id)?.results.filter { $0.outcome == "done" }.map(\.target) ?? [])
         var silent = plan.vms.filter { passed.contains($0.name) }.flatMap { vm in
             vm.nics.filter { plan.isL2($0.network) }.map { (vm.name, $0) }
         }
@@ -290,10 +291,11 @@ final class BuildJobs {
             guard let network = air[net.name] else { continue }
             let members = plan.vms.filter { passed.contains($0.name) && $0.wifi?.network == net.name }
             var waiting: [String: String] = [:]
-            for attempt in 0..<60 {
+            let deadline = ContinuousClock.now + .seconds(60)
+            while true {
                 if jobs.job(id)?.cancelRequested == true { return finish(id) }
                 waiting = await Self.waiting(members, on: network, among: model.instances)
-                if waiting.isEmpty || attempt == 59 { break }
+                if waiting.isEmpty || ContinuousClock.now > deadline { break }
                 try? await Task.sleep(for: .seconds(1))
             }
             for vm in members {

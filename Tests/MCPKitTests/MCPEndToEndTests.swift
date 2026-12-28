@@ -352,7 +352,7 @@ struct MCPEndToEndTests {
 }
 
 extension MCPEndToEndTests {
-    /// From nothing to a Wi-Fi network with an access point and an isolated station, and back. About 5 minutes; needs the Internet.
+    /// From nothing to a Wi-Fi network with an access point and an isolated station, and back. About 3 minutes; needs the Internet.
     @Test(.timeLimit(.minutes(20)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
     func buildsAWirelessNetwork() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -361,7 +361,12 @@ extension MCPEndToEndTests {
         try require(try run(URL(filePath: "/usr/bin/pgrep"), ["-x", "HanaLima"]).status == 1, "quit HanaLima first")
         let limactl = try locateLima(), vms = ["hanalima-e2e-wap", "hanalima-e2e-wphone"], air = "hanalima-e2e-wair"
         try require(try Set(existingVMs(limactl)).isDisjoint(with: vms), "delete \(vms) first")
-        func networks() throws -> String { try run(helpers.appending(path: "hanalima-wireless"), ["list"], timeout: 60).text }
+        func networks() throws -> String {
+            let listed = try run(helpers.appending(path: "hanalima-wireless"), ["list"], timeout: 60)
+            try require(listed.status == 0, listed.text)
+            return listed.text
+        }
+        var isBuilding = false
         try require(try !networks().contains(air), "delete \(air) first")
         try? files.removeItem(at: home)
         try files.createDirectory(at: home, withIntermediateDirectories: true)
@@ -376,8 +381,10 @@ extension MCPEndToEndTests {
         try process.run()
         defer {
             stop(process)
-            for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], timeout: 60) }
-            _ = try? run(helpers.appending(path: "hanalima-wireless"), ["delete", air], timeout: 60)
+            if isBuilding {
+                for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], timeout: 60) }
+                _ = try? run(helpers.appending(path: "hanalima-wireless"), ["delete", air], timeout: 60)
+            }
         }
         let deadline = ContinuousClock.now + .seconds(30)
         while !files.fileExists(atPath: home.appending(path: "agent.sock").path), ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.1) }
@@ -392,6 +399,7 @@ extension MCPEndToEndTests {
         try require(plan.contains("\tready") && plan.contains("approval\tnone") && !plan.contains(passphrase), plan)
         let id = String(plan.dropFirst("plan ".count).prefix { $0 != "\t" })
         let applied = try client.call("apply", arguments: ["plan": id, "key": UUID().uuidString]).text
+        isBuilding = true  // its plan found the names free
         let built = try client.wait(applied, seconds: 15 * 60)
         try require(try jobHeader(built).state == .succeeded && built.contains("verified 3 of 3"), built)
         print(built)

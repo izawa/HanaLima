@@ -429,29 +429,30 @@
 - 81　文字列　処理中は変更できません。 ／ This can’t be changed while an operation is in progress.
 - 82　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
 - 83　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
-- 112　文字列　この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。 ／ This name can’t be used. A name can’t be blank, start with “-”, or look like a UUID.
-- 113　文字列　「…」という無線 LAN が、すでにあります。 ／ There is already a Wi-Fi network named “…”.
-- 114　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
-- 115　文字列　仮想マシン「…」がありません。 ／ There is no VM named “…”.
-- 116　文字列　無線 LAN につなげるのは、HanaLima のドライバーで動く仮想マシンだけです。 ／ Only VMs that use HanaLima’s driver can connect to a Wi-Fi network.
-- 117　文字列　無線 LAN につなげるのは、Linux の仮想マシンだけです。 ／ Only Linux VMs can connect to a Wi-Fi network.
-- 118　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
-- 119　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
-- 120　文字列　仮想マシン「…」は、この無線 LAN につながっていません。 ／ The virtual machine “…” isn’t connected to this Wi-Fi network.
-- 121　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
-- 122　文字列　Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。 ／ Lima’s _config/default.yaml or _config/override.yaml decides the Wi-Fi setting. HanaLima can’t change it.
-- 123　文字列　「…」と「…」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。 ／ “…” and “…” have the same Wi-Fi NIC (one is a copy). Disconnect one of them from the Wi-Fi network and connect it again.
-- 124　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
-- 125　文字列　仮想マシン「…」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。 ／ The settings of the VM “…” can’t be read, so HanaLima can’t tell whether it uses this Wi-Fi network.
-- 126　文字列　次の仮想マシンがつながっています: …。それぞれの設定で無線 LAN から外すと、削除できます。 ／ These VMs are connected: …. Disconnect each of them from the Wi-Fi network in its settings first.
-- 127　文字列　動いているヘルパーが古いバージョンなので、シナリオを使えません。つないだ仮想マシンをすべて止めて約 10 分たつと、新しいヘルパーに替わります。 ／ The running helper is an older version, which has no scenarios. It is replaced about 10 minutes after all connected virtual machines are stopped.
-- 128　文字列　シナリオの実行中です。終わるのを待つか、シナリオを中止してください。 ／ A scenario is running. Wait until it is over, or cancel it.
-- 129　文字列　シナリオは、もう終わっています。 ／ The scenario is already over.
+- 97　文字列　アプリに同梱したヘルパーが見つかりません。 ／ The helper that comes with the app is missing.
+- 116　文字列　この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。 ／ This name can’t be used. A name can’t be blank, start with “-”, or look like a UUID.
+- 117　文字列　「…」という無線 LAN が、すでにあります。 ／ There is already a Wi-Fi network named “…”.
+- 118　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
+- 119　文字列　仮想マシン「…」がありません。 ／ There is no VM named “…”.
+- 120　文字列　無線 LAN につなげるのは、HanaLima のドライバーで動く仮想マシンだけです。 ／ Only VMs that use HanaLima’s driver can connect to a Wi-Fi network.
+- 121　文字列　無線 LAN につなげるのは、Linux の仮想マシンだけです。 ／ Only Linux VMs can connect to a Wi-Fi network.
+- 122　文字列　仮想マシンを停止すると変更できます。 ／ Stop the virtual machine to change this.
+- 123　文字列　休止中は変更できません。再開してから停止するか、保存した状態を捨ててください。 ／ This can’t be changed while the virtual machine is hibernated. Resume and stop it, or discard the saved state.
+- 124　文字列　仮想マシン「…」は、この無線 LAN につながっていません。 ／ The virtual machine “…” isn’t connected to this Wi-Fi network.
+- 125　文字列　仮想マシンの状態が変わりました。設定を確認してください。 ／ The virtual machine’s state changed. Check its settings.
+- 126　文字列　Lima の _config/default.yaml か _config/override.yaml が、無線 LAN の設定を決めています。HanaLima からは変更できません。 ／ Lima’s _config/default.yaml or _config/override.yaml decides the Wi-Fi setting. HanaLima can’t change it.
+- 127　文字列　「…」と「…」の無線の NIC が同じです（片方は複製です）。片方を無線 LAN から外して、つなぎ直してください。 ／ “…” and “…” have the same Wi-Fi NIC (one is a copy). Disconnect one of them from the Wi-Fi network and connect it again.
+- 128　文字列　減衰には …〜… dB の数を入力してください。 ／ Enter a loss from … to … dB.
+- 129　文字列　仮想マシン「…」の設定を読み取れないので、この無線 LAN を使っているかどうかを確かめられません。 ／ The settings of the VM “…” can’t be read, so HanaLima can’t tell whether it uses this Wi-Fi network.
+- 130　文字列　次の仮想マシンがつながっています: …。それぞれの設定で無線 LAN から外すと、削除できます。 ／ These VMs are connected: …. Disconnect each of them from the Wi-Fi network in its settings first.
+- 131　文字列　動いているヘルパーが古いバージョンなので、シナリオを使えません。つないだ仮想マシンをすべて止めて約 10 分たつと、新しいヘルパーに替わります。 ／ The running helper is an older version, which has no scenarios. It is replaced about 10 minutes after all connected virtual machines are stopped.
+- 132　文字列　シナリオの実行中です。終わるのを待つか、シナリオを中止してください。 ／ A scenario is running. Wait until it is over, or cancel it.
+- 133　文字列　シナリオは、もう終わっています。 ／ The scenario is already over.
 
-## RadioLimit（Sources/HanaLima/AppModel+Wireless.swift:135）
+## RadioLimit（Sources/HanaLima/AppModel+Wireless.swift:139）
 
-- 140　文字列　無線 LAN につないだ仮想マシンは休止できません。 ／ A VM connected to a Wi-Fi network can’t hibernate.
-- 141　文字列　仮想化方式を変更するには、無線 LAN から外してください。 ／ To change the VM type, disconnect the VM from the Wi-Fi network.
+- 144　文字列　無線 LAN につないだ仮想マシンは休止できません。 ／ A VM connected to a Wi-Fi network can’t hibernate.
+- 145　文字列　仮想化方式を変更するには、無線 LAN から外してください。 ／ To change the VM type, disconnect the VM from the Wi-Fi network.
 
 ## Kind（Sources/HanaLima/AppModel.swift:9）
 

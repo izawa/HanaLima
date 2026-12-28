@@ -19,7 +19,8 @@ final class DeviceJobs {
             /// Detach `device` from `vm` and let it come back, while the routes are still at `revision`.
             case usbReattach(device: USBDeviceRow, vm: String, revision: String)
             case fault(FaultTarget, FaultWork)
-            case wireless(WirelessNetwork, WirelessWork)
+            /// `unasked`: all in it is MCP's, so nobody approves it.
+            case wireless(WirelessNetwork, WirelessWork, unasked: Bool)
         }
         let jobID: String
         let kind: Kind
@@ -137,8 +138,8 @@ final class DeviceJobs {
             await runUSBReattach(device, vm: vm, revision: revision, jobID: id)
         case .fault(let target, let work):
             await runFault(work, on: target, jobID: id)
-        case .wireless(let network, let work):
-            await runWireless(work, in: network, jobID: id)
+        case .wireless(let network, let work, let unasked):
+            await runWireless(work, in: network, unasked: unasked, jobID: id)
         }
     }
 

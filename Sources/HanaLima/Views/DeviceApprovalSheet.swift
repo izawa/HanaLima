@@ -56,7 +56,7 @@ struct DeviceApprovalSheet: View {
                     }
                 case .fault(let target, let work):
                     fault(target.vm.name, work)
-                case .wireless(let network, let work):
+                case .wireless(let network, let work, _):
                     wireless(network.name, network.defaultLoss, work)
                 }
             }
@@ -81,7 +81,7 @@ struct DeviceApprovalSheet: View {
                         case .clear: Button("障害を終わらせる") { model.agentHost.deviceJobs.approve(request) }
                         case .clearSectors: Button("すべて削除", role: .destructive) { model.agentHost.deviceJobs.approve(request) }
                         }
-                    case .wireless(_, let work):
+                    case .wireless(_, let work, _):
                         switch work {
                         case .loss: Button("変更する") { model.agentHost.deviceJobs.approve(request) }
                         case .run: Button("シナリオを開始") { model.agentHost.deviceJobs.approve(request) }
@@ -101,7 +101,7 @@ struct DeviceApprovalSheet: View {
         case .usbRoutes(let pending, _) where !pending.taken.isEmpty: min(320 + 34 * CGFloat(pending.taken.labels.count), 600)
         case .fault(_, .start(let draft, _, _, _)): min(400 + 34 * CGFloat(draft.steps.count), 600)
         case .fault: 260
-        case .wireless(_, .run): 480
+        case .wireless(_, .run, _): 480
         case .wireless: 300
         default: 220
         }

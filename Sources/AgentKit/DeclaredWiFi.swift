@@ -53,7 +53,9 @@ extension TopologySpec {
         }
 
         /// The bands an access point is on the air in.
-        public var bandCount: Int { ["band24", "band5"].filter { settings[$0] != "off" }.count }
+        public var bands: [WiFiBand] {
+            [("band24", WiFiBand(frequency: 2412)), ("band5", WiFiBand(frequency: 5180))].compactMap { settings[$0.0] == "off" ? nil : $0.1 }
+        }
     }
 }
 
@@ -88,7 +90,10 @@ public enum DeclaredWiFi {
         func problem(_ path: String, _ message: String, _ alternative: String? = nil, code: String = "INVALID") {
             problems.append(.init(code: code, path: path, message: message, alternative: alternative))
         }
-        if spec.wireless.count > 4 { problem("/wireless", "At most 4 wireless networks are supported") }
+        guard spec.wireless.count <= 4 else {
+            problem("/wireless", "At most 4 wireless networks are supported")
+            return problems
+        }
         for (i, network) in spec.wireless.enumerated() {
             let path = "/wireless/\(i)"
             // Read by a shell, hostapd and wpa_supplicant, which each quote in their own way.
@@ -103,7 +108,7 @@ public enum DeclaredWiFi {
             guard let wifi = vm.wifi else { continue }
             let path = "/vms/\(i)"
             if !spec.wireless.contains(where: { $0.ref == wifi.network }) { problem(path + "/wifi/network", "Unknown wireless ref: \(wifi.network)") }
-            if wifi.role == .ap && wifi.bandCount == 0 { problem(path + "/wifi", "band24 and band5 are both off") }
+            if wifi.role == .ap && wifi.bands.isEmpty { problem(path + "/wifi", "band24 and band5 are both off") }
             if vm.gatewayAllow != nil {
                 problem(path + "/gateway", "The gateway example would serve the Wi-Fi interface too", "another VM as the gateway", code: "UNSUPPORTED")
             }
@@ -131,12 +136,13 @@ public enum DeclaredWiFi {
             guard let wifi = vm.wifi else { return nil }
             switch wifi.role {
             case .ap:
-                let bands = board.accessPoints.filter { $0.name == vm.name }.count
-                return bands >= wifi.bandCount ? nil : (vm.name, "access point on the air in \(bands) of \(wifi.bandCount) bands")
+                let heard = board.accessPoints.filter { $0.name == vm.name }.compactMap { WiFiBand(frequency: $0.channel.frequency) }
+                let count = wifi.bands.filter(heard.contains).count
+                return count == wifi.bands.count ? nil : (vm.name, "access point on the air in \(count) of \(wifi.bands.count) bands")
             case .station:
-                let joined = board.clients.contains { client in
-                    client.name == vm.name && client.state == .connected && board.accessPoints.contains { $0.address == client.accessPoint }
-                }
+                let ap = vms.first { $0.wifi?.role == .ap && $0.wifi?.network == wifi.network }?.name
+                let addresses = board.accessPoints.filter { $0.name != nil && $0.name == ap }.map(\.address)
+                let joined = board.clients.contains { $0.name == vm.name && $0.state == .connected && addresses.contains($0.accessPoint) }
                 return joined ? nil : (vm.name, "not connected to the access point")
             }
         })

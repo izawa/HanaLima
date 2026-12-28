@@ -216,7 +216,7 @@ extension AppModel {
         }
     }
 
-    private struct DiskChangeError: LocalizedError {
+    struct DiskChangeError: LocalizedError {
         let errorDescription: String?
         /// Why a guest file couldn't be used, when known (MCP words it in English).
         let file: GuestFileExtents.Failure?

@@ -91,9 +91,10 @@ extension AppModel {
         do { try await changeRadio(of: name, to: network) } catch { operations[name]?.error = Self.wirelessMessage(error) }
     }
 
-    /// The change itself, with the VM busy meanwhile. The caller has checked `radioChangeBlocker`.
+    /// The change itself, with the VM busy meanwhile.
     func changeRadio(of name: String, to network: UUID?) async throws {
-        guard let client, let tool = Self.wirelessTool else { return }
+        guard radioChangeBlocker(name) == nil else { throw WirelessRefusal.notStopped(name, status: isBusy(name) ? "busy" : instance(named: name)?.status.rawValue ?? "gone") }
+        guard let client, let tool = Self.wirelessTool else { throw DiskChangeError(String(localized: "アプリに同梱したヘルパーが見つかりません。")) }
         operations[name] = Operation(kind: .edit)
         let log: @Sendable (LogEntry) async -> Void = { entry in await MainActor.run { self.appendLog(entry, to: name) } }
         let change = await Task.detached {

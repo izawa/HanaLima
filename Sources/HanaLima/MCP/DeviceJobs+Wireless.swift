@@ -24,10 +24,10 @@ extension DeviceJobs {
             let command = try await Task.detached { try WirelessCommand(args) }.value
             do {
                 let network = try WirelessInspection.find(command.network, among: try WirelessNetwork.all().networks)
-                let radios = try await radios(network.id)
-                let (work, summary) = try await plan(command.action, network, radios)
-                let isMCPs = state.ownsWireless(network.id) && radios.radios.allSatisfy { model.metadata[$0.vm.name].map { state.ownsVM($0.id) } == true }
-                return (.wireless(network, work), "wireless \(summary) in \(network.name)", !isMCPs)
+                let vms = try await vms()
+                let (work, summary) = try await plan(command.action, network, Radios(of: network.id, among: vms))
+                let isMCPs = isMCPs(network.id, among: vms)
+                return (.wireless(network, work, unasked: isMCPs), "wireless \(summary) in \(network.name)", !isMCPs)
             } catch { throw Failure.invalid(Self.wirelessMessage(error)) }
         }
     }
@@ -52,9 +52,15 @@ extension DeviceJobs {
     }
 
     /// The VMs as Lima has them now: a terminal may have changed them.
-    private func radios(_ network: UUID) async throws -> Radios {
+    private func vms() async throws -> [LimaInstance] {
         guard let vms = await model.refreshAndReadList() else { throw Failure.invalid("can't read the VMs from Lima now; nothing was changed, try again") }
-        return Radios(of: network, among: vms)
+        return vms
+    }
+
+    /// Whether MCP made the network and every VM that is in it, or might be.
+    private func isMCPs(_ network: UUID, among vms: [LimaInstance]) -> Bool {
+        guard state.ownsWireless(network), (try? Radios.checkReadable(vms)) != nil else { return false }
+        return Radios(of: network, among: vms).radios.allSatisfy { model.metadata[$0.vm.name].map { state.ownsVM($0.id) } == true }
     }
 
     /// In English, and without a path of the Mac.
@@ -76,17 +82,18 @@ extension DeviceJobs {
 
     // MARK: - Running
 
-    func runWireless(_ work: WirelessWork, in network: WirelessNetwork, jobID: String) async {
+    func runWireless(_ work: WirelessWork, in network: WirelessNetwork, unasked: Bool, jobID: String) async {
         func record(_ outcome: String, _ message: String) {
             state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: outcome, message: message))
         }
         do {
             // First, since it may have to wait for others that change networks.
             try await change { try await $0.registerIfDefined(network.id) }
-            // The person may have taken minutes to approve.
+            // The person may have taken minutes to approve, or connected a VM of theirs without being asked.
+            let vms = try await vms(), radios = Radios(of: network.id, among: vms)
+            guard !unasked || isMCPs(network.id, among: vms) else { throw Failure.invalid("STALE: a VM that MCP didn't make joined the network; try again, which asks for approval") }
             switch work {
             case .loss(let from, let to, let dB, let oneWay, let changes):
-                let radios = try await radios(network.id)
                 guard (try? radios.changes(from: from, to: to, dB: dB, oneWay: oneWay)) == changes else { throw Failure.invalid(Self.stale) }
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
                 let failure = await sent { _ = try await $0.ask(network.id, changes) }
@@ -99,7 +106,6 @@ extension DeviceJobs {
                 }
                 record("done", "set until the network's helper ends (10 minutes after its last VM stops); the user can save it in the app" + Self.silence(now))
             case .run(let draft, let scenario):
-                let radios = try await radios(network.id)
                 guard (try? draft.resolved(radios))?.tracks == scenario.tracks else { throw Failure.invalid(Self.stale) }
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
                 let failure = await sent { try await $0.run(scenario, names: radios.names, in: network.id) }
