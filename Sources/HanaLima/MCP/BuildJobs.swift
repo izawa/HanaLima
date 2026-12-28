@@ -274,6 +274,7 @@ final class BuildJobs {
             if let changed {
                 record(vm.name, "\(changed.name) changed since the plan; not started (plan again)")
                 failed.insert(vm.name)
+                if routers.contains(vm.name) { routerFailed = true }
                 continue
             }
             let error = await start(vm)
