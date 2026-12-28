@@ -1,3 +1,4 @@
+import AgentKit
 import Foundation
 import LimaKit
 import Testing
@@ -96,6 +97,13 @@ struct RoamingEndToEndTests {
             for _ in 0..<50 where try WirelessControl.send(.init(), to: network.id).scenario != nil { try await Task.sleep(for: .milliseconds(200)) }
             let record = try #require(ScenarioRecord.all(of: network.id).first)
             print(try wireless("record", air), result)
+            // The same for an AI (docs/14).
+            let radios = Radios(of: network.id, among: try await client.list())
+            let told = WirelessInspection(network, radios, now: try WirelessControl.send(.init(), to: network.id), records: [record])
+            func text(_ part: WirelessInspection.Part) -> String { told.details(part, page: { $0 }, newest: 20) }
+            #expect(text(.state).contains("\n\(phone)\tup\tconnected\t\(ap1)\t") && text(.runs).contains("\tcompleted\t38\t2\t"), "\(text(.state))\n\(text(.runs))")
+            #expect(text(.run(record.id)).contains("\t\(phone)\tmovedUp\t\(ap2)\t2462\t-\t"), "\(text(.run(record.id)))")
+            print(text(.state), text(.links), text(.runs), text(.run(record.id)), separator: "\n")
             let moves = record.events.compactMap { if case .handover(let move) = $0 { move } else { nil } }
             for isUp in [true, false] {
                 let path = moves.filter { $0.isUp == isUp }

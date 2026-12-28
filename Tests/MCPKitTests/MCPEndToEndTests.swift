@@ -187,6 +187,9 @@ struct MCPEndToEndTests {
             let routed = refusal("usb", ["key": UUID().uuidString, "action": "clear_default", "revision": "no-such"])
             try require(routed.contains("usb: "), routed)
 
+            let wireless = try client.call("inspect", arguments: ["topics": ["wireless"]])
+            try require(!wireless.isError && wireless.text.hasPrefix("# wireless "), wireless.text)
+
             // The range and the alias: the clients lease from .100–.199, and netd answers the alias
             // with mc2's lease (asked directly: Alpine with NIC 0 would use usernet's DNS).
             let detail = try client.call("inspect", arguments: ["topics": ["networks"], "ids": ["e2e-mcp"]]).text.split(separator: "\n")

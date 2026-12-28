@@ -3,11 +3,12 @@ import Foundation
 import LimaKit
 import MCPKit
 import NetworkKit
+import WirelessKit
 
 /// The `inspect` tool (docs/14 §4): HanaLima's state as compact text for the model.
 ///
 /// Answers from the model's memory only and starts no process, so a call costs nothing on the
-/// Mac (topics `usb` and `faults` ask the running drivers first, through `AgentHost`). Values are raw (Lima's status names, ids, numbers), never the localized labels the UI
+/// Mac (topics `usb`, `faults` and `wireless` ask the drivers or helpers first, through `AgentHost`). Values are raw (Lima's status names, ids, numbers), never the localized labels the UI
 /// shows, so the output doesn't change with the Mac's language. Lists are tab-separated tables
 /// with a header line: the column names are written once instead of once per row as JSON keys.
 @MainActor
@@ -17,6 +18,8 @@ struct InspectTool {
     var usb: USBInspection?
     /// For topic `faults`, likewise.
     var faults: [FaultInspection] = []
+    /// For topic `wireless`, likewise: its networks' files, and their helpers.
+    var wireless = ""
 
     nonisolated static let defaultLimit = 20
 
@@ -41,6 +44,7 @@ struct InspectTool {
             case "observation": sections.append(observation(ids, limit: limit, offset: offset))
             case "usb": sections.append(usb?.text ?? "# usb unavailable")
             case "faults": sections.append(faults(ids, limit: limit, offset: offset))
+            case "wireless": sections.append(wireless)
             case "help": sections.append(Self.help(query))
             default: throw Failure.invalid("unknown topic: \(topic)")
             }
@@ -96,6 +100,17 @@ struct InspectTool {
             }
         }
 
+        /// Topic wireless: what `query` asks about the networks in `ids`.
+        var wirelessPart: WirelessInspection.Part {
+            get throws {
+                guard !topics.contains("help") else { return .state }
+                guard let part = WirelessInspection.Part(query), part == .state || !ids.isEmpty else {
+                    throw Failure.invalid("for wireless, query is links, runs or a run ID, with the network in ids")
+                }
+                return part
+            }
+        }
+
         private static func strings(_ raw: MCPKit.JSONValue, _ name: String) throws -> [String] {
             guard let array = raw.arrayValue else { throw Failure.invalid("\(name) must be an array of strings") }
             let list = array.compactMap(\.stringValue)
@@ -105,7 +120,7 @@ struct InspectTool {
     }
 
     /// One page of `items` and the `next` line when more remain (shared by every paged topic).
-    static func page<T>(_ items: [T], limit: Int, offset: Int, row: (T) -> String) -> [String] {
+    nonisolated static func page<T>(_ items: [T], limit: Int, offset: Int, row: (T) -> String) -> [String] {
         let page = items.dropFirst(offset).prefix(limit)
         var lines = page.map(row)
         if offset + page.count < items.count { lines.append("next\t\(offset + page.count)") }
@@ -132,6 +147,7 @@ struct InspectTool {
         lines.append("networks\t" + (nets.isEmpty ? "-" : nets.map { "\($0.name)(\($0.mode.rawValue) \(Self.subnet($0)))" }.joined(separator: ",")))
         let bridges = nets.filter(\.isBridged).map { "\($0.name)(\($0.bridgedInterface))" }
         lines.append("bridged_networks\t" + (bridges.isEmpty ? "- (MCP doesn't create bridges; the user makes them in the app)" : bridges.joined(separator: ",")))
+        lines.append("wireless_networks\t" + (model.wirelessNetworks.isEmpty ? "-" : model.wirelessNetworks.map(\.name).joined(separator: ",") + " (simulated Wi-Fi: topic wireless)"))
         lines.append("suggested_subnet\t\(Self.suggestedSubnet(avoiding: nets))")
         lines.append("groups\t" + (model.groupLayout.groups.isEmpty ? "-" : model.groupLayout.groups.map(\.name).joined(separator: ",")))
         lines.append("templates\t\(featuredTemplates()) (more: topic templates with query)")
@@ -467,6 +483,21 @@ struct InspectTool {
             \(DHCPHistory.maxClients) clients, since the helper's run started). reply is what netd built, not proof \
             that it arrived (a fault or a full queue can drop it); - = no answer. guestOnlyL2 networks have none: \
             netd serves no DHCP there. With ids, a capture row shows the current or last packet capture, if any.
+            """,
+            "wireless": """
+            Simulated 802.11 networks: VMs with a radio in one (Linux's mac80211_hwsim, wlan0) hear each other \
+            through a helper on the Mac, by the loss between them. A VM is an access point only when hostapd runs in it. \
+            Without ids: the networks. With ids (names or IDs): each VM and band. radio: up = the VM's driver is \
+            connected to the helper, none = it runs without one. wifi: ap, connected, connecting, notConnected, - = nothing heard. ap ? = \
+            an access point that has gone. dBm: what the station receives. query links: every direction between two VMs. loss_dB is for 2.4 GHz \
+            (at 5 GHz the signal is about 7 dB weaker), during a scenario the one of this moment; saved no = lost when the \
+            helper ends. Mbps is the radio's rate of the last data frame, not what an application gets: measure that with exec. \
+            Counters are since the helper started. A guest's own iw doesn't know the medium's rates and retries. \
+            query runs: the last \(ScenarioRecord.runLimit) scenario runs. state: completed, stopped, running, cutOff (its helper ended). \
+            moves: a station's data went by way of another access point or band than before. maxUp_ms and maxDown_ms: the longest time without data around a \
+            move (station to network, network to station); it includes the time in which nothing was sent, so keep traffic \
+            flowing (ping -i 0.02); - = not measured. query <run ID>: its events. A station that hears nothing any more \
+            counts as connected until it tries anew. MCP can't change these networks yet: the user does that in HanaLima (Networks) or with hanalima-wireless.
             """,
             "capture": """
             Start or stop recording all traffic on a guestOnly or guestOnlyL2 network. Starting always needs \

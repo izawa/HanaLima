@@ -62,7 +62,7 @@ public enum ToolCatalog {
         name: "inspect",
         title: "Inspect HanaLima",
         description: "Read VMs, networks, groups, templates, provisioning examples, snapshots, the network map, "
-            + "the user's last reachability checks, guest-only traffic counters and faults, the USB devices HanaLima has (usb), disks with injected faults (faults), or help. "
+            + "the user's last reachability checks, guest-only traffic counters and faults, the USB devices HanaLima has (usb), disks with injected faults (faults), simulated Wi-Fi (wireless), or help. "
             + "No topics = context (what building a topology needs). Changes nothing and runs no checks.",
         inputSchema: [
             "type": "object",
@@ -71,11 +71,11 @@ public enum ToolCatalog {
                     "type": "array",
                     "items": ["type": "string", "enum": ["context", "vms", "networks", "groups", "templates",
                                                          "examples", "snapshots", "jobs", "map", "checks",
-                                                         "observation", "usb", "faults", "help"]],
+                                                         "observation", "usb", "faults", "wireless", "help"]],
                 ],
                 "ids": ["type": "array", "items": ["type": "string"],
-                        "description": "VM names (vms, snapshots, map, checks, faults) or network names (networks; observation, which then adds capture, per-connection and DHCP rows)"],
-                "query": ["type": "string", "description": "Filter for templates (required for them), the help topic, or for faults two record ids of one VM to compare"],
+                        "description": "VM names (vms, snapshots, map, checks, faults) or network names (networks; observation, which then adds capture, per-connection and DHCP rows; wireless: names or IDs)"],
+                "query": ["type": "string", "description": "Filter for templates (required for them), the help topic, for faults two record ids of one VM to compare, or for wireless with ids: links, runs or a run ID"],
                 "limit": ["type": "integer", "minimum": 1, "maximum": 100],
                 "cursor": ["type": "string"],
             ],

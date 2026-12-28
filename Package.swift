@@ -23,7 +23,7 @@ let package = Package(
         .target(name: "MCPKit"),
         .executableTarget(name: "hanalima-mcp", dependencies: ["MCPKit"]),
         // The MCP tools' logic that needs no UI (docs/14 stage 2): the topology declaration and its planner.
-        .target(name: "AgentKit", dependencies: ["MCPKit", "LimaKit", "NetworkKit"]),
+        .target(name: "AgentKit", dependencies: ["MCPKit", "LimaKit", "NetworkKit", "WirelessKit"]),
         .executableTarget(name: "hanalima-netd", dependencies: ["NetworkKit"]),
         // The command for simulated Wi-Fi networks (docs/35).
         .executableTarget(name: "hanalima-wireless", dependencies: ["WirelessKit", "LimaKit", "NetworkKit"]),
@@ -41,7 +41,7 @@ let package = Package(
             ]
         ),
         .testTarget(name: "MCPKitTests", dependencies: ["MCPKit"]),
-        .testTarget(name: "AgentKitTests", dependencies: ["AgentKit", "MCPKit", "LimaKit", "NetworkKit"]),
+        .testTarget(name: "AgentKitTests", dependencies: ["AgentKit", "MCPKit", "LimaKit", "NetworkKit", "WirelessKit"]),
         .testTarget(name: "WirelessCommandTests", dependencies: ["hanalima-wireless", "WirelessKit", "LimaKit", "NetworkKit"]),
         .testTarget(name: "NetworkKitTests", dependencies: ["WirelessKit", "NetworkKit", "LimaKit", "AgentKit"]),
         .testTarget(
