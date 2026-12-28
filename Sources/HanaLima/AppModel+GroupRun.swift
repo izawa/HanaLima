@@ -130,8 +130,17 @@ extension AppModel {
     /// The current name of the VM a step was planned for: it may have been renamed since, and a
     /// VM deleted and made again under the same name is another VM (docs/12 5.3).
     func currentName(of step: GroupPlan.Step) -> String? {
-        if metadata[step.name]?.id == step.id { return step.name }
-        return metadata.first { $0.value.id == step.id }?.key
+        let name = metadata[step.name]?.id == step.id ? step.name : metadata.first { $0.value.id == step.id }?.key
+        return name.flatMap { holds($0, step.id) ? $0 : nil }
+    }
+
+    /// Whether `name` is the VM with `id` now, by the record in its folder: the app's own list is
+    /// behind a terminal by some seconds, and isn't brought up to date for a VM that is busy. A
+    /// record not written yet (a VM made seconds ago) doesn't confirm it. Asked just before each
+    /// command that acts on a VM chosen earlier.
+    func holds(_ name: String, _ id: UUID) -> Bool {
+        guard let inst = instance(named: name), let record = InstanceMetadata.load(instanceDir: inst.instanceDir) else { return false }
+        return record.id == id && ExternalDisk.samePath(URL(filePath: record.instanceDir, directoryHint: .isDirectory), inst.instanceDir)
     }
 
     /// Why a step can no longer run as planned, checked just before it (nil: go ahead).
@@ -169,6 +178,7 @@ extension AppModel {
                     return .failed(String(localized: "計画のあとで、ほかのネットワークも削除されました。確かめてから、この仮想マシンだけを起動してください。"))
                 }
                 if let error = await perform(.edit, on: name, client.edit(name, set: [expression])) { return .failed(error) }
+                guard currentName(of: step) == name else { return .failed(String(localized: "見つかりません（削除されたか、作り直されました）。")) }
             }
             // Just before the start (another VM may have started meanwhile): the socket_vmnet mix.
             if !approvals.contains(.allowNetworkConflict), networkConflict(starting: name) != nil {

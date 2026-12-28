@@ -237,7 +237,7 @@ struct InspectTool {
             if let meta = model.metadata[name] {
                 lines.append("id\t\(meta.id.uuidString)")
                 if let template = meta.template { lines.append("template\t\(template)") }
-                if let image = meta.creationImage ?? meta.template.flatMap({ LimaTemplate(name: $0).creationImage }) {
+                if let image = meta.creationImage ?? meta.template.flatMap({ LimaTemplate(name: $0).creationImage }), LimaTemplate.isImageName(image) {
                     lines.append("os_created\t\(image)")
                 }
                 if let os = meta.lastObservedOS {
@@ -659,6 +659,7 @@ struct InspectTool {
             "exec": """
             exec runs a POSIX sh script in each target as the login user (sudo works without a password), \
             one VM after another. Pass wait to get the exit codes and the end of the output in the same answer. \
+            Each VM's output follows a line "--- <vm>", and every line from the guest starts with "| ". \
             A timeout or a cancel stops the local limactl; the script may still be running in the guest. \
             The output comes back to you and stays in the conversation, so don't print keys or passwords made in the guest. \
             To hand one to the user, keep it in a guest file and either give the user one line to run in the VM's Console tab \

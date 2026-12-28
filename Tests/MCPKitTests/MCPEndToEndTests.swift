@@ -230,7 +230,7 @@ struct MCPEndToEndTests {
             let swapped = try client.call("exec", arguments: [
                 "key": UUID().uuidString, "targets": [names[2]], "script": "grep -c /swapfile /proc/swaps", "wait": 60,
             ]).text
-            try require(try jobHeader(swapped).state == .succeeded && swapped.contains("\n1\n"), swapped)
+            try require(try jobHeader(swapped).state == .succeeded && swapped.split(separator: "\n").contains("| 1"), swapped)
 
             // Planning the same declaration again reuses what was made; a changed one is refused.
             let again = try plan(specText)

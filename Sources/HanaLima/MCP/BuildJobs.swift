@@ -25,8 +25,8 @@ final class BuildJobs {
     struct ApprovalRequest: Identifiable {
         enum Kind {
             /// The record id each VM had when the person was asked: a VM made again under the
-            /// same name since is not the one approved.
-            case delete(vms: [String], vmIDs: [String: UUID], networks: [String], wireless: [WirelessNetwork])
+            /// same name since is not the one approved. Networks have the job that made them, likewise.
+            case delete(vms: [String], vmIDs: [String: UUID], networks: [String: String], wireless: [WirelessNetwork])
             case build(spec: TopologySpec, plan: TopologyPlan)
         }
         let jobID: String
@@ -166,12 +166,16 @@ final class BuildJobs {
                 return finish(id)
             }
         }
+        /// The VMs this build is about: whatever is under one of the names later must be the same VM.
+        /// Taken before the first wait since the plan was checked.
+        var ids: [String: UUID] = [:]
+        for vm in plan.vms where vm.action == .unchanged { ids[vm.name] = model.metadata[vm.name]?.id }
         // 1. Networks, with every reservation and the router in place before any VM starts:
         //    saving a network restarts its netd, which would cut running VMs off.
         for net in plan.networks where net.action == .create {
             if jobs.job(id)?.cancelRequested == true { return finish(id) }
             jobs.setCurrent(id, net.network.name)
-            let error = await model.saveVirtualNetwork(net.network)
+            let error = await model.saveVirtualNetwork(net.network, replacing: nil) { jobs.job(id)?.cancelRequested == true ? Self.cancelled : nil }
             if error == nil { state.recordNetwork(net.network.name, job: id) }
             record(net.network.name, error)
             if error != nil { return finish(id) }
@@ -196,6 +200,7 @@ final class BuildJobs {
         //    once it's empty.
         let groupIsNew = plan.group.map { model.groupLayout.index(ofGroup: $0) == nil } ?? false
         var failed: Set<String> = [], skipped: Set<String> = [], passed: Set<String> = []
+        func isStill(_ name: String) -> Bool { ids[name].map { model.holds(name, $0) } == true }
         for vm in plan.vms where vm.action == .create {
             if jobs.job(id)?.cancelRequested == true { return finish(id) }
             if let error = state.saveError {
@@ -211,7 +216,8 @@ final class BuildJobs {
                 // Never started, nor put in the ledger, which would exempt it from approval.
                 record(vm.name, "created but not started: it shares Mac folders, has a NIC that wasn't declared, or its config can't be read (Lima's _config/default.yaml or override.yaml?); it is the user's VM now, to delete in the app")
                 failed.insert(vm.name)
-            } else if let recordID = model.metadata[vm.name]?.id {
+            } else if let recordID = model.metadata[vm.name]?.id, model.holds(vm.name, recordID) {
+                ids[vm.name] = recordID
                 func recordMade(settings: String?) {
                     state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint, settings: settings, reach: Self.reach(vm))
                 }
@@ -233,14 +239,14 @@ final class BuildJobs {
                         failed.insert(vm.name)
                     }
                 }
+                if !failed.contains(vm.name), !isStill(vm.name) { record(vm.name, Self.replaced); failed.insert(vm.name) }
                 if !failed.contains(vm.name) { recordMade(settings: model.instance(named: vm.name).flatMap(PlannerFacts.Made.settings)) }
                 // Only once a VM made it exist.
                 if groupIsNew, let group = plan.group, !state.ownsGroup(group), model.groupLayout.index(ofGroup: group) != nil {
                     state.recordGroup(group, job: id)
                 }
-            } else if vm.faultDiskGiB != nil || vm.wifi != nil {
-                // Never started without what it was declared with.
-                record(vm.name, "add the fault disk or the radio: the new VM's record can't be read")
+            } else {
+                record(vm.name, "created but not started: the new VM's record can't be read, so it can't be told from another; it is the user's VM now, to delete in the app")
                 failed.insert(vm.name)
             }
         }
@@ -277,14 +283,14 @@ final class BuildJobs {
                 if routers.contains(vm.name) { routerFailed = true }
                 continue
             }
-            let error = await start(vm)
+            let error = await start(vm, id: ids[vm.name])
             if error != nil, routers.contains(vm.name) { routerFailed = true }
             if let error { record(vm.name, error); failed.insert(vm.name) }
         }
         // 4. Check what can be checked without running anything in the guests.
         jobs.setCurrent(id, nil)
         for vm in plan.vms where !failed.contains(vm.name) && !skipped.contains(vm.name) {
-            let error = await verify(vm, in: plan)
+            let error = isStill(vm.name) ? await verify(vm, in: plan) : Self.replaced
             let disk = model.faultDiskID(vm.name).map { "fault disk \(FaultDiskRequest.guestPath(for: $0))" }
             jobs.record(id, JobTargetResult(target: vm.name, outcome: error == nil ? "done" : "failed", message: error ?? disk))
             if error == nil { passed.insert(vm.name) } else { failed.insert(vm.name) }
@@ -327,7 +333,7 @@ final class BuildJobs {
         for (vm, entry) in checkScripts.sorted(by: { $0.key < $1.key }) {
             if jobs.job(id)?.cancelRequested == true { return finish(id) }
             jobs.setCurrent(id, vm)
-            var runError: String? = failed.contains(vm) ? "not built" : nil
+            var runError: String? = failed.contains(vm) ? "not built" : isStill(vm) ? nil : Self.replaced
             var output = ""
             if runError == nil {
                 let result = await model.runGuestScript(vm, script: entry.script, timeout: .seconds(60), keepBytes: 8192)
@@ -371,7 +377,8 @@ final class BuildJobs {
         state.jobs.finish(id)
     }
 
-    private static let replaced = "it isn't the VM this build made (deleted and made again?); not started"
+    private static let cancelled = "not begun: the job was cancelled"
+    private static let replaced = "it isn't the VM this build made (deleted and made again?); left alone"
     private static func reach(_ vm: TopologyPlan.PlannedVM) -> AgentState.Reach {
         .init(usernet: vm.keepsUsernet, networks: vm.nics.map(\.network))
     }
@@ -387,18 +394,20 @@ final class BuildJobs {
     /// Starts `vm`; a bootstrap VM boots once with NIC 0, then loses it (docs/14 §2). Decided
     /// from the VM's config, not from whether it runs: a build interrupted after the first boot
     /// leaves it running with NIC 0, and only removing NIC 0 finishes it.
-    private func start(_ vm: TopologyPlan.PlannedVM) async -> String? {
+    private func start(_ vm: TopologyPlan.PlannedVM, id: UUID?) async -> String? {
         guard let client = model.client else { return "not found" }
         // Settings may have changed since it was made: other VMs were made in between.
         guard let inst = await model.refreshAndReadList()?.first(where: { $0.name == vm.name }) else { return "not found, or Lima's list can't be read; not started" }
-        guard let id = model.metadata[vm.name]?.id, let made = state.ownedVMs[id] else { return Self.replaced }
+        guard let id, model.holds(vm.name, id), let made = state.ownedVMs[id] else { return Self.replaced }
         guard isAsDeclared(inst, vm, booted: made.bootstrapped == true) else { return "it shares Mac folders, has a NIC that wasn't declared, or its config can't be read; not started" }
         let isolate = vm.bootstrapUsernet && inst.usesUsernet
         // NIC 0 already off: an earlier build removed it, even if it ended before recording that.
         if vm.bootstrapUsernet && !inst.usesUsernet { state.markBootstrapped(id) }
         if !inst.isRunning, let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start: \(error)" }
         guard isolate else { return nil }
+        guard model.holds(vm.name, id) else { return Self.replaced }
         if let error = await model.perform(.stop, on: vm.name, client.stop(vm.name)) { return "stop after the first boot: \(error)" }
+        guard model.holds(vm.name, id) else { return Self.replaced }
         if let error = await model.perform(.edit, on: vm.name, client.edit(vm.name, set: [".vmOpts.hanalima.usernet = false"])) {
             return "remove NIC 0: \(error)"
         }
@@ -406,7 +415,7 @@ final class BuildJobs {
         guard let isolated = await model.refreshAndReadList()?.first(where: { $0.name == vm.name }), !isolated.usesUsernet else {
             return "NIC 0 is still attached after removing it (Lima's _config/override.yaml?); not started again"
         }
-        guard model.metadata[vm.name]?.id == id else { return Self.replaced }
+        guard model.holds(vm.name, id) else { return Self.replaced }
         guard isAsDeclared(isolated, vm, booted: true) else { return "it got a share or a NIC that wasn't declared during the first boot; not started again" }
         state.markBootstrapped(id)
         if let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start without NIC 0: \(error)" }
@@ -481,7 +490,7 @@ final class BuildJobs {
         }
         let summary = "delete " + (vms + networks + air.map(\.name)).joined(separator: " ")
         let (job, _) = try state.jobs.submit(key: key, tool: "delete", input: arguments, summary: summary, needsApproval: true)
-        enqueue(ApprovalRequest(jobID: job.id, kind: .delete(vms: vms, vmIDs: vmIDs, networks: networks, wireless: air)))
+        enqueue(ApprovalRequest(jobID: job.id, kind: .delete(vms: vms, vmIDs: vmIDs, networks: Dictionary(uniqueKeysWithValues: networks.map { ($0, state.networkJob($0) ?? "") }), wireless: air)))
         return JobStore.text(job, detail: false)
     }
 
@@ -531,13 +540,13 @@ final class BuildJobs {
         }
     }
 
-    private func runDelete(jobID id: String, vms: [String], vmIDs: [String: UUID], networks: [String], wireless: [WirelessNetwork]) async {
+    private func runDelete(jobID id: String, vms: [String], vmIDs: [String: UUID], networks: [String: String], wireless: [WirelessNetwork]) async {
         func stopped() -> Bool { state.jobs.job(id)?.cancelRequested == true }
         for name in vms {
             if stopped() { return finish(id) }
             state.jobs.setCurrent(id, name)
             let error: String?
-            if let approved = vmIDs[name], model.metadata[name]?.id == approved, state.ownsVM(approved) {
+            if let approved = vmIDs[name], model.metadata[name]?.id == approved, model.holds(name, approved), state.ownsVM(approved) {
                 error = await model.deleteNow(name)
             } else {
                 error = "not the VM that was approved (renamed or made again); left alone"
@@ -550,14 +559,15 @@ final class BuildJobs {
             state.forgetGroup(group)
             state.jobs.record(id, JobTargetResult(target: "group \(group)", outcome: "done"))
         }
-        for name in networks {
+        for (name, approved) in networks.sorted(by: { $0.key < $1.key }) {
             if stopped() { return finish(id) }
             state.jobs.setCurrent(id, name)
-            var error: String?
-            if let net = model.virtualNetworks.first(where: { $0.name == name }), !model.instances(using: net).isEmpty {
-                error = "still used by \(model.instances(using: net).map(\.name).joined(separator: ", "))"
-            } else {
-                error = await model.deleteVirtualNetworkNow(name)
+            let error = await model.deleteVirtualNetworkNow(name) { [model, state] in
+                if stopped() { return Self.cancelled }
+                // Deleting it took it off the ledger; one made since, by the user or a build, is another.
+                guard state.networkJob(name) == approved else { return "not the network that was approved (deleted or made again); left alone" }
+                let users = model.virtualNetworks.first { $0.name == name }.map(model.instances(using:)) ?? []
+                return users.isEmpty ? nil : "still used by \(users.map(\.name).joined(separator: ", "))"
             }
             state.jobs.record(id, JobTargetResult(target: name, outcome: error == nil ? "done" : "failed", message: error))
         }

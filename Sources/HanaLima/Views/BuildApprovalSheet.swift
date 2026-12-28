@@ -16,7 +16,7 @@ struct BuildApprovalSheet: View {
                 case .delete(let vms, _, let networks, let wireless):
                     Section {
                         ForEach(vms, id: \.self) { Label($0, systemImage: "desktopcomputer") }
-                        ForEach(networks, id: \.self) { Label($0, systemImage: "network") }
+                        ForEach(networks.keys.sorted(), id: \.self) { Label($0, systemImage: "network") }
                         ForEach(wireless) { Label($0.name, systemImage: "wifi") }
                     } header: {
                         Text("AI が削除を求めています")

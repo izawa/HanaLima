@@ -566,7 +566,7 @@ struct NetworkEditorSheet: View {
                     isSaving = true
                     saveError = nil
                     Task {
-                        saveError = await model.saveVirtualNetwork(draft)
+                        saveError = await model.saveVirtualNetwork(draft, replacing: original)
                         isSaving = false
                         if saveError == nil { dismiss() }
                     }

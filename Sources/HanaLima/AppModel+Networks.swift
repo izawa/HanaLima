@@ -115,7 +115,37 @@ extension AppModel {
 
     /// Adds or updates a network and (re)registers its LaunchAgent. Returns an error message on
     /// failure, after putting the previous network back (file and agent), so nothing is half-saved.
-    func saveVirtualNetwork(_ network: VirtualNetwork) async -> String? {
+    /// `original`: the network being edited, as it was when the edit began; nil for a new one.
+    /// `refusal` is asked when its turn comes.
+    func saveVirtualNetwork(_ network: VirtualNetwork, replacing original: VirtualNetwork?,
+                            refusal: @escaping @MainActor () -> String? = { nil }) async -> String? {
+        await changingNetworks {
+            if let reason = refusal() { return reason }
+            guard self.virtualNetworks.first(where: { $0.name == network.name }) == original else {
+                return original == nil ? String(localized: "「\(network.name)」は既にあります。")
+                    : String(localized: "「\(network.name)」は、編集しているあいだに変更されたか、削除されました。開き直してください。")
+            }
+            // Another change since the form's or the plan's check may have taken the subnet.
+            if let error = network.validate(against: self.virtualNetworks.filter { $0.name != network.name }).first {
+                return error.localizedDescription
+            }
+            return await self.saveNow(network)
+        }
+    }
+
+    /// Runs changes of `networks.json` one after another: each writes the whole file from the list
+    /// it read, and waits for launchd in between.
+    private func changingNetworks(_ change: @escaping @MainActor () async -> String?) async -> String? {
+        let previous = networkChange
+        let task = Task { () -> String? in
+            await previous?.value
+            return await change()
+        }
+        networkChange = Task { _ = await task.value }
+        return await task.value
+    }
+
+    private func saveNow(_ network: VirtualNetwork) async -> String? {
         guard Self.bundledHelper != nil || FileManager.default.isExecutableFile(atPath: NetworkPaths.installedHelper.path) else {
             return String(localized: "hanalima-netd がアプリに同梱されていません。scripts/build-app.sh でビルドした HanaLima.app から起動してください。")
         }
@@ -195,8 +225,15 @@ extension AppModel {
         }
     }
 
-    /// Deletes the network; returns the error, or nil.
-    func deleteVirtualNetworkNow(_ name: String) async -> String? {
+    /// Deletes the network; returns the error, or nil. `refusal` is asked when its turn comes.
+    func deleteVirtualNetworkNow(_ name: String, refusal: @escaping @MainActor () -> String? = { nil }) async -> String? {
+        await changingNetworks {
+            if let reason = refusal() { return reason }
+            return await self.deleteNetworkNow(name)
+        }
+    }
+
+    private func deleteNetworkNow(_ name: String) async -> String? {
         if let network = virtualNetworks.first(where: { $0.name == name }) {
             markRestartNeeded(using: network)
             invalidateMapChecks(onNetwork: network.socketPath)

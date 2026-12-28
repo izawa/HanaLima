@@ -49,8 +49,7 @@ extension DeviceJobs {
     /// The ID of the VM's record, if the app and the file agree: a clone made in a terminal carries
     /// the original's until the app gives it its own.
     private func recordID(of vm: LimaInstance) -> UUID? {
-        let id = InstanceMetadata.load(instanceDir: vm.instanceDir)?.id
-        return id == model.metadata[vm.name]?.id ? id : nil
+        model.metadata[vm.name].map(\.id).flatMap { model.holds(vm.name, $0) ? $0 : nil }
     }
 
     /// Checks what can be checked without doing anything in the guest, which may be the person's.

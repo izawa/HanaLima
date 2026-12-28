@@ -133,8 +133,7 @@ final class VMJobs {
 
     /// The kept output of an exec job, VM by VM.
     private func outputText(_ id: String) -> String {
-        let parts = (outputs[id] ?? [:]).sorted { $0.key < $1.key }.map { "--- \($0.key)\n\($0.value)" }
-        guard parts.isEmpty else { return parts.joined(separator: "\n") }
+        if let kept = outputs[id] { return GuestOutput.text(kept.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }) }
         guard let job = store.job(id), job.state.isFinished else { return "--- no output yet: the job is still running" }
         // Reading logs again is harmless; running a script again may not be.
         return job.summary.hasPrefix(Action.bootLogs.rawValue + " ")
@@ -388,9 +387,8 @@ final class VMJobs {
     func isFetchTargetCurrent(_ plan: Plan) -> Bool {
         store.expireStale()
         guard store.job(plan.jobID)?.state == .awaitingApproval, let step = plan.steps.first,
-              model.currentName(of: step) == step.name, let inst = model.instance(named: step.name) else { return false }
-        // The record on disk, not the list's last reading: the VM may have been replaced since.
-        return InstanceMetadata.load(instanceDir: inst.instanceDir)?.id == step.id
+              model.currentName(of: step) == step.name else { return false }
+        return true
     }
 
     /// fetch_file: the guest file can't be fetched as asked (missing, in a shared folder). The
@@ -621,7 +619,8 @@ final class VMJobs {
                 let record = try await model.copyNow(name, as: newName, note: "")
                 // A copy of a VM MCP made is MCP's too. One of the person's VMs stays theirs: its
                 // disk is theirs, and MCP may not read it without asking (docs/14 §6.1).
-                if let made = state.ownedVMs[step.id] { state.recordVM(record.id, name: newName, job: plan.jobID, reach: made.reach) }
+                // Nor is it MCP's when another VM took the source's name before the copy.
+                if let made = state.ownedVMs[step.id], model.holds(name, step.id) { state.recordVM(record.id, name: newName, job: plan.jobID, reach: made.reach) }
                 error = nil
             } catch let failure {
                 error = "copy: \(failure.localizedDescription) (\(newName) may remain; check it in the app)"
