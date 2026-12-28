@@ -3,7 +3,7 @@ import LimaKit
 import MCPKit
 import NetworkKit
 import Testing
-import WirelessKit
+@testable import WirelessKit
 @testable import AgentKit
 
 @Suite struct TopologyWiFiTests {
@@ -60,6 +60,7 @@ import WirelessKit
         #expect(try refused(declaration(ap: #","bands":"5""#)) == ["INVALID /vms/1/wifi/bands"])
         #expect(try refused(declaration(ap: #","channel24":14"#)) == ["INVALID /vms/1/wifi/channel24"])
         #expect(try refused(declaration(ap: #","band24":"off","band5":"off""#)) == ["INVALID /vms/1/wifi"])
+        #expect(try refused(declaration(ap: #","band5":"off""#, station: #","bands":"5""#)) == ["INVALID /vms/0/wifi/bands"])
         #expect(try refused(declaration(station: #","scanInterval":0"#)) == ["INVALID /vms/0/wifi/scanInterval"])
         #expect(try refused(declaration(station: #","uplink":"x""#)) == ["INVALID /vms/0/wifi/uplink"])
         #expect(try refused(declaration(more: #",{"ref":"ap2","wifi":{"network":"air","role":"ap"}}"#)) == ["UNSUPPORTED /wireless/0"])
@@ -97,6 +98,27 @@ import WirelessKit
         #expect(paths(try again(declaration(), wireless: id, vms: ["ap1", "phone", "tv"]).problems) == ["CONFLICT /wireless/0/ref"])
         let other = try again(declaration().replacingOccurrences(of: "made-up_4", with: "made-up_5"), wireless: id)
         #expect(paths(other.problems) == ["CONFLICT /vms/0", "CONFLICT /vms/1"])
+    }
+
+    /// On the air is what the helper heard, in the declared bands and at the declared access point.
+    @Test func waitsForEveryBandAndTheRightAccessPoint() throws {
+        let plan = try plan(declaration(ap: #","band24":"off""#)), id = UUID(), nics = ["ap1": UUID(), "phone": UUID()]
+        let network = WirelessNetwork(id: id, name: "air")
+        let vms = try nics.map { name, nic in
+            try #require(try LimaInstance.decodeList(Data(#"{"name":"\#(name)","status":"Running","dir":"/tmp/\#(name)","vmType":"hanalima","config":{"vmOpts":{"hanalima":{"wireless":{"network":"\#(id)","nic":"\#(nic)","mac":"02:00:00:00:00:01"}}}}}"#.utf8)).first)
+        }
+        let board = try WirelessBoard(network, Radios(of: id, among: vms), now: nil)
+        #expect(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: board) == ["ap1": "access point on the air in 0 of 1 bands", "phone": "not connected to the access point"])
+        func heard(_ frequency: UInt32, by accessPoint: String, name: String) -> WirelessBoard {
+            var board = board
+            let channel = WirelessBoard.Channel(frequency: frequency, profile: nil)
+            board.accessPoints = [.init(address: accessPoint, nic: nics["ap1"]!, name: name, channel: channel)]
+            board.clients = [.init(address: "c", nic: nics["phone"]!, name: "phone", state: .connected, accessPoint: accessPoint, channel: channel)]
+            return board
+        }
+        #expect(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: heard(5180, by: "a", name: "ap1")).isEmpty)
+        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: heard(2412, by: "a", name: "ap1")).keys) == ["ap1"])
+        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: heard(5180, by: "a", name: "other")).keys) == ["ap1", "phone"])
     }
 
     /// Ledgers from before stay valid: without Wi-Fi, nothing new is hashed.

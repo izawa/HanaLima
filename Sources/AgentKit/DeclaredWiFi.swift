@@ -109,6 +109,10 @@ public enum DeclaredWiFi {
             let path = "/vms/\(i)"
             if !spec.wireless.contains(where: { $0.ref == wifi.network }) { problem(path + "/wifi/network", "Unknown wireless ref: \(wifi.network)") }
             if wifi.role == .ap && wifi.bands.isEmpty { problem(path + "/wifi", "band24 and band5 are both off") }
+            if let bands = wifi.settings["bands"], bands != "both",
+               let ap = spec.vms.compactMap(\.wifi).first(where: { $0.role == .ap && $0.network == wifi.network }), !ap.bands.contains(bands == "5" ? .ghz5 : .ghz2) {
+                problem(path + "/wifi/bands", "The access point is off in this band", "both")
+            }
             if vm.gatewayAllow != nil {
                 problem(path + "/gateway", "The gateway example would serve the Wi-Fi interface too", "another VM as the gateway", code: "UNSUPPORTED")
             }
@@ -130,8 +134,8 @@ public enum DeclaredWiFi {
         }
     }
 
-    /// Why the VMs of a plan aren't on the air as declared yet, by name.
-    public static func waiting(_ vms: [TopologyPlan.PlannedVM], on board: WirelessBoard) -> [String: String] {
+    /// Why `vms` of a plan, all in one network, aren't on the air as declared yet, by name.
+    public static func waiting(_ vms: [TopologyPlan.PlannedVM], for accessPoint: String?, on board: WirelessBoard) -> [String: String] {
         Dictionary(uniqueKeysWithValues: vms.compactMap { vm in
             guard let wifi = vm.wifi else { return nil }
             switch wifi.role {
@@ -140,8 +144,7 @@ public enum DeclaredWiFi {
                 let count = wifi.bands.filter(heard.contains).count
                 return count == wifi.bands.count ? nil : (vm.name, "access point on the air in \(count) of \(wifi.bands.count) bands")
             case .station:
-                let ap = vms.first { $0.wifi?.role == .ap && $0.wifi?.network == wifi.network }?.name
-                let addresses = board.accessPoints.filter { $0.name != nil && $0.name == ap }.map(\.address)
+                let addresses = board.accessPoints.filter { $0.name != nil && $0.name == accessPoint }.map(\.address)
                 let joined = board.clients.contains { $0.name == vm.name && $0.state == .connected && addresses.contains($0.accessPoint) }
                 return joined ? nil : (vm.name, "not connected to the access point")
             }

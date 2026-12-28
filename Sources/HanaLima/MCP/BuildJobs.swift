@@ -178,6 +178,17 @@ final class BuildJobs {
                 return finish(id)
             }
         }
+        // A VM connected in a terminal since Lima was last read isn't in the plan's facts.
+        if plan.wireless.contains(where: { $0.action == .unchanged }), plan.vms.contains(where: { $0.action == .create && $0.wifi != nil }) {
+            let vms = await model.refreshAndReadList()
+            for net in plan.wireless where net.action == .unchanged {
+                let known = Set(plan.vms.filter { $0.wifi?.network == net.name }.map(\.name))
+                guard let vms, let network = net.id, Radios(of: network, among: vms).radios.allSatisfy({ known.contains($0.vm.name) }) else {
+                    record(net.name, "another VM joined it, or Lima's VMs can't be read; plan again")
+                    return finish(id)
+                }
+            }
+        }
         // 2. VMs, stopped. A group that didn't exist is the build's, so a delete can remove it
         //    once it's empty.
         let groupIsNew = plan.group.map { model.groupLayout.index(ofGroup: $0) == nil } ?? false
@@ -294,7 +305,7 @@ final class BuildJobs {
             let deadline = ContinuousClock.now + .seconds(60)
             while true {
                 if jobs.job(id)?.cancelRequested == true { return finish(id) }
-                waiting = await Self.waiting(members, on: network, among: model.instances)
+                waiting = await Self.waiting(members, for: plan.vms.first { $0.wifi?.role == .ap && $0.wifi?.network == net.name }?.name, on: network, among: model.instances)
                 if waiting.isEmpty || ContinuousClock.now > deadline { break }
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -338,12 +349,12 @@ final class BuildJobs {
         finish(id)
     }
 
-    @concurrent private nonisolated static func waiting(_ members: [TopologyPlan.PlannedVM], on network: UUID, among vms: [LimaInstance]) async -> [String: String] {
+    @concurrent private nonisolated static func waiting(_ members: [TopologyPlan.PlannedVM], for accessPoint: String?, on network: UUID, among vms: [LimaInstance]) async -> [String: String] {
         guard let definition = try? WirelessNetwork.load(network), let now = try? WirelessControl.send(.init(), to: network, timeout: 3),
               let board = try? WirelessBoard(definition, Radios(of: network, among: vms), now: now) else {
             return Dictionary(uniqueKeysWithValues: members.map { ($0.name, "no answer from the network's helper") })
         }
-        return DeclaredWiFi.waiting(members, on: board)
+        return DeclaredWiFi.waiting(members, for: accessPoint, on: board)
     }
 
     private func finish(_ id: String) {

@@ -76,11 +76,11 @@ public enum TopologyVerification {
                 }
             }
         }
-        // Bound to the radio: a VM may have wires too. DHCP can come a moment after the connection.
+        // Bound to the radio, a simulated one: a VM may have wires too, or a real adapter. DHCP can come a moment after the connection.
         for vm in plan.vms where vm.wifi?.role == .station {
             let address = DeclaredWiFi.accessPointAddress
             probe(vm.name, "wifi", "\(vm.name) → access point \(address)",
-                  command: "sh -c \(ShellWord.quoted("n=0; until ping -c 1 -W 1 -I wlan0 \(address); do n=$((n+1)); [ $n -lt 20 ] || exit 1; sleep 1; done"))", reason: "no reply")
+                  command: "sh -c \(ShellWord.quoted("case $(readlink -f /sys/class/net/wlan0/device/driver) in */mac80211_hwsim) ;; *) exit 1 ;; esac; n=0; until ping -c 1 -W 1 -I wlan0 \(address); do n=$((n+1)); [ $n -lt 20 ] || exit 1; sleep 1; done"))", reason: "no reply")
         }
         return scripts
     }
