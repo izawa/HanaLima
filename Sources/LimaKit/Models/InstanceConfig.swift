@@ -84,7 +84,7 @@ public struct InstanceConfig: Hashable, Sendable {
             if entry["writable"] == nil {
                 let path = NSString(string: mount.location).expandingTildeInPath
                 let merged = effective?["mounts"]?.arrayValue?.first { $0["location"]?.stringValue == path }
-                mount.writable = merged?["writable"]?.boolValue ?? false
+                mount.setInherited(writable: merged?["writable"]?.boolValue)
             }
             return mount
         }
@@ -211,6 +211,8 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
     public var mountPoint: String
     public var writable: Bool
     var extra: [String: JSONValue]
+    /// lima.yaml doesn't say, and which mount of the effective config this is wasn't found out.
+    private var writableIsUnknown = false
 
     public init(location: String, mountPoint: String = "", writable: Bool = false) {
         self.location = location
@@ -236,8 +238,13 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
         o["location"] = .string(location)
         if !mountPoint.isEmpty { o["mountPoint"] = .string(mountPoint) }
         // Also when false: Lima takes a missing key from default.yaml's mount of the same folder.
-        o["writable"] = .bool(writable)
+        if writable || !writableIsUnknown { o["writable"] = .bool(writable) }
         return .object(o)
+    }
+
+    mutating func setInherited(writable: Bool?) {
+        self.writable = writable ?? false
+        writableIsUnknown = writable == nil
     }
 
     public static func == (a: Self, b: Self) -> Bool { a.json == b.json }

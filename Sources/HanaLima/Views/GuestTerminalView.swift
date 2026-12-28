@@ -35,7 +35,9 @@ private final class GuestTerminalDelegate: TerminalViewDelegate {
     func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
         view?.sizeChanged(source: source, newCols: newCols, newRows: newRows)
     }
-    func setTerminalTitle(source: TerminalView, title: String) { view?.setTerminalTitle(source: source, title: title) }
+    func setTerminalTitle(source: TerminalView, title: String) { 
+        view?.setTerminalTitle(source: source, title: title.filter { $0 != "\u{7f}" })  // GuestTerminalFilter's
+    }
     func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
     func send(source: TerminalView, data: ArraySlice<UInt8>) { view?.send(source: source, data: data) }
     func scrolled(source: TerminalView, position: Double) {}

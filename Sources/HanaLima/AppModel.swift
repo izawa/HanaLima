@@ -154,6 +154,8 @@ final class AppModel {
     var storage: StorageReport?
     var isMeasuringStorage = false
     var isPruningCache = false
+    /// VMs whose NIC 0 this run of the app has tried to remove (`applyPendingIsolation`).
+    @ObservationIgnored var isolationTried: Set<String> = []
     /// Running instances whose boot has finished (SSH and guest agent are up). `limactl list`
     /// says Running as soon as the VM boots, so readiness comes from the watch `running` event
     /// or from `limactl start` returning.

@@ -304,6 +304,13 @@ import Testing
             #expect(handle(server, Self.dnsQuery(Array(repeating: label, count: labels).joined(separator: "."))) == nil)
         }
         #expect(handle(server, Self.dnsQuery(Array(repeating: label, count: 3).joined(separator: "."))) != nil)
+        // The question's length counts, not the query's: EDNS padding comes after it.
+        var padded = Self.dnsQuery("nobody")
+        let padding = 1000, udp = Int(padded[38]) << 8 | Int(padded[39])
+        padded += [UInt8](repeating: 0, count: padding)
+        (padded[38], padded[39]) = (UInt8((udp + padding) >> 8), UInt8((udp + padding) & 255))
+        (padded[16], padded[17]) = (UInt8((udp + padding + 20) >> 8), UInt8((udp + padding + 20) & 255))
+        #expect(handle(server, padded) != nil)
     }
 
     @Test func answersAreCapped() throws {

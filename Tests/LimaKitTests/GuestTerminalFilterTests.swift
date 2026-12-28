@@ -8,6 +8,8 @@ import Testing
 struct GuestTerminalFilterTests {
     private final class Host: TerminalDelegate {
         var sent: [UInt8] = []
+        var title = ""
+        func setTerminalTitle(source: Terminal, title: String) { self.title = title }
         func send(source: Terminal, data: ArraySlice<UInt8>) { sent += data }
         var answered: Bool { String(decoding: sent, as: UTF8.self).contains("_G") }
     }
@@ -62,8 +64,12 @@ struct GuestTerminalFilterTests {
         var filter = GuestTerminalFilter()
         let text = "snake_case ß日本語 \u{1b}[31m_G\u{1b}[0m \u{1b}]0;title_ß\u{07}\r\n"
         #expect(filter(text.utf8) == Array(text.utf8))
-        let terminal = Terminal(delegate: Host())
+        let host = Host()
+        let terminal = Terminal(delegate: host)
         terminal.feed(byteArray: filter("ßG".utf8))
         #expect(terminal.getLine(row: 0)?.translateToString(trimRight: true) == "ßG")
+        terminal.feed(byteArray: filter("\u{1b}]0;ミGit\u{07}x".utf8))
+        #expect(host.title.filter { $0 != "\u{7f}" } == "ミGit")
+        #expect(terminal.getLine(row: 0)?.translateToString(trimRight: true) == "ßGx")
     }
 }

@@ -297,7 +297,7 @@ private struct HardwareSection: View {
                 let reasons = [FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID) ? FaultDiskPolicy.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.wireless != nil ? RadioLimit.switchDriver.reason : nil,
-                               original.vmType?.lowercased() == "hanalima" && (config.usernet == false || isolationPending) ? AppModel.isolatedDriverReason(pending: isolationPending) : nil].compactMap(\.self)
+                               original.vmType?.lowercased() == "hanalima" && (original.usernet == false || config.usernet == false || isolationPending) ? AppModel.isolatedDriverReason(pending: isolationPending) : nil].compactMap(\.self)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
                                                        config.vmType = $0

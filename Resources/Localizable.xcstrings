@@ -5666,6 +5666,22 @@
         }
       }
     },
+    "NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0 couldn’t be removed. Check vmOpts.hanalima in Lima’s shared settings (default.yaml and override.yaml in _config)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。"
+          }
+        }
+      }
+    },
     "NIC 0: Lima のユーザーモード NAT": {
       "localizations": {
         "en": {

@@ -7,14 +7,16 @@ extension AppModel {
     /// comes off now and the next start is isolated. One created without starting, or whose
     /// start failed, keeps usernet; a hibernated one too, as its saved state needs the same devices.
     func applyPendingIsolation() {
+        guard let client else { return }
+        isolationTried = isolationTried.filter(isIsolationPending)
         for inst in instances where isIsolationPending(inst.name) && !isBusy(inst.name) {
             let name = inst.name
             if !inst.usesUsernet {  // `startStream` has removed it
                 clearPendingIsolation(name)
-            } else if isIsolationDue(inst) {
-                edit(name, set: [Self.isolateExpression]) { [weak self] ok in
-                    if ok { self?.clearPendingIsolation(name) }
-                }
+            } else if isIsolationDue(inst), isolationTried.insert(name).inserted {
+                // The mark goes when the listing shows NIC 0 gone (above). Tried once per run of the
+                // app: with an override.yaml in the way every refresh would edit again.
+                run(.edit, on: name, Self.sequence(isolationSteps(name, dir: inst.instanceDir, client: client)))
             }
         }
     }
@@ -47,11 +49,31 @@ extension AppModel {
     func startSteps(_ name: String, client: LimaClient) -> [@Sendable () -> AsyncThrowingStream<LogEntry, Error>] {
         let start: @Sendable () -> AsyncThrowingStream<LogEntry, Error> = { client.start(name) }
         guard let dir = instance(named: name)?.instanceDir, isIsolationPending(name) else { return [start] }
-        return [{
-            // Looked up as the step runs, not in the listing, which may still say Running.
-            SavedState.exists(instanceDir: dir) || !WatchEvent.lastStartFinishedBooting(instanceDir: dir)
-                ? AsyncThrowingStream { $0.finish() } : client.edit(name, set: [Self.isolateExpression])
-        }, start]
+        return isolationSteps(name, dir: dir, client: client) + [start]
+    }
+
+    /// Removes NIC 0 if that is due, then makes sure it is gone: `_config/override.yaml` can keep it.
+    private func isolationSteps(_ name: String, dir: URL, client: LimaClient) -> [@Sendable () -> AsyncThrowingStream<LogEntry, Error>] {
+        // Looked up as each step runs, not in the listing, which may still say Running.
+        let isDue: @Sendable () -> Bool = {
+            !SavedState.exists(instanceDir: dir) && WatchEvent.lastStartFinishedBooting(instanceDir: dir)
+        }
+        return [
+            { isDue() ? client.edit(name, set: [Self.isolateExpression]) : AsyncThrowingStream { $0.finish() } },
+            {
+                AsyncThrowingStream {
+                    guard isDue() else { return nil }
+                    guard try await client.list().first(where: { $0.name == name })?.usesUsernet == false else { throw IsolationNotApplied() }
+                    return nil
+                }
+            },
+        ]
+    }
+
+    private struct IsolationNotApplied: LocalizedError {
+        var errorDescription: String? {
+            String(localized: "NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。")
+        }
     }
 
     /// Why `name` can't be restarted, or nil: a restart would boot it with NIC 0 again.
@@ -60,11 +82,12 @@ extension AppModel {
             ? String(localized: "隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。") : nil
     }
 
-    /// Whether changing `vmType` from `current` would leave HanaLima's driver with `usernet: false`
-    /// in place or on its way. Lima's vz ignores it, so the VM would get NIC 0.
+    /// Whether changing `vmType` from `current` would take an isolated VM (now, as `usernet` is
+    /// about to be saved, or soon) off HanaLima's driver. Lima's vz ignores `usernet: false`, so
+    /// the VM would get NIC 0.
     func refusesLeavingDriver(_ name: String, vmType: String?, replacing current: String?, usernet: Bool?) -> Bool {
-        instance(named: name)?.usesHanaLimaDriver == true && (usernet == false || isIsolationPending(name))
-            && LimaInstance.leavesHanaLimaDriver(vmType, replacing: current)
+        guard let inst = instance(named: name), inst.usesHanaLimaDriver else { return false }
+        return (!inst.usesUsernet || usernet == false || isIsolationPending(name)) && LimaInstance.leavesHanaLimaDriver(vmType, replacing: current)
     }
     static func isolatedDriverReason(pending: Bool) -> String {
         pending ? String(localized: "隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。")

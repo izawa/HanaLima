@@ -80,7 +80,7 @@ private struct RescueSessionView: View {
             }
             Text("ゲストの画面のコンソール（tty1）にログインして直します。Lima はユーザーのパスワードをロックしているので、設定タブの「プロビジョニング」の「例から追加…」で「コンソールに自動ログイン（画面・シリアル）」を入れて一度 Lima で起動しておいた仮想マシンでないと、ログインできません。この画面にはクリップボードが届かないので、手で入力します。")
                 .font(.caption).foregroundStyle(.secondary)
-            Text(model.rescueUsesUsernet(session.name)
+            Text(session.usernet ?? model.rescueUsesUsernet(session.name)
                  ? "NIC 0 は、Lima のユーザーモードネットワークにつながります。インターネットと名前解決は、Lima で起動したときと同じです。"
                  : "隔離した仮想マシンなので、NIC 0 はどこにもつながりません。ネットワークは使えません。")
                 .font(.caption).foregroundStyle(.secondary)

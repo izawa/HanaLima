@@ -110,6 +110,8 @@ import Testing
         #expect(original.mounts.map(\.writable) == [false, true])
         #expect(original.setExpressions(comparedTo: original).isEmpty)
         var c = original
+        let unmatched = InstanceConfig(raw: .object(["mounts": .array([.object(["location": .string("{{.GlobalTempDir}}/lima")])])]), effective: effective)
+        #expect(unmatched.mounts[0].json["writable"] == nil, "which one Lima means isn't known: left to it")
         c.mounts[1].writable = false
         #expect(c.setExpressions(comparedTo: original)
             == [#".mounts = [{"location":"~","writable":false},{"location":"/w","writable":false}]"#])

@@ -20,6 +20,8 @@ final class RescueSession {
     let memoryBytes: UInt64
     private(set) var vm: HostedProcess?
     private(set) var error: String?
+    /// Whether the last boot has usernet on NIC 0; nil before the first.
+    private(set) var usernet: Bool?
 
     init(name: String, instanceDir: URL, cpus: Int, memoryBytes: UInt64, attached: HostedProcess? = nil) {
         self.name = name
@@ -27,6 +29,9 @@ final class RescueSession {
         self.cpus = cpus
         self.memoryBytes = memoryBytes
         vm = attached
+        if attached != nil {  // started by an earlier run of the app, maybe an older version
+            usernet = FileManager.default.fileExists(atPath: instanceDir.appending(path: "hanalima-usernet.pid").path)
+        }
     }
 
     var state: HostedProcess.State? { vm?.state }
@@ -37,6 +42,7 @@ final class RescueSession {
     func boot(usernet: Bool) {
         guard !isRunning else { return }
         error = nil
+        self.usernet = usernet
         do {
             vm = try HostedProcess.start(instanceDir: instanceDir, options: .init(cidata: true, usernet: usernet, serialLog: Self.serialLog),
                                          cpus: cpus, memoryBytes: memoryBytes)

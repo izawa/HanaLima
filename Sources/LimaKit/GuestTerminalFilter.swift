@@ -24,9 +24,9 @@ public struct GuestTerminalFilter: Sendable {
                 if afterEscape, byte == UInt8(ascii: "_") {
                     out.append(UInt8(ascii: "^"))  // PM: ignored up to its end, as an APC should be
                 } else {
-                    // An empty APC ends here, before the G that would make it graphics. In text,
-                    // ESC \ after the character does nothing.
-                    if afterC1, byte == UInt8(ascii: "G") { out += [0x1b, UInt8(ascii: "\\")] }
+                    // DEL as the first byte of an APC makes it one nobody knows, not graphics (G).
+                    // In text it is ignored; a title keeps it (GuestTerminalView removes it).
+                    if afterC1, byte == UInt8(ascii: "G") { out.append(0x7f) }
                     out.append(byte)
                 }
                 if byte != 0x7f { afterEscape = false }  // DEL after ESC is ignored
