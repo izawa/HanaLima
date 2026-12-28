@@ -309,9 +309,30 @@ import Testing
             + [192, 168, 233, 2] + [UInt8](repeating: 0, count: 6) + [192, 168, 233, 2]
         #expect(outcome(again, gratuitousARP, port: 8) == .other)
         #expect(try addresses(again, "lima-db") == [2, 4])
+        // Resumed on another connection, without DHCP; and the same name in other letters.
+        again.disconnect(8); again.connect(9, process: 300)
+        #expect(try addresses(again, "lima-db") == [3])
+        #expect(outcome(again, gratuitousARP, port: 9) == .other)
+        #expect(try addresses(again, "lima-db") == [2, 4])
+        _ = try #require(handle(again, Self.request(3, requested: [192, 168, 233, 2], hostname: "LIMA-DB"), port: 9))
+        #expect(try addresses(again, "lima-db") == [2, 4])
         // Gone, as when it was deleted and made again: the name goes on to who is there.
         server.disconnect(1); server.disconnect(3)
         #expect(try addresses(server, "lima-db") == [3])
+    }
+
+    /// Two clients that one VM bridged, each behind another VM after the restart.
+    @Test func bridgedClientsPartWithTheirVM() throws {
+        let clock = Clock()
+        let old = server(clock: clock), new = server(clock: clock)
+        old.connect(1, process: 100)
+        for mac in [Self.first, Self.second] { try lease(old, mac: mac, name: "sensor", port: 1) }
+        #expect(try addresses(old, "sensor") == [2, 3])
+        new.restore(DHCPLeases.parse(old.leaseFileText()))
+        new.connect(1, process: 100); new.connect(2, process: 200)
+        try lease(new, mac: Self.first, name: "sensor", port: 1)
+        try lease(new, mac: Self.second, name: "sensor", port: 2)
+        #expect(try addresses(new, "sensor") == [2])
     }
 
     @Test func onlyOneLabelOfAHostNameCounts() throws {

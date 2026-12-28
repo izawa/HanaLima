@@ -186,7 +186,10 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             let candidate = assigned(to: mac, requested: requested, port: port)
             guard let candidate, requested == candidate else { return (6, nil) }
             var lease = active[mac] ?? Lease(ip: candidate, expires: time)
-            if let hostname, hostname != lease.name { (lease.name, lease.named) = (hostname, 0) }
+            if let hostname {
+                if hostname.lowercased() != lease.name.lowercased() { lease.named = 0 }
+                lease.name = hostname
+            }
             if lease.named == 0 {
                 lastNamed += 1
                 lease.named = lastNamed
@@ -219,17 +222,20 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         mac.map { String(format: "%02x", $0) }.joined(separator: ":")
     }
 
+    private func isConnected(_ lease: Lease) -> Bool { lease.port.map { connections[$0] != nil } ?? false }
+
     private func holder(on port: Int) -> String {
         connections[port].flatMap { $0 }.map { "vm\($0)" } ?? "port\(port)"
     }
 
-    /// The client of a restored lease was heard on `port`: the leases of its VM are of that one now.
+    /// The client of a restored lease, or of a connection that ended, was heard on `port`: it is
+    /// there now, and so are those of its VM that weren't heard elsewhere yet.
     private func claim(_ mac: String, port: Int) {
-        guard let lease = active[mac], lease.isBound, lease.port == nil else { return }
+        guard let lease = active[mac], lease.isBound, !isConnected(lease) else { return }
         active[mac]?.port = port
         active[mac]?.holder = holder(on: port)
         guard let old = lease.holder else { return }
-        for (other, value) in active where value.holder == old { active[other]?.holder = holder(on: port) }
+        for (other, value) in active where value.holder == old && !isConnected(value) { active[other]?.holder = holder(on: port) }
         stateVersion += 1
     }
 
@@ -402,7 +408,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         let named = active.values.filter { $0.isBound && $0.name.lowercased() == host }
         // A lease outlives its VM, and one made anew under the same name has another MAC.
         // A restored one counts once its client was heard.
-        let connected = named.filter { $0.port.map { connections[$0] != nil } ?? false }
+        let connected = named.filter(isConnected)
         guard let first = (connected.isEmpty ? named : connected).min(by: { $0.named < $1.named }) else { return nil }
         return Array(named.filter { $0.ip == first.ip || $0.holder != nil && $0.holder == first.holder }.map(\.ip).sorted().prefix(Self.maxAnswers))
     }

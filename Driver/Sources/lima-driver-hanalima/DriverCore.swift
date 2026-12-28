@@ -343,7 +343,7 @@ actor DriverCore {
         // in Lima 2.2.1); Lima's vz converts it to raw in place at the first attach, so does this.
         do {
             // Once: from then on the guest writes the first bytes, and they must not make it qcow2 again.
-            if !RawMark.isSet(disk.image) {
+            if try !RawMark.isSet(disk.image) {
                 if try QCOW2.isQCOW2(disk.image) {
                     log("converting additional disk \(disk.name) from qcow2 to raw")
                     let raw = disk.dir.appendingPathComponent("datadisk.hanalima-raw.\(ProcessInfo.processInfo.processIdentifier)")

@@ -500,6 +500,11 @@ public enum ProvisionExamples {
         fi
         grep -q '^conf-dir=/etc/dnsmasq.d' /etc/dnsmasq.conf 2>/dev/null || echo 'conf-dir=/etc/dnsmasq.d,*.conf' >> /etc/dnsmasq.conf
 
+        # With the old names it would add addresses to the new rules.
+        if [ "$dns_changed" = 1 ]; then
+          systemctl stop dnsmasq 2>/dev/null || rc-service dnsmasq stop >/dev/null 2>&1 || true
+        fi
+
         # The rules: one table, replaced as a whole when something changed (the learned
         # addresses start over then; the VMs re-learn them with their next lookup).
         NFT=/etc/hanalima/gateway.nft

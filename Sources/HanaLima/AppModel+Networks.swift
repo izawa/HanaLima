@@ -90,8 +90,9 @@ extension AppModel {
     /// (a VM may have several). By the NIC, not the host name, which any guest can claim.
     func address(of instance: LimaInstance, on network: VirtualNetwork, mac: String? = nil) -> String? {
         guard let subnet = network.subnet else { return nil }
+        let live = dhcpLeases.filter { ($0.expires ?? .distantFuture) > .now }
         return DHCPLeases.address(mac: mac.flatMap(DHCPReservation.normalizedMAC) ?? macAddress(of: instance, on: network), instance: instance.name,
-                                  in: subnet, leases: DHCPLeases.granted(by: network, dhcpLeases))?.ip
+                                  in: subnet, leases: DHCPLeases.granted(by: network, live))?.ip
     }
 
     /// The network map (docs/16), with the VMs in the sidebar's order.

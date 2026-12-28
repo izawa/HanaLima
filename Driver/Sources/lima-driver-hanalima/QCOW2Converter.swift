@@ -13,7 +13,13 @@ struct QCOW2Error: Error, CustomStringConvertible {
 enum RawMark {
     private static let name = "org.izawa.HanaLima.raw"
 
-    static func isSet(_ url: URL) -> Bool { getxattr(url.path, name, nil, 0, 0, 0) >= 0 }
+    static func isSet(_ url: URL) throws -> Bool {
+        if getxattr(url.path, name, nil, 0, 0, 0) >= 0 { return true }
+        guard errno == ENOATTR else {
+            throw DriverError("can't tell whether \(url.path) is raw: \(String(cString: strerror(errno)))")
+        }
+        return false
+    }
 
     static func set(_ url: URL) throws {
         guard setxattr(url.path, name, "1", 1, 0, 0) == 0 else {
