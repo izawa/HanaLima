@@ -18,9 +18,9 @@ Lima 2.3.0 のソース（`pkg/instance/clone.go`、`cmd/limactl/clone.go`）と
 ## 2. 名前が変わっても今のままでよいもの
 
 - VM ごとの記録 `hanalima-vm.json` はフォルダと一緒に移る。記録の照合（`InstanceMetadata.reconcile`）は、元のフォルダに同じ ID の VM がいなければ改名と見て ID を保つ。ID で引くもの（`_hanalima-snapshots/<ID>`、`groups.json` の並び、MCP の台帳）はそのまま使える
-- 外付けのディスクはリンクが移り、目印は `ExternalDisk.claimIfOrphaned` が新しいフォルダへ付け替える。`HanaLima Disks/<古い名前>` のフォルダ名は変えない（変えると失敗する箇所が増えるだけで、得るものがない）
+- 外付けのディスクはリンクが移り、目印は `ExternalDisk.claim` が新しいフォルダへ付け替える。`HanaLima Disks/<古い名前>` のフォルダ名は変えない（変えると失敗する箇所が増えるだけで、得るものがない）
 - Ansible のインベントリは一覧が変わるたびに書き直す
-- MCP の台帳は記録の ID で持つ
+- MCP の台帳は記録の ID で持ち、アプリでの改名では名前も書き換える。ターミナルで改名した VM は台帳から外す（docs/14 の 12 章）
 
 ## 3. 改名できない VM
 

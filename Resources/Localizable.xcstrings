@@ -392,6 +392,22 @@
         }
       }
     },
+    "%@ にあるディスクは、この仮想マシンのものとして登録したディスクと違います。確かめるまで起動できません。「設定」タブの「ディスクの保存場所」を見てください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk at %@ isn’t the one registered for this virtual machine. It can’t start until you check it: see Disk Location in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にあるディスクは、この仮想マシンのものとして登録したディスクと違います。確かめるまで起動できません。「設定」タブの「ディスクの保存場所」を見てください。"
+          }
+        }
+      }
+    },
     "%@ には NIC 0 も付くので、「%@」にいる仮想マシンの外への通り道になりえます。": {
       "localizations": {
         "en": {
@@ -952,6 +968,22 @@
         }
       }
     },
+    "%@ は、通常のファイルとして開けません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can’t be opened as a regular file."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は、通常のファイルとして開けません。"
+          }
+        }
+      }
+    },
     "%@ は空です。ゲストによっては、このコンソールに何も出力しません。": {
       "localizations": {
         "en": {
@@ -996,6 +1028,22 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@ を、あなたのゲスト専用ネットワーク「%2$@」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。"
+          }
+        }
+      }
+    },
+    "%@ を、この仮想マシンのディスクとして登録し直します。ドライブを自分で複製したか、中身を戻したなど、心当たりがあるときだけ使ってください。中身が変えられたディスクを起動すると、変えられたプログラムが仮想マシンの中で動きます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registers %@ again as this virtual machine’s disk. Use it only if you know why it differs, for example because you copied the drive or restored its contents yourself. If someone changed the disk, starting it runs the changed programs in the virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を、この仮想マシンのディスクとして登録し直します。ドライブを自分で複製したか、中身を戻したなど、心当たりがあるときだけ使ってください。中身が変えられたディスクを起動すると、変えられたプログラムが仮想マシンの中で動きます。"
           }
         }
       }
@@ -1060,6 +1108,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ を読み書きの位置にする"
+          }
+        }
+      }
+    },
+    "%@ を開けないか、この仮想マシンのディスクとして登録したものと違います。同じ名前の別のドライブがつながっているか、ドライブの中身が変えられた可能性があります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can’t be opened, or isn’t the disk registered for this virtual machine. Another drive with the same name may be connected, or the drive’s contents may have been changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を開けないか、この仮想マシンのディスクとして登録したものと違います。同じ名前の別のドライブがつながっているか、ドライブの中身が変えられた可能性があります。"
           }
         }
       }
@@ -1653,6 +1717,22 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@（外部: %2$@）"
+          }
+        }
+      }
+    },
+    "%@（外部・登録したディスクと違います）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (external, not the registered disk)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（外部・登録したディスクと違います）"
           }
         }
       }
@@ -8478,6 +8558,22 @@
         }
       }
     },
+    "「%@」のディスクは、登録したものと違います": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Disk of “%@” Isn’t the Registered One"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」のディスクは、登録したものと違います"
+          }
+        }
+      }
+    },
     "「%@」のディスクを移動": {
       "localizations": {
         "en": {
@@ -8894,6 +8990,22 @@
         }
       }
     },
+    "「%@」は、編集しているあいだに変更されたか、削除されました。開き直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was changed or deleted while you were editing it. Open it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は、編集しているあいだに変更されたか、削除されました。開き直してください。"
+          }
+        }
+      }
+    },
     "「%@」は、選んだとおりに切り離されていません": {
       "localizations": {
         "en": {
@@ -9002,6 +9114,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」は名前として使えません（英数字とハイフンのラベルを「.」でつなぎます。例: api.example.test）。"
+          }
+        }
+      }
+    },
+    "「%@」は既にあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” already exists."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は既にあります。"
           }
         }
       }
@@ -10190,6 +10318,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "このセッションで実行したコマンドはまだありません。"
+          }
+        }
+      }
+    },
+    "このディスクは「%@」のものです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This disk belongs to “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このディスクは「%@」のものです。"
+          }
+        }
+      }
+    },
+    "このディスクは使えません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Disk Can’t Be Used"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このディスクは使えません"
+          }
+        }
+      }
+    },
+    "このディスクを「%@」のディスクとして使いますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use This Disk for “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このディスクを「%@」のディスクとして使いますか？"
+          }
+        }
+      }
+    },
+    "このディスクを使う…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use This Disk…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このディスクを使う…"
           }
         }
       }
@@ -11728,6 +11920,22 @@
           "stringUnit": {
             "state": "new",
             "value": "つながっていない機器の規則（%1$@）を削除します。次につないだときは、ほかの規則に当てはまらなければ「%2$@」に渡ります。"
+          }
+        }
+      }
+    },
+    "つながっているドライブにあるのは、ここへ移したディスクではないようです。同じ名前の別のドライブがつながっているか、ドライブの中身が変えられた可能性があります。確かめるまで起動できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is on the connected drive doesn’t seem to be the disk that was moved there. Another drive with the same name may be connected, or the drive’s contents may have been changed. The virtual machine can’t start until you check it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっているドライブにあるのは、ここへ移したディスクではないようです。同じ名前の別のドライブがつながっているか、ドライブの中身が変えられた可能性があります。確かめるまで起動できません。"
           }
         }
       }
@@ -14396,6 +14604,22 @@
         }
       }
     },
+    "コピーしているあいだに、保存先のフォルダが移動したか、名前が変わりました。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしているあいだに、保存先のフォルダが移動したか、名前が変わりました。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The destination folder was moved or renamed during the copy."
+          }
+        }
+      }
+    },
     "コピーしました": {
       "localizations": {
         "en": {
@@ -15550,6 +15774,22 @@
         }
       }
     },
+    "スナップショットの名前が長すぎます。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スナップショットの名前が長すぎます。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The snapshot’s name is too long."
+          }
+        }
+      }
+    },
     "スナップショットの復元": {
       "localizations": {
         "en": {
@@ -16315,6 +16555,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ディスクが見つかりません。"
+          }
+        }
+      }
+    },
+    "ディスクが違う": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong disk"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスクが違う"
           }
         }
       }
@@ -21384,6 +21640,22 @@
         }
       }
     },
+    "仮想マシンの設定などが削除されます。%@ にあるディスクは、登録したものと違うため残ります。この操作は取り消せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine’s settings and other files are deleted. The disk at %@ stays, because it isn’t the registered one. This can’t be undone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンの設定などが削除されます。%@ にあるディスクは、登録したものと違うため残ります。この操作は取り消せません。"
+          }
+        }
+      }
+    },
     "仮想マシンの設定などが削除されます。ディスクは「%@」のものなので削除しません。この操作は取り消せません。": {
       "localizations": {
         "en": {
@@ -22549,6 +22821,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使い捨てモードをオフにすると、障害を入れられるディスクを使えます。"
+          }
+        }
+      }
+    },
+    "使う": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使う"
           }
         }
       }
@@ -27335,6 +27623,22 @@
         }
       }
     },
+    "外付けドライブのディスクが、登録したものと違います。「設定」タブの「ディスクの保存場所」で確かめるまで使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk on the external drive isn’t the registered one. It can’t be used until you check it under Disk Location in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外付けドライブのディスクが、登録したものと違います。「設定」タブの「ディスクの保存場所」で確かめるまで使えません。"
+          }
+        }
+      }
+    },
     "外部 %@": {
       "localizations": {
         "en": {
@@ -28247,6 +28551,22 @@
         }
       }
     },
+    "心当たりがあれば、「設定」タブの「ディスクの保存場所」で、このディスクを使うことを選べます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you know why, you can choose to use this disk under Disk Location in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "心当たりがあれば、「設定」タブの「ディスクの保存場所」で、このディスクを使うことを選べます。"
+          }
+        }
+      }
+    },
     "応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。": {
       "localizations": {
         "en": {
@@ -28835,6 +29155,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続 %lld"
+          }
+        }
+      }
+    },
+    "接続 %lld（仮想マシンを確かめられません%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection %1$lld (virtual machine not verified%2$@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "接続 %1$lld（仮想マシンを確かめられません%2$@）"
           }
         }
       }
@@ -32393,6 +32729,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "発動中"
+          }
+        }
+      }
+    },
+    "登録したディスクと違います": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not the Registered Disk"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録したディスクと違います"
+          }
+        }
+      }
+    },
+    "登録したディスクと違います（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not the registered disk (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録したディスクと違います（%@）"
+          }
+        }
+      }
+    },
+    "登録したディスクと違うため、%@ は削除していません。不要なら、中身を確かめてから手作業で削除してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wasn’t deleted, because it isn’t the registered disk. If you don’t need it, check what it holds and delete it by hand."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録したディスクと違うため、%@ は削除していません。不要なら、中身を確かめてから手作業で削除してください。"
           }
         }
       }
