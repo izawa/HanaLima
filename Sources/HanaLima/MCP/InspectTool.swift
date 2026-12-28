@@ -534,7 +534,7 @@ struct InspectTool {
             *]}, provision [example ids], bootScript (shell script), portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
             proto: tcp}] (at most 32), faultDiskGiB (1-4096; an empty disk that takes faults, there from the first boot: help faults), wifi. \
             wireless (macOS 27; simulated, nothing leaves the Mac): ref (as for a network), ssid (1-32) and passphrase (8-63; letters, digits and ._-; it stays readable in the VMs' settings: make one up, never a real one), \
-            fastRoaming (true: 802.11r, so that a move cuts the data for about 0.2 s instead of up to a few s). \
+            fastRoaming (true: 802.11r, so that a move cuts the data for about 0.2 s instead of up to a few s, while both aps are in reach). \
             wifi (VMs on ubuntu-26.04): network (a wireless ref) and role. At least one VM per network is an ap: band24 (off, b, g, n, ax), band5 (off, a, n, ac, ax; both default ax), \
             channel24 (1-13, default 1), uplink (below). The others are stations: bands ("both", "2.4", "5"), maxStandard (g, n, ax: the newest), roaming (true: \
             looks for a better signal), scanInterval (1-300 s, default 30: how often while the signal is weak). \

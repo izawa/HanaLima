@@ -347,12 +347,9 @@ public enum TopologyPlanner {
                 default: problem("INVALID", path, validationMessage(error))
                 }
             }
-            let dynamic = result.vms.filter { !TopologyPlan.isUplink(declaration.ref, of: $0) }.flatMap(\.nics)
-                .filter { $0.network == declaration.ref && $0.ip == nil }.count + result.stations(on: declaration.ref).count
             // Counted on the network that will be used: an owned one keeps its other reservations.
-            if errors.isEmpty, let left = network.leasableAddressCount, dynamic > left {
-                problem("INVALID", path + (network.hasDHCPRange ? "/dhcpStart" : "/cidr"),
-                        "\(dynamic) NICs and Wi-Fi stations take an address by DHCP, but only \(left) are left to lease", "a wider range, or fixed ips")
+            if errors.isEmpty, let shortage = result.leaseShortage(on: network) {
+                problem("INVALID", path + (network.hasDHCPRange ? "/dhcpStart" : "/cidr"), shortage, "a wider range, or fixed ips")
             }
             result.networks.append(.init(action: owned ? .unchanged : .create, network: network))
         }
@@ -368,7 +365,7 @@ public enum TopologyPlanner {
         // verifyOutside answered by an alias (declared, or on a network attached to) on a network
         // of a VM that checks it would reach a VM and pass without ever leaving.
         let routed = Set(result.networks.filter { $0.network.routerAddress != nil }.map(\.network.name))
-        let probing = Set(result.vms.filter { $0.nics.contains { routed.contains($0.network) } }.flatMap { $0.nics.map(\.network) })
+        let probing = Set(result.vms.filter { vm in vm.nics.contains { routed.contains($0.network) && !TopologyPlan.isUplink($0.network, of: vm) } }.flatMap { $0.nics.map(\.network) })
         if let outside = spec.verifyOutside.flatMap(DNSAlias.key),
            let net = result.networks.first(where: { probing.contains($0.network.name) && $0.network.dnsAliasTable[outside] != nil }) {
             problem("INVALID", "/verifyOutside", "\(spec.verifyOutside!) is a DNS alias on \(net.network.name): the outside check would reach a VM",
@@ -412,6 +409,7 @@ public enum TopologyPlanner {
             problem("INVALID", path, "No VM has a NIC on \(declaration.ref)", "attach a VM to it, or leave it out")
             return
         }
+        if let shortage = result.leaseShortage(on: network) { problem("CONFLICT", path + "/existing", shortage, "fewer VMs, or a new network") }
         for vm in joining {
             for nic in vm.nics where nic.network == target {
                 // The MAC comes from the VM's name: another VM's NIC or a reservation may hold it.

@@ -172,6 +172,10 @@ import Testing
         let joined = try plan(roaming(peerIP: "", network: #""existing":"lab""#), facts { $0.networks = [lab] })
         #expect(joined.problems.isEmpty && joined.approvals == ["connect ap1, ap2, peer, phone to lab, the user's guest-only network"], "\(joined.problems) \(joined.approvals)")
         #expect(joined.vms[0].wifi?.uplink == "lab" && joined.text(planID: "p", expires: .now).contains("nics=lab:uplink "))
+        var full = lab
+        full.dhcpStart = "192.168.77.100"
+        full.dhcpEnd = "192.168.77.100"
+        #expect(paths(try plan(roaming(peerIP: "", network: #""existing":"lab""#), facts { $0.networks = [full] }).problems) == ["CONFLICT /networks/0/existing"])
     }
 
     @Test func refusesUplinksThatCannotWork() throws {

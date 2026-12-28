@@ -134,6 +134,7 @@ public enum DeclaredWiFi {
             if let own = wifi.settings["bands"], own != "both", bands[wifi.network]?.contains(own == "5" ? .ghz5 : .ghz2) == false, bands[wifi.network]?.isEmpty == false {
                 problem(path + "/wifi/bands", "No access point is on in this band", "both")
             }
+            if wifi.role != .ap && wifi.uplink != nil { problem(path + "/wifi/uplink", "Only for role ap") }
             if let uplink = wifi.uplink {
                 let nics = vm.nics.enumerated().filter { $0.element.network == uplink }
                 if nics.isEmpty { problem(path + "/wifi/uplink", "The VM has no NIC on \(uplink)", "add {network: \(uplink)} to its nics") }

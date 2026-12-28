@@ -278,6 +278,13 @@ public struct TopologyPlan: Equatable, Sendable {
     public func stations(on network: String) -> [PlannedVM] {
         vms.filter { vm in vm.wifi.map { $0.role == .station && uplink(of: $0.network) == network } == true }
     }
+    /// Why `network` can't lease an address to each NIC and station that needs one, or nil.
+    func leaseShortage(on network: VirtualNetwork) -> String? {
+        let wired = vms.filter { !Self.isUplink(network.name, of: $0) }.flatMap(\.nics).filter { $0.network == network.name && $0.ip == nil }
+        let count = wired.count + stations(on: network.name).count
+        guard let left = network.leasableAddressCount, count > left else { return nil }
+        return "\(count) NICs and Wi-Fi stations take an address by DHCP, but only \(left) are left to lease"
+    }
     public struct PlannedNIC: Equatable, Sendable {
         public var network: String
         public var mac: String

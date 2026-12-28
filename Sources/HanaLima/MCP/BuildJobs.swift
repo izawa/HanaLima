@@ -264,9 +264,13 @@ final class BuildJobs {
             }
             jobs.setCurrent(id, vm.name)
             // An existing network may have been changed since the plan (made a bridge, say).
-            let changed = plan.networks.filter { $0.action == .existing }.map(\.network).first { planned in
-                vm.nics.contains { $0.network == planned.name } && model.virtualNetworks.first { $0.name == planned.name } != planned
-            }
+            // An uplink made a bridge would put the simulated Wi-Fi on the Mac's LAN.
+            let changed = plan.networks.first { planned in
+                guard vm.nics.contains(where: { $0.network == planned.network.name }) else { return false }
+                let now = model.virtualNetworks.first { $0.name == planned.network.name }
+                return planned.action == .existing && now != planned.network
+                    || TopologyPlan.isUplink(planned.network.name, of: vm) && now?.mode != .guestOnly
+            }?.network
             if let changed {
                 record(vm.name, "\(changed.name) changed since the plan; not started (plan again)")
                 failed.insert(vm.name)
@@ -335,8 +339,9 @@ final class BuildJobs {
             }
         }
         // Only a topology with a router has a way out to check.
-        if plan.verifyOutside == nil, plan.networks.contains(where: { $0.network.routerAddress != nil }) {
-            jobs.record(id, JobTargetResult(target: "- outside", outcome: "unverified", message: "no verifyOutside given"))
+        if plan.networks.contains(where: { $0.network.routerAddress != nil }), !checkScripts.values.contains(where: { $0.checks.contains { $0.id == "outside" } }) {
+            jobs.record(id, JobTargetResult(target: "- outside", outcome: "unverified",
+                                            message: plan.verifyOutside == nil ? "no verifyOutside given" : "no VM is wired to the network with the router to check from"))
         }
         // The short answer counts rows; say which are the traffic checks, so the client
         // needn't ask for the details or check again itself.
@@ -400,7 +405,8 @@ final class BuildJobs {
                 // A network whose mode changed since the plan fails, rather than pass by the other check.
                 guard let net = model.virtualNetworks.first(where: { $0.name == nic.network }),
                       (net.mode == .guestOnlyL2) == plan.isL2(nic.network) else { return true }
-                if plan.isL2(nic.network) || TopologyPlan.isUplink(nic.network, of: vm) { return false }
+                if TopologyPlan.isUplink(nic.network, of: vm) { return net.mode != .guestOnly }
+                if plan.isL2(nic.network) { return false }
                 let address = model.address(of: inst, on: net)
                 return nic.ip.map { address != $0 } ?? (address == nil)
             }
