@@ -166,6 +166,17 @@ import Testing
             == ["create", "--name=ai", "--mount-only=/Users/me/work dir:w", "template:macos"])
     }
 
+    @Test(arguments: [("/Users/u/work 1", true), ("/a:b", false), ("/p,~", false), ("/p,\u{301}~", false), ("/a\"b", false),
+                      ("/a\\(b)", false), ("/a\nb", false)])
+    func refusesWorkFoldersLimaWouldReadAsMore(path: String, ok: Bool) {
+        #expect(CreateOptions.canMountOnly(path) == ok)
+    }
+
+    @Test(arguments: [("vz", "hanalima", true), (nil, "hanalima", true), (nil, nil, false), ("HanaLima", "hanalima", false)] as [(String?, String?, Bool)])
+    func leavesHanaLimaDriver(to vmType: String?, from current: String?, leaves: Bool) {
+        #expect(LimaInstance.leavesHanaLimaDriver(vmType, replacing: current) == leaves)
+    }
+
     @Test func namesAnEmulatedArchitecture() {
         #expect(CreateOptions(name: "x86", template: "debian", vmType: .qemu, arch: .x86_64).arguments
             == ["create", "--name=x86", "--vm-type=qemu", "--arch=x86_64", "template:debian"])

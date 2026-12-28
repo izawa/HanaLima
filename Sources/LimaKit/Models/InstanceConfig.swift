@@ -79,7 +79,15 @@ public struct InstanceConfig: Hashable, Sendable {
         let nets = list("networks")
         networks = nets.entries.map { NetworkConfig(json: $0, stripDefaults: !nets.fromRaw) }
         let mnts = list("mounts")
-        mounts = mnts.entries.map { MountConfig(json: $0, stripDefaults: !mnts.fromRaw) }
+        mounts = mnts.entries.map { entry in
+            var mount = MountConfig(json: entry, stripDefaults: !mnts.fromRaw)
+            if entry["writable"] == nil {
+                let path = NSString(string: mount.location).expandingTildeInPath
+                let merged = effective?["mounts"]?.arrayValue?.first { $0["location"]?.stringValue == path }
+                mount.writable = merged?["writable"]?.boolValue ?? false
+            }
+            return mount
+        }
         let pfs = list("portForwards")
         portForwards = pfs.entries.map { PortForwardConfig(json: $0) }
         let disks = list("additionalDisks")
@@ -227,7 +235,8 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
         var o = extra
         o["location"] = .string(location)
         if !mountPoint.isEmpty { o["mountPoint"] = .string(mountPoint) }
-        if writable { o["writable"] = .bool(true) }
+        // Also when false: Lima takes a missing key from default.yaml's mount of the same folder.
+        o["writable"] = .bool(writable)
         return .object(o)
     }
 

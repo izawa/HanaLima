@@ -97,7 +97,29 @@ import Testing
     @Test func effectiveListsAreStrippedOfDefaults() {
         let c = InstanceConfig(raw: .object([:]), effective: Self.effective)
         #expect(c.mounts.count == 1)
-        #expect(c.mounts[0].json == .object(["location": .string("/Users/u")]))
+        #expect(c.mounts[0].json == .object(["location": .string("/Users/u"), "writable": .bool(false)]))
+    }
+
+    /// Lima merges a mount without the key with default.yaml's of the same folder.
+    @Test func mountsSayWhetherTheyAreWritable() {
+        let raw = JSONValue.object(["mounts": .array([.object(["location": .string("~")]), .object(["location": .string("/w")])])])
+        let effective = JSONValue.object(["mounts": .array([
+            .object(["location": .string(NSHomeDirectory()), "writable": .bool(false)]),
+            .object(["location": .string("/w"), "writable": .bool(true)])])])
+        let original = InstanceConfig(raw: raw, effective: effective)
+        #expect(original.mounts.map(\.writable) == [false, true])
+        #expect(original.setExpressions(comparedTo: original).isEmpty)
+        var c = original
+        c.mounts[1].writable = false
+        #expect(c.setExpressions(comparedTo: original)
+            == [#".mounts = [{"location":"~","writable":false},{"location":"/w","writable":false}]"#])
+    }
+
+    @Test func longBase60ScriptsAreText() throws {
+        let yaml = "script: 1:2:3:4:5:6:7:8:9:10:11\ntime: 1:05\nfloat: 1:2:3:4:5:6:7:8:9:10:11.5\nn: 12"
+        #expect(try JSONValue.parseYAML(yaml) == .object([
+            "script": .string("1:2:3:4:5:6:7:8:9:10:11"), "time": .string("1:05"),
+            "float": .string("1:2:3:4:5:6:7:8:9:10:11.5"), "n": .int(12)]))
     }
 
     @Test func noChangesMeansNoExpressions() {

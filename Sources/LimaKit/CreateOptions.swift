@@ -85,6 +85,12 @@ public struct CreateOptions: Sendable, Hashable {
         return args
     }
 
+    /// Whether `--mount-only` passes `path` on as it is. Lima ends the path at a colon, splits the
+    /// value as CSV (a comma would share other folders too) and puts it in a yq string.
+    public static func canMountOnly(_ path: String) -> Bool {
+        !path.unicodeScalars.contains { ":,\"\\".unicodeScalars.contains($0) || $0.properties.generalCategory == .control }
+    }
+
     /// Mirrors Lima's `dirnames.ValidateInstName`: alphanumeric runs joined by single
     /// `.`, `_` or `-`, at most 76 characters, and no `.yml`/`.yaml` suffix.
     public static func isValidName(_ name: String) -> Bool {
