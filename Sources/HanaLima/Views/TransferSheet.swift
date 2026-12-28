@@ -205,6 +205,16 @@ struct TransferSheet: View {
         checkTask = Task {
             defer { checking = false }
             guard let client = model.client else { return }
+            let shares = model.foldersGuestsCanWrite
+            let search = Task.detached { [isSend] in isSend ? FileTransfer.reaches(shares, from: hostURL) : FileTransfer.isInside(shares, folder: hostURL) }
+            let reaches = await withTaskCancellationHandler { await search.value } onCancel: { search.cancel() }
+            guard !Task.isCancelled else { return }
+            if reaches {
+                error = isSend
+                    ? String(localized: "実行中の仮想マシンが書き込める共有フォルダが関わるので、送れません（送っているあいだに、ゲストが別のファイルにすり替えられます）。共有していないフォルダに複製してから送ってください。")
+                    : String(localized: "実行中の仮想マシンが書き込める共有フォルダには保存できません（ゲストが保存先をすり替えられます）。別の保存先を選んでください。")
+                return
+            }
             let probe: FileTransfer.GuestProbe
             do {
                 probe = try await client.probeGuest(in: plan.instance, path: plan.guestPath, itemName: isSend ? plan.name : nil)

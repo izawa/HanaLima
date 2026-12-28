@@ -46,6 +46,32 @@ struct FileTransferEndToEndTests {
         try await copy(FileTransfer.guestOperand(instance: vm, path: "~/my project/sub dir/x y.txt"), back.path)
         #expect(try String(contentsOf: back.appendingPathComponent("x y.txt"), encoding: .utf8) == "hello\n")
 
+        // Names scp would decode: the one named arrives, both ways, and nothing next to it.
+        _ = try await guest(#"mkdir -p "$HOME/x+y" "$HOME/x y"; cd "$HOME/x+y"; echo star > %2A; echo other > .zshrc"#)
+        func fetch(_ path: String, _ name: String) async throws {
+            for try await _ in try client.fetch(from: vm, path: path, into: back, name: name).lines {}
+        }
+        try await fetch("~/x+y/%2A", "%2A")
+        #expect(try fm.contentsOfDirectory(atPath: back.path).sorted() == ["%2A", "x y.txt"])
+        #expect(try String(contentsOf: back.appendingPathComponent("%2A"), encoding: .utf8) == "star\n")
+        try await copy(back.appendingPathComponent("x y.txt").path, FileTransfer.guestOperand(instance: vm, path: "~/x+y"))
+        #expect(try await guest(#"ls "$HOME/x+y" "$HOME/x y" | grep -c "x y.txt""#) == "1")
+        #expect(try await guest(#"cat "$HOME/x+y/x y.txt""#) == "hello")
+        // A whole folder, and one that isn't there: no private folder stays behind.
+        try await fetch("~/my project", "my project")
+        #expect(try String(contentsOf: back.appendingPathComponent("my project/sub dir/x y.txt"), encoding: .utf8) == "hello\n")
+        await #expect(throws: (any Error).self) { try await fetch("~/nothing", "nothing") }
+        #expect(try fm.contentsOfDirectory(atPath: back.path).sorted() == ["%2A", "my project", "x y.txt"])
+        // An interrupted fetch leaves nothing.
+        _ = try await guest(#"truncate -s 5G "$HOME/large""#)
+        let stopped = try client.fetch(from: vm, path: "~/large", into: back, name: "large")
+        let stoppedReader = Task { for try await _ in stopped.lines {} }
+        try await Task.sleep(for: .seconds(2))
+        #expect(try fm.contentsOfDirectory(atPath: back.path).count == 4, "the private folder is there meanwhile")
+        stopped.interrupt()
+        await #expect(throws: (any Error).self) { try await stoppedReader.value }
+        #expect(try fm.contentsOfDirectory(atPath: back.path).count == 3)
+
         // Interrupt a copy that can't finish in time: the output ends only once limactl has
         // exited, and limactl must take its scp child down with it.
         let big = work.appendingPathComponent("big")

@@ -57,6 +57,8 @@ import Testing
         #expect(FileTransfer.copyArguments(source: "vm:/etc/x", target: "/tmp", recursive: false)
                 == ["copy", "--backend=scp", "vm:/etc/x", "/tmp"])
         #expect(FileTransfer.guestOperand(instance: "vm", path: "~/x y") == "vm:~/x y")
+        // limactl passes the path to scp in a URI: what scp would decode is encoded.
+        #expect(FileTransfer.guestOperand(instance: "vm", path: "/a+b/%2A") == "vm:/a%2Bb/%252A")
     }
 
     /// Runs the guest probe with the Mac's /bin/sh, with `home` as $HOME.
@@ -137,5 +139,67 @@ import Testing
         #expect(FileTransfer.symlinks(in: dir.appendingPathComponent("real")).paths.isEmpty)
         // The item itself being a link is reported too.
         #expect(FileTransfer.symlinks(in: dir.appendingPathComponent("sub/out")).paths == ["out → /etc/hosts"])
+    }
+
+    private func scratch() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "hanalima-transfer-\(UUID())", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func foldersGuestsCanWrite() throws {
+        let fm = FileManager.default, root = try scratch()
+        defer { try? fm.removeItem(at: root) }
+        for path in ["share/project", "own/linked", "own/plain", "far/deep"] {
+            try fm.createDirectory(at: root.appending(path: path), withIntermediateDirectories: true)
+        }
+        // own/linked → far → share: only by following both links.
+        try fm.createSymbolicLink(at: root.appending(path: "own/linked/a"), withDestinationURL: root.appending(path: "far"))
+        try fm.createSymbolicLink(atPath: root.appending(path: "far/deep/b").path, withDestinationPath: "../../share")
+        try fm.createSymbolicLink(at: root.appending(path: "far/deep/loop"), withDestinationURL: root.appending(path: "far"))
+        try fm.createSymbolicLink(at: root.appending(path: "own/plain/gone"), withDestinationURL: root.appending(path: "nowhere"))
+        try fm.createSymbolicLink(at: root.appending(path: "alias"), withDestinationURL: root.appending(path: "share"))
+        let shares = [root.appending(path: "share")]
+        func reaches(_ path: String) -> Bool { FileTransfer.reaches(shares, from: root.appending(path: path)) }
+        #expect(reaches("share") && reaches("share/project") && reaches("alias/project") && reaches("own/linked"))
+        #expect(reaches(""), "holds the share")
+        #expect(!reaches("own/plain"))
+        #expect(!FileTransfer.reaches([], from: root))
+        #expect(FileTransfer.isInside(shares, folder: root.appending(path: "alias/project")))
+        #expect(!FileTransfer.isInside(shares, folder: root), "a guest can't write next to its share")
+    }
+
+    @Test func fetchStage() throws {
+        let fm = FileManager.default, root = try scratch()
+        defer { try? fm.removeItem(at: root) }
+        let stage = try FetchStage(in: root)
+        #expect((try fm.attributesOfItem(atPath: stage.url.path)[.posixPermissions] as? NSNumber)?.intValue == 0o700)
+        #expect(throws: (any Error).self, "nothing arrived") { try stage.place("a") }
+        try Data("new".utf8).write(to: stage.url.appending(path: "a"))
+        try Data().write(to: stage.url.appending(path: ".zshrc"))
+        #expect(throws: (any Error).self, "more than was asked for") { try stage.place("a") }
+        try fm.removeItem(at: stage.url.appending(path: ".zshrc"))
+        #expect(throws: (any Error).self, "another name") { try stage.place("b") }
+        // Something with that name came meanwhile, here a link that would be written through.
+        let victim = root.appending(path: "victim")
+        try Data("old".utf8).write(to: victim)
+        try fm.createSymbolicLink(at: root.appending(path: "a"), withDestinationURL: victim)
+        #expect(throws: (any Error).self) { try stage.place("a") }
+        #expect(try String(contentsOf: victim, encoding: .utf8) == "old")
+        try fm.removeItem(at: root.appending(path: "a"))
+        try stage.place("a")
+        #expect(try String(contentsOf: root.appending(path: "a"), encoding: .utf8) == "new")
+        stage.discard()
+        #expect(!fm.fileExists(atPath: stage.url.path))
+    }
+
+    @Test func probeStopsReadingAGuestThatKeepsWriting() async throws {
+        func output(_ lines: [OutputLine], finish: Bool = true) -> AsyncThrowingStream<OutputLine, Error> {
+            AsyncThrowingStream { c in lines.forEach { c.yield($0) }; if finish { c.finish() } }
+        }
+        #expect(try await FileTransfer.probe(output([.stderr("hi"), .stdout("found"), .stdout("/a")])).realPath == "/a")
+        await #expect(throws: (any Error).self) { try await FileTransfer.probe(output([.stdout("found"), .stdout("/a"), .stdout("x")], finish: false)) }
+        await #expect(throws: (any Error).self) { try await FileTransfer.probe(output([.stderr(String(repeating: "x", count: 9000))], finish: false)) }
+        await #expect(throws: (any Error).self) { try await FileTransfer.probe(output([], finish: false), deadline: .milliseconds(50)) }
     }
 }

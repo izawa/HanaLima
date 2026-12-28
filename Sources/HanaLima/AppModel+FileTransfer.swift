@@ -45,6 +45,13 @@ extension AppModel {
         }
     }
 
+    /// The Mac folders a guest running now can write to (see `FileTransfer.reaches`).
+    var foldersGuestsCanWrite: [URL] {
+        instances.filter { $0.status != .stopped }.flatMap { $0.config?["mounts"]?.arrayValue ?? [] }
+            .filter { $0["writable"]?.boolValue == true }
+            .compactMap { $0["location"]?.stringValue.map { URL(filePath: ($0 as NSString).expandingTildeInPath) } }
+    }
+
     /// Why files can't be sent to or fetched from `name` now (nil when they can).
     func transferBlocker(_ name: String) -> String? {
         guard let instance = instance(named: name) else { return "" }
@@ -75,7 +82,6 @@ extension AppModel {
     func startTransfer(_ plan: TransferPlan, recursive: Bool = true,
                        finished: (@MainActor (ScriptRun.State) -> Void)? = nil) -> ScriptRun? {
         guard let client, transferBlocker(plan.instance) == nil else { return nil }
-        let guest = FileTransfer.guestOperand(instance: plan.instance, path: plan.guestPath)
         let run: ScriptRun
         let copy: (lines: AsyncThrowingStream<OutputLine, Error>, interrupt: @Sendable () -> Void)
         let copying = String(localized: "コピーしています。scp は進み具合を表示しません。")
@@ -86,16 +92,20 @@ extension AppModel {
                             cancelNote: String(localized: "ゲストに途中までのファイルが残っていることがあります"),
                             quiet: .init(running: copying,
                                          success: String(localized: "「\(plan.instance)」の \(plan.destination) に送りました。")))
-            copy = client.copy(source: plan.hostURL.path, target: guest)
+            copy = client.copy(source: plan.hostURL.path, target: FileTransfer.guestOperand(instance: plan.instance, path: plan.guestPath))
         case .fetch:
             let destination = plan.hostURL.appendingPathComponent(plan.name)
             run = ScriptRun(title: String(localized: "「\(plan.name)」を取り出す"), instance: plan.instance,
                             subtitle: String(localized: "「\(plan.instance)」から \(destination.path) へ取り出します"),
-                            cancelNote: String(localized: "Mac に途中までのファイルが残っていることがあります"),
                             revealURL: destination,
                             quiet: .init(running: copying,
                                          success: String(localized: "\(destination.path) に取り出しました。")))
-            copy = client.copy(source: guest, target: plan.hostURL.path, recursive: recursive)
+            do {
+                copy = try client.fetch(from: plan.instance, path: plan.guestPath, into: plan.hostURL, name: plan.name, recursive: recursive)
+            } catch {
+                alert = AlertMessage(title: String(localized: "取り出しを始められませんでした"), message: error.localizedDescription)
+                return nil
+            }
         }
         let name = plan.instance
         operations[name] = Operation(kind: .transfer)

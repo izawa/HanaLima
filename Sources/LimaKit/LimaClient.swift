@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Front end for the `limactl` CLI. Every operation maps to a command a user could type.
 public struct LimaClient: Sendable {
@@ -203,17 +204,35 @@ public struct LimaClient: Sendable {
         runner.interruptibleLines(FileTransfer.copyArguments(source: source, target: target, recursive: recursive))
     }
 
+    /// `copy` of the guest's `path` into `folder` on the Mac, by way of a private folder there
+    /// (`FetchStage`): the item appears under `name` once it is complete, or not at all.
+    public func fetch(from name: String, path: String, into folder: URL, name item: String,
+                      recursive: Bool = true) throws -> (lines: AsyncThrowingStream<OutputLine, Error>, interrupt: @Sendable () -> Void) {
+        let stage = try FetchStage(in: folder)
+        let copy = copy(source: FileTransfer.guestOperand(instance: name, path: path), target: stage.url.path, recursive: recursive)
+        // limactl may exit 0 after an interrupt, with part of the item.
+        let interrupted = Mutex(false)
+        let lines = AsyncThrowingStream<OutputLine, Error> { continuation in
+            Task {
+                var failure: (any Error)?
+                do {
+                    for try await line in copy.lines { continuation.yield(line) }
+                    guard !interrupted.withLock({ $0 }) else { throw CancellationError() }
+                    try stage.place(item)
+                } catch { failure = error }
+                // Before the end is known: then nothing of the copy is left.
+                stage.discard()
+                continuation.finish(throwing: failure)
+            }
+        }
+        return (lines, { interrupted.withLock { $0 = true }; copy.interrupt() })
+    }
+
     /// Looks at the guest side of a copy (see `FileTransfer.GuestProbe`): the folder a send
     /// goes into, with the sent item's name, or a fetch's source with `itemName` nil.
     public func probeGuest(in name: String, path: String, itemName: String?) async throws -> FileTransfer.GuestProbe {
-        var lines: [String] = []
-        for try await line in runScript(in: name, script: FileTransfer.probeScript(path: path, itemName: itemName), asRoot: false) {
-            if case .stdout(let s) = line { lines.append(s) }
-        }
-        guard let probe = FileTransfer.probe(stdout: lines) else {
-            throw CommandError(arguments: ["probe"], status: 1, stderr: lines.joined(separator: "\n"))
-        }
-        return probe
+        let output = runScript(in: name, script: FileTransfer.probeScript(path: path, itemName: itemName), asRoot: false)
+        return try await FileTransfer.probe(output)
     }
 
     static func scriptArguments(name: String, asRoot: Bool) -> [String] {

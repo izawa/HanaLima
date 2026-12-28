@@ -75,9 +75,69 @@ public enum FileTransfer {
         ["copy", "--backend=scp"] + (recursive ? ["-r"] : []) + [source, target]
     }
 
-    /// The `instance:path` operand for the guest side.
+    /// The `instance:path` operand for the guest side. limactl hands the path to scp in an
+    /// `scp://` URI without encoding it, and scp decodes "%2A" to "*" and "+" to a space: with
+    /// `/tmp/a+b` it read and wrote `/tmp/a b` (Lima 2.3.2, 2026-12-28).
     public static func guestOperand(instance: String, path: String) -> String {
-        "\(instance):\(path)"
+        var encoded = String.UnicodeScalarView()
+        for scalar in path.unicodeScalars {
+            switch scalar {
+            case "%": encoded.append(contentsOf: "%25".unicodeScalars)
+            case "+": encoded.append(contentsOf: "%2B".unicodeScalars)
+            default: encoded.append(scalar)
+            }
+        }
+        return "\(instance):\(String(encoded))"
+    }
+
+    /// Whether `folder` on the Mac is one of `shares`, the folders a running guest can write to, or
+    /// in one: that guest could put a link in a copy's way and have it write any file of the user's.
+    /// Folders are compared by identity, so case and links in the paths don't matter.
+    public static func isInside(_ shares: [URL], folder: URL) -> Bool {
+        !Set(shares.compactMap { FolderID.chain(of: $0).first }).isDisjoint(with: FolderID.chain(of: folder))
+    }
+
+    /// Whether sending `item` would read from one of `shares`: `item` is in one, holds one, or
+    /// leads into one through a link. That guest could swap a file for a link while scp runs, and
+    /// have it send any file of the user's.
+    public static func reaches(_ shares: [URL], from item: URL) -> Bool {
+        let shared = shares.map { FolderID.chain(of: $0) }.filter { !$0.isEmpty }
+        guard !shared.isEmpty else { return false }
+        let roots = Set(shared.map { $0[0] })
+        func touches(_ url: URL) -> Bool {
+            let chain = FolderID.chain(of: url)
+            guard let own = chain.first else { return false }
+            return !roots.isDisjoint(with: chain) || shared.contains { $0.contains(own) }
+        }
+        var pending = [item], seen = Set<FolderID>()
+        while let next = pending.popLast() {
+            guard !Task.isCancelled else { return true }
+            guard let id = FolderID.chain(of: next).first, seen.insert(id).inserted else { continue }
+            if touches(next) { return true }
+            // Below a folder only links lead elsewhere.
+            guard let walker = FileManager.default.enumerator(at: next.resolvingSymlinksInPath(), includingPropertiesForKeys: [.isSymbolicLinkKey]) else { continue }
+            for case let url as URL in walker
+            where (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true { pending.append(url) }
+        }
+        return false
+    }
+
+    private struct FolderID: Hashable {
+        let device: dev_t, inode: ino_t
+
+        /// `url` (links resolved), then every folder above it; empty if it isn't there.
+        static func chain(of url: URL) -> [FolderID] {
+            guard let real = realpath(url.path, nil) else { return [] }
+            defer { free(real) }
+            var path = String(cString: real), chain: [FolderID] = []
+            while true {
+                var info = stat()
+                guard stat(path, &info) == 0 else { return [] }
+                chain.append(FolderID(device: info.st_dev, inode: info.st_ino))
+                if path == "/" { return chain }
+                path = (path as NSString).deletingLastPathComponent
+            }
+        }
     }
 
     /// What the guest side looks like before a copy.
@@ -135,6 +195,27 @@ public enum FileTransfer {
         }
         guard lines.count == 2, lines[1].hasPrefix("/") else { return nil }
         return GuestProbe(state: state, realPath: lines[1])
+    }
+
+    /// Reads the probe's output, which the guest decides: no more than the two lines it should
+    /// be, and not for longer than `deadline`.
+    static func probe(_ output: AsyncThrowingStream<OutputLine, Error>, deadline: Duration = .seconds(20)) async throws -> GuestProbe {
+        let failure = ExternalDisk.Failure(message: String(localized: "ゲストの応答を読み取れませんでした。"))
+        return try await withThrowingTaskGroup(of: GuestProbe?.self) { group in
+            group.addTask {
+                var lines: [String] = [], bytes = 0
+                for try await line in output {
+                    bytes += line.text.utf8.count + 1
+                    if case .stdout(let s) = line { lines.append(s) }
+                    guard lines.count <= 2, bytes <= 8192 else { throw failure }
+                }
+                return probe(stdout: lines)
+            }
+            group.addTask { try await Task.sleep(for: deadline); return nil }
+            defer { group.cancelAll() }
+            guard let answer = try await group.next() ?? nil else { throw failure }
+            return answer
+        }
     }
 
     /// Whether something (a dangling link included) is at `url` on the Mac.
