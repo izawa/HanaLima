@@ -266,12 +266,13 @@ import Testing
     @Test func destinationThatMovedIsRefused() async throws {
         defer { try? fm.removeItem(at: root) }
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let original = Data(repeating: 7, count: 128 << 20)  // long enough to copy that the rename comes first
+        let original = Data(repeating: 7, count: 1 << 20)
         try original.write(to: dir.appending(path: "disk"))
         let folder = target.deletingLastPathComponent(), away = root.appending(path: "away")
         await #expect(throws: ExternalDisk.Failure.self) {
             try await ExternalDisk.moveOut(instanceDir: dir, name: "vm", to: target) { fraction in
-                if fraction < 1 { try? FileManager.default.moveItem(at: folder, to: away) }
+                if fraction == 1 {  // the copy is made, not yet swapped in
+                    try? FileManager.default.moveItem(at: folder, to: away) }
             }
         }
         #expect(ExternalDisk.placement(instanceDir: dir) == .local && ExternalDisk.key(instanceDir: dir) == nil)
@@ -298,16 +299,18 @@ import Testing
     @Test func replacedCopyIsRefused() async throws {
         defer { try? fm.removeItem(at: root) }
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let original = Data(repeating: 7, count: 128 << 20)
+        let original = Data(repeating: 7, count: 1 << 20)
         try original.write(to: dir.appending(path: "disk"))
         let partial = target.deletingLastPathComponent().appending(path: ExternalDisk.partialName)
         await #expect(throws: ExternalDisk.Failure.self) {
             try await ExternalDisk.moveOut(instanceDir: dir, name: "vm", to: target) { fraction in
-                if fraction < 1 { try? Data().write(to: partial, options: .atomic) }
+                if fraction == 1 {  // the copy is made, not yet swapped in
+                    try? Data("other".utf8).write(to: partial, options: .atomic) }
             }
         }
         #expect(ExternalDisk.placement(instanceDir: dir) == .local)
         #expect(try Data(contentsOf: dir.appending(path: "disk")) == original)
+        #expect(try Data(contentsOf: target) == Data("other".utf8))  // not ours to delete
     }
 
     /// Only a disk under the name it is deleted by can be registered.
@@ -328,7 +331,7 @@ import Testing
         let snap = try DiskSnapshot.create(instanceDir: dir, name: "s")
         let folder = target.deletingLastPathComponent().appending(path: "snapshots/\(snap.id.uuidString)")
         try Data(count: 1 << 20).write(to: folder.appending(path: "snapshot.json"))
-        #expect(DiskSnapshot.list(instanceDir: dir).isEmpty && DiskSnapshot.keepsDisks(instanceDir: dir))
+        #expect(DiskSnapshot.list(instanceDir: dir).isEmpty && DiskSnapshot.exist(instanceDir: dir))
         let disk = folder.appending(path: "disk"), key = ExternalDisk.key(instanceDir: dir)
         #expect(chflags(disk.path, UInt32(UF_IMMUTABLE)) == 0)
         #expect(!ExternalDisk.removeExternalFolder(of: target, for: dir, key: key))

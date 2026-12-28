@@ -346,18 +346,19 @@ public enum ExternalDisk {
         }
         try PrivateFolder.create(folder)
         let opened = try OpenFolder(folder)
+        var copy: OpenFile?
         do {
             let key = UUID().uuidString
             try Marker(name: name, instanceDir: instanceDir, key: key).write(in: opened)
-            let copy = try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
+            copy = try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
             try opened.rename(partialName, to: target.lastPathComponent, replacing: false)
             try setKey(key, instanceDir: instanceDir)
-            try confirm(target, is: copy, in: opened)
+            try confirm(target, is: copy!, in: opened, for: instanceDir)
             // Swap the file for the link atomically: no moment without a disk at the path.
             try swapInLink(at: disk, to: target, in: instanceDir)
         } catch {
             if placement(instanceDir: instanceDir) == .local {
-                removeFolder(folder, opened: opened)
+                discard(copy, in: opened, at: folder)
                 try? setKey(nil, instanceDir: instanceDir)
             }
             throw error
@@ -369,15 +370,16 @@ public enum ExternalDisk {
     public static func moveBack(instanceDir: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
         let source = try openLinked(instanceDir: instanceDir)
         let folder = try OpenFolder(instanceDir)
+        folder.remove(partialName)  // a cut-short earlier one
+        var copy: OpenFile?
         do {
-            folder.remove(partialName)
-            let copy = try await copySparse(from: source.file, to: partialName, in: folder, progress: progress)
-            guard try folder.file(partialName).isSame(as: copy) else { throw CheckedFile.Failure("the copy was replaced") }
+            copy = try await copySparse(from: source.file, to: partialName, in: folder, progress: progress)
+            guard try folder.file(partialName).isSame(as: copy!) else { throw CheckedFile.Failure("the copy was replaced") }
             do { try folder.rename(partialName, to: "disk", replacing: true) } catch {
                 throw Failure(message: String(localized: "ディスクを戻せませんでした: \(error.localizedDescription)"))
             }
         } catch {
-            folder.remove(partialName)
+            if let copy { folder.remove(partialName, ifSameAs: copy) }
             throw error
         }
         removeExternalFolder(of: source.url, for: instanceDir, key: key(instanceDir: instanceDir))
@@ -405,10 +407,10 @@ public enum ExternalDisk {
         }
         try PrivateFolder.create(folder)
         let opened = try OpenFolder(folder)
+        var copy: OpenFile?
         do {
             let key = UUID().uuidString
             try Marker(name: name, instanceDir: instanceDir, key: key).write(in: opened)
-            let copy: OpenFile
             do {
                 try opened.clone(source.file, as: partialName)
                 copy = try opened.file(partialName)
@@ -418,11 +420,11 @@ public enum ExternalDisk {
             }
             try opened.rename(partialName, to: target.lastPathComponent, replacing: false)
             try setKey(key, instanceDir: instanceDir)
-            try confirm(target, is: copy, in: opened)
+            try confirm(target, is: copy!, in: opened, for: instanceDir)
             try swapInLink(at: diskURL(instanceDir: instanceDir), to: target, in: instanceDir)
         } catch {
             if links(instanceDir, to: shared) {
-                removeFolder(folder, opened: opened)
+                discard(copy, in: opened, at: folder)
                 try? setKey(sharedKey, instanceDir: instanceDir)
             }
             throw error
@@ -430,12 +432,30 @@ public enum ExternalDisk {
         progress(1)
     }
 
-    /// Whether `target` is `copy`, just made in `folder`, and would be opened as the VM's disk: a copy
-    /// takes minutes, in which the file can be replaced, the folder renamed or the drive swapped.
-    private static func confirm(_ target: URL, is copy: OpenFile, in folder: OpenFolder) throws {
-        guard let there = try? OpenFolder(target.deletingLastPathComponent()),
-              (try? there.file(target.lastPathComponent).isSame(as: copy)) == true, (try? checkVolume(of: target, folder: there)) != nil else {
+    /// Whether `target` is `copy`, just made in `folder`, and opens as the disk of `instanceDir`: a
+    /// copy takes minutes, in which the file can be replaced, the folder renamed or the drive swapped.
+    private static func confirm(_ target: URL, is copy: OpenFile, in folder: OpenFolder, for instanceDir: URL) throws {
+        guard let there = try? openExternal(target, instanceDir: instanceDir), there.file.isSame(as: copy),
+              there.folder.info.st_dev == folder.info.st_dev, there.folder.info.st_ino == folder.info.st_ino else {
             throw Failure(message: String(localized: "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。"))
+        }
+    }
+
+    /// Undoes a copy into `folder`, made for it: anything else that got there stays.
+    private static func discard(_ copy: OpenFile?, in opened: OpenFolder, at folder: URL) {
+        if let copy { for name in [partialName, "disk"] { opened.remove(name, ifSameAs: copy) } }
+        opened.remove(markerName)
+        removeEmpty(folder)
+    }
+
+    /// Removes the emptied `folder`, and then the "HanaLima Disks" HanaLima made if nothing is left in it.
+    private static func removeEmpty(_ folder: URL) {
+        rmdir(folder.path)
+        let parent = folder.deletingLastPathComponent()
+        if isDisksFolder(parent),
+           let rest = try? FileManager.default.contentsOfDirectory(atPath: parent.path),
+           rest.allSatisfy({ $0 == ".DS_Store" }) {
+            try? FileManager.default.removeItem(at: parent)
         }
     }
 
@@ -472,14 +492,7 @@ public enum ExternalDisk {
         var info = stat()
         guard fstatat(opened.fd, "disk", &info, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT else { return false }
         opened.remove(markerName)
-        rmdir(folder.path)
-        // Tidy up the "HanaLima Disks" folder HanaLima made, once nothing is left in it.
-        let parent = folder.deletingLastPathComponent()
-        if isDisksFolder(parent),
-           let rest = try? FileManager.default.contentsOfDirectory(atPath: parent.path),
-           rest.allSatisfy({ $0 == ".DS_Store" }) {
-            try? FileManager.default.removeItem(at: parent)
-        }
+        removeEmpty(folder)
         return true
     }
 
@@ -516,7 +529,7 @@ public enum ExternalDisk {
                 throw Failure(message: String(localized: "コピーしたディスクのサイズが元と一致しません。"))
             }
         } catch {
-            folder.remove(name)
+            folder.remove(name, ifSameAs: copy)
             throw error
         }
         progress(1)

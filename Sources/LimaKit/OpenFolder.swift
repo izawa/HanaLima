@@ -54,14 +54,23 @@ final class OpenFolder: @unchecked Sendable {
         guard renameatx_np(fd, name, fd, other, replacing ? 0 : UInt32(RENAME_EXCL)) == 0 else { throw CheckedFile.systemError() }
     }
 
+    /// Removes `name` if it is `file`.
+    func remove(_ name: String, ifSameAs file: OpenFile) {
+        if (try? self.file(name))?.isSame(as: file) == true { remove(name) }
+    }
+
     /// What is in it.
-    var names: [String] {
-        let copy = openat(fd, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC)  // closedir closes it
-        guard copy >= 0 else { return [] }
-        guard let dir = fdopendir(copy) else { close(copy); return [] }
+    func names() throws -> [String] {
+        let copy = try Self.check(openat(fd, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC))  // closedir closes it
+        guard let dir = fdopendir(copy) else { defer { close(copy) }; throw CheckedFile.systemError() }
         defer { closedir(dir) }
         var names: [String] = []
-        while let entry = readdir(dir) {
+        while true {
+            errno = 0
+            guard let entry = readdir(dir) else {
+                if errno != 0 { throw CheckedFile.systemError() }
+                break
+            }
             let name = withUnsafePointer(to: &entry.pointee.d_name) {
                 $0.withMemoryRebound(to: CChar.self, capacity: Int(entry.pointee.d_namlen) + 1) { String(cString: $0) }
             }

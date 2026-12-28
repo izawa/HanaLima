@@ -475,6 +475,7 @@ final class BuildJobs {
         let air = try names("wireless").map { name in
             do { return try WirelessInspection.find(name, among: WirelessNetwork.all().networks) } catch { throw Failure.invalid(DeviceJobs.wirelessMessage(error)) }
         }
+        guard Set(air.map(\.id)).count == air.count else { throw Failure.invalid("wireless names one twice") }
         guard !vms.isEmpty || !networks.isEmpty || !air.isEmpty else { throw Failure.invalid("give vms, networks and/or wireless") }
         var vmIDs: [String: UUID] = [:]
         for name in vms {
