@@ -182,6 +182,21 @@ struct VirtioI2CTests {
         #expect(receive(Self.request(0x48), 5) == [[5, 0]])
     }
 
+    /// Each request can have 64 KiB, and the driver would keep them all.
+    @Test mutating func endsATransferThatOnlyGrows() {
+        let more = Self.request(0x48, more: true), limit = VirtioI2CTransfer<Int>.maxRequests
+        for round in 1...2 {
+            for index in 1..<limit { #expect(later(more, index).isEmpty) }
+            let replies = later(more, limit)
+            #expect(replies.map(\.element) == (1...limit).reversed(), "round \(round)")
+            #expect(replies.allSatisfy { $0.data == Data([1]) })
+            #expect(!transfer.isWaiting)
+        }
+        #expect(receive(Self.request(0x48), 1) == [[1, 1]])  // still the end of that one
+        #expect(receive(Self.request(0x48), 2) == [[2, 0]])
+        #expect(executed.count == 1)
+    }
+
     @Test mutating func resetForgetsTheTransfer() {
         #expect(receive(Self.request(0x48, more: true), 1) == [])
         transfer.reset()

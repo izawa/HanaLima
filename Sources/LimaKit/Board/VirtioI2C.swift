@@ -55,6 +55,8 @@ public struct VirtioReply<Element> {
 /// element of a request: it is kept until it comes back in a reply (or `reset`). One transfer at a
 /// time: while its answers are awaited (`isExecuting`), the next request stays in the guest's queue.
 public struct VirtioI2CTransfer<Element> {
+    /// Linux sends far fewer. A guest that never ends a transfer must not fill the Mac's memory.
+    static var maxRequests: Int { 1024 }
     private var requests: [(request: VirtioI2CRequest, element: Element)] = []
     /// Given up on (`giveUp`): what still comes belongs to that transfer, up to its last request.
     private var discarding = false
@@ -77,7 +79,11 @@ public struct VirtioI2CTransfer<Element> {
         precondition(!isExecuting)
         if requests.isEmpty { started = DispatchTime.now().uptimeNanoseconds }
         requests.append((request, element))
-        guard !request.more else { return [] }
+        guard !request.more else {
+            guard requests.count == Self.maxRequests else { return [] }
+            discarding = true
+            return finish([], instead: .unfinished)
+        }
         defer { discarding = false }
         guard !discarding else { return finish([], instead: .unfinished) }
         let messages = requests.compactMap(\.request.message)
