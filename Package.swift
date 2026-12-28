@@ -46,7 +46,8 @@ let package = Package(
         .testTarget(name: "NetworkKitTests", dependencies: ["WirelessKit", "NetworkKit", "LimaKit", "AgentKit"]),
         .testTarget(
             name: "LimaKitTests",
-            dependencies: ["LimaKit", "NetworkKit"],
+            // SwiftTerm: the console's filter is tested against its parser.
+            dependencies: ["LimaKit", "NetworkKit", .product(name: "SwiftTerm", package: "SwiftTerm")],
             resources: [.copy("Fixtures")]
         ),
     ]

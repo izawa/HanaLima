@@ -9,7 +9,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
-    let terminal: LocalProcessTerminalView
+    let terminal: GuestTerminalView
     private(set) var isRunning = false
     /// Shell-style exit code of the last session.
     private(set) var exitCode: Int32?
@@ -39,7 +39,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     @ObservationIgnored var shouldRetry: @MainActor () -> Bool = { false }
 
     override init() {
-        terminal = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+        terminal = GuestTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         super.init()
         terminal.processDelegate = self
         terminal.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
