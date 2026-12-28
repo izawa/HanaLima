@@ -350,14 +350,14 @@
 - 20　文字列　ネットワーク設定を読み込めませんでした ／ Couldn't Load Network Settings
 - 29　文字列　ヘルパーの配置に失敗しました: … ／ Couldn't install the helper: …
 - 41　文字列　仮想ネットワークの準備で問題が発生しました ／ Problem Setting Up Virtual Networks
-- 119　文字列　hanalima-netd がアプリに同梱されていません。scripts/build-app.sh でビルドした HanaLima.app から起動してください。 ／ hanalima-netd is not bundled with the app. Launch the HanaLima.app built by scripts/build-app.sh.
-- 141　文字列　ヘルパーが DNS の別名を読み直せませんでした: … ／ The helper couldn’t reload the DNS aliases: …
-- 142　文字列　ヘルパーが DNS の別名を読み直せず、いまどちらの別名で答えているかも確かめられませんでした: … ／ The helper couldn’t reload the DNS aliases, and which aliases it answers with now couldn’t be confirmed: …
-- 193　文字列　ネットワーク「…」を削除できませんでした ／ Couldn't delete network “…”
-- 239　文字列　、 ／ , 
-- 239　文字列　「…」 ／ “…”
-- 255　文字列　… の NIC が、削除したネットワーク … を指しています。このままでは起動できません。その NIC を設定から外して起動しますか？ ／ A NIC of … points to the deleted network …, so it can't start. Remove that NIC from its settings and start?
-- 265　文字列　「…」を再起動できません ／ Can’t Restart “…”
+- 120　文字列　hanalima-netd がアプリに同梱されていません。scripts/build-app.sh でビルドした HanaLima.app から起動してください。 ／ hanalima-netd is not bundled with the app. Launch the HanaLima.app built by scripts/build-app.sh.
+- 142　文字列　ヘルパーが DNS の別名を読み直せませんでした: … ／ The helper couldn’t reload the DNS aliases: …
+- 143　文字列　ヘルパーが DNS の別名を読み直せず、いまどちらの別名で答えているかも確かめられませんでした: … ／ The helper couldn’t reload the DNS aliases, and which aliases it answers with now couldn’t be confirmed: …
+- 194　文字列　ネットワーク「…」を削除できませんでした ／ Couldn't delete network “…”
+- 240　文字列　、 ／ , 
+- 240　文字列　「…」 ／ “…”
+- 256　文字列　… の NIC が、削除したネットワーク … を指しています。このままでは起動できません。その NIC を設定から外して起動しますか？ ／ A NIC of … points to the deleted network …, so it can't start. Remove that NIC from its settings and start?
+- 266　文字列　「…」を再起動できません ／ Can’t Restart “…”
 
 ## AppModel（Sources/HanaLima/AppModel+Observation.swift:25）
 
