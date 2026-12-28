@@ -129,19 +129,20 @@
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:6）
 
 - 47　文字列　メモを保存できませんでした ／ Couldn’t Save the Note
-- 99　文字列　… の複製に失敗しました ／ Couldn’t Copy …
-- 210　文字列　… の…に失敗しました ／ …: … failed
-- 219　文字列　停止していて、ほかの処理をしていない仮想マシンだけです。 ／ Only for a stopped virtual machine that isn’t busy.
-- 223　文字列　「…」とディスクを共有しています。先にディスクを独立させてください。 ／ It shares its disk with “…”. Make the disk independent first.
-- 232　文字列　使い捨てモードをオフにしてから戻します。 ／ Turn disposable mode off to restore a snapshot.
+- 102　文字列　… の複製に失敗しました ／ Couldn’t Copy …
+- 213　文字列　… の…に失敗しました ／ …: … failed
+- 222　文字列　停止していて、ほかの処理をしていない仮想マシンだけです。 ／ Only for a stopped virtual machine that isn’t busy.
+- 226　文字列　「…」とディスクを共有しています。先にディスクを独立させてください。 ／ It shares its disk with “…”. Make the disk independent first.
+- 235　文字列　使い捨てモードをオフにしてから戻します。 ／ Turn disposable mode off to restore a snapshot.
 
 ## CopyBlock（Sources/HanaLima/AppModel+Copies.swift:54）
 
 - 59　文字列　停止すると複製できます。 ／ Stop it to copy it.
 - 60　文字列　処理中は複製できません。 ／ It can’t be copied while a task is running.
 - 61　文字列　OS のインストールが終わると複製できます。 ／ It can be copied once the OS is installed.
-- 62　文字列　休止中は複製できません。起動して再開するか、保存した状態を捨ててください。 ／ A hibernated VM can’t be copied. Start it to resume, or discard the saved state.
-- 63　文字列　ディスクのある外付けドライブを接続すると複製できます。 ／ Connect the external drive with the disk to copy it.
+- 62　文字列　隔離の準備中は複製できません。一度起動して停止し、NIC 0 が外れると複製できます。 ／ The VM can’t be copied while it is being prepared for isolation. Start it once and stop it: when NIC 0 has been removed, it can be copied.
+- 63　文字列　休止中は複製できません。起動して再開するか、保存した状態を捨ててください。 ／ A hibernated VM can’t be copied. Start it to resume, or discard the saved state.
+- 64　文字列　ディスクのある外付けドライブを接続すると複製できます。 ／ Connect the external drive with the disk to copy it.
 
 ## AppModel（Sources/HanaLima/AppModel+Disks.swift:6）
 
@@ -356,6 +357,7 @@
 - 239　文字列　、 ／ , 
 - 239　文字列　「…」 ／ “…”
 - 255　文字列　… の NIC が、削除したネットワーク … を指しています。このままでは起動できません。その NIC を設定から外して起動しますか？ ／ A NIC of … points to the deleted network …, so it can't start. Remove that NIC from its settings and start?
+- 265　文字列　「…」を再起動できません ／ Can’t Restart “…”
 
 ## AppModel（Sources/HanaLima/AppModel+Observation.swift:25）
 
@@ -448,8 +450,8 @@
 
 ## RadioLimit（Sources/HanaLima/AppModel+Wireless.swift:135）
 
-- 146　文字列　無線 LAN につないだ仮想マシンは休止できません。 ／ A VM connected to a Wi-Fi network can’t hibernate.
-- 147　文字列　仮想化方式を変更するには、無線 LAN から外してください。 ／ To change the VM type, disconnect the VM from the Wi-Fi network.
+- 140　文字列　無線 LAN につないだ仮想マシンは休止できません。 ／ A VM connected to a Wi-Fi network can’t hibernate.
+- 141　文字列　仮想化方式を変更するには、無線 LAN から外してください。 ／ To change the VM type, disconnect the VM from the Wi-Fi network.
 
 ## Kind（Sources/HanaLima/AppModel.swift:9）
 
@@ -506,25 +508,27 @@
 - 490　文字列　休止中 ／ Hibernated
 - 491　文字列　作成中 ／ Creating
 - 639　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 738　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 739　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 763　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 769　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 779　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 780　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 790　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 801　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 802　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 873　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 879　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 699　文字列　「…」を再起動できません ／ Can’t Restart “…”
+- 743　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 744　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 768　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 774　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 784　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 785　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 795　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 806　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 807　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 878　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
 - 884　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 888　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 896　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 901　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 906　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 917　文字列　…に失敗しました ／ … failed
-- 959　文字列　処理中です。 ／ Busy.
-- 998　文字列　… の…に失敗しました ／ …: … failed
+- 889　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 894　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 898　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 906　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 911　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 916　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 927　文字列　…に失敗しました ／ … failed
+- 969　文字列　処理中です。 ／ Busy.
+- 1008　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
@@ -540,10 +544,16 @@
 - 171　文字列　終了しない ／ Don’t Quit
 - 172　文字列　終了する ／ Quit
 
+## AppModel（Sources/HanaLima/Install/AppModel+Install.swift:4）
+
+- 60　文字列　隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。 ／ The VM can’t be restarted while it is being prepared for isolation. Stop it, and start it once NIC 0 has been removed.
+- 70　文字列　隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。 ／ The virtualization type can’t be changed while the VM is being prepared for isolation (VZ (Lima) can’t leave NIC 0 out).
+- 71　文字列　隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。 ／ The virtualization type of an isolated VM can’t be changed (VZ (Lima) can’t leave NIC 0 out). To change it, first turn NIC 0 on and save.
+
 ## HostedProcess（Sources/HanaLima/Install/HostedProcess.swift:13）
 
-- 42　文字列　このビルドには HanaLima のドライバーが入っていません。 ／ This build doesn't include HanaLima's driver.
-- 112　文字列　ドライバーが終了しました（終了コード …）。… ／ The driver exited (code …). …
+- 44　文字列　このビルドには HanaLima のドライバーが入っていません。 ／ This build doesn't include HanaLima's driver.
+- 115　文字列　ドライバーが終了しました（終了コード …）。… ／ The driver exited (code …). …
 
 ## AppModel（Sources/HanaLima/Install/InstallSession.swift:68）
 
@@ -570,7 +580,7 @@
 - 19　文字列　「…」とディスクを共有しているため起動できません。 ／ It shares its disk with “…”, so it can’t be booted.
 - 20　文字列　ディスクの保存先が見つかりません。 ／ The disk’s location can’t be found.
 - 22　文字列　「…」を救出起動中です。 ／ “…” is in a rescue boot.
-- 31　文字列　「…」を救出起動できません ／ Can’t Rescue-Boot “…”
+- 37　文字列　「…」を救出起動できません ／ Can’t Rescue-Boot “…”
 
 ## AppModel（Sources/HanaLima/Support/AppModel+Ansible.swift:7）
 
@@ -674,10 +684,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:327）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:336）
 
-- 401　文字列　（パス未設定） ／ (no path)
-- 406　文字列　（空のスクリプト） ／ (empty script)
+- 410　文字列　（パス未設定） ／ (no path)
+- 415　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 

@@ -5650,6 +5650,22 @@
         }
       }
     },
+    "NIC 0 は、Lima のユーザーモードネットワークにつながります。インターネットと名前解決は、Lima で起動したときと同じです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0 is connected to Lima’s user-mode network. The internet and name resolution work as under Lima."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0 は、Lima のユーザーモードネットワークにつながります。インターネットと名前解決は、Lima で起動したときと同じです。"
+          }
+        }
+      }
+    },
     "NIC 0: Lima のユーザーモード NAT": {
       "localizations": {
         "en": {
@@ -8857,6 +8873,22 @@
         }
       }
     },
+    "「%@」を再起動できません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t Restart “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を再起動できません"
+          }
+        }
+      }
+    },
     "「%@」を削除しますか？": {
       "localizations": {
         "en": {
@@ -9419,22 +9451,6 @@
         }
       }
     },
-    "ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（Lima のユーザーモードネットワーク。インターネットと名前解決は Lima で起動したときと同じ）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What you have here: the disk, cidata, and one NIC with Lima's MAC address (Lima's user-mode network, so the internet and name resolution work as under Lima). No additional disks, shared folders, HanaLima networks or port forwards. When done, stop it with `sudo poweroff` in the guest or “Power Off (Request)”. Closing the VM's screen window powers it off. The VM keeps running if you quit HanaLima, and comes back here when you open it again."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（Lima のユーザーモードネットワーク。インターネットと名前解決は Lima で起動したときと同じ）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。"
-          }
-        }
-      }
-    },
     "ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（VZ の NAT。インターネットには届きますが、名前解決は Lima のネットワークに固定されているため通らないことがあります）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。ウインドウを閉じると電源が切れます（強制停止）。": {
       "extractionState": "stale",
       "localizations": {
@@ -9448,6 +9464,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（VZ の NAT。インターネットには届きますが、名前解決は Lima のネットワークに固定されているため通らないことがあります）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。ウインドウを閉じると電源が切れます（強制停止）。"
+          }
+        }
+      }
+    },
+    "ここで使えるのは、ディスク、cidata、NIC 0 です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you have here: the disk, cidata and NIC 0. No additional disks, shared folders, HanaLima networks or port forwards. When done, stop it with `sudo poweroff` in the guest or “Power Off (Request)”. Closing the VM's screen window powers it off. The VM keeps running if you quit HanaLima, and comes back here when you open it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで使えるのは、ディスク、cidata、NIC 0 です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。"
           }
         }
       }
@@ -16968,18 +17000,18 @@
         }
       }
     },
-    "パスに「:」を含むフォルダは選べません。": {
+    "パスに「:」「,」「\"」、バックスラッシュ、制御文字を含むフォルダは選べません。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A folder whose path contains “:” can’t be chosen."
+            "value": "A folder whose path contains “:”, “,”, a double quotation mark, a backslash or a control character can’t be chosen."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "パスに「:」を含むフォルダは選べません。"
+            "value": "パスに「:」「,」「\"」、バックスラッシュ、制御文字を含むフォルダは選べません。"
           }
         }
       }
@@ -36225,6 +36257,38 @@
         }
       }
     },
+    "隔離した仮想マシンなので、NIC 0 はどこにもつながりません。ネットワークは使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This VM is isolated, so NIC 0 isn’t connected to anything. There is no network."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔離した仮想マシンなので、NIC 0 はどこにもつながりません。ネットワークは使えません。"
+          }
+        }
+      }
+    },
+    "隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtualization type of an isolated VM can’t be changed (VZ (Lima) can’t leave NIC 0 out). To change it, first turn NIC 0 on and save."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。"
+          }
+        }
+      }
+    },
     "隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。": {
       "localizations": {
         "en": {
@@ -36237,6 +36301,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。"
+          }
+        }
+      }
+    },
+    "隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtualization type can’t be changed while the VM is being prepared for isolation (VZ (Lima) can’t leave NIC 0 out)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。"
+          }
+        }
+      }
+    },
+    "隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VM can’t be restarted while it is being prepared for isolation. Stop it, and start it once NIC 0 has been removed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。"
+          }
+        }
+      }
+    },
+    "隔離の準備中は複製できません。一度起動して停止し、NIC 0 が外れると複製できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VM can’t be copied while it is being prepared for isolation. Start it once and stop it: when NIC 0 has been removed, it can be copied."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔離の準備中は複製できません。一度起動して停止し、NIC 0 が外れると複製できます。"
           }
         }
       }
