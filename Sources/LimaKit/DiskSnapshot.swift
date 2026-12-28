@@ -114,12 +114,20 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
         unlinkat(folder.fd, name, AT_REMOVEDIR)
     }
 
-    /// Deletes the snapshots kept next to a moved disk, in `folder`.
-    static func removeAll(in folder: OpenFolder) {
-        guard let snapshots = try? folder.folder(externalFolderName) else { return }
+    /// Whether a disk is kept as a snapshot, also one `list` can't read: moving the VM's disk would
+    /// delete it unseen.
+    public static func keepsDisks(instanceDir: URL) -> Bool {
+        guard let url = folder(instanceDir: instanceDir), let folder = try? OpenFolder(url) else { return false }
+        return folder.names.contains { UUID(uuidString: $0) != nil && FileManager.default.fileExists(atPath: url.appending(path: "\($0)/disk").path) }
+    }
+
+    /// Deletes the snapshots kept next to a moved disk, in `folder`; false when one remains.
+    static func removeAll(in folder: OpenFolder) -> Bool {
+        guard let snapshots = try? folder.folder(externalFolderName) else { return true }
         for name in snapshots.names where UUID(uuidString: name) != nil { remove(name, in: snapshots) }
         snapshots.remove(".DS_Store")
         unlinkat(folder.fd, externalFolderName, AT_REMOVEDIR)
+        return !snapshots.names.contains { UUID(uuidString: $0) != nil }
     }
 
     /// Puts `snapshot` of `sourceDir` in place of `targetDir`'s disk (the same instance, or a

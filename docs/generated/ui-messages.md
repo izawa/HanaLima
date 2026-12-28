@@ -587,11 +587,11 @@
 
 ## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
 
-- 344　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 346　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
-- 348　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
-- 350　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 371　文字列　開始できませんでした。 ／ Couldn’t start.
+- 347　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 349　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
+- 351　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
+- 353　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 374　文字列　開始できませんでした。 ／ Couldn’t start.
 
 ## AppModel（Sources/HanaLima/Rescue/AppModel+Rescue.swift:4）
 
@@ -685,29 +685,30 @@
 
 - 80　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
 - 94　文字列　スナップショットの名前が長すぎます。 ／ The snapshot’s name is too long.
-- 145　文字列　ファイルを置き換えられませんでした: … ／ Couldn’t replace the file: …
-- 160　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
-- 197　文字列　APFS のクローンを作れませんでした（…）。ディスクのあるボリュームが APFS でない可能性があります。 ／ Couldn’t make an APFS clone (…). The volume with the disk may not be APFS.
+- 153　文字列　ファイルを置き換えられませんでした: … ／ Couldn’t replace the file: …
+- 168　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
+- 205　文字列　APFS のクローンを作れませんでした（…）。ディスクのあるボリュームが APFS でない可能性があります。 ／ Couldn’t make an APFS clone (…). The volume with the disk may not be APFS.
 
 ## ExternalDisk（Sources/LimaKit/ExternalDisk.swift:41）
 
 - 83　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
 - 90　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
 - 95　文字列　… を開けないか、この仮想マシンのディスクとして登録したものと違います。同じ名前の別のドライブがつながっているか、ドライブの中身が変えられた可能性があります。 ／ … can’t be opened, or isn’t the disk registered for this virtual machine. Another drive with the same name may be connected, or the drive’s contents may have been changed.
-- 199　文字列　… は、通常のファイルとして開けません。 ／ … can’t be opened as a regular file.
-- 203　文字列　このディスクは「…」のものです。 ／ This disk belongs to “…”.
-- 333　文字列　移動できるディスクがありません。 ／ There's no disk to move.
-- 338　文字列　移動先に「…」が既にあります。 ／ “…” already exists at the destination.
-- 369　文字列　ディスクを戻せませんでした: … ／ Couldn't move the disk back: …
-- 380　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
-- 396　文字列　「…」が既にあります。 ／ “…” already exists.
-- 426　文字列　コピーしているあいだに、保存先のフォルダが移動したか、名前が変わりました。 ／ The destination folder was moved or renamed during the copy.
-- 438　文字列　ディスクをリンクに置き換えられませんでした: … ／ Couldn't replace the disk with a link: …
-- 498　文字列　コピーに失敗しました: … ／ Copy failed: …
+- 202　文字列　登録できるのは、「disk」という名前のファイルだけです（…）。 ／ Only a file named “disk” can be registered (…).
+- 206　文字列　… は、通常のファイルとして開けません。 ／ … can’t be opened as a regular file.
+- 210　文字列　このディスクは「…」のものです。 ／ This disk belongs to “…”.
+- 340　文字列　移動できるディスクがありません。 ／ There's no disk to move.
+- 345　文字列　移動先に「…」が既にあります。 ／ “…” already exists at the destination.
+- 377　文字列　ディスクを戻せませんでした: … ／ Couldn't move the disk back: …
+- 388　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
+- 404　文字列　「…」が既にあります。 ／ “…” already exists.
+- 438　文字列　コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。 ／ The destination changed during the copy. Check that the destination folder is a real folder on the same drive, not a symbolic link.
+- 450　文字列　ディスクをリンクに置き換えられませんでした: … ／ Couldn't replace the disk with a link: …
+- 511　文字列　コピーに失敗しました: … ／ Copy failed: …
 
-## is（Sources/LimaKit/ExternalDisk.swift:500）
+## is（Sources/LimaKit/ExternalDisk.swift:513）
 
-- 503　文字列　コピーしたディスクのサイズが元と一致しません。 ／ The copied disk's size doesn't match the original.
+- 516　文字列　コピーしたディスクのサイズが元と一致しません。 ／ The copied disk's size doesn't match the original.
 
 ## FetchStage（Sources/LimaKit/FetchStage.swift:7）
 

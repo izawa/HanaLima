@@ -64,6 +64,8 @@ final class VMJobs {
         var observed: [String: [String: [String]]] = [:]
         /// VMs MCP made that reach more now than it gave them, which is why this asks.
         var gains: [String: [AgentReach.Gain]] = [:]
+        /// The VMs that were MCP's then: nobody was asked about them as the person's.
+        var made: Set<UUID> = []
     }
 
     struct ExecRequest {
@@ -226,6 +228,7 @@ final class VMJobs {
         // Nothing left to run (all skipped) asks nothing: the job ends with the reasons at once.
         // One the person has since given a shared folder or another network asks as theirs do.
         var plan = draft
+        plan.made = Set(draft.steps.map(\.id).filter(state.ownsVM))
         for step in draft.steps {
             guard let inst = model.instance(named: step.name), let gains = model.agentGains(of: inst, id: step.id) else { continue }
             if !gains.isEmpty { plan.gains[step.name] = gains }
@@ -526,8 +529,9 @@ final class VMJobs {
     /// Why a VM MCP made can't be operated under what was asked: it reaches more than it did then
     /// (the steps before it can take minutes).
     private func gainedSince(_ step: GroupPlan.Step, _ plan: Plan) async -> String? {
-        guard state.ownsVM(step.id) else { return nil }
+        guard plan.made.contains(step.id) else { return nil }
         guard let vms = await model.refreshAndReadList() else { return "can't read its settings from Lima now" }
+        guard state.ownsVM(step.id) else { return "STALE: it isn't MCP's any more (renamed outside HanaLima?); ask again for the user's approval" }
         guard let name = model.currentName(of: step), let inst = vms.first(where: { $0.name == name }) else { return "not found (deleted or made again)" }
         let gains = Set(model.agentGains(of: inst, id: step.id) ?? [])
         return gains.isSubset(of: plan.gains[step.name] ?? []) ? nil : "STALE: it reaches more now (a share or a network was added); ask again for the user's approval"

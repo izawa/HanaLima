@@ -93,6 +93,7 @@ final class OpenFile: @unchecked Sendable {
 
     var info: stat { OpenFolder.info(fd) }
     var length: Int64 { info.st_size }
+    func isSame(as other: OpenFile) -> Bool { info.st_dev == other.info.st_dev && info.st_ino == other.info.st_ino }
     /// The space it takes.
     var allocated: Int64 { Int64(info.st_blocks) * 512 }
 

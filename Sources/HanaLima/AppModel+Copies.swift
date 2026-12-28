@@ -210,7 +210,7 @@ extension AppModel {
 
     /// Whether a VZ VM has snapshots: they sit next to the disk, so its disk can't move then.
     func hasDiskSnapshots(_ instance: LimaInstance) -> Bool {
-        !DiskSnapshot.list(instanceDir: URL(filePath: instance.dir, directoryHint: .isDirectory)).isEmpty
+        DiskSnapshot.keepsDisks(instanceDir: instance.instanceDir)
     }
 
     private func diskSnapshotOperation(_ kind: Operation.Kind, _ name: String,

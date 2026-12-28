@@ -468,6 +468,7 @@ final class BuildJobs {
             guard let list = raw.arrayValue?.compactMap(\.stringValue), list.count == raw.arrayValue?.count else {
                 throw Failure.invalid("\(field) must be an array of strings")
             }
+            guard Set(list).count == list.count else { throw Failure.invalid("\(field) names one twice") }
             return list
         }
         let vms = try names("vms"), networks = try names("networks")

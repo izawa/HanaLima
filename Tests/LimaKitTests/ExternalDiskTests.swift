@@ -294,6 +294,50 @@ import Testing
         #expect(!fm.fileExists(atPath: target.deletingLastPathComponent().appending(path: "snapshots").path))
     }
 
+    /// Another file put in the copy's place while it is made.
+    @Test func replacedCopyIsRefused() async throws {
+        defer { try? fm.removeItem(at: root) }
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let original = Data(repeating: 7, count: 128 << 20)
+        try original.write(to: dir.appending(path: "disk"))
+        let partial = target.deletingLastPathComponent().appending(path: ExternalDisk.partialName)
+        await #expect(throws: ExternalDisk.Failure.self) {
+            try await ExternalDisk.moveOut(instanceDir: dir, name: "vm", to: target) { fraction in
+                if fraction < 1 { try? Data().write(to: partial, options: .atomic) }
+            }
+        }
+        #expect(ExternalDisk.placement(instanceDir: dir) == .local)
+        #expect(try Data(contentsOf: dir.appending(path: "disk")) == original)
+    }
+
+    /// Only a disk under the name it is deleted by can be registered.
+    @Test func otherNamesAreNotRegistered() throws {
+        defer { try? fm.removeItem(at: root) }
+        for folder in [dir, target.deletingLastPathComponent()] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let image = target.deletingLastPathComponent().appending(path: "vm.img")
+        try Data("image".utf8).write(to: image)
+        try fm.createSymbolicLink(at: dir.appending(path: "disk"), withDestinationURL: image)
+        #expect(throws: ExternalDisk.Failure.self) { try ExternalDisk.accept(instanceDir: dir, name: "vm") }
+        #expect(!fm.fileExists(atPath: marker.path))
+    }
+
+    /// A snapshot the list can't read still counts, and one that can't be deleted keeps the marker.
+    @Test func snapshotsThatCannotBeReadOrDeleted() async throws {
+        defer { try? fm.removeItem(at: root) }
+        try await moved()
+        let snap = try DiskSnapshot.create(instanceDir: dir, name: "s")
+        let folder = target.deletingLastPathComponent().appending(path: "snapshots/\(snap.id.uuidString)")
+        try Data(count: 1 << 20).write(to: folder.appending(path: "snapshot.json"))
+        #expect(DiskSnapshot.list(instanceDir: dir).isEmpty && DiskSnapshot.keepsDisks(instanceDir: dir))
+        let disk = folder.appending(path: "disk"), key = ExternalDisk.key(instanceDir: dir)
+        #expect(chflags(disk.path, UInt32(UF_IMMUTABLE)) == 0)
+        #expect(!ExternalDisk.removeExternalFolder(of: target, for: dir, key: key))
+        #expect(fm.fileExists(atPath: marker.path) && fm.fileExists(atPath: target.path))
+        #expect(chflags(disk.path, 0) == 0)
+        #expect(ExternalDisk.removeExternalFolder(of: target, for: dir, key: key))
+        #expect(!fm.fileExists(atPath: target.deletingLastPathComponent().path))
+    }
+
     /// `snapshots` as a link: nothing is written where it leads.
     @Test func snapshotsFolderIsNotFollowed() async throws {
         defer { try? fm.removeItem(at: root) }

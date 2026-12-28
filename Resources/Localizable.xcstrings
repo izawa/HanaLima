@@ -14604,18 +14604,18 @@
         }
       }
     },
-    "コピーしているあいだに、保存先のフォルダが移動したか、名前が変わりました。": {
+    "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コピーしているあいだに、保存先のフォルダが移動したか、名前が変わりました。"
+            "value": "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The destination folder was moved or renamed during the copy."
+            "value": "The destination changed during the copy. Check that the destination folder is a real folder on the same drive, not a symbolic link."
           }
         }
       }
@@ -15776,16 +15776,16 @@
     },
     "スナップショットの名前が長すぎます。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "スナップショットの名前が長すぎます。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The snapshot’s name is too long."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スナップショットの名前が長すぎます。"
           }
         }
       }
@@ -32777,6 +32777,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "登録したディスクと違うため、%@ は削除していません。不要なら、中身を確かめてから手作業で削除してください。"
+          }
+        }
+      }
+    },
+    "登録できるのは、「disk」という名前のファイルだけです（%@）。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録できるのは、「disk」という名前のファイルだけです（%@）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a file named “disk” can be registered (%@)."
           }
         }
       }

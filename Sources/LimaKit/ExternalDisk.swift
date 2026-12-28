@@ -98,18 +98,21 @@ public enum ExternalDisk {
     private static func openExternal(_ url: URL, instanceDir: URL, checkingKey: Bool = true) throws -> Opened {
         let folder = try OpenFolder(url.deletingLastPathComponent())
         let file = try folder.file(url.lastPathComponent)
-        let device = folder.info.st_dev
-        // A link higher up, on the drive, can lead off it.
-        var volume = stat()
-        let parts = url.pathComponents
-        if parts.count > 3, parts[1] == "Volumes", lstat("/Volumes/\(parts[2])", &volume) == 0,
-           volume.st_mode & S_IFMT == S_IFDIR, volume.st_dev != device {
-            throw CheckedFile.Failure("not on its volume")
-        }
+        try checkVolume(of: url, folder: folder)
         if checkingKey, let key = key(instanceDir: instanceDir) {
             guard marker(in: folder)?.key == key else { throw CheckedFile.Failure("not the disk that was moved here") }
         }
         return Opened(url: url, folder: folder, file: file)
+    }
+
+    /// A link higher up, on the drive, can lead off it.
+    private static func checkVolume(of url: URL, folder: OpenFolder) throws {
+        var volume = stat()
+        let parts = url.pathComponents
+        if parts.count > 3, parts[1] == "Volumes", lstat("/Volumes/\(parts[2])", &volume) == 0,
+           volume.st_mode & S_IFMT == S_IFDIR, volume.st_dev != folder.info.st_dev {
+            throw CheckedFile.Failure("not on its volume")
+        }
     }
 
     /// Why `instanceDir`'s VM can't start on its disk, in English: for the driver, which also
@@ -194,6 +197,10 @@ public enum ExternalDisk {
     /// The user says that what is at the link is `instanceDir`'s disk after all.
     public static func accept(instanceDir: URL, name: String) throws {
         guard let target = linkTarget(instanceDir: instanceDir) else { return }
+        // What a registered disk is deleted by, and what HanaLima calls every one it moves.
+        guard target.lastPathComponent == "disk" else {
+            throw Failure(message: String(localized: "登録できるのは、「disk」という名前のファイルだけです（\(target.path)）。"))
+        }
         let disk: Opened
         do { disk = try openExternal(target, instanceDir: instanceDir, checkingKey: false) } catch {
             throw Failure(message: String(localized: "\(target.path) は、通常のファイルとして開けません。"))
@@ -342,10 +349,10 @@ public enum ExternalDisk {
         do {
             let key = UUID().uuidString
             try Marker(name: name, instanceDir: instanceDir, key: key).write(in: opened)
-            try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
+            let copy = try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
             try opened.rename(partialName, to: target.lastPathComponent, replacing: false)
             try setKey(key, instanceDir: instanceDir)
-            try confirm(target, in: opened)
+            try confirm(target, is: copy, in: opened)
             // Swap the file for the link atomically: no moment without a disk at the path.
             try swapInLink(at: disk, to: target, in: instanceDir)
         } catch {
@@ -364,7 +371,8 @@ public enum ExternalDisk {
         let folder = try OpenFolder(instanceDir)
         do {
             folder.remove(partialName)
-            try await copySparse(from: source.file, to: partialName, in: folder, progress: progress)
+            let copy = try await copySparse(from: source.file, to: partialName, in: folder, progress: progress)
+            guard try folder.file(partialName).isSame(as: copy) else { throw CheckedFile.Failure("the copy was replaced") }
             do { try folder.rename(partialName, to: "disk", replacing: true) } catch {
                 throw Failure(message: String(localized: "ディスクを戻せませんでした: \(error.localizedDescription)"))
             }
@@ -400,12 +408,17 @@ public enum ExternalDisk {
         do {
             let key = UUID().uuidString
             try Marker(name: name, instanceDir: instanceDir, key: key).write(in: opened)
-            do { try opened.clone(source.file, as: partialName) } catch {
-                try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
+            let copy: OpenFile
+            do {
+                try opened.clone(source.file, as: partialName)
+                copy = try opened.file(partialName)
+            } catch {
+                opened.remove(partialName)
+                copy = try await copySparse(from: source.file, to: partialName, in: opened, progress: progress)
             }
             try opened.rename(partialName, to: target.lastPathComponent, replacing: false)
             try setKey(key, instanceDir: instanceDir)
-            try confirm(target, in: opened)
+            try confirm(target, is: copy, in: opened)
             try swapInLink(at: diskURL(instanceDir: instanceDir), to: target, in: instanceDir)
         } catch {
             if links(instanceDir, to: shared) {
@@ -417,13 +430,12 @@ public enum ExternalDisk {
         progress(1)
     }
 
-    /// Whether `target` is still the disk just made in `folder`: a copy takes minutes, in which the
-    /// folder can be renamed or the drive swapped, and the link follows the path.
-    private static func confirm(_ target: URL, in folder: OpenFolder) throws {
-        let made = try folder.file(target.lastPathComponent).info
-        guard let there = try? OpenFolder(target.deletingLastPathComponent()).file(target.lastPathComponent).info,
-              there.st_dev == made.st_dev, there.st_ino == made.st_ino else {
-            throw Failure(message: String(localized: "コピーしているあいだに、保存先のフォルダが移動したか、名前が変わりました。"))
+    /// Whether `target` is `copy`, just made in `folder`, and would be opened as the VM's disk: a copy
+    /// takes minutes, in which the file can be replaced, the folder renamed or the drive swapped.
+    private static func confirm(_ target: URL, is copy: OpenFile, in folder: OpenFolder) throws {
+        guard let there = try? OpenFolder(target.deletingLastPathComponent()),
+              (try? there.file(target.lastPathComponent).isSame(as: copy)) == true, (try? checkVolume(of: target, folder: there)) != nil else {
+            throw Failure(message: String(localized: "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。"))
         }
     }
 
@@ -454,9 +466,9 @@ public enum ExternalDisk {
     /// user linked by hand and registered can be among other files. False when the disk is still there.
     @discardableResult
     static func removeFolder(_ folder: URL, opened: OpenFolder) -> Bool {
-        DiskSnapshot.removeAll(in: opened)
+        // Each step only after the one before worked, the marker last: it is how what remains is found.
+        guard DiskSnapshot.removeAll(in: opened) else { return false }
         for name in ["disk", partialName, DiskSnapshot.restoringName, ".DS_Store"] { opened.remove(name) }
-        // Last: without it, a disk that couldn't be deleted would belong to nobody.
         var info = stat()
         guard fstatat(opened.fd, "disk", &info, AT_SYMLINK_NOFOLLOW) != 0, errno == ENOENT else { return false }
         opened.remove(markerName)
@@ -476,8 +488,9 @@ public enum ExternalDisk {
     /// `rsync --sparse` checks whole blocks for zeros and wrote a VM disk back almost twice as
     /// large; `cp`, `ditto` and `mv` across volumes fill every hole. Progress comes from the space
     /// the copy has taken so far. A copy that fails is removed.
+    @discardableResult
     static func copySparse(from source: OpenFile, to name: String, in folder: OpenFolder,
-                           progress: @escaping @Sendable (Double) -> Void) async throws {
+                           progress: @escaping @Sendable (Double) -> Void) async throws -> OpenFile {
         let copy = try folder.newFile(name)
         do {
             let total = Double(max(1, source.allocated))
@@ -507,6 +520,7 @@ public enum ExternalDisk {
             throw error
         }
         progress(1)
+        return copy
     }
 }
 
