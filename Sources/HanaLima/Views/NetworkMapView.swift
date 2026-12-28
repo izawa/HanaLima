@@ -761,7 +761,7 @@ private struct SegmentMirrorView: View {
             let live = o.ports.filter(\.connected)
             Menu("ミラーを始める…") {
                 ForEach(live) { port in
-                    Button(String(localized: "\(ObservationText.portName(port, map: map, bus: bus))（接続 \(port.id)）")) {
+                    Button(name(of: port)) {
                         candidate = (port.id, o.runID)
                     }
                 }
@@ -782,7 +782,19 @@ private struct SegmentMirrorView: View {
     }
 
     private func name(of port: Int) -> String {
-        sample.current.ports.first { $0.id == port }.map { ObservationText.portName($0, map: map, bus: bus) } ?? String(localized: "接続 \(port)")
+        sample.current.ports.first { $0.id == port }.map(name(of:)) ?? String(localized: "接続 \(port)")
+    }
+
+    /// Named by the process that connected: the mirror gets everyone's frames, and a guest can send
+    /// one with another VM's MAC to be listed under its name.
+    private func name(of port: NetworkObservation.Port) -> String {
+        let vms = model.instances.filter { vm in port.process.map { [vm.hostAgentPID, vm.driverPID].contains(Int($0)) } == true }
+        guard vms.count == 1, let vm = vms.first?.name else {
+            let macs = port.macs.isEmpty ? "" : ": " + port.macs.joined(separator: ", ")
+            return String(localized: "接続 \(port.id)（仮想マシンを確かめられません\(macs)）")
+        }
+        let endpoint = map.endpoint(on: bus, macs: port.macs)
+        return String(localized: "\(endpoint?.vm == vm ? ObservationText.label(endpoint!) : vm)（接続 \(port.id)）")
     }
 }
 

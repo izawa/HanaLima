@@ -36,11 +36,11 @@ public final class GuestPort: @unchecked Sendable {
     private let stats = NSLock()
     private var counters: NetworkObservation.Port
 
-    public init(id: Int, connectedAt: Date = .now, delayCapacity: Int = DelayLine.capacity, wake: @escaping @Sendable () -> Void) {
+    public init(id: Int, process: Int32? = nil, connectedAt: Date = .now, delayCapacity: Int = DelayLine.capacity, wake: @escaping @Sendable () -> Void) {
         self.id = id
         self.wake = wake
         delayLine = DelayLine(capacity: delayCapacity)
-        counters = NetworkObservation.Port(id: id, connectedAt: connectedAt)
+        counters = NetworkObservation.Port(id: id, connectedAt: connectedAt, process: process)
     }
 
     /// Frames dropped because the send queue was full (for the disconnect log line).

@@ -43,6 +43,51 @@ struct DaemonTerminationTests {
         #expect(!secondLog.contains("retrying"), "log:\n\(secondLog)")
         #expect(secondLog.contains("network term released"))
     }
+
+    /// A VM that stops reading its socket while the network keeps sending: the helper's write
+    /// blocks, and neither SIGTERM nor that VM's disconnect may wait for it.
+    @Test(.timeLimit(.minutes(2)))
+    func aClientThatDoesNotReadDoesNotHoldUpTheEnd() async throws {
+        let helper = NetworkEndToEndTests.bundledHelper
+        try #require(FileManager.default.isExecutableFile(atPath: helper.path), "run scripts/build-app.sh first")
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "hl-\(UUID().uuidString.prefix(6))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try NetworkStore.save([VirtualNetwork(name: "term", gateway: "10.251.\(Int.random(in: 1...254)).1")],
+                              to: dir.appending(path: "networks.json"))
+        let socket = dir.appending(path: "t.sock").path
+        let daemon = try Daemon(helper: helper, supportDir: dir, socket: socket)
+        let deaf = try daemon.connectClient(socket: socket)
+        defer { close(deaf) }
+        try await daemon.waitForLog("client 1 connected")
+        let sender = try daemon.connectClient(socket: socket)
+        defer { close(sender) }
+        try await daemon.waitForLog("client 2 connected")
+
+        // Broadcasts from the other VM, far more than the deaf one's socket holds (it gets an ARP
+        // request, which vmnet passes on).
+        var frame: [UInt8] = Array(repeating: 0xff, count: 6) + [0x02, 0, 0, 0, 0, 2, 0x88, 0xb5]
+        frame += Array(repeating: 0, count: 1500 - frame.count)
+        let message = withUnsafeBytes(of: UInt32(frame.count).bigEndian, Array.init) + frame
+        for _ in 0..<2000 {
+            _ = message.withUnsafeBytes { write(sender, $0.baseAddress!, $0.count) }
+            try await Task.sleep(for: .microseconds(200))
+        }
+        try await Task.sleep(for: .seconds(1))
+        var waiting: Int32 = 0, size = socklen_t(MemoryLayout<Int32>.size)
+        #expect(getsockopt(deaf, SOL_SOCKET, SO_NREAD, &waiting, &size) == 0 && waiting > 4096, "nothing reached the deaf client: \(waiting)")
+
+        let before = waiting
+        for _ in 0..<50 { _ = message.withUnsafeBytes { write(sender, $0.baseAddress!, $0.count) } }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(getsockopt(deaf, SOL_SOCKET, SO_NREAD, &waiting, &size) == 0 && waiting == before, "the helper's write isn't blocked")
+
+        let started = ContinuousClock.now
+        daemon.terminate()
+        let log = await daemon.waitForExit()
+        #expect(ContinuousClock.now - started < .seconds(5), "log:\n\(log)")
+        #expect(log.contains("client 1 disconnected") && log.contains("client 2 disconnected"), "log:\n\(log)")
+    }
 }
 
 /// A hanalima-netd process in standalone (--socket) mode with captured output.
@@ -101,7 +146,12 @@ private final class Daemon: @unchecked Sendable {
     func terminate() { process.terminate() } // SIGTERM
 
     func waitForExit() async -> String {
-        while process.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
+        let deadline = ContinuousClock.now + .seconds(20)
+        while process.isRunning, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(100)) }
+        if process.isRunning {
+            Issue.record("the helper didn't end within 20 s")
+            kill(process.processIdentifier, SIGKILL)
+        }
         try? await Task.sleep(for: .milliseconds(200))
         return log
     }

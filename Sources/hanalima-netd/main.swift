@@ -634,6 +634,11 @@ final class Relay: @unchecked Sendable {
     /// Guards `iface` so the interface is stopped exactly once (disconnect vs. shutdown).
     private let ifaceLock = NSLock()
     private var iface: interface_ref?
+    /// Held while the interface stops: whoever comes second waits until it has.
+    private let stopLock = NSLock()
+    /// Guards the descriptor's number, which means another connection once it is closed.
+    private let socketLock = NSLock()
+    private var socketClosed = false
     private var maxPacket = 1514
     private var id = 0
     /// Guest-only: this connection's queues and counters (docs/17, docs/18); the relay keeps
@@ -657,13 +662,14 @@ final class Relay: @unchecked Sendable {
             return
         }
         guard start() else {
-            close(fd)
+            closeSocket()
             return
         }
         installReader()
         pumpFromVM()
+        disconnect()
         stop()
-        close(fd)
+        closeSocket()
         registry.remove(id)
         // Last VM gone: release the network so the next one gets a fresh network (see NetworkHolder).
         let registry = registry
@@ -675,12 +681,13 @@ final class Relay: @unchecked Sendable {
     private func runGuestOnly(_ guestSwitch: GuestSwitch) {
         id = registry.add(mac: "-")
         let ready = outgoingReady
-        let port = GuestPort(id: id) { ready.signal() }
+        var peer: pid_t = 0
+        var size = socklen_t(MemoryLayout<pid_t>.size)
+        let process = getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &peer, &size) == 0 ? peer : nil
+        let port = GuestPort(id: id, process: process) { ready.signal() }
         portLock.withLock { self.port = port }
         log("client \(id) connected (guest-only)")
-        var process: pid_t = 0
-        var size = socklen_t(MemoryLayout<pid_t>.size)
-        guestSwitch.attach(port, process: getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &process, &size) == 0 ? process : nil)
+        guestSwitch.attach(port, process: process)
         Thread.detachNewThread { self.writeOutgoing(port) }
         let capacity = 65536
         let buf = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
@@ -703,7 +710,7 @@ final class Relay: @unchecked Sendable {
         guestSwitch.retire(port)
         let dropped = port.droppedFullCount
         log("client \(id) disconnected" + (dropped > 0 ? " (\(dropped) frames dropped)" : ""))
-        close(fd)
+        closeSocket()
         registry.remove(id)
     }
 
@@ -845,13 +852,13 @@ final class Relay: @unchecked Sendable {
                 }
                 var count = Int32(batch)
                 guard vmnet_read(iface, pkts, &count) == .VMNET_SUCCESS, count > 0 else { return }
-                writeLock.withLock {
-                    for i in 0..<Int(count) {
+                let written = writeLock.withLock {
+                    (0..<Int(count)).allSatisfy { i in
                         var header = UInt32(pkts[i].vm_pkt_size).bigEndian
-                        guard writeFully(fd, &header, 4), writeFully(fd, buffers[i], pkts[i].vm_pkt_size) else { return }
+                        return writeFully(fd, &header, 4) && writeFully(fd, buffers[i], pkts[i].vm_pkt_size)
                     }
                 }
-                if count < batch { return }
+                if !written || count < batch { return }
             }
         }
     }
@@ -894,7 +901,11 @@ final class Relay: @unchecked Sendable {
 
     /// Stops the vmnet interface (once). Exiting with an interface still started leaves its subnet
     /// reserved by vmnet until the Mac restarts, so every exit path must come through here.
+    /// The read callback may be waiting, on `queue`, for the VM to read its socket; the stop below
+    /// waits for `queue`. So `disconnect` comes first, always.
     private func stop() {
+        stopLock.lock()
+        defer { stopLock.unlock() }
         guard let iface = ifaceLock.withLock({ () -> interface_ref? in
             let current = self.iface
             self.iface = nil
@@ -908,12 +919,21 @@ final class Relay: @unchecked Sendable {
         queue.sync { freeBuffers?() }
     }
 
-    /// Used when the daemon terminates: stops the interface and wakes the VM read loop, which then
-    /// finishes `run()` normally.
+    /// Used when the daemon terminates: wakes the VM read loop, which then finishes `run()`
+    /// normally, and returns once the interface has stopped.
     func shutdown() {
-        stop()
         portLock.withLock { port }?.close()
-        Darwin.shutdown(fd, SHUT_RDWR)
+        disconnect()
+        stop()
+    }
+
+    /// Ends every read and write on the VM's socket.
+    private func disconnect() {
+        socketLock.withLock { if !socketClosed { _ = Darwin.shutdown(fd, SHUT_RDWR) } }
+    }
+
+    private func closeSocket() {
+        socketLock.withLock { socketClosed = true; close(fd) }
     }
 }
 

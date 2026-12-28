@@ -21,6 +21,9 @@ public struct NetworkObservation: Codable, Sendable, Hashable {
         public var macs: [String]
         public var connectedAt: Date
         public var connected: Bool
+        /// The process at the other end of the connection, which a guest can't choose (its MACs it
+        /// can). Nil in older helpers' files.
+        public var process: Int32?
         /// Frames the guest sent (before any checks or the helper's own answers).
         public var fromGuest = Counter()
         /// Frames written in full to the guest's socket (not proof the guest processed them).
@@ -41,12 +44,12 @@ public struct NetworkObservation: Codable, Sendable, Hashable {
         /// Frames waiting out a delay now (not a running total).
         public var delayed = Counter()
 
-        public init(id: Int, macs: [String] = [], connectedAt: Date, connected: Bool = true) {
-            self.id = id; self.macs = macs; self.connectedAt = connectedAt; self.connected = connected
+        public init(id: Int, macs: [String] = [], connectedAt: Date, connected: Bool = true, process: Int32? = nil) {
+            self.id = id; self.macs = macs; self.connectedAt = connectedAt; self.connected = connected; self.process = process
         }
 
         private enum CodingKeys: String, CodingKey {
-            case id, macs, connectedAt, connected, fromGuest, toGuest, droppedFull, droppedClosed, malformed
+            case id, macs, connectedAt, connected, process, fromGuest, toGuest, droppedFull, droppedClosed, malformed
             case droppedLoss, droppedBlocked, droppedOverflow, delayed
         }
 
@@ -56,6 +59,7 @@ public struct NetworkObservation: Codable, Sendable, Hashable {
             macs = try c.decode([String].self, forKey: .macs)
             connectedAt = try c.decode(Date.self, forKey: .connectedAt)
             connected = try c.decode(Bool.self, forKey: .connected)
+            process = try c.decodeIfPresent(Int32.self, forKey: .process)
             fromGuest = try c.decode(Counter.self, forKey: .fromGuest)
             toGuest = try c.decode(Counter.self, forKey: .toGuest)
             droppedFull = try c.decode(Counter.self, forKey: .droppedFull)
