@@ -7,7 +7,7 @@ HanaLima が [ASSISTANTS.md 仕様](https://github.com/izawa/assistants.md)に�
 - 対象の範囲: GUI（日本語と英語の表示）。ターミナルの `limactl` と `hanalima-wireless`、MCP の道具は対象にしていない。
 - 確かめた日: 2026-12-28
 
-0.32.1 は、セキュリティの問題を直したバージョンで、新しい機能は無い。入口は変えていない。0.32.0 も仕様 1.1 で確かめた。その記録は、タグ `v0.32.0` のこのファイルと、公開後の確認を足した[コミット `848e7bd` のこのファイル](https://github.com/izawa/HanaLima/blob/848e7bd/docs/26-assistants-self-check.md)にある。
+0.32.1 は、セキュリティ上の問題を直したバージョンで、新しい機能は無い。入口は変えていない。0.32.0 も仕様 1.1 で確かめた。その記録は、タグ `v0.32.0` のこのファイルと、公開後の確認を足した[コミット `848e7bd` のこのファイル](https://github.com/izawa/HanaLima/blob/848e7bd/docs/26-assistants-self-check.md)にある。
 
 満たしていない推奨の要件は R7 だけで、`llms.txt` を置いていないので当てはめない。
 
