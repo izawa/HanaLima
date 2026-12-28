@@ -479,7 +479,8 @@ final class BuildJobs {
                 state.jobs.record(request.jobID, JobTargetResult(target: "plan", outcome: "failed", message: "PLAN_STALE: the Mac changed; plan again"))
                 return finish(request.jobID)
             }
-            Task { await run(spec, now, jobID: request.jobID) }
+            // The plan the person saw: its reasons are the ones that are approved.
+            Task { await run(spec, plan, jobID: request.jobID) }
         }
     }
 
