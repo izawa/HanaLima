@@ -83,6 +83,9 @@ import WirelessKit
         #expect(rows.contains { $0.hasPrefix("ap\tphone\t60\tno\t5180\t-") && $0.hasSuffix("\t1201\t10\t2\t1") }, "\(rows)")
         #expect(rows.contains("phone\tap\t50\tyes\t-\t-\t-\t-\t-\t-"))
         #expect(rows.count { $0.split(separator: "\t").count == 10 } == 7)
+        var now = answer()
+        now.scenario = .init(id: UUID(), elapsed: 1, duration: 30, losses: [.init(.init(from: phone, to: ap), dB: 100)])
+        #expect(try text(.links, now: now).contains("phone\tap\t100\tscenario\t-\t-\t-\t-\t-\t-"))
     }
 
     @Test func showsRunsAndTheirEvents() throws {
@@ -101,6 +104,10 @@ import WirelessKit
         // While it runs, the newest ones: there is no place yet to go on from.
         let newest = try text(.run(current.id), now: now, records: [current], newest: 1)
         #expect(newest.contains { $0.hasPrefix("9\t") } && !newest.contains { $0.hasPrefix("3\t") } && newest.last == "note\tno end yet: only the newest 1 of 2 events")
+        // One that was cut off gets no more, so it is read page by page.
+        let broken = try record([move(3, up: false, gap: 0.25), move(9, up: false, gap: 1)])
+        #expect(try text(.runs, now: now, records: [broken]).last?.contains("\tcutOff\t30\t2\t-\t1000\t") == true)
+        #expect(try text(.run(broken.id), now: now, records: [broken], newest: 1).contains { $0.hasPrefix("3\t") })
         #expect(try text(.run(UUID()), now: now, records: [done]).last?.hasPrefix("error\tno such run") == true)
     }
 }

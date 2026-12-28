@@ -108,8 +108,9 @@ public struct WirelessInspection: Sendable {
     }
 
     private func links(_ board: WirelessBoard, _ page: ([String]) -> [String]) -> [String] {
+        let moved = Set((board.scenario?.losses ?? []).map(\.direction))
         let rows = board.links.flatMap { link -> [String] in
-            let start = [link.from, link.to, Self.number(link.loss), link.isSaved ? "yes" : "no"]
+            let start = [link.from, link.to, Self.number(link.loss), moved.contains(link.direction) ? "scenario" : link.isSaved ? "yes" : "no"]
             guard !link.traffic.isEmpty else { return [(start + Array(repeating: "-", count: 6)).joined(separator: "\t")] }
             return link.traffic.map { t in
                 (start + ["\(t.frequency)", Self.number(link.signal(at: t.frequency)), t.statistics.mbps.map(Self.number) ?? "-",
@@ -127,8 +128,10 @@ public struct WirelessInspection: Sendable {
 
     private func run(_ record: ScenarioRecord) -> String {
         let moves = record.events.compactMap { if case .handover(let h) = $0 { h } else { nil } }
+        // A move is there once for each direction, but the last one of a stay may still lack one.
+        let count = Dictionary(grouping: moves, by: \.stationAddress).values.map { max($0.count(where: \.isUp), $0.count { !$0.isUp }) }.reduce(0, +)
         func longest(up: Bool) -> String { moves.filter { $0.isUp == up }.compactMap(\.gap).max().map(Self.milliseconds) ?? "-" }
-        return [Self.id(record.id), MapInspection.timestamp(record.start.date), state(record), Self.number(seconds(record)), "\(moves.count(where: \.isUp))",
+        return [Self.id(record.id), MapInspection.timestamp(record.start.date), state(record), Self.number(seconds(record)), "\(count)",
                 longest(up: true), longest(up: false), record.end.map { "\($0.omitted)" } ?? "-"].joined(separator: "\t")
     }
 
@@ -157,8 +160,8 @@ public struct WirelessInspection: Sendable {
             }
         }
         var lines = ["run\tstarted\tstate\tseconds\tmoves\tmaxUp_ms\tmaxDown_ms\tomitted", run(record), "seconds\tvm\tevent\tap\tMHz\tdBm\tgap_ms"]
-        // Rows still get in between while it runs, so a place to go on from wouldn't hold.
-        guard record.end == nil else { return lines + page(rows) }
+        // Rows still get in between while it runs, or may, so a place to go on from wouldn't hold.
+        guard record.end == nil, now == nil || isRunning(record) else { return lines + page(rows) }
         lines += rows.suffix(newest)
         if rows.count > newest { lines.append("note\tno end yet: only the newest \(newest) of \(rows.count) events") }
         return lines

@@ -490,8 +490,8 @@ struct InspectTool {
             Without ids: the networks. With ids (names or IDs): each VM and band. radio: up = the VM's driver is \
             connected to the helper, none = it runs without one. wifi: ap, connected, connecting, notConnected, - = nothing heard. ap ? = \
             an access point that has gone. dBm: what the station receives. query links: every direction between two VMs. loss_dB is for 2.4 GHz \
-            (at 5 GHz the signal is about 7 dB weaker), during a scenario the one of this moment; saved no = lost when the \
-            helper ends. Mbps is the radio's rate of the last data frame, not what an application gets: measure that with exec. \
+            (at 5 GHz the signal is about 7 dB weaker), during a scenario the one of this moment; saved: no = lost when the \
+            helper ends, scenario = set by the running one, which gives it back. Mbps is the radio's rate of the last data frame, not what an application gets: measure that with exec. \
             Counters are since the helper started. A guest's own iw doesn't know the medium's rates and retries. \
             query runs: the last \(ScenarioRecord.runLimit) scenario runs. state: completed, stopped, running, cutOff (its helper ended). \
             moves: a station's data went by way of another access point or band than before. maxUp_ms and maxDown_ms: the longest time without data around a \
