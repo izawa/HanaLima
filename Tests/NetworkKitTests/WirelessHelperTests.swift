@@ -141,8 +141,8 @@ import Testing
         // Also the same again, whose file is there already.
         #expect(try run(scenario).error != nil)
         #expect(try records().map(\.start.scenario) == [scenario])
-        try await Task.sleep(for: .milliseconds(500))
-        for _ in 0..<100 where try records()[0].end == nil { try await Task.sleep(for: .milliseconds(20)) }
+        while try ask().scenario != nil { try await Task.sleep(for: .milliseconds(5)) }
+        // Whole as soon as the helper says that it is over.
         #expect(try records()[0].end == .init(time: 0.5, wasStopped: false) && records()[0].start.names == [nics[0].uuidString: "phone"])
         #expect(try records()[0].events.count == 1 && records()[0].events.first?.connection?.station == nics[1] && records()[0].events.first?.connection?.time == 0)
 

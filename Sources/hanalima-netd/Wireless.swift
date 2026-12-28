@@ -174,8 +174,8 @@ private final class WirelessHub: @unchecked Sendable {
                     return .init(error: "a loss must be from \(Int(LossTable.range.lowerBound)) to \(Int(LossTable.range.upperBound)) dB")
                 }
             }
-            // Whoever stopped it may look at the record next.
-            if request.stops != nil { lock.withLock { self.recorder }?.flush() }
+            // Whoever hears that none runs may look at the record next.
+            if response.scenario == nil || request.stops != nil { lock.withLock { self.recorder }?.flush() }
         } else {
             response = .init(error: "bad request")
         }
