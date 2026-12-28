@@ -244,12 +244,13 @@ import Testing
 
     @Test func aSlowConsumerGetsTheEndOfBothOutputs() async throws {
         let line = String(repeating: "x", count: 1023)
-        // What stays in the buffers, over both outputs, once the consumer pauses.
+        // The process ends early, with both pipes full and a piece of each waiting for its place;
+        // the consumer takes seconds over the rest.
         let script = "for f in 1 2; do ( i=0; while [ $i -lt 600 ]; do echo \(line) >&$f; i=$((i+1)); done ) & done; wait"
         var count = 0
         for try await _ in runner.lines(["-c", script]) {
             count += 1
-            if count == 300 { try await Task.sleep(for: .seconds(3)) }
+            if count % 20 == 0 { try await Task.sleep(for: .milliseconds(100)) }
         }
         #expect(count == 1200)
     }

@@ -69,7 +69,7 @@ struct GatewayEndToEndTests {
         // Names resolve through the gateway's dnsmasq; only the allowed host is reachable.
         #expect(try await sh(client, "nslookup dl-cdn.alpinelinux.org \(routerIP) >/dev/null 2>&1 && echo ok") == "ok")
         // Nor one that only the gateway's /etc/hosts has.
-        _ = try await sh(gateway, "echo 10.9.8.7 only-here.test | sudo tee -a /etc/hosts >/dev/null; sudo rc-service dnsmasq restart >/dev/null 2>&1")
+        try #require(try await sh(gateway, "echo 10.9.8.7 only-here.test | sudo tee -a /etc/hosts >/dev/null && sudo rc-service dnsmasq restart >/dev/null 2>&1 && echo ok") == "ok")
         for name in ["example.com", "only-here.test", "x.dl-cdn.alpinelinux.org"] {
             #expect(try await sh(client, "nslookup \(name) \(routerIP) >/dev/null 2>&1 && echo resolved || echo refused") == "refused", "\(name)")
         }
