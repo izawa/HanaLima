@@ -13,11 +13,22 @@ import Foundation
 /// DNS aliases (`VirtualNetwork.dnsAliases`) come first: such a name answers with the address
 /// its MAC leases now, and with no address (never REFUSED) while it leases none, so a client
 /// doesn't go on to a server that knows the name elsewhere.
+///
+/// Guests may be hostile. A client speaks only for the MAC it sends from; a hostname counts as one
+/// DNS label; and a name that several clients lease under answers for one VM, the first of them.
 public final class GuestOnlyDHCP: @unchecked Sendable {
     private struct Lease {
         var ip: IPv4
-        var name: String
+        var name = ""
         var expires: Date
+        /// Asked for after the offer. Until then only the address counts.
+        var isBound = false
+        /// The connection it was asked for on; nil when restored.
+        var port: Int?
+        /// The same for all NICs of a VM.
+        var holder: String?
+        /// The order in which the clients took their names.
+        var named = 0
     }
 
     private let subnet: IPv4Subnet
@@ -35,13 +46,22 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     // Allocation and snapshots share a lock so concurrent relay threads cannot double-allocate.
     private let lock = NSLock()
     private var active: [String: Lease] = [:]
-    private var declined: [IPv4: Date] = [:]
+    private var declined: [IPv4: (until: Date, port: Int)] = [:]
+    /// The connections there are, with the process at the other end: one for each VM.
+    private var connections: [Int: Int32?] = [:]
+    private var lastNamed = 0
     private var exchanges = DHCPHistory()
     /// DNS alias lookup key (`DNSAlias.key`) to MAC; replaced as a whole by `setAliases`.
     private var aliases: [String: String]
     /// Bumped on every change to the leases (grant, release, decline, expiry), so the caller
     /// knows when the lease file needs rewriting; ARP and ignored frames don't touch it.
     public private(set) var stateVersion = 0
+
+    static let offerTime: TimeInterval = 60
+    static let declineTime: TimeInterval = 600
+    /// Addresses that the clients behind one connection may take without a reservation, so that no
+    /// VM takes them all. A VM may bridge many clients (an access point, a USB Ethernet adapter).
+    static let portLimit = 64
 
     public init(subnet: IPv4Subnet, serverIP: IPv4, serverMAC: [UInt8], reservations: [DHCPReservation],
                 router: IPv4? = nil, pool: ClosedRange<IPv4>? = nil, aliases: [String: String] = [:],
@@ -65,27 +85,52 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         reservedIPs = Set(reservations.compactMap { IPv4($0.ip) } + [router].compactMap { $0 })
     }
 
-    /// Returns a frame for the originating VM, or nil so the caller can switch it normally.
-    public func handle(_ frame: UnsafeRawBufferPointer) -> [UInt8]? {
-        guard frame.count >= 14 else { return nil }
+    /// A VM's NIC connected. `process` is the one at the other end, which a VM's NICs share.
+    public func connect(_ port: Int, process: Int32?) { lock.withLock { connections[port] = .some(process) } }
+
+    public func disconnect(_ port: Int) {
+        lock.withLock {
+            connections[port] = nil
+            active = active.filter { $0.value.isBound || $0.value.port != port }
+        }
+    }
+
+    public enum Outcome: Equatable, Sendable {
+        /// For the VM that sent the frame.
+        case reply([UInt8])
+        /// Meant for a DHCP server, and this one has no answer: no other VM may give one.
+        case ignored
+        /// To be switched like any other.
+        case other
+    }
+
+    /// `port`: the connection it came from. `isForeign`: its source is another VM's own MAC.
+    public func handle(_ frame: UnsafeRawBufferPointer, from port: Int = 0, isForeign: Bool = false) -> Outcome {
+        guard frame.count >= 14 else { return .other }
         let bytes = Array(frame)
-        if Self.word(bytes, 12) == 0x0806 { return arpReply(bytes) }
+        if Self.word(bytes, 12) == 0x0806 { return arpReply(bytes).map(Outcome.reply) ?? .other }
         guard Self.word(bytes, 12) == 0x0800, bytes.count >= 34,
               bytes[14] >> 4 == 4, bytes[23] == 17,
-              bytes[20] & 0x3f == 0, bytes[21] == 0 else { return nil }
+              bytes[20] & 0x3f == 0, bytes[21] == 0 else { return .other }
         let headerLength = Int(bytes[14] & 15) * 4
         let total = Int(Self.word(bytes, 16))
         guard headerLength >= 20, total >= headerLength + 8,
-              total <= bytes.count - 14 else { return nil }
+              total <= bytes.count - 14 else { return .other }
         let udp = 14 + headerLength
         let length = Int(Self.word(bytes, udp + 4))
-        guard length >= 8, length <= total - headerLength else { return nil }
+        guard length >= 8, length <= total - headerLength else { return .other }
         if Self.word(bytes, udp + 2) == 53 {
-            guard Self.address(bytes, 30) == serverIP.value else { return nil }
-            return dnsReply(bytes, udp: udp, length: length)
+            guard Self.address(bytes, 30) == serverIP.value else { return .other }
+            return dnsReply(bytes, udp: udp, length: length).map(Outcome.reply) ?? .other
         }
-        guard Self.word(bytes, udp) == 68, Self.word(bytes, udp + 2) == 67, length >= 248 else { return nil }
+        guard Self.word(bytes, udp) == 68, Self.word(bytes, udp + 2) == 67 else { return .other }
+        guard !isForeign, length >= 248 else { return .ignored }
         let bootp = Array(bytes[(udp + 8)..<(udp + length)])
+        guard Array(bootp[28..<34]) == Array(bytes[6..<12]) else { return .ignored }
+        return dhcpReply(bootp, port: port).map(Outcome.reply) ?? .ignored
+    }
+
+    private func dhcpReply(_ bootp: [UInt8], port: Int) -> [UInt8]? {
         guard bootp[0] == 1, bootp[1] == 1, bootp[2] == 6,
               Array(bootp[236..<240]) == [99, 130, 83, 99] else { return nil }
         var options: [UInt8: [UInt8]] = [:]
@@ -108,13 +153,12 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         let mac = macBytes.map { String(format: "%02x", $0) }.joined(separator: ":")
         let ciaddr = IPv4(Self.address(bootp, 12))
         let requested = options[50].map { IPv4(Self.address($0, 0)) } ?? (ciaddr.value == 0 ? nil : ciaddr)
-        // Hostnames are written to a line-oriented lease file; discard control characters.
-        let hostname = options[12].map { String(decoding: $0.filter { $0 >= 32 && $0 != 127 }, as: UTF8.self) }
+        let hostname = options[12].map { Self.dnsLabel(String(decoding: $0, as: UTF8.self)) }
         let time = now()
         lock.lock()
         defer { lock.unlock() }
         expire(at: time)
-        let (replyType, address) = decide(type[0], mac: mac, requested: requested, hostname: hostname, at: time)
+        let (replyType, address) = decide(type[0], mac: mac, requested: requested, hostname: hostname, port: port, at: time)
         if let message = DHCPExchange.Message(code: type[0]), message.isFromClient {
             let xid = bootp[4..<8].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
             exchanges.record(mac: mac, at: time, xid: xid, message: message, requested: requested?.description,
@@ -125,19 +169,34 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
 
     /// What to answer a client's message of `type` (option 53): the reply's type and address,
     /// or nil for none. Updates the leases. Called with `lock` held.
-    private func decide(_ type: UInt8, mac: String, requested: IPv4?, hostname: String?, at time: Date) -> (UInt8?, IPv4?) {
+    private func decide(_ type: UInt8, mac: String, requested: IPv4?, hostname: String?, port: Int, at time: Date) -> (UInt8?, IPv4?) {
         switch type {
-        case 1, 3:
-            let candidate = assigned(to: mac, requested: type == 3 ? requested : nil)
-            if type == 3, requested == nil || candidate != requested { return (6, nil) }
-            guard let candidate else { return (nil, nil) }
-            active[mac] = Lease(ip: candidate, name: hostname ?? active[mac]?.name ?? "",
-                                expires: time.addingTimeInterval(Double(leaseSeconds)))
+        case 1:
+            guard let candidate = assigned(to: mac, requested: nil, port: port) else { return (nil, nil) }
+            // A client that has a lease keeps it as it is until it asks for it.
+            if active[mac]?.isBound != true {
+                active[mac] = Lease(ip: candidate, name: hostname ?? active[mac]?.name ?? "", expires: time.addingTimeInterval(Self.offerTime), port: port)
+            }
+            return (2, candidate)
+        case 3:
+            let candidate = assigned(to: mac, requested: requested, port: port)
+            guard let candidate, requested == candidate else { return (6, nil) }
+            var lease = active[mac] ?? Lease(ip: candidate, expires: time)
+            if let hostname, hostname != lease.name { (lease.name, lease.named) = (hostname, 0) }
+            if lease.named == 0 {
+                lastNamed += 1
+                lease.named = lastNamed
+            }
+            (lease.ip, lease.isBound, lease.port) = (candidate, true, port)
+            lease.expires = time.addingTimeInterval(Double(leaseSeconds))
+            lease.holder = connections[port].flatMap { $0 }.map { "vm\($0)" } ?? "port\(port)"
+            active[mac] = lease
             stateVersion += 1
-            return (type == 1 ? 2 : 5, candidate)
+            return (5, candidate)
         case 4:
-            if let requested, active[mac]?.ip == requested || reservations[mac] == requested {
-                declined[requested] = time.addingTimeInterval(Double(leaseSeconds))
+            if let requested, active[mac]?.ip == requested {
+                // Not a reserved one: nobody else gets it, and its client must be able to come back.
+                if reservations[mac] == nil { declined[requested] = (time.addingTimeInterval(Self.declineTime), port) }
                 active.removeValue(forKey: mac)
                 stateVersion += 1
             }
@@ -146,12 +205,19 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
                 active.removeValue(forKey: mac)
                 stateVersion += 1
             }
-        case 8:
-            if let hostname, active[mac] != nil { active[mac]?.name = hostname; stateVersion += 1 }
-            return (5, nil)
+        case 8: return (5, nil)
         default: break
         }
         return (nil, nil)
+    }
+
+    /// The first label of a hostname, if DNS may answer it; else "". Not those that clients look up
+    /// by themselves and trust.
+    static func dnsLabel(_ hostname: String) -> String {
+        let label = String(hostname.prefix { $0 != "." })
+        guard label.wholeMatch(of: /[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?/) != nil,
+              !["localhost", "wpad", "isatap"].contains(label.lowercased()) else { return "" }
+        return label
     }
 
     /// The recent exchanges per client, most recent first (docs/17). Not restored with the leases.
@@ -176,7 +242,10 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
                   subnet.contains(ip), ip > subnet.network, ip < subnet.broadcast, ip != serverIP,
                   reservations[mac].map({ $0 == ip }) ?? dynamic(ip),
                   active[mac] == nil, !active.values.contains(where: { $0.ip == ip }) else { continue }
-            active[mac] = Lease(ip: ip, name: lease.name, expires: expires)
+            lastNamed += 1
+            // Port numbers and processes start over with the helper.
+            active[mac] = Lease(ip: ip, name: Self.dnsLabel(lease.name), expires: min(expires, time.addingTimeInterval(Double(leaseSeconds))),
+                                isBound: true, holder: lease.holder.map { $0.hasPrefix("old-") ? $0 : "old-" + $0 }, named: lastNamed)
             stateVersion += 1
         }
     }
@@ -187,30 +256,40 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         expire(at: time)
-        return active.sorted { $0.value.ip < $1.value.ip }.map { mac, lease in
-            let hardware = "1," + mac.split(separator: ":").map { String(UInt8($0, radix: 16)!, radix: 16) }.joined(separator: ":")
-            return DHCPLease(name: lease.name, ip: lease.ip.description, hwAddress: hardware, expires: lease.expires)
-        }
+        return active.filter(\.value.isBound).sorted { $0.value.ip < $1.value.ip }.map(Self.lease)
     }
 
-    /// Matches bootpd's lease format so the app can use its existing parser.
+    private static func lease(_ mac: String, _ lease: Lease) -> DHCPLease {
+        let hardware = "1," + mac.split(separator: ":").map { String(UInt8($0, radix: 16)!, radix: 16) }.joined(separator: ":")
+        return DHCPLease(name: lease.name, ip: lease.ip.description, hwAddress: hardware, expires: lease.expires, holder: lease.holder)
+    }
+
+    /// Matches bootpd's lease format so the app can use its existing parser. In the order in which
+    /// the clients took their names, which `restore` keeps.
     public func leaseFileText() -> String {
-        leases.map { lease in
+        let time = now()
+        let leases = lock.withLock {
+            expire(at: time)
+            return active.filter(\.value.isBound).sorted { ($0.value.named, $0.value.ip) < ($1.value.named, $1.value.ip) }.map(Self.lease)
+        }
+        return leases.map { lease in
             let seconds = UInt64(max(0, min(Double(Int64.max / 2), lease.expires!.timeIntervalSince1970)))
-            return "{\n\tname=\(lease.name)\n\tip_address=\(lease.ip)\n\thw_address=\(lease.hwAddress)\n\tidentifier=\(lease.hwAddress)\n\tlease=0x\(String(seconds, radix: 16))\n}\n"
+            return "{\n\tname=\(lease.name)\n\tip_address=\(lease.ip)\n\thw_address=\(lease.hwAddress)\n\tidentifier=\(lease.hwAddress)\n\tlease=0x\(String(seconds, radix: 16))\n" + (lease.holder.map { "\tholder=\($0)\n" } ?? "") + "}\n"
         }.joined()
     }
 
     private func expire(at time: Date) {
-        let before = active.count
+        // An offer that ran out was in no file.
+        if active.values.contains(where: { $0.isBound && $0.expires <= time }) { stateVersion += 1 }
         active = active.filter { $0.value.expires > time }
-        declined = declined.filter { $0.value > time }
-        if active.count != before { stateVersion += 1 }
+        declined = declined.filter { $0.value.until > time }
     }
 
-    private func assigned(to mac: String, requested: IPv4?) -> IPv4? {
-        if let fixed = reservations[mac] { return declined[fixed] == nil ? fixed : nil }
+    private func assigned(to mac: String, requested: IPv4?, port: Int) -> IPv4? {
+        if let fixed = reservations[mac] { return fixed }
         if let lease = active[mac] { return lease.ip }
+        guard active.count(where: { $0.value.port == port && reservations[$0.key] == nil })
+                + declined.values.count(where: { $0.port == port }) < Self.portLimit else { return nil }
         let occupied = Set(active.values.map(\.ip)).union(declined.keys)
         func available(_ ip: IPv4) -> Bool { dynamic(ip) && !occupied.contains(ip) }
         if let requested { return available(requested) ? requested : nil }
@@ -283,8 +362,8 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
 
     /// The addresses a name resolves to, nil if netd doesn't know it. A DNS alias answers with
     /// its MAC's lease, or none. Otherwise a hostname the leases know, bare or under the search
-    /// domain: one address per lease under that name (a VM with two NICs on the network has
-    /// two), lowest first, so the answer is the same every time.
+    /// domain: the addresses that one VM leases under that name (one with two NICs on the network
+    /// has two), lowest first, so the answer is the same every time.
     private func lookup(_ name: String) -> [IPv4]? {
         // The alias key from the name as asked: `DNSAlias.key` takes the search domain off once.
         let aliasKey = DNSAlias.key(name)
@@ -296,10 +375,13 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         defer { lock.unlock() }
         expire(at: now())
         if let aliasKey, let mac = aliases[aliasKey] {
-            return active[mac].map { [$0.ip] } ?? []
+            return active[mac].flatMap { $0.isBound ? [$0.ip] : nil } ?? []
         }
-        let addresses = active.values.filter { $0.name.lowercased() == host }.map(\.ip).sorted().prefix(Self.maxAnswers)
-        return addresses.isEmpty ? nil : Array(addresses)
+        let named = active.values.filter { $0.isBound && $0.name.lowercased() == host }
+        // A lease outlives its VM, and one made anew under the same name has another MAC.
+        let connected = named.filter { $0.port.map { connections[$0] != nil } ?? true }
+        guard let first = (connected.isEmpty ? named : connected).min(by: { $0.named < $1.named }) else { return nil }
+        return Array(named.filter { $0.ip == first.ip || $0.holder != nil && $0.holder == first.holder }.map(\.ip).sorted().prefix(Self.maxAnswers))
     }
 
     /// One question, A or AAAA, answered from the aliases and leases; anything else REFUSED. The frame

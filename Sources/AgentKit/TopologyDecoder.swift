@@ -177,6 +177,12 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
             invalid(path + "/nics", "At least one NIC (or wifi) is required when usernet is false")
         }
         if Set(vm.provision).count != vm.provision.count { invalid(path + "/provision", "Duplicate example") }
+        if let allow = vm.gatewayAllow {
+            if allow.count > 256 { invalid(path + "/gateway/allow", "At most 256 entries") }
+            for (j, entry) in allow.enumerated().prefix(256) where !ProvisionExamples.isGatewayEntry(entry) {
+                invalid(path + "/gateway/allow/\(j)", "Give *, an IPv4 address or CIDR, a host name, or *.name for the names below it")
+            }
+        }
         if let script = vm.bootScript {
             let p = path + "/bootScript"
             let bytes = script.utf8

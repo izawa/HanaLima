@@ -86,12 +86,12 @@ extension AppModel {
         return network.activeReservations.first { DHCPReservation.normalizedMAC($0.mac) == mac }
     }
 
-    /// The VM's current address on `network`, from the DHCP leases.
-    /// The leased address of `instance` on `network`; with `mac`, of that NIC (a VM may have
-    /// several NICs on one network).
+    /// The leased address of `instance` on `network`, of the NIC `mac` or of its first one there
+    /// (a VM may have several). By the NIC, not the host name, which any guest can claim.
     func address(of instance: LimaInstance, on network: VirtualNetwork, mac: String? = nil) -> String? {
         guard let subnet = network.subnet else { return nil }
-        return DHCPLeases.address(mac: mac.flatMap(DHCPReservation.normalizedMAC), instance: instance.name, in: subnet, leases: dhcpLeases)?.ip
+        return DHCPLeases.address(mac: mac.flatMap(DHCPReservation.normalizedMAC) ?? macAddress(of: instance, on: network), instance: instance.name,
+                                  in: subnet, leases: DHCPLeases.granted(by: network, dhcpLeases))?.ip
     }
 
     /// The network map (docs/16), with the VMs in the sidebar's order.

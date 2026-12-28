@@ -26,8 +26,12 @@ import Testing
                       leaseTime: 80, now: { clock.read() })
     }
 
-    private func handle(_ server: GuestOnlyDHCP, _ frame: [UInt8]) -> [UInt8]? {
-        frame.withUnsafeBytes { server.handle($0) }
+    private func handle(_ server: GuestOnlyDHCP, _ frame: [UInt8], port: Int = 0) -> [UInt8]? {
+        if case .reply(let reply) = outcome(server, frame, port: port) { reply } else { nil }
+    }
+
+    private func outcome(_ server: GuestOnlyDHCP, _ frame: [UInt8], port: Int = 0, isForeign: Bool = false) -> GuestOnlyDHCP.Outcome {
+        frame.withUnsafeBytes { server.handle($0, from: port, isForeign: isForeign) }
     }
 
     /// Options stay explicit so malformed packets can be built without sockets.
@@ -106,6 +110,7 @@ import Testing
         #expect(options[59] == [0, 0, 0, 70])
         let again = try #require(handle(server, Self.request(1)))
         #expect(Self.yiaddr(again) == ip)
+        #expect(server.leases.isEmpty, "only offered")
         let ack = try #require(handle(server, Self.request(3, requested: ip, extra: [54, 4, 192, 168, 233, 1])))
         #expect(Self.options(ack)[53] == [5])
         #expect(Self.yiaddr(ack) == ip)
@@ -169,7 +174,7 @@ import Testing
         #expect(Self.options(nak)[53] == [6])
         #expect(Self.yiaddr(nak) == [0, 0, 0, 0])
         #expect(handle(server, Self.request(7, ciaddr: ip)) == nil)
-        #expect(server.leases.count == 1)
+        #expect(server.leases.isEmpty, "the other one was only offered an address")
         let next = try #require(handle(server, Self.request(1, mac: Self.third)))
         #expect(Self.yiaddr(next) == ip)
         let fresh = self.server()
@@ -226,13 +231,14 @@ import Testing
         let ip = Self.yiaddr(offer)
         #expect(handle(server, Self.request(4, requested: ip)) == nil)
         #expect(server.leases.isEmpty)
-        let second = try #require(handle(server, Self.request(1, mac: Self.second)))
-        #expect(Self.yiaddr(second) != ip)
+        try lease(server, mac: Self.second, name: "x")
+        #expect(server.leases.map(\.ip) != [IPv4(ip.map(String.init).joined(separator: "."))!.description])
         clock.advance(79)
         #expect(server.leases.count == 1)
         clock.advance(1)
         #expect(server.leases.isEmpty)
         #expect(server.leaseFileText().isEmpty)
+        clock.advance(GuestOnlyDHCP.declineTime)
         let reused = try #require(handle(server, Self.request(1, mac: Self.third)))
         #expect(Self.yiaddr(reused) == ip)
         let inform = try #require(handle(server, Self.request(8, ciaddr: [192, 168, 233, 5])))
@@ -240,7 +246,7 @@ import Testing
         #expect(Self.yiaddr(inform) == [0, 0, 0, 0])
         #expect(Array(inform[30..<34]) == [192, 168, 233, 5])
         #expect(Self.options(inform)[3] == nil && Self.options(inform)[6] == [192, 168, 233, 1])
-        #expect(server.leases.count == 1)
+        #expect(server.leases.isEmpty)
     }
 
     /// A DNS query from `mac`/`source` to the server (or `to` another address), one question.
@@ -269,9 +275,91 @@ import Testing
     }
 
     /// DISCOVER, then REQUEST for the offered address.
-    private func lease(_ server: GuestOnlyDHCP, mac: [UInt8], name: String) throws {
-        let offer = try #require(handle(server, Self.request(1, mac: mac, hostname: name)))
-        _ = try #require(handle(server, Self.request(3, mac: mac, requested: Self.yiaddr(offer), hostname: name)))
+    private func lease(_ server: GuestOnlyDHCP, mac: [UInt8], name: String, port: Int = 0) throws {
+        let offer = try #require(handle(server, Self.request(1, mac: mac, hostname: name), port: port))
+        _ = try #require(handle(server, Self.request(3, mac: mac, requested: Self.yiaddr(offer), hostname: name), port: port))
+    }
+
+    private func addresses(_ server: GuestOnlyDHCP, _ name: String) throws -> [UInt8]? {
+        let reply = try #require(handle(server, Self.dnsQuery(name)))
+        return reply[42 + 3] & 15 == 5 ? nil : Self.aRecords(reply, question: name).map { $0[3] }
+    }
+
+    @Test func aNameAnswersForOneVM() throws {
+        let clock = Clock()
+        let server = server(clock: clock)
+        server.connect(1, process: 100); server.connect(2, process: 200); server.connect(3, process: 100)
+        try lease(server, mac: Self.first, name: "lima-db", port: 1)
+        try lease(server, mac: Self.second, name: "LIMA-db", port: 2)  // another VM claims it
+        #expect(try addresses(server, "lima-db") == [2])
+        try lease(server, mac: Self.third, name: "lima-db", port: 3)  // the first VM's other NIC
+        #expect(try addresses(server, "lima-db") == [2, 4])
+        // Renewing doesn't put the other one first, nor does a restart of the helper.
+        try lease(server, mac: Self.second, name: "lima-db", port: 2)
+        let again = self.server(clock: clock)
+        again.restore(DHCPLeases.parse(server.leaseFileText()))
+        #expect(try addresses(server, "lima-db") == [2, 4] && addresses(again, "lima-db") == [2, 4])
+        // Gone, as when it was deleted and made again: the name goes on to who is there.
+        server.disconnect(1); server.disconnect(3)
+        #expect(try addresses(server, "lima-db") == [3])
+    }
+
+    @Test func onlyOneLabelOfAHostNameCounts() throws {
+        let server = server()
+        try lease(server, mac: Self.first, name: "deb.debian.org")
+        #expect(try addresses(server, "deb.debian.org") == nil && addresses(server, "deb") == [2])
+        for name in ["wpad", "LocalHost", "-a", "a b", ".x", "x\u{85}ip_address=192.168.233.4", String(repeating: "a", count: 64)] {
+            #expect(GuestOnlyDHCP.dnsLabel(name) == "", "\(name)")
+        }
+        #expect(GuestOnlyDHCP.dnsLabel("ESP_12ab") == "ESP_12ab")
+        // As a file of an earlier version may have it.
+        let forged = "{\n\tname=x\u{85}ip_address=192.168.233.4\u{2028}hw_address=1,2:0:0:0:0:9\u{2028}}\n\tip_address=192.168.233.3\n\thw_address=1,2:0:0:0:0:8\n\tlease=0xffffffffff\n}\n"
+        let leases = DHCPLeases.parse(forged)
+        #expect(leases.map(\.ip) == ["192.168.233.3"])
+        let clock = Clock(), other = self.server(clock: clock)
+        other.restore(leases)
+        #expect(other.leases.map(\.name) == [""] && other.leases[0].expires == clock.read().addingTimeInterval(80))
+        #expect(DHCPLeases.parse("{\n\tip_address=elsewhere\n}\n").isEmpty)
+    }
+
+    @Test func aClientSpeaksOnlyForItself() throws {
+        let server = server()
+        try lease(server, mac: Self.first, name: "lima-db", port: 1)
+        for type: UInt8 in [1, 3, 4, 7, 8] {
+            var frame = Self.request(type, requested: [192, 168, 233, 2], hostname: "lima-x")
+            #expect(outcome(server, frame, port: 2, isForeign: true) == .ignored)
+            frame.replaceSubrange(6..<12, with: Self.second)
+            #expect(outcome(server, frame, port: 2) == .ignored)
+        }
+        #expect(try addresses(server, "lima-db") == [2])
+        // INFORM doesn't rename.
+        _ = try #require(handle(server, Self.request(8, hostname: "lima-x")))
+        #expect(try addresses(server, "lima-db") == [2])
+    }
+
+    @Test func offersEndAndOnePortCannotTakeAll() throws {
+        let clock = Clock()
+        let small = server(clock: clock)
+        for i in 1...4 { _ = try #require(handle(small, Self.request(1, mac: [2, 0, 0, 0, 1, UInt8(i)]), port: 1)) }
+        #expect(outcome(small, Self.request(1, mac: Self.second), port: 2) == .ignored, "taken; no other VM may answer")
+        #expect(small.leases.isEmpty && small.leaseFileText().isEmpty)
+        clock.advance(GuestOnlyDHCP.offerTime + 1)
+        #expect(handle(small, Self.request(1, mac: Self.second), port: 2) != nil)
+        small.disconnect(2)
+        #expect(handle(small, Self.request(1, mac: Self.third), port: 3).map(Self.yiaddr) == [192, 168, 233, 2])
+
+        let wide = GuestOnlyDHCP(subnet: IPv4Subnet(cidr: "192.168.233.0/24")!, serverIP: Self.serverIP, serverMAC: Self.serverMAC, reservations: [])
+        var got = 0
+        for i in 0..<200 {
+            let mac: [UInt8] = [2, 0, 0, 0, 2, UInt8(i)]
+            guard let offer = handle(wide, Self.request(1, mac: mac), port: 1) else { continue }
+            _ = handle(wide, Self.request(3, mac: mac, requested: Self.yiaddr(offer)), port: 1)
+            // Declining doesn't make room for more.
+            if i % 2 == 0 { _ = handle(wide, Self.request(4, mac: mac, requested: Self.yiaddr(offer)), port: 1) }
+            got += 1
+        }
+        #expect(got == GuestOnlyDHCP.portLimit)
+        #expect(handle(wide, Self.request(1, mac: Self.second), port: 2) != nil)
     }
 
     @Test func aNameWithSeveralLeasesAnswersEveryAddressLowestFirst() throws {
@@ -486,8 +574,8 @@ import Testing
     @Test func concurrentAllocation() {
         let server = server()
         DispatchQueue.concurrentPerform(iterations: 40) { index in
-            let frame = Self.request(1, mac: [2, 0, 0, 0, 0, UInt8(index)])
-            _ = frame.withUnsafeBytes { server.handle($0) }
+            let mac: [UInt8] = [2, 0, 0, 0, 0, UInt8(index)]
+            if let offer = handle(server, Self.request(1, mac: mac)) { _ = handle(server, Self.request(3, mac: mac, requested: Self.yiaddr(offer))) }
             _ = server.leases
             _ = server.leaseFileText()
         }
@@ -501,8 +589,7 @@ import Testing
         let clock = Clock()
         let server = server(clock: clock)
         _ = try #require(handle(server, Self.request(1)))
-        // The lease table has the address from the OFFER on; the history shows nothing was acknowledged.
-        #expect(server.leases.count == 1)
+        #expect(server.leases.isEmpty)
         var first = try #require(server.history.first)
         #expect(first.mac == "52:55:55:01:02:03")
         #expect(first.exchanges.map(\.message) == [.discover] && first.exchanges[0].reply == .offer)

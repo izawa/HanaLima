@@ -86,8 +86,9 @@ public struct ScenarioRecord: Equatable, Sendable, Identifiable {
     public let events: [Event]
     public let end: End?
 
-    /// Of the events in a run.
-    public static let eventLimit = 2000
+    /// Of the events in a run. The stations of one NIC get at most as many as are still free, so
+    /// half of them, and no VM can use up the others' share.
+    public static let eventLimit = 4000
     /// Of the runs of a network; the oldest go.
     public static let runLimit = 20
 
@@ -148,6 +149,7 @@ public final class ScenarioRecorder: @unchecked Sendable {
     private let failed: @Sendable (Error) -> Void
     // Only on the queue.
     private var count = 0
+    private var counts: [UUID: Int] = [:]
     private var omitted = 0
     private var hasFailed = false
 
@@ -164,11 +166,13 @@ public final class ScenarioRecorder: @unchecked Sendable {
     public func append(_ lines: [ScenarioRecord.Line]) {
         queue.async { [self] in
             for var line in lines {
-                if line.end == nil, count == ScenarioRecord.eventLimit { omitted += 1; continue }
+                let nic = line.connection?.station ?? line.handover?.station
+                if let nic, counts[nic, default: 0] >= ScenarioRecord.eventLimit - count { omitted += 1; continue }
                 line.end?.omitted = omitted
                 do {
                     try handle.write(contentsOf: Self.encoded(line))
                     count += 1
+                    if let nic { counts[nic, default: 0] += 1 }
                 } catch {
                     omitted += 1
                     if !hasFailed { failed(error) }

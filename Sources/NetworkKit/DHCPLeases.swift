@@ -10,9 +10,15 @@ public struct DHCPLease: Hashable, Sendable {
     public var expires: Date?
     /// The guest-only network whose netd granted it; nil for macOS's (vmnet) leases.
     public var network: String?
+    /// Netd's own note of which leases one VM holds.
+    var holder: String?
 
     public init(name: String, ip: String, hwAddress: String, expires: Date?, network: String? = nil) {
-        self.name = name; self.ip = ip; self.hwAddress = hwAddress; self.expires = expires; self.network = network
+        self.init(name: name, ip: ip, hwAddress: hwAddress, expires: expires, network: network, holder: nil)
+    }
+
+    init(name: String, ip: String, hwAddress: String, expires: Date?, network: String? = nil, holder: String?) {
+        self.name = name; self.ip = ip; self.hwAddress = hwAddress; self.expires = expires; self.network = network; self.holder = holder
     }
 
     /// The Lima instance name, if the hostname follows Lima's `lima-<name>` convention.
@@ -41,16 +47,17 @@ public enum DHCPLeases {
     public static func parse(_ text: String) -> [DHCPLease] {
         var leases: [DHCPLease] = []
         var fields: [String: String] = [:]
-        for raw in text.split(whereSeparator: \.isNewline) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
+        // By bytes: Swift's line ends include some that a guest can put into its host name.
+        for raw in text.utf8.split(separator: 10) {
+            let line = String(decoding: raw, as: UTF8.self).trimmingCharacters(in: .whitespaces)
             if line == "{" {
                 fields = [:]
             } else if line == "}" {
-                if let ip = fields["ip_address"] {
+                if let ip = fields["ip_address"], IPv4(ip) != nil {
                     let expires = fields["lease"].flatMap { UInt64($0.replacingOccurrences(of: "0x", with: ""), radix: 16) }
                         .map { Date(timeIntervalSince1970: TimeInterval($0)) }
                     leases.append(DHCPLease(name: fields["name"] ?? "", ip: ip,
-                                            hwAddress: fields["hw_address"] ?? "", expires: expires))
+                                            hwAddress: fields["hw_address"] ?? "", expires: expires, holder: fields["holder"]))
                 }
             } else if let eq = line.firstIndex(of: "=") {
                 fields[String(line[..<eq])] = String(line[line.index(after: eq)...])
@@ -59,7 +66,6 @@ public enum DHCPLeases {
         return leases
     }
 
-    /// The most recent lease of `instance` inside `subnet`.
     /// The address of a VM's NIC: the newest lease for its MAC, else one under the VM's name
     /// (a guest that identifies itself by a DUID leaves no MAC in the lease). With a MAC, a
     /// lease by name counts only if it has no MAC: one that has belongs to another NIC (two NICs
@@ -90,10 +96,16 @@ public enum DHCPLeases {
         return DHCPReservation.normalizedMAC(String(parts[1]))
     }
 
-    public static func address(of instance: String, in subnet: IPv4Subnet, leases: [DHCPLease]) -> String? {
-        leases
-            .filter { $0.limaInstance == instance && IPv4($0.ip).map(subnet.contains) == true }
-            .max { ($0.expires ?? .distantPast) < ($1.expires ?? .distantPast) }?
-            .ip
+    /// Of `leases`, those that `network` granted: its own netd's, or macOS's.
+    public static func granted(by network: VirtualNetwork, _ leases: [DHCPLease]) -> [DHCPLease] {
+        leases.filter { $0.network == (network.servesGuestDHCP ? network.name : nil) }
+    }
+
+    /// The most recent lease under the name of `instance` inside `subnet`. Nil while several
+    /// clients hold leases under it: any guest can call itself that.
+    public static func address(of instance: String, in subnet: IPv4Subnet, leases: [DHCPLease], at now: Date = .now) -> String? {
+        let named = leases.filter { $0.limaInstance == instance && IPv4($0.ip).map(subnet.contains) == true }
+        guard Set(named.filter { ($0.expires ?? .distantFuture) > now }.map(\.hwAddress)).count <= 1 else { return nil }
+        return named.max { ($0.expires ?? .distantPast) < ($1.expires ?? .distantPast) }?.ip
     }
 }

@@ -692,3 +692,12 @@ func aGatewayAllowListIsTreatedLikeABootScript(allow: String, same: Bool) throws
         #expect(TopologyPlanner.plan(spec, facts: f).problems.contains { $0.code == "CONFLICT" } == !hasNoShares)
     }
 }
+
+@Test func gatewayAllowTakesNamesAndAddressesOnly() {
+    for good in ["*", "example.com", "*.example.com", "10.9.8.7", "203.0.113.0/24", "localhost", "1.2.3.4.example", "1password.com", "xn--p1ai.xn--p1ai"] {
+        #expect(ProvisionExamples.isGatewayEntry(good), "\(good)")
+    }
+    for bad in ["", " ", "{{.Name}}", "a b", "a\nb", "300.1.1.1", "10.0.0.0/33", "a..b", ".a", "a.", "-a.b", "**", "*a.b", "1.2.3", String(repeating: "a.", count: 130) + "b"] {
+        #expect(!ProvisionExamples.isGatewayEntry(bad), "\(bad)")
+    }
+}

@@ -337,7 +337,7 @@ extension ProvisionExample {
         case .wifiStation:
             String(localized: "模擬の無線 LAN につないだ仮想マシンを、端末にします。wpa_supplicant を入れて wlan0 で自動でつなぎ、アドレスを DHCP で受け取ります。SSID とパスワードは、追加される項目 /etc/hanalima/wifi.conf で、アクセスポイントに合わせます。同じ項目で、端末が使える周波数帯と規格の上限、つながったままよりよい電波を探すかどうかとその間隔、802.11r を使うかも決められます。どの電波を選ぶかは、ゲストの Linux が決めます。このファイルは起動のたびに書き直されるので、ゲストの中では変えないでください。インターネットへの経路は変えません。無線 LAN につないでいない仮想マシンでは、設定ファイルを置くだけです。")
         case .gateway:
-            String(localized: "この VM を、ゲスト専用ネットワークの経路役にします。ネットワークの「ルーター」にこの VM のアドレスを指定すると、後ろの VM はこの VM を通って外に出て（この VM 自身の経路への NAT）、DNS もこの VM に聞きます。通せる先は /etc/hanalima/gateway.conf の許可リストだけです。ホスト名は、後ろの VM がこの VM で名前を引いたときに覚え（dnsmasq の nftset）、アドレスや CIDR はそのまま、「*」はすべて通します。落としたパケットは「hanalima-gateway」の前置きでログに残ります。nftables と dnsmasq を入れます。リストを変えたら「今すぐ実行」か再起動で反映します。")
+            String(localized: "この VM を、ゲスト専用ネットワークの経路役にします。ネットワークの「ルーター」にこの VM のアドレスを指定すると、後ろの VM はこの VM を通って外に出て（この VM 自身の経路への NAT）、DNS もこの VM に聞きます。通せる先も、引ける名前も、/etc/hanalima/gateway.conf の許可リストだけです。ホスト名は、後ろの VM がこの VM で名前を引いたときに覚えます（dnsmasq の nftset）。その下の名前も許すときは「*.example.com」のように書きます。アドレスや CIDR はそのまま、「*」はすべて通します。落としたパケットは「hanalima-gateway」の前置きでログに残ります。nftables と dnsmasq を入れます。リストを変えたら「今すぐ実行」か再起動で反映します。")
         }
     }
 }

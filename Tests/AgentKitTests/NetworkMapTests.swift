@@ -25,7 +25,7 @@ struct NetworkMapTests {
     private let demo = VirtualNetwork(name: "demo", mode: .shared, gateway: "192.168.200.1")
 
     @Test func wiresVMsToTheirNetworks() {
-        let lease = DHCPLease(name: "lima-guest1", ip: "10.20.0.11", hwAddress: "1,52:55:55:0:0:2", expires: .distantFuture)
+        let lease = DHCPLease(name: "lima-guest1", ip: "10.20.0.11", hwAddress: "1,52:55:55:0:0:2", expires: .distantFuture, network: "lab")
         let map = NetworkMap.build(
             instances: [vm("gateway", nics: [nic(lab, "52:55:55:00:00:01")]),
                         vm("guest1", nics: [nic(lab, "52:55:55:00:00:02")], usernet: false),
@@ -95,7 +95,7 @@ struct NetworkMapTests {
         // Switched from `lab`: its reservation, router and leases no longer say anything.
         var bench = lab
         bench.mode = .guestOnlyL2
-        let lease = DHCPLease(name: "lima-guest1", ip: "10.20.0.11", hwAddress: "1,52:55:55:0:0:2", expires: .distantFuture)
+        let lease = DHCPLease(name: "lima-guest1", ip: "10.20.0.11", hwAddress: "1,52:55:55:0:0:2", expires: .distantFuture, network: "lab")
         let map = NetworkMap.build(instances: [vm("gateway", nics: [nic(bench, "52:55:55:00:00:01")]),
                                                vm("guest1", nics: [nic(bench, "52:55:55:00:00:02")])],
                                    networks: [bench], limaNetworks: [], leases: [lease])

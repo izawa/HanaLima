@@ -175,6 +175,10 @@ import Testing
             let scenario = try LossScenario(tracks: [track])
             let recorder = try ScenarioRecorder(.init(date: .now, scenario: scenario, names: [:]), in: dir) { Issue.record($0) }
             recorder.append(Array(repeating: .init(connection: change), count: i == 24 ? 2003 : 1))
+            if i == 24 {
+                let other = ScenarioRecord.Connection(time: 0.2, isConnected: true, station: UUID(), stationAddress: "c", accessPoint: change.accessPoint, accessPointAddress: "b", frequency: 2412, signal: -30)
+                recorder.append([.init(connection: other)])
+            }
             recorder.append([.init(end: .init(time: 0.9, wasStopped: true))])
             recorder.deleteOldest()
             recorder.flush()
@@ -184,10 +188,10 @@ import Testing
         #expect(files.count == ScenarioRecord.runLimit)
         let file = try #require(files.first { $0.lastPathComponent == "\(last!.uuidString.lowercased()).jsonl" })
         var data = try Data(contentsOf: file)
-        #expect(ScenarioRecord(data)?.events.count == 2000 && ScenarioRecord(data)?.end?.omitted == 3)
+        #expect(ScenarioRecord(data)?.events.count == 2001 && ScenarioRecord(data)?.end?.omitted == 3, "one NIC's share is full, the other's isn't")
         // Cut off in the middle of a line.
         data.removeLast(10)
-        #expect(ScenarioRecord(data)?.events.count == 2000 && ScenarioRecord(data)?.end == nil)
+        #expect(ScenarioRecord(data)?.events.count == 2001 && ScenarioRecord(data)?.end == nil)
     }
 
     @Test func theSocketPathsAreShortEnough() {

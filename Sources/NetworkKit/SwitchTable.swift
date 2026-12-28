@@ -26,6 +26,9 @@ public struct SwitchTable: Sendable {
 
     private var owners: [UInt64: Int] = [:]
     private var learned: [Int: Learned] = [:]
+    /// The first source of each port, normally the VM's own NIC. Unlike a learned one it can't be
+    /// taken by sending from it on another port.
+    private var homes: [Int: UInt64] = [:]
     public var faults: FaultTable
     /// The mirror port (docs/17), or nil: it gets a copy of every frame and nothing else, and
     /// what it sends goes nowhere.
@@ -37,6 +40,7 @@ public struct SwitchTable: Sendable {
     /// port, or new, dropping the port's least recently heard source when it is full.
     public mutating func learn(_ mac: UInt64, on port: Int) {
         guard mac & 0x0100_0000_0000 == 0 else { return }
+        if homes[port] == nil, !isForeign(mac, on: port) { homes[port] = mac }
         if owners[mac] == port {
             guard let entry = learned[port], entry.first != mac, entry.others.last != mac else { return }
             learned[port]?.others.removeAll { $0 == mac }
@@ -72,12 +76,16 @@ public struct SwitchTable: Sendable {
         owners[mac] = nil
     }
 
+    /// Whether `mac` is the own one of another connected VM.
+    public func isForeign(_ mac: UInt64, on port: Int) -> Bool { homes.contains { $0.key != port && $0.value == mac } }
+
     /// Forgets a port that disconnected; returns the MACs it had.
     @discardableResult
     public mutating func forget(_ port: Int) -> [String] {
         let macs = macs(of: port)
         owners = owners.filter { $0.value != port }
         learned[port] = nil
+        homes[port] = nil
         return macs
     }
 

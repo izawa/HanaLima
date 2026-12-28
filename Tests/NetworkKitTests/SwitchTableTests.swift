@@ -28,6 +28,20 @@ import Testing
         #expect(table.deliveries(to: b, from: 1, ports: [1, 3], now: now).deliveries.isEmpty, "the owner disconnected")
     }
 
+    @Test func aPortsOwnMACStaysItsOwn() {
+        var table = SwitchTable()
+        table.learn(a, on: 1)
+        table.learn(b, on: 2)
+        table.learn(a, on: 2)  // sent by another VM: switched there, but not that one's
+        #expect(table.isForeign(a, on: 2) && !table.isForeign(a, on: 1) && !table.isForeign(b, on: 2))
+        // A client behind one VM moves to another, as a Wi-Fi station does.
+        table.learn(0x5255_5500_0009, on: 1)
+        table.learn(0x5255_5500_0009, on: 2)
+        #expect(!table.isForeign(0x5255_5500_0009, on: 2))
+        table.forget(1)
+        #expect(!table.isForeign(a, on: 2))
+    }
+
     /// docs/18 §8: a frame to every other port is decided for each destination on its own.
     @Test func floodedFramesGetAVerdictPerDestination() throws {
         let draws = Draws([0.1, 0.9, 0.2, 0.9])

@@ -158,7 +158,7 @@ public struct NetworkMap: Equatable, Sendable {
                             addresses.append(Address(ip: r.ip, source: .reservation))
                         }
                         if inst.isRunning, let subnet = net.subnet,
-                           let lease = DHCPLeases.address(mac: mac, instance: inst.name, in: subnet, leases: live),
+                           let lease = DHCPLeases.address(mac: mac, instance: inst.name, in: subnet, leases: DHCPLeases.granted(by: net, live)),
                            !addresses.contains(where: { $0.ip == lease.ip }) {
                             addresses.append(Address(ip: lease.ip, source: lease.byMAC ? .lease : .leaseByName))
                         }

@@ -389,9 +389,12 @@ public enum ProvisionExamples {
         ProvisionConfig(mode: .data, path: "/etc/hanalima/gateway.conf", content: #"""
         # HanaLima gateway: what the VMs behind this one may reach. One entry per line.
         #   a host name  - allowed once a VM resolves it through this gateway (every address it has)
+        #   *.a.name     - that name and every name below it
         #   an address or CIDR, e.g. 10.9.8.7 or 203.0.113.0/24
         #   *            - everything
-        # The VMs can always reach this gateway itself and each other. Save, then run this
+        # Only these names resolve through this gateway. The VMs can always reach the gateway
+        # itself and the others on their own network; list the CIDR of another network that
+        # this gateway is on to let them reach that one too. Save, then run this
         # example's script again ("Run now"), or just reboot the gateway.
         dl-cdn.alpinelinux.org
         archive.ubuntu.com
@@ -407,12 +410,34 @@ public enum ProvisionExamples {
         # address on that network as the network's "router": the VMs behind it then route
         # through it (NAT to this VM's own way out) and use it as their DNS, and reach only what
         # /etc/hanalima/gateway.conf allows. Host names are learned as the VMs resolve them here
-        # (dnsmasq's nftset), addresses and CIDRs go straight in, "*" allows everything. Dropped
-        # packets are logged with the prefix "hanalima-gateway". Runs at every boot: it installs
-        # once, then rewrites the rules only when the allow list or the interfaces changed.
+        # (dnsmasq's nftset), addresses and CIDRs go straight in, "*" allows everything. Other
+        # names don't resolve: a query alone could carry data out. Dropped packets are logged with
+        # the prefix "hanalima-gateway". Runs at every boot: it installs once, then rewrites the
+        # rules only when the allow list or the interfaces changed. Nothing is forwarded before
+        # the rules are in place.
         set -eu
         CONF=/etc/hanalima/gateway.conf
         [ -f "$CONF" ] || { echo "HanaLima example: $CONF is missing (the data entry of this example)" >&2; exit 1; }
+        rm -f /etc/sysctl.d/90-hanalima-gateway.conf   # earlier versions turned forwarding on at boot
+        nft list table inet hanalima >/dev/null 2>&1 || sysctl -w net.ipv4.ip_forward=0 >/dev/null
+
+        # The allow list, checked: "all", "net <CIDR>", "name <host>" or "under <host>" a line.
+        LIST=$(awk '
+          { gsub(/\r/, "") }
+          /^[ \t]*#/ || !NF { next }
+          $1 == "*" { print "all"; next }
+          $1 ~ /^[0-9.\/]+$/ {
+            slash = split($1, part, "/"); ok = (split(part[1], octet, ".") == 4) && slash <= 2
+            if (slash == 2 && (part[2] !~ /^[0-9]+$/ || part[2] + 0 > 32)) ok = 0
+            for (i = 1; i <= 4; i++) if (octet[i] !~ /^[0-9]+$/ || octet[i] + 0 > 255) ok = 0
+            print (ok ? "net " : "bad ") $1; next
+          }
+          {
+            name = tolower($1); kind = sub(/^\*\./, "", name) ? "under " : "name "
+            print ((name ~ /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/ && name !~ /\.\./) ? kind name : "bad " $1)
+          }' "$CONF")
+        printf '%s\n' "$LIST" | sed -n 's/^bad /HanaLima example: skipped, neither a host name nor an IPv4 address or CIDR: /p' >&2
+        all=0; printf '%s\n' "$LIST" | grep -qx all && all=1
 
         # The way out: the interface of the default route (Lima's NIC 0, or a bridged NIC).
         WAN=$(ip -4 route show default 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit }}')
@@ -435,13 +460,18 @@ public enum ProvisionExamples {
           echo "except-interface=lo"
           [ -n "$WAN" ] && echo "except-interface=$WAN"
           echo "no-resolv"
-          for s in $UPSTREAM; do echo "server=$s"; done
-          grep -v '^[[:space:]]*#' "$CONF" | awk 'NF { print $1 }' | while read -r entry; do
-            case $entry in
-              '*' | *[!A-Za-z0-9.-]* | [0-9]*.[0-9]*.[0-9]*.[0-9]*) ;;
-              *) echo "nftset=/$entry/4#inet#hanalima#allowed" ;;
-            esac
-          done
+          if [ "$all" = 1 ]; then
+            for s in $UPSTREAM; do echo "server=$s"; done
+          else
+            # Other names have no server, so they are refused.
+            printf '%s\n' "$LIST" | sort -u | while read -r kind name; do
+              case $kind in name | under) ;; *) continue ;; esac
+              for s in $UPSTREAM; do echo "server=/$name/$s"; done
+              echo "nftset=/$name/4#inet#hanalima#allowed"
+              # dnsmasq takes the names below along; this keeps them out.
+              [ "$kind" = under ] || printf '%s\n' "$LIST" | grep -qxF "under $name" || echo "local=/*.$name/"
+            done
+          fi
         } > "$DNSCONF.new"
 
         if ! command -v nft >/dev/null 2>&1 || ! command -v dnsmasq >/dev/null 2>&1; then
@@ -468,41 +498,30 @@ public enum ProvisionExamples {
         fi
         grep -q '^conf-dir=/etc/dnsmasq.d' /etc/dnsmasq.conf 2>/dev/null || echo 'conf-dir=/etc/dnsmasq.d,*.conf' >> /etc/dnsmasq.conf
 
-        # Forwarding, now and after reboots.
-        sysctl -w net.ipv4.ip_forward=1 >/dev/null
-        echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-hanalima-gateway.conf
-
         # The rules: one table, replaced as a whole when something changed (the learned
         # addresses start over then; the VMs re-learn them with their next lookup).
         NFT=/etc/hanalima/gateway.nft
-        all=0; nets=""
-        set -f   # "*" in the list must not become file names
-        for entry in $(grep -v '^[[:space:]]*#' "$CONF" | awk 'NF { print $1 }'); do
-          case $entry in
-            '*') all=1 ;;
-            [0-9]*.[0-9]*.[0-9]*.[0-9]*) nets="$nets${nets:+, }$entry" ;;
-          esac
-        done
-        set +f
+        nets=$(printf '%s\n' "$LIST" | awk '$1 == "net" { printf "%s%s", sep, $2; sep = ", " }')
         {
           echo "# Written by HanaLima's gateway example at every boot; edit $CONF instead."
           echo "table inet hanalima"
           echo "delete table inet hanalima"
           echo "table inet hanalima {"
           echo "  set allowed { type ipv4_addr; }"
-          [ -n "$nets" ] && echo "  set allowed_net { type ipv4_addr; flags interval; elements = { $nets } }"
+          [ -n "$nets" ] && echo "  set allowed_net { type ipv4_addr; flags interval; auto-merge; elements = { $nets } }"
           echo "  chain forward {"
           echo "    type filter hook forward priority filter; policy drop;"
           echo "    ct state established,related accept"
           echo "    ct state invalid drop"
           if [ -n "$WAN" ]; then
             echo "    iifname \"$WAN\" drop"
-            echo "    iifname != \"$WAN\" oifname != \"$WAN\" accept"
+            # Whichever interface it leaves by: another one may be on a LAN, whose machines
+            # must not reach the VMs, nor the VMs them.
             if [ "$all" = 1 ]; then
-              echo "    oifname \"$WAN\" accept"
+              echo "    accept"
             else
-              echo "    oifname \"$WAN\" ip daddr @allowed accept"
-              [ -n "$nets" ] && echo "    oifname \"$WAN\" ip daddr @allowed_net accept"
+              echo "    ip daddr @allowed accept"
+              [ -z "$nets" ] || echo "    ip daddr @allowed_net accept"
             fi
           fi
           echo "    limit rate 10/second log prefix \"hanalima-gateway drop: \""
@@ -516,11 +535,12 @@ public enum ProvisionExamples {
           echo "}"
         } > "$NFT.new"
         if ! cmp -s "$NFT.new" "$NFT" || ! nft list table inet hanalima >/dev/null 2>&1; then
+          nft -f "$NFT.new"
           mv "$NFT.new" "$NFT"
-          nft -f "$NFT"
         else
           rm -f "$NFT.new"
         fi
+        sysctl -w net.ipv4.ip_forward=1 >/dev/null
 
         # dnsmasq: on at boot, restarted when its config changed or it isn't running.
         if command -v systemctl >/dev/null 2>&1; then
@@ -533,6 +553,15 @@ public enum ProvisionExamples {
         echo "HanaLima gateway: out via ${WAN:-none}, VMs on ${LANS:-no interface yet}, DNS upstream $UPSTREAM"
         """#),
     ])
+
+    /// Whether the gateway's allow list takes `entry`; its script skips others.
+    public static func isGatewayEntry(_ entry: String) -> Bool {
+        if entry == "*" { return true }
+        if let match = entry.wholeMatch(of: /(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?/) {
+            return [match.1, match.2, match.3, match.4].allSatisfy { Int($0)! < 256 } && match.5.map { Int($0)! <= 32 } != false
+        }
+        return entry.utf8.count <= 253 && entry.wholeMatch(of: /(?:\*\.)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?/) != nil
+    }
 
     /// The two ends of a simulated Wi-Fi network (docs/35), with networkd for the addresses: its
     /// DHCP server needs no other package. A guest without the radio only gets the settings file.

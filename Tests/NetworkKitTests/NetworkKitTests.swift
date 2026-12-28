@@ -381,7 +381,9 @@ import Testing
             let duid = [DHCPLease(name: "lima-vm", ip: "10.0.0.7", hwAddress: id, expires: soon)]
             #expect(DHCPLeases.address(mac: "52:55:55:00:00:01", instance: "vm", in: subnet, leases: duid)! == ("10.0.0.7", false))
         }
-        #expect(DHCPLeases.address(mac: nil, instance: "vm", in: subnet, leases: leases)?.ip == "10.0.0.2")
+        // Several clients under the name: it doesn't tell which is the VM.
+        #expect(DHCPLeases.address(mac: nil, instance: "vm", in: subnet, leases: leases) == nil)
+        #expect(DHCPLeases.address(mac: nil, instance: "vm", in: subnet, leases: [leases[0]])?.ip == "10.0.0.4")
     }
 
     @Test func readsSystemLeaseFile() {

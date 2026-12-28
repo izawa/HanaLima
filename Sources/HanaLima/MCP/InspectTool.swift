@@ -530,7 +530,7 @@ struct InspectTool {
             [{name (a host name, not lima-<a declared VM>), vm (a declared VM with a NIC on this network)}] (at most \
             64); or ref and mode guestOnlyL2 alone (no cidr, router, range, aliases, NIC ip, or gateway VM on it); or \
             ref and existing alone. vm: ref (the VM's name, up to 76 characters), template, cpus, memoryGiB, diskGiB, \
-            usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts, CIDRs or \
+            usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts (*.name takes the names below along), IPv4 CIDRs or \
             *]}, provision [example ids], bootScript (shell script), portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
             proto: tcp}] (at most 32), faultDiskGiB (1-4096; an empty disk that takes faults, there from the first boot: help faults), wifi. \
             wireless (macOS 27; simulated, nothing leaves the Mac): ref (as for a network), ssid (1-32) and passphrase (8-63; letters, digits and ._-; it stays readable in the VMs' settings: make one up, never a real one), \

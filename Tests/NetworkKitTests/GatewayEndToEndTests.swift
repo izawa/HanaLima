@@ -67,7 +67,10 @@ struct GatewayEndToEndTests {
         #expect(try await sh(client, "ip route show default | grep -c lima0") == "1")
         #expect(try await sh(client, "ping -c 2 -W 2 \(routerIP) >/dev/null && echo ok") == "ok")
         // Names resolve through the gateway's dnsmasq; only the allowed host is reachable.
-        #expect(try await sh(client, "nslookup example.com \(routerIP) >/dev/null 2>&1 && echo ok") == "ok", "the gateway resolves everything")
+        #expect(try await sh(client, "nslookup dl-cdn.alpinelinux.org \(routerIP) >/dev/null 2>&1 && echo ok") == "ok")
+        for name in ["example.com", "x.dl-cdn.alpinelinux.org"] {
+            #expect(try await sh(client, "nslookup \(name) \(routerIP) >/dev/null 2>&1 && echo resolved || echo refused") == "refused", "\(name)")
+        }
         #expect(try await sh(client, "wget -qO- --timeout=15 http://dl-cdn.alpinelinux.org/alpine/MIRRORS.txt | head -c 4 | wc -c | tr -d ' '") == "4", "allowed host")
         #expect(try await sh(client, "wget -qO- --timeout=5 http://example.com >/dev/null 2>&1 && echo reached || echo blocked") == "blocked")
         #expect(try await sh(client, "ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 && echo reached || echo blocked") == "blocked")
@@ -79,7 +82,7 @@ struct GatewayEndToEndTests {
         _ = try await sh(gateway, "echo '*' | sudo tee -a /etc/hanalima/gateway.conf >/dev/null")
         let script = example.entries.first { $0.mode == .system }!.script
         for try await _ in lima.runner.lines(["shell", "--tty=false", gateway, "sudo", "sh", "-s"], input: Data(script.utf8)) {}
-        #expect(try await sh(gateway, "sudo nft list chain inet hanalima forward | grep -c 'oifname \"eth0\" accept'") == "1")
+        #expect(try await sh(gateway, "sudo nft list chain inet hanalima forward | grep -c '^[[:space:]]*accept'") == "1")
         #expect(try await sh(client, "wget -qO- --timeout=10 http://example.com >/dev/null 2>&1 && echo reached || echo blocked") == "reached")
 
         for vm in vms { _ = try await drain(lima.stop(vm)) }

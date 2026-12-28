@@ -242,7 +242,11 @@ final class GuestSwitch: @unchecked Sendable {
         responder?.leases.changed()
     }
 
-    func attach(_ port: GuestPort) { lock.withLock { ports[port.id] = port } }
+    /// `process`: the one at the other end of the connection.
+    func attach(_ port: GuestPort, process: Int32?) {
+        responder?.dhcp.connect(port.id, process: process)
+        lock.withLock { ports[port.id] = port }
+    }
 
     func detach(_ port: GuestPort) {
         let ended: NetworkObservation.Mirror? = lock.withLock {
@@ -252,6 +256,7 @@ final class GuestSwitch: @unchecked Sendable {
             defer { mirror = nil; table.mirror = nil }
             return mirror
         }
+        responder?.dhcp.disconnect(port.id)
         if let ended { log("mirror \(ended.id) ended: client \(port.id) disconnected") }
     }
 
@@ -266,11 +271,11 @@ final class GuestSwitch: @unchecked Sendable {
         // too, and a fault named by MAC finds a VM that just connected (docs/18). A blocked
         // port's frames then go nowhere, not even to the responder. The mirror port's frames go
         // nowhere at all; the mirror gets a copy of everything else as offered, blocked or not.
-        let decision: (blocked: Bool, copy: (GuestPort, FaultTable.Verdict)?)? = lock.withLock {
-            guard ports[source.id] != nil else { return (false, nil) }
+        let decision: (blocked: Bool, isForeign: Bool, copy: (GuestPort, FaultTable.Verdict)?)? = lock.withLock {
+            guard ports[source.id] != nil else { return (false, false, nil) }
             if table.mirror == source.id { return nil }
             table.learn(src, on: source.id)
-            return (table.isBlocked(source.id, now: now), mirrorCopy(from: source.id, now: now))
+            return (table.isBlocked(source.id, now: now), table.isForeign(src, on: source.id), mirrorCopy(from: source.id, now: now))
         }
         guard let decision else { return }
         if let (mirrorPort, verdict) = decision.copy { mirrorPort.deliver([UInt8](frame), verdict, now: now) }
@@ -279,7 +284,9 @@ final class GuestSwitch: @unchecked Sendable {
             return
         }
         if let responder {
-            if let reply = responder.dhcp.handle(frame) {
+            let outcome = responder.dhcp.handle(frame, from: source.id, isForeign: decision.isForeign)
+            if outcome == .ignored { return responder.leases.changed() }  // a RELEASE or a DECLINE among them
+            if case .reply(let reply) = outcome {
                 let (session, verdict, copy): (CaptureSession?, FaultTable.Verdict, (GuestPort, FaultTable.Verdict)?) = lock.withLock {
                     answered.add(reply.count)
                     return (capture, table.verdict(for: source.id, now: now), mirrorCopy(from: nil, now: now))
@@ -300,7 +307,6 @@ final class GuestSwitch: @unchecked Sendable {
             }
             return route.deliveries.compactMap { d in ports[d.port].map { ($0, d.verdict) } }
         }
-        if frame[12] == 0x08, frame[13] == 0x00 || frame[13] == 0x06 { responder?.leases.changed() }  // a RELEASE/DECLINE answers nothing
         guard !targets.isEmpty else { return }
         let bytes = [UInt8](frame)
         for (target, verdict) in targets { target.deliver(bytes, verdict, now: now) }
@@ -672,7 +678,9 @@ final class Relay: @unchecked Sendable {
         let port = GuestPort(id: id) { ready.signal() }
         portLock.withLock { self.port = port }
         log("client \(id) connected (guest-only)")
-        guestSwitch.attach(port)
+        var process: pid_t = 0
+        var size = socklen_t(MemoryLayout<pid_t>.size)
+        guestSwitch.attach(port, process: getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &process, &size) == 0 ? process : nil)
         Thread.detachNewThread { self.writeOutgoing(port) }
         let capacity = 65536
         let buf = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
