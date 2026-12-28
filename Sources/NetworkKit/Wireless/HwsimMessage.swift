@@ -32,6 +32,8 @@ public enum HwsimMessage {
     private static let noAck: UInt32 = 2, acknowledged: UInt32 = 4
     private static let headerLength = 20
     static let maxAttempts = 4
+    /// The longest frame mac80211 makes (IEEE80211_MAX_MPDU_LEN_VHT), and the most tries at one rate hwsim takes.
+    static let longestFrame = 11454, maxTries = 11
 
     /// Nil for anything that isn't a complete transmission: the guest is not trusted.
     public static func transmission(_ m: [UInt8]) -> Transmission? {
@@ -50,13 +52,13 @@ public enum HwsimMessage {
             case .cookie where value.count == 8: cookie = Array(value)
             case .txInfo where value.count == 2 * maxAttempts:
                 attempts = stride(from: value.startIndex, to: value.endIndex, by: 2)
-                    .map { Attempt(index: Int(Int8(bitPattern: m[$0])), count: Int(m[$0 + 1])) }
+                    .map { Attempt(index: Int(Int8(bitPattern: m[$0])), count: min(Int(m[$0 + 1]), maxTries)) }
             default: break
             }
             at += (length + 3) & ~3
         }
         // The shortest frame is an acknowledgement (10 bytes); the first address is the receiver.
-        guard let radio, let frame, frame.count >= 10, let flags, let attempts, let cookie, let frequency else { return nil }
+        guard let radio, let frame, (10...longestFrame).contains(frame.count), let flags, let attempts, let cookie, let frequency else { return nil }
         return Transmission(radio: radio, frame: frame, flags: flags, attempts: attempts, cookie: cookie, frequency: frequency)
     }
 

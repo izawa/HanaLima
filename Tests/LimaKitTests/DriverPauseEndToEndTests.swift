@@ -44,8 +44,9 @@ struct DriverPauseEndToEndTests {
         #expect(throws: DriverControl.Failure.self) { try control(.pause, dir) }
         try await Task.sleep(for: .seconds(65))
         // The driver closes guest agent connections rather than refusing GuestAgentConn, which
-        // Lima would log as an error every 2 s or so.
-        #expect(count("Failed to get guest agent connection", in: haLog) == refusalsBefore)
+        // Lima would log as an error every 2 s or so. One line can still come (seen once in four
+        // runs), so this only rules out the repeated ones.
+        #expect(count("Failed to get guest agent connection", in: haLog) <= refusalsBefore + 1)
         #expect(try control(.resume, dir).state == "running")
 
         // Same boot; the clock (65 s behind) is corrected by Lima's time sync within ~20 s.

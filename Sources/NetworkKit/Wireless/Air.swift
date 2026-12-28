@@ -105,6 +105,12 @@ public struct Air: Sendable {
     /// For one guest, whose driver has at most 200 frames for each radio without an answer.
     static let queueLimit = 1024
     private static let addressLimit = 64, radioLimit = 4, linkLimit = 4096
+    /// The frequencies one guest may have frames on at a time. A radio needs one, and others while it scans.
+    static let frequencyLimit = 16
+    /// How long a frame is tried: the lifetime 802.11 gives it (512 TU). Otherwise one guest could hold a frequency for long.
+    static let frameLifetime = 512 * 1024.0
+    /// An address belongs to the NIC that uses it until it has been silent for this long.
+    static let addressHold = 10e6
 
     /// Those set by hand. A scenario covers them while it runs, and leaves them as they are.
     public private(set) var losses: LossTable
@@ -113,6 +119,8 @@ public struct Air: Sendable {
     public private(set) var statistics: [Link: LinkStatistics] = [:]
     private var ports: [PortID: Port] = [:]
     private var owners: [MACBytes: Radio] = [:]
+    /// When the owner last sent from the address.
+    private var lastSent: [MACBytes: Double] = [:]
     private var channels: [UInt32: Channel] = [:]
     private var associations = AssociationTable()
     private var handovers = HandoverMeter()
@@ -262,11 +270,11 @@ public struct Air: Sendable {
     public mutating func submit(_ transmission: HwsimMessage.Transmission, from port: PortID, now: Double) -> [Output] {
         let out = advance(to: now)
         guard ports[port] != nil else { return out }
-        learn(transmission, from: port, at: now)
         let frequency = transmission.frequency
-        guard WiFiBand(frequency: frequency) != nil, channels.values.reduce(0, { $0 + ($1.waiting[port]?.count ?? 0) }) < Self.queueLimit else {
+        guard WiFiBand(frequency: frequency) != nil, hasRoom(for: port, on: frequency) else {
             return out + [answer(transmission, to: port, acknowledged: false, attempts: transmission.attempts, signal: RadioModel.noise)]
         }
+        learn(transmission, from: port, at: now)
         var channel = channels.removeValue(forKey: frequency) ?? Channel()
         if channel.waiting[port] == nil { channel.turns.append(port) }
         channel.waiting[port, default: Queue()].append(transmission)
@@ -274,6 +282,16 @@ public struct Air: Sendable {
         channels[frequency] = channel
         if isIdle { startNext(on: frequency, at: now) }
         return out
+    }
+
+    private func hasRoom(for port: PortID, on frequency: UInt32) -> Bool {
+        var frames = 0, others = 0
+        for (f, channel) in channels {
+            let waiting = channel.waiting[port]?.count ?? 0
+            frames += waiting
+            if f != frequency, waiting > 0 || channel.sending?.sender == port { others += 1 }
+        }
+        return frames < Self.queueLimit && others < Self.frequencyLimit
     }
 
     /// Finishes what is over by `now`, in the order in which it ends, and starts what waited for it.
@@ -295,8 +313,9 @@ public struct Air: Sendable {
             let port = channel.turns.remove(at: turn)
             channel.turns.append(port)
             channel.sending = exchange(channel.waiting[port]!.removeFirst(), from: port, at: time)
+            channels[frequency] = channel
         }
-        channels[frequency] = channel
+        // Otherwise nothing is on the air or waits there, and the frequency is forgotten.
     }
 
     private mutating func outputs(of done: Exchange) -> [Output] {
@@ -304,7 +323,8 @@ public struct Air: Sendable {
         if let sender = done.sender {
             let frame = WiFiFrame(bytes: done.transmission.frame)
             // Not of an address that has been forgotten since: nothing would clear it away again.
-            if let address = frame.transmitter, owners[address]?.port == sender {
+            // Nor of a receiver that got it and has been forgotten.
+            if let address = frame.transmitter, owners[address]?.port == sender, !done.acknowledged || owners[frame.receiver] != nil {
                 associations.sent(frame, frequency: done.transmission.frequency, acknowledged: done.acknowledged, at: done.end)
                 noteChanges(at: done.end)
                 if done.acknowledged { noteHandover(frame, frequency: done.transmission.frequency, at: done.end) }
@@ -354,9 +374,9 @@ public struct Air: Sendable {
         var tries = 0, delivered = false, used: PHYRate?
         // Without an acknowledgement to wait for, a frame is sent once.
         let limit = t.wantsAck ? Int.max : 1
-        for step in plan where !out.acknowledged && tries < limit {
+        for step in plan where !out.acknowledged && tries < limit && out.end - start < Self.frameLifetime {
             var here = 0
-            while here < min(step.tries, limit), !out.acknowledged {
+            while here < min(step.tries, limit), !out.acknowledged, out.end - start < Self.frameLifetime {
                 here += 1
                 out.end += step.rate.airtime(bytes: t.frame.count)
                 guard draw(RadioModel.chance(signal: there, step.rate, bytes: t.frame.count)) else { continue }
@@ -448,6 +468,9 @@ public struct Air: Sendable {
         let frame = WiFiFrame(bytes: t.frame)
         guard let sender = frame.transmitter, !sender.isGroup else { return }
         let radio = Radio(port: port, address: t.radio)
+        // As on real air, a frame that only claims the address doesn't take the owner's traffic away.
+        if let owner = owners[sender], owner.port != port, now - lastSent[sender, default: 0] < Self.addressHold { return }
+        lastSent[sender] = now
         if owners[sender] != radio {
             owners[sender] = radio
             choices = [:]
@@ -469,13 +492,14 @@ public struct Air: Sendable {
         handovers.forget(address)
         noteChanges(at: now)
         owners[address] = nil
+        lastSent[address] = nil
         choices = choices.filter { $0.key.from != address && $0.key.to != address }
     }
 }
 
 /// First in, first out, without moving the rest at each step.
 private struct Queue: Sendable {
-    private var items: [HwsimMessage.Transmission] = []
+    private var items: [HwsimMessage.Transmission?] = []
     private var head = 0
     var count: Int { items.count - head }
     var isEmpty: Bool { count == 0 }
@@ -485,6 +509,7 @@ private struct Queue: Sendable {
             head += 1
             if head == items.count || head >= 256 { items.removeFirst(head); head = 0 }
         }
-        return items[head]
+        // Not kept until the array moves on: many frames of a guest would add up.
+        return items[head].take()!
     }
 }

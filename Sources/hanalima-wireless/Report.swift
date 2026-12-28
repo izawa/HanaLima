@@ -4,6 +4,14 @@ import WirelessKit
 
 /// The state of a network as text.
 enum Report {
+    /// Without what a terminal would obey: a scenario file or a VM's name may come from someone else.
+    static func printable(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { c in
+            let isCommand = switch c.properties.generalCategory { case .control: c != "\n"; case .format: true; default: false }
+            return isCommand ? "\u{FFFD}" : c
+        }))
+    }
+
     static func text(_ name: String, _ id: UUID, _ board: WirelessBoard) -> String {
         var out = "\(name)  \(id.uuidString.lowercased())\ndefault loss \(decimal(board.defaultLoss)) dB\n"
         if let s = board.scenario {

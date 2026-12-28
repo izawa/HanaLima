@@ -94,7 +94,7 @@ public struct WirelessNetwork: Codable, Equatable, Sendable, Identifiable {
 /// (4 bytes, big-endian). The first each way is JSON; after that, hwsim's messages as they are.
 public enum WirelessRelay {
     public static let version = 1
-    /// Larger than any message of hwsim's, whose frames are at most 11454 bytes.
+    /// Larger than any message of hwsim's.
     public static let longestMessage = 65536
 
     public struct Hello: Codable, Sendable {
