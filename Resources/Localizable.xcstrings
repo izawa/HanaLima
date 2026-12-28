@@ -5609,18 +5609,34 @@
         }
       }
     },
-    "Mac のフォルダを共有しています（または、設定を読めません）": {
+    "Mac のフォルダを共有しています（%@、書き込み可）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "it shares Mac folders (or its settings can’t be read)"
+            "value": "it shares a Mac folder (%@, writable)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac のフォルダを共有しています（または、設定を読めません）"
+            "value": "Mac のフォルダを共有しています（%@、書き込み可）"
+          }
+        }
+      }
+    },
+    "Mac のフォルダを共有しています（%@、読み取り専用）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "it shares a Mac folder (%@, read-only)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のフォルダを共有しています（%@、読み取り専用）"
           }
         }
       }

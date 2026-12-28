@@ -569,10 +569,12 @@
 
 ## AppModel（Sources/HanaLima/MCP/AppModel+AgentReach.swift:5）
 
-- 16　文字列　Mac のフォルダを共有しています（または、設定を読めません） ／ it shares Mac folders (or its settings can’t be read)
-- 17　文字列　AI が付けていない NIC があります（…） ／ it has a NIC that AI didn’t add (…)
-- 18　文字列　AI が外した NIC 0 が付いています ／ NIC 0, which AI had removed, is attached
-- 19　文字列　AI が作っていない無線 LAN につながっています ／ it is on a Wi-Fi network that AI didn’t make
+- 16　文字列　Mac のフォルダを共有しています（…、書き込み可） ／ it shares a Mac folder (…, writable)
+- 17　文字列　Mac のフォルダを共有しています（…、読み取り専用） ／ it shares a Mac folder (…, read-only)
+- 18　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
+- 19　文字列　AI が付けていない NIC があります（…） ／ it has a NIC that AI didn’t add (…)
+- 20　文字列　AI が外した NIC 0 が付いています ／ NIC 0, which AI had removed, is attached
+- 21　文字列　AI が作っていない無線 LAN につながっています ／ it is on a Wi-Fi network that AI didn’t make
 
 ## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
 
@@ -699,7 +701,7 @@
 
 ## FileTransfer（Sources/LimaKit/FileTransfer.swift:6）
 
-- 223　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
+- 229　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
 
 ## InstallerFixup（Sources/LimaKit/InstallerFixup.swift:7）
 

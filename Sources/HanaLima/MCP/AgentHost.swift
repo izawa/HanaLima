@@ -147,7 +147,9 @@ final class AgentHost {
         }
         // Whether these need approval depends on the VMs' settings, which a terminal may have changed.
         if [ToolCatalog.vm.name, ToolCatalog.exec.name, ToolCatalog.fault.name].contains(request.tool),
-           await model.refreshAndReadList() == nil {
+           await model.refreshAndReadList() == nil,
+           // A key already used files nothing new: it gets its job, or the conflict.
+           !agentState.jobs.jobs.contains(where: { $0.key == request.arguments["key"]?.stringValue }) {
             return AgentResponse(text: "can't read the VMs from Lima now; nothing was done, try again", isError: true)
         }
         guard session == deviceJobs.generation else { return turnedOff }

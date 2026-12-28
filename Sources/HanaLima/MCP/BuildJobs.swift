@@ -371,14 +371,16 @@ final class BuildJobs {
         state.jobs.finish(id)
     }
 
+    private static let replaced = "it isn't the VM this build made (deleted and made again?); not started"
     private static func reach(_ vm: TopologyPlan.PlannedVM) -> AgentState.Reach {
         .init(usernet: vm.keepsUsernet, networks: vm.nics.map(\.network))
     }
 
     /// Whether the VM reaches only what its declaration says: Lima's `_config` can add to it, and so can the person.
-    private func isAsDeclared(_ inst: LimaInstance, _ vm: TopologyPlan.PlannedVM) -> Bool {
+    /// `booted`: its boot with NIC 0 is over.
+    private func isAsDeclared(_ inst: LimaInstance, _ vm: TopologyPlan.PlannedVM, booted: Bool = false) -> Bool {
         var made = Self.reach(vm)
-        made.usernet = vm.startsWithUsernet
+        if !booted { made.usernet = vm.startsWithUsernet }
         return AgentReach.gains(of: inst, made: made, networks: model.virtualNetworks, ownsWireless: state.ownsWireless).isEmpty
     }
 
@@ -389,10 +391,11 @@ final class BuildJobs {
         guard let client = model.client else { return "not found" }
         // Settings may have changed since it was made: other VMs were made in between.
         guard let inst = await model.refreshAndReadList()?.first(where: { $0.name == vm.name }) else { return "not found, or Lima's list can't be read; not started" }
-        guard isAsDeclared(inst, vm) else { return "it shares Mac folders, has a NIC that wasn't declared, or its config can't be read; not started" }
+        guard let id = model.metadata[vm.name]?.id, let made = state.ownedVMs[id] else { return Self.replaced }
+        guard isAsDeclared(inst, vm, booted: made.bootstrapped == true) else { return "it shares Mac folders, has a NIC that wasn't declared, or its config can't be read; not started" }
         let isolate = vm.bootstrapUsernet && inst.usesUsernet
         // NIC 0 already off: an earlier build removed it, even if it ended before recording that.
-        if vm.bootstrapUsernet && !inst.usesUsernet, let id = model.metadata[vm.name]?.id { state.markBootstrapped(id) }
+        if vm.bootstrapUsernet && !inst.usesUsernet { state.markBootstrapped(id) }
         if !inst.isRunning, let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start: \(error)" }
         guard isolate else { return nil }
         if let error = await model.perform(.stop, on: vm.name, client.stop(vm.name)) { return "stop after the first boot: \(error)" }
@@ -403,8 +406,9 @@ final class BuildJobs {
         guard let isolated = await model.refreshAndReadList()?.first(where: { $0.name == vm.name }), !isolated.usesUsernet else {
             return "NIC 0 is still attached after removing it (Lima's _config/override.yaml?); not started again"
         }
-        guard isAsDeclared(isolated, vm) else { return "it got a share or a NIC that wasn't declared during the first boot; not started again" }
-        if let id = model.metadata[vm.name]?.id { state.markBootstrapped(id) }
+        guard model.metadata[vm.name]?.id == id else { return Self.replaced }
+        guard isAsDeclared(isolated, vm, booted: true) else { return "it got a share or a NIC that wasn't declared during the first boot; not started again" }
+        state.markBootstrapped(id)
         if let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start without NIC 0: \(error)" }
         return nil
     }

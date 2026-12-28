@@ -25,8 +25,8 @@ struct AgentReachTests {
         #expect(try gains(vm(nics: ["inner"]), made).isEmpty)
         #expect(try gains(vm(), made).isEmpty, "less is fine")
         #expect(try gains(vm(nics: ["inner", "lab", "nat", "vzNAT"]), made) == [.network("lab"), .network("nat"), .network("vzNAT")])
-        #expect(try gains(vm(config: #"{"mounts":[{"location":"/Users/a"}]}"#), made) == [.shares, .nic0])
-        #expect(try gains(vm(config: "null"), made).contains(.shares), "unreadable")
+        #expect(try gains(vm(config: #"{"mounts":[{"location":"/Users/a"}]}"#), made) == [.share("/Users/a", writable: false), .nic0])
+        #expect(try gains(vm(config: "null"), made).contains(.unreadable), "unreadable")
         #expect(try gains(vm(config: "{}"), .init(usernet: true, networks: [])).isEmpty)
         let air = #"{"vmOpts":{"hanalima":{"wireless":{"network":"6F1C1C0E-6A0B-4F0E-9C38-0F2B0E3C1A11","mac":"02:00:00:00:00:01"}}}}"#
         #expect(try gains(vm(config: air), .init(usernet: true, networks: [])) == [.wireless])
@@ -36,7 +36,7 @@ struct AgentReachTests {
     @Test func ledgersWithoutTheDeclaration() throws {
         #expect(try gains(vm(nics: ["inner", "lab"], config: "{}"), nil).isEmpty)
         #expect(try gains(vm(nics: ["nat"], config: "{}"), nil) == [.network("nat")])
-        #expect(try gains(vm(config: #"{"mounts":[{"location":"/x"}]}"#), nil) == [.shares])
+        #expect(try gains(vm(config: #"{"mounts":[{"location":"/x"}]}"#), nil) == [.share("/x", writable: false)])
         let old = #"{"id":"6F1C1C0E-6A0B-4F0E-9C38-0F2B0E3C1A11","name":"a","job":"j1"}"#
         #expect(try JSONDecoder().decode(AgentState.LedgerVM.self, from: Data(old.utf8)).reach == nil)
     }

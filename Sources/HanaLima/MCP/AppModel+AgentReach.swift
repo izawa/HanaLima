@@ -13,7 +13,9 @@ extension AppModel {
 
     static func text(_ gain: AgentReach.Gain) -> String {
         switch gain {
-        case .shares: String(localized: "Mac のフォルダを共有しています（または、設定を読めません）")
+        case .share(let path, true): String(localized: "Mac のフォルダを共有しています（\(path)、書き込み可）")
+        case .share(let path, false): String(localized: "Mac のフォルダを共有しています（\(path)、読み取り専用）")
+        case .unreadable: String(localized: "設定を読めないので、確かめられません")
         case .network(let name): String(localized: "AI が付けていない NIC があります（\(name)）")
         case .nic0: String(localized: "AI が外した NIC 0 が付いています")
         case .wireless: String(localized: "AI が作っていない無線 LAN につながっています")

@@ -106,8 +106,9 @@ public enum FileTransfer {
         let roots = Set(shared.map { $0[0] })
         func touches(_ url: URL) -> Bool {
             let chain = FolderID.chain(of: url)
-            guard let own = chain.first else { return false }
-            return !roots.isDisjoint(with: FolderID.passed(resolving: url)) || shared.contains { $0.contains(own) }
+            // Also when it leads nowhere now: a link in a share can be pointed elsewhere.
+            if !roots.isDisjoint(with: FolderID.passed(resolving: url)) { return true }
+            return chain.first.map { own in shared.contains { $0.contains(own) } } ?? false
         }
         var pending = [item], seen = Set<FolderID>()
         while let next = pending.popLast() {
@@ -126,11 +127,16 @@ public enum FileTransfer {
     private struct FolderID: Hashable {
         let device: dev_t, inode: ino_t
 
+        /// By bytes, as the kernel splits: "/" and a combining mark after it are one Character.
+        private static func names(_ path: String) -> [String] {
+            path.utf8.split(separator: UInt8(ascii: "/")).map { String(decoding: $0, as: UTF8.self) }
+        }
+
         /// Every folder that decides where `url` leads: those above it, and those above each link on
         /// the way, since who can write there can change the link.
         static func passed(resolving url: URL) -> Set<FolderID> {
             var ids = Set<FolderID>(), at = "/", links = 0
-            var rest = url.standardizedFileURL.path.split(separator: "/").map(String.init)
+            var rest = names(url.path)
             while !rest.isEmpty {
                 let name = rest.removeFirst()
                 if name == "." { continue }
@@ -140,7 +146,7 @@ public enum FileTransfer {
                 links += 1
                 ids.formUnion(chain(of: URL(filePath: at)))
                 if target.hasPrefix("/") { at = "/" }
-                rest = target.split(separator: "/").map(String.init) + rest
+                rest = names(target) + rest
             }
             return ids.union(chain(of: url))
         }
