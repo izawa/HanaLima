@@ -71,7 +71,8 @@ public enum WirelessRunReport {
         case nil: ("failed", "cutOff: the network's helper ended before the scenario did")
         }
         let moves = WirelessInspection.Moves(record)
-        return JobTargetResult(target: network, outcome: outcome, message: "\(how); moves=\(moves.count) maxUp_ms=\(moves.up) maxDown_ms=\(moves.down); "
+        return JobTargetResult(target: network, outcome: outcome, message: "\(how); moves=\(moves.count) maxUp_ms=\(moves.up) maxDown_ms=\(moves.down)"
+            + (record.end.map { $0.omitted > 0 ? " (\($0.omitted) events weren't recorded: there may be more)" : "" } ?? "") + "; "
             + "events: inspect wireless, query \(record.id.uuidString.lowercased())")
     }
 }

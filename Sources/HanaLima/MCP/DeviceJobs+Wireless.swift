@@ -26,7 +26,7 @@ extension DeviceJobs {
                 let network = try WirelessInspection.find(command.network, among: try WirelessNetwork.all().networks)
                 let (work, summary) = try await plan(command.action, network)
                 return (.wireless(network, work), "wireless \(summary) in \(network.name)", true)
-            } catch let failure as Failure { throw failure } catch { throw Failure.invalid(error.localizedDescription) }
+            } catch { throw Failure.invalid(Self.message(error)) }
         }
     }
 
@@ -39,7 +39,7 @@ extension DeviceJobs {
             let value = WirelessInspection.number(dB ?? network.defaultLoss)
             return (.loss(from: from, to: to, dB: dB, oneWay: oneWay, changes: changes), "loss \(from) \(oneWay ? "->" : "<->") \(to) \(value) dB")
         case .run(let draft):
-            let scenario = try draft.resolved(await radios(network.id))
+            let scenario = try draft.resolved(try await radios(network.id))
             guard running == nil else { throw WirelessRefusal.scenarioRunning }
             return (.run(draft, scenario: scenario), "run \(WirelessInspection.number(scenario.duration)) s")
         case .stop(let run):
@@ -49,8 +49,19 @@ extension DeviceJobs {
     }
 
     /// The VMs as Lima has them now: a terminal may have changed them.
-    private func radios(_ network: UUID) async -> Radios {
-        Radios(of: network, among: await model.refreshAndReadList() ?? model.instances)
+    private func radios(_ network: UUID) async throws -> Radios {
+        guard let vms = await model.refreshAndReadList() else { throw Failure.invalid("can't read the VMs from Lima now; nothing was changed, try again") }
+        return Radios(of: network, among: vms)
+    }
+
+    /// In English, and without a path of the Mac.
+    private static func message(_ error: Error) -> String {
+        if case Failure.invalid(let message) = error { return message }
+        let text = error.localizedDescription
+        guard error is WirelessRefusal || error is LossScenario.Problem || (error is NetdControl.Failure && !text.contains("/")) else {
+            return "the network's helper can't be started or reached; the user can look at the network in HanaLima (Networks)"
+        }
+        return text
     }
 
     /// The scenario that runs. Starts the helper if need be.
@@ -79,14 +90,14 @@ extension DeviceJobs {
                 _ = try await change { try await $0.ask(network.id, changes) }
                 done("set until the network's helper ends (soon after its last VM stops); the user can save it in the app")
             case .run(let draft, let scenario):
-                let radios = await radios(network.id)
+                let radios = try await radios(network.id)
                 guard try draft.resolved(radios).tracks == scenario.tracks else { throw Failure.invalid(Self.stale) }
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
                 do {
                     try await change { try await $0.run(scenario, names: radios.names, in: network.id) }
                 } catch {
-                    // It may have started although its answer got lost.
-                    guard (try? await self.scenario(in: network.id)) == scenario.id else { throw error }
+                    // It may have started, and even ended, although its answer got lost: one that is refused leaves no record.
+                    guard await Self.record(of: scenario.id, in: network.id) != nil else { throw error }
                 }
                 state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s")
                 await follow(scenario.id, in: network, jobID: jobID)
@@ -95,10 +106,8 @@ extension DeviceJobs {
                 try await change { try await $0.stopScenario(run, in: network.id) }
                 done("stopped; the losses are what they were before")
             }
-        } catch Failure.invalid(let message) {
-            fail(jobID, network.name, message)
         } catch {
-            fail(jobID, network.name, (error as? WirelessRefusal)?.localizedDescription ?? FaultInspection.reason(error.localizedDescription))
+            fail(jobID, network.name, Self.message(error))
         }
     }
 
@@ -118,7 +127,13 @@ extension DeviceJobs {
                 guard let record = await Self.record(of: run, in: network.id) else {
                     return state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "unverified", message: "it's over, but its record can't be read"))
                 }
-                return state.jobs.record(jobID, WirelessRunReport.result(record, network: network.name))
+                var result = WirelessRunReport.result(record, network: network.name)
+                if result.outcome == "done" {
+                    // The note: `job` leaves out the messages of what went well, unless asked for.
+                    result.message.map { state.jobs.setNote(jobID, $0) }
+                    result.message = nil
+                }
+                return state.jobs.record(jobID, result)
             }
             silent = answer == nil ? silent + 1 : 0
             if silent == 10 {

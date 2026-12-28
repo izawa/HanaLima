@@ -352,7 +352,7 @@ struct MCPEndToEndTests {
 }
 
 extension MCPEndToEndTests {
-    /// The losses and scenarios of a simulated Wi-Fi network, whose VMs needn't run for it. About 40 seconds.
+    /// The losses and scenarios of a simulated Wi-Fi network, whose VMs needn't run for it. About 20 seconds.
     @Test(.timeLimit(.minutes(5)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
     func changesTheLossesOfAWirelessNetwork() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -361,21 +361,25 @@ extension MCPEndToEndTests {
         let limactl = try locateLima(), vms = ["hanalima-e2e-ma", "hanalima-e2e-mb"], air = "hanalima-e2e-air"
         let helpers = app.appending(path: "Contents/Helpers")
         let lima = ProcessInfo.processInfo.environment.merging(["LIMA_DRIVERS_PATH": helpers.appending(path: "HanaLimaDriver.app/Contents/MacOS").path]) { _, new in new }
+        var made: [String] = [], hasAir = false
         @discardableResult func wireless(_ arguments: String...) throws -> String {
             let result = try run(helpers.appending(path: "hanalima-wireless"), arguments, timeout: 60)
             try require(result.status == 0, "\(arguments): \(result.text)")
             return result.text
         }
         defer {
-            for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], environment: lima, timeout: 60) }
-            _ = try? wireless("delete", air)
+            for vm in made { _ = try? run(limactl, ["delete", "--force", vm], environment: lima, timeout: 60) }
+            if hasAir { _ = try? wireless("delete", air) }
         }
+        try require(try Set(existingVMs(limactl)).isDisjoint(with: vms), "delete \(vms) first")
         for vm in vms {
-            let made = try run(limactl, ["create", "--tty=false", "--name", vm, "--vm-type", "hanalima", "--cpus", "1", "--memory", "1", "--disk", "10", "--mount-none", "template:alpine"],
+            made.append(vm)
+            let created = try run(limactl, ["create", "--tty=false", "--name", vm, "--vm-type", "hanalima", "--cpus", "1", "--memory", "1", "--disk", "10", "--mount-none", "template:alpine"],
                                environment: lima, timeout: 120)
-            try require(made.status == 0, made.text)
+            try require(created.status == 0, created.text)
         }
         try wireless("create", air)
+        hasAir = true
         for vm in vms { try wireless("attach", air, vm) }
 
         try? files.removeItem(at: home)

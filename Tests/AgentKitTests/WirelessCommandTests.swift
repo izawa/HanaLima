@@ -49,5 +49,6 @@ import WirelessKit
         #expect(done.outcome == "done" && done.message == "completed after 30 s; moves=0 maxUp_ms=- maxDown_ms=-; events: inspect wireless, query \(scenario.id.uuidString.lowercased())")
         #expect(try result(#"{"end":{"time":4.52,"wasStopped":true,"omitted":0}}"#).message?.hasPrefix("stopped after 4.5 s") == true)
         #expect(try result(nil).outcome == "failed")
+        #expect(try result(#"{"end":{"time":30,"wasStopped":false,"omitted":3}}"#).message?.contains("maxDown_ms=- (3 events weren't recorded") == true)
     }
 }

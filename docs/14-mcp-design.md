@@ -469,7 +469,7 @@ VM の記録に印を書くだけにはしない。`limactl clone` は記録ご�
   - **シナリオの実行中は `loss` を断る。** GUI とコマンドと同じ。
   - **シナリオは YAML の文字列で受ける。** GUI とコマンドに渡すものと同じ書式で、書き方は `help` の `wireless` にある。ジョブは依頼ごと保存するので、256 KiB までにした。
   - **作っていないもの。** 減衰の保存と、VM の無線の付け外しは、人が GUI かコマンドで行う。
-  - E2E は `MCPEndToEndTests` の `changesTheLossesOfAWirelessNetwork`（起動しない Alpine の VM 2 台。約 40 秒）。
+  - E2E は `MCPEndToEndTests` の `changesTheLossesOfAWirelessNetwork`（起動しない Alpine の VM 2 台。約 20 秒）。
 - **別の MCP クライアントでの確認（2026-12-08、残件 16）。** Codex CLI（0.164、OpenAI のモデル）に、その回だけの設定（`-c mcp_servers.hanalima.command=…`）でヘルパーを登録し、2 章の試験の依頼で構築させた。アプリは Debug ビルドを試験用の `HANALIMA_MCP_HOME` で動かし、承認は自動にしなかった。
   - 通ったこと: `inspect → plan → apply → job` で、ルーター 1 台とクライアント 2 台（Alpine）を作り、検査 6 件がすべて通った（外への確認先を宣言しなかったので、ジョブは `partial`）。新しい会話で同じキーと計画の `apply` を送ると、前のジョブが返った。人の VM の複製を頼むと `awaitingApproval` と「アプリで利用者に聞いて」が返り、利用者が画面で拒否すると `denied` で終わった。MCP の `delete` は承認のあと成功し、VM、`networks.json` の項目、LaunchAgent、グループは残らなかった。アプリを作り直して起動し直しても、ジョブの番号と台帳が続いた。
   - 時間の上限: Codex は `job` の `waitSeconds` を自分で 50〜55 秒にし、時間切れは起きなかった。上限の 120 秒まで待たせたときの振る舞いは見ていない。
