@@ -701,7 +701,7 @@
 
 ## FileTransfer（Sources/LimaKit/FileTransfer.swift:6）
 
-- 229　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
+- 231　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
 
 ## InstallerFixup（Sources/LimaKit/InstallerFixup.swift:7）
 

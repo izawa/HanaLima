@@ -115,7 +115,7 @@ struct AgentApprovalSheet: View {
         let confirmations = plan.steps.reduce(0) { $0 + $1.confirmations.count }
         var height = 170 + 46 * CGFloat(max(plan.steps.count, 1)) + 40 * CGFloat(confirmations)
         if !plan.skipped.isEmpty { height += 50 + 46 * CGFloat(plan.skipped.count) }
-        if plan.exec != nil { height += 270 }
+        if let exec = plan.exec { height += ScriptReview.needsTick(exec.script) ? 270 : 210 }
         if plan.tag != nil { height += plan.action == .snapshotRestore ? 110 : 60 }
         height += 50 * CGFloat(plan.gains.count)
         if plan.action == .bootLogs || plan.action == .copy || plan.action == .check { height += 90 }
