@@ -133,7 +133,7 @@ final class VMJobs {
 
     /// The kept output of an exec job, VM by VM.
     private func outputText(_ id: String) -> String {
-        if let kept = outputs[id] { return GuestOutput.text(kept.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }) }
+        if let kept = outputs[id], !kept.isEmpty { return GuestOutput.text(kept.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }) }
         guard let job = store.job(id), job.state.isFinished else { return "--- no output yet: the job is still running" }
         // Reading logs again is harmless; running a script again may not be.
         return job.summary.hasPrefix(Action.bootLogs.rawValue + " ")

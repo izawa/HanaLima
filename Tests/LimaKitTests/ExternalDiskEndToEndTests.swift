@@ -92,6 +92,80 @@ struct ExternalDiskEndToEndTests {
         #expect(!FileManager.default.fileExists(atPath: check.target.deletingLastPathComponent().path))
     }
 
+    /// Two drives with one name, mounted where the Finder mounts them (no VM): the disk stays with
+    /// the drive it was moved to, and exports from there as from the Mac.
+    @Test(.timeLimit(.minutes(3)))
+    func anotherDriveWithTheSameName() async throws {
+        let fm = FileManager.default
+        let work = fm.temporaryDirectory.appending(path: "hanalima-e2e-drives-\(UUID().uuidString.prefix(8))")
+        let mount = URL(filePath: "/Volumes/E2E \(UUID().uuidString.prefix(8))", directoryHint: .isDirectory)
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        let first = work.appending(path: "first.asif"), second = work.appending(path: "second.asif")
+        defer {
+            detach(mount)
+            try? fm.removeItem(at: work)
+        }
+        func attach(_ image: URL) throws {
+            if !fm.fileExists(atPath: image.path) {
+                try diskutil(["image", "create", "blank", "--size", "2g", "--fs", "APFS", "--volumeName", mount.lastPathComponent, image.path])
+            }
+            try diskutil(["image", "attach", "--nobrowse", image.path])
+            #expect(fm.fileExists(atPath: mount.path))
+        }
+        func instance(_ name: String) throws -> URL {
+            let dir = work.appending(path: "lima/\(name)", directoryHint: .isDirectory)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(repeating: 7, count: 1 << 20).write(to: dir.appending(path: "disk"))
+            try Data(repeating: 8, count: 1 << 16).write(to: dir.appending(path: "vz-efi"))
+            return dir
+        }
+        let dir = try instance("vm"), other = try instance("other")
+        let target = ExternalDisk.target(in: mount, name: "vm")
+
+        // The other drive holds a disk at the same place.
+        try attach(second)
+        try await ExternalDisk.moveOut(instanceDir: other, name: "vm", to: target) { _ in }
+        detach(mount)
+        #expect(ExternalDisk.placement(instanceDir: other) == .missing(target))
+
+        try attach(first)
+        try await ExternalDisk.moveOut(instanceDir: dir, name: "vm", to: target) { _ in }
+        #expect(ExternalDisk.placement(instanceDir: dir) == .external(target))
+        #expect(ExternalDisk.startProblem(instanceDir: dir) == nil)
+        _ = try DiskSnapshot.create(instanceDir: dir, name: "s")
+        // The disk goes in as a file, though the instance has a link.
+        let archive = work.appending(path: "vm.hanalima")
+        let manifest = VMArchive.Manifest(
+            formatVersion: 1, exportedAt: Date(timeIntervalSince1970: 1_800_000_000), name: "vm",
+            producer: .init(hanalima: "e2e", lima: "2.3.2", macOS: "e2e"),
+            vmType: "vz", arch: "aarch64", cpus: 1, memory: 1 << 30, diskSize: 1 << 20, diskCapacity: 1 << 20, diskAllocated: 1 << 20,
+            efiSize: 1 << 16, user: .init(name: "u", uid: 501, home: "/home/u"),
+            containerdSystem: false, containerdUser: false, usernet: true, omitted: .init())
+        try await VMArchive.export(instanceDir: dir, manifest: manifest, to: archive) { _ in }
+        // Short: names are limited by the path of the SSH socket.
+        let home = URL(filePath: "/tmp/hl-\(UUID().uuidString.prefix(6))", directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: home) }
+        try fm.createDirectory(at: home, withIntermediateDirectories: true)
+        let imported = try await VMArchive.importVM(archive: archive, manifest: VMArchive.readManifest(archive: archive),
+                                                    name: "copy", limaHome: home, limaVersion: "2.3.2") { _ in }
+        #expect(try Data(contentsOf: imported.appending(path: "disk")) == Data(repeating: 7, count: 1 << 20))
+        detach(mount)
+
+        try attach(second)
+        #expect(ExternalDisk.placement(instanceDir: dir) == .unrecognized(target))
+        #expect(ExternalDisk.placement(instanceDir: other) == .external(target))
+        detach(mount)
+
+        try attach(first)
+        #expect(ExternalDisk.placement(instanceDir: dir) == .external(target))
+        // Registering again works on a real volume, too.
+        try fm.removeItem(at: dir.appending(path: ExternalDisk.keyName))
+        try Data(UUID().uuidString.utf8).write(to: dir.appending(path: ExternalDisk.keyName))
+        #expect(ExternalDisk.placement(instanceDir: dir) == .unrecognized(target))
+        try ExternalDisk.accept(instanceDir: dir, name: "vm")
+        #expect(ExternalDisk.placement(instanceDir: dir) == .external(target))
+    }
+
     private func marker(_ name: String) async throws -> String {
         try await client.runner.run(["shell", name, "sudo", "cat", "/root/marker"]).stdoutString
             .trimmingCharacters(in: .whitespacesAndNewlines)
