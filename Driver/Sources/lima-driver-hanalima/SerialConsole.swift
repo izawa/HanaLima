@@ -11,14 +11,12 @@ final class SerialConsole: @unchecked Sendable {
     private let host: Int32
     private let listener: Int32
     private let socketPath: String
-    private let log: FileHandle
+    private let log: CappedLog
     private let lock = NSLock()
     /// Connected clients. A descriptor is closed only by the thread that reads it, under the
     /// lock, so a broadcast (also under the lock) never writes to a reused number.
     private var clients: [Int32] = []
     private var closed = false
-
-    private static let logLimit = 64 << 20
 
     init(logURL: URL, socketPath: String) throws {
         var pair: [Int32] = [-1, -1]
@@ -28,19 +26,17 @@ final class SerialConsole: @unchecked Sendable {
             setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         }
         // Lima recreates the log on every boot.
-        FileManager.default.createFile(atPath: logURL.path, contents: nil)
-        guard let log = try? FileHandle(forWritingTo: logURL) else {
+        guard let log = try? CappedLog(logURL) else {
             Darwin.close(pair[0]); Darwin.close(pair[1])
             throw DriverError("can't write \(logURL.path)")
         }
-        try? log.truncate(atOffset: 0)
         self.log = log
         self.socketPath = socketPath
         do {
             listener = try Self.listen(at: socketPath)
         } catch {
             Darwin.close(pair[0]); Darwin.close(pair[1])
-            try? log.close()
+            log.close()
             throw error
         }
         guestHandle = FileHandle(fileDescriptor: pair[0], closeOnDealloc: false)
@@ -75,16 +71,13 @@ final class SerialConsole: @unchecked Sendable {
     /// stalling the console (the sends don't block; the log never blocks for long).
     private func relayGuestOutput() {
         defer { Darwin.close(host) }
-        var buffer = [UInt8](repeating: 0, count: 4096), logged = 0
+        var buffer = [UInt8](repeating: 0, count: 4096)
         while true {
             let n = buffer.withUnsafeMutableBytes { recv(host, $0.baseAddress, $0.count, 0) }
             if n < 0 && errno == EINTR { continue }
             guard n > 0 else { return }
             let chunk = Data(buffer[0..<n])
-            // The guest must not fill the Mac's disk. Readers take a shorter file for a new one.
-            if logged + n > Self.logLimit { try? log.truncate(atOffset: 0); logged = 0 }
-            try? log.write(contentsOf: chunk)
-            logged += n
+            log.write(chunk)
             lock.lock()
             for client in clients {
                 let sent = chunk.withUnsafeBytes { send(client, $0.baseAddress, n, MSG_DONTWAIT) }

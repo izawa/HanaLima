@@ -217,6 +217,40 @@ import Testing
 @Suite struct ProcessRunnerTests {
     let runner = ProcessRunner(executableURL: URL(fileURLWithPath: "/bin/sh"), environment: [:])
 
+    @Test func holdsBackAProcessWhoseOutputIsNotRead() async throws {
+        let count = FileManager.default.temporaryDirectory.appending(path: "hanalima-held-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: count) }
+        let line = String(repeating: "x", count: 1000)
+        // 50 MB, noting how far it got.
+        let script = "i=0; while [ $i -lt 1000 ]; do n=0; while [ $n -lt 50 ]; do echo \(line); n=$((n+1)); done; i=$((i+1)); echo $i > '\(count.path)'; done"
+        var lines = runner.lines(["-c", script]).makeAsyncIterator()
+        _ = try await lines.next()
+        try await Task.sleep(for: .seconds(2))
+        let reached = Int(try String(contentsOf: count, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+        #expect(reached < 100, "5 MB at most are under way")
+    }
+
+    @Test func aSlowConsumerGetsEverythingInOrder() async throws {
+        // Over once written, while most of it still waits here and in the pipe.
+        let script = "i=0; while [ $i -lt 3000 ]; do echo $i-\(String(repeating: "y", count: 900)); i=$((i+1)); done"
+        var next = 0
+        for try await line in runner.lines(["-c", script]) {
+            #expect(line.text.hasPrefix("\(next)-"))
+            if next % 100 == 0 { try await Task.sleep(for: .milliseconds(60)) }
+            next += 1
+        }
+        #expect(next == 3000)
+    }
+
+    @Test func leavingAStreamStopsAHeldProcess() async throws {
+        let pid = FileManager.default.temporaryDirectory.appending(path: "hanalima-left-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: pid) }
+        for try await _ in runner.lines(["-c", "echo $$ > '\(pid.path)'; while :; do echo z; done"], terminateOnCancel: true) { break }
+        let id = try #require(pid_t(try String(contentsOf: pid, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        for _ in 0..<50 where kill(id, 0) == 0 { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(kill(id, 0) != 0)
+    }
+
     @Test func collectsOutput() async throws {
         let out = try await runner.run(["-c", "echo hi; echo err >&2"])
         #expect(out.stdoutString == "hi\n")

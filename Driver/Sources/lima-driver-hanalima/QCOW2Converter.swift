@@ -8,6 +8,20 @@ struct QCOW2Error: Error, CustomStringConvertible {
     }
 }
 
+/// Notes on an additional disk's file that it is raw. In an attribute, so it goes with the file
+/// and not with another one put in its place.
+enum RawMark {
+    private static let name = "org.izawa.HanaLima.raw"
+
+    static func isSet(_ url: URL) -> Bool { getxattr(url.path, name, nil, 0, 0, 0) >= 0 }
+
+    static func set(_ url: URL) throws {
+        guard setxattr(url.path, name, "1", 1, 0, 0) == 0 else {
+            throw DriverError("can't mark \(url.path) as raw: \(String(cString: strerror(errno)))")
+        }
+    }
+}
+
 enum QCOW2 {
     private static let offsetMask: UInt64 = 0x00ff_ffff_ffff_fe00
 
@@ -108,12 +122,23 @@ enum QCOW2 {
                 throw systemError("Make destination sparse at offset \(alignedStart)")
             }
         }
+        // An image without snapshots uses each cluster once. One that names a cluster again could
+        // make a few megabytes write any amount.
+        var used = [UInt64](repeating: 0, count: Int(sourceLength / clusterSize / 64 + 1))
+        func use(_ offset: UInt64) throws {
+            let cluster = offset / clusterSize, bit = UInt64(1) << (cluster % 64)
+            guard cluster <= sourceLength / clusterSize, used[Int(cluster / 64)] & bit == 0 else {
+                throw QCOW2Error("Cluster at offset \(offset) is used twice or lies outside the source")
+            }
+            used[Int(cluster / 64)] |= bit
+        }
         var allocatedEnd: UInt64 = 0
         for l1Index in 0..<neededL1 {
             let entry = be(try read(l1Offset + l1Index * 8, 8), 0, 8)
             let l2Offset = entry & offsetMask
             if l2Offset == 0 { continue }
             guard l2Offset % clusterSize == 0 else { throw QCOW2Error("Unaligned L2 table offset") }
+            try use(l2Offset)
             let l2 = try read(l2Offset, Int(clusterSize))
             for l2Index in 0..<min(entriesPerL2, guestClusters - l1Index * entriesPerL2) {
                 let dataEntry = be(l2, Int(l2Index * 8), 8)
@@ -130,7 +155,9 @@ enum QCOW2 {
                     throw QCOW2Error("Invalid data cluster offset \(hostOffset)")
                 }
                 let guestOffset = (l1Index * entriesPerL2 + l2Index) * clusterSize
+                try use(hostOffset)
                 let data = try read(hostOffset, Int(clusterSize))
+                if data.allSatisfy({ $0 == 0 }) { continue }  // stays a hole
                 // The final guest cluster may extend past the virtual disk size.
                 try writeBytes(output, data, count: Int(min(clusterSize, size - guestOffset)), at: guestOffset)
                 // APFS may allocate gaps during writes; explicitly deallocate them afterward.

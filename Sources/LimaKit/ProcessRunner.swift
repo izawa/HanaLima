@@ -54,8 +54,8 @@ public struct ProcessRunner: Sendable {
         var stderr = ""
         for try await chunk in chunks(arguments, handle: ProcessHandle()) {
             switch chunk {
-            case .stdout(let d): stdout.append(d)
-            case .stderr(let d): stderr += String(decoding: d, as: UTF8.self)
+            case .stdout(let d): stdout.append(d.data)
+            case .stderr(let d): stderr += String(decoding: d.data, as: UTF8.self)
             }
         }
         // Cancelling stops the process and ends the stream without an error; the output so far
@@ -89,25 +89,31 @@ public struct ProcessRunner: Sendable {
     private func lines(_ arguments: [String], background: Bool = false,
                        extraEnvironment: [String: String] = [:], input: Data? = nil,
                        handle: ProcessHandle) -> AsyncThrowingStream<OutputLine, Error> {
-        AsyncThrowingStream { continuation in
+        // Full: the pipe isn't read on, which holds the process back.
+        AsyncThrowingStream(bufferingPolicy: .bufferingOldest(Self.maxQueuedLines)) { continuation in
             let task = Task {
                 var out = LineSplitter()
                 var err = LineSplitter()
+                func pass(_ line: OutputLine) async {
+                    while case .dropped = continuation.yield(line) {
+                        guard (try? await Task.sleep(for: .milliseconds(5))) != nil else { return }
+                    }
+                }
                 do {
                     for try await chunk in chunks(arguments, background: background,
                                                   extraEnvironment: extraEnvironment, input: input,
                                                   handle: handle) {
                         switch chunk {
-                        case .stdout(let d): out.feed(d).forEach { continuation.yield(.stdout($0)) }
-                        case .stderr(let d): err.feed(d).forEach { continuation.yield(.stderr($0)) }
+                        case .stdout(let d): for l in out.feed(d.data) { await pass(.stdout(l)) }
+                        case .stderr(let d): for l in err.feed(d.data) { await pass(.stderr(l)) }
                         }
                     }
-                    if let l = out.flush() { continuation.yield(.stdout(l)) }
-                    if let l = err.flush() { continuation.yield(.stderr(l)) }
+                    if let l = out.flush() { await pass(.stdout(l)) }
+                    if let l = err.flush() { await pass(.stderr(l)) }
                     continuation.finish()
                 } catch {
-                    if let l = out.flush() { continuation.yield(.stdout(l)) }
-                    if let l = err.flush() { continuation.yield(.stderr(l)) }
+                    if let l = out.flush() { await pass(.stdout(l)) }
+                    if let l = err.flush() { await pass(.stderr(l)) }
                     continuation.finish(throwing: error)
                 }
             }
@@ -115,9 +121,47 @@ public struct ProcessRunner: Sendable {
         }
     }
 
+    /// A line is at most `LineSplitter.maxLineBytes`, so a stream holds at most 16 MiB.
+    private static let maxQueuedLines = 256
+
     private enum Chunk: Sendable {
-        case stdout(Data)
-        case stderr(Data)
+        case stdout(Piece)
+        case stderr(Piece)
+    }
+
+    /// What one read gave. Its place is free again once the consumer lets go of it.
+    private final class Piece: Sendable {
+        let data: Data
+        private let places: Places
+        init(_ data: Data, _ places: Places) { self.data = data; self.places = places }
+        deinit { places.free() }
+    }
+
+    /// How many pieces may wait for the consumer. A reader waits for a place, and with it the
+    /// process, whose pipe fills up.
+    private final class Places: @unchecked Sendable {
+        private let condition = NSCondition()
+        private var left = 16
+        private var open = true
+        private var waiting = 0
+        private var passed = 0
+
+        func take(_ bytes: Int) {
+            condition.withLock {
+                waiting += 1
+                while left <= 0, open { condition.wait() }
+                waiting -= 1
+                left -= 1
+                passed += bytes
+            }
+        }
+
+        func free() { condition.withLock { left += 1; condition.signal() } }
+
+        /// Nobody reads any more: whoever waits goes on.
+        func close() { condition.withLock { open = false; condition.broadcast() } }
+
+        var state: (isWaiting: Bool, passed: Int) { condition.withLock { (waiting > 0, passed) } }
     }
 
     /// Terminates every running process started with `background: true`.
@@ -130,6 +174,11 @@ public struct ProcessRunner: Sendable {
                         extraEnvironment: [String: String] = [:], input: Data? = nil,
                         handle: ProcessHandle) -> AsyncThrowingStream<Chunk, Error> {
         let (stream, continuation) = AsyncThrowingStream<Chunk, Error>.makeStream()
+        let places = Places()
+        @Sendable func pass(_ data: Data, _ chunk: (Piece) -> Chunk) {
+            places.take(data.count)
+            continuation.yield(chunk(Piece(data, places)))
+        }
         let executableURL = executableURL
         let environment = environment.merging(extraEnvironment) { _, new in new }
         let currentDirectoryURL = currentDirectoryURL
@@ -168,21 +217,24 @@ public struct ProcessRunner: Sendable {
             let group = DispatchGroup()
             group.enter()
             DispatchQueue.global().async {
-                Self.drain(outPipe.fileHandleForReading) { continuation.yield(.stdout($0)) }
+                Self.drain(outPipe.fileHandleForReading) { pass($0, Chunk.stdout) }
                 group.leave()
             }
             group.enter()
             DispatchQueue.global().async {
                 Self.drain(errPipe.fileHandleForReading) {
                     stderrCopy.append($0)
-                    continuation.yield(.stderr($0))
+                    pass($0, Chunk.stderr)
                 }
                 group.leave()
             }
             process.waitUntilExit()
             // Grandchildren (e.g. a backgrounded ssh) can inherit the pipes and keep them open
             // long after our process is gone; don't let them hold the stream hostage.
-            _ = group.wait(timeout: .now() + 1)
+            // A slow consumer gets what the process left in the pipes, though: 64 KiB in each at most.
+            let before = places.state.passed
+            while group.wait(timeout: .now() + 1) == .timedOut,
+                  case let now = places.state, now.isWaiting, now.passed - before <= 2 * 64 * 1024 {}
 
             let status = process.terminationStatus
             if status == 0 || handle.wasCancelled {
@@ -196,6 +248,7 @@ public struct ProcessRunner: Sendable {
         }
 
         continuation.onTermination = { termination in
+            places.close()
             if case .cancelled = termination { handle.cancel() }
         }
         return stream

@@ -342,12 +342,16 @@ actor DriverCore {
         // Only once the disk is ours: `limactl disk create` makes qcow2 (even with --format raw
         // in Lima 2.2.1); Lima's vz converts it to raw in place at the first attach, so does this.
         do {
-            if try QCOW2.isQCOW2(disk.image) {
-                log("converting additional disk \(disk.name) from qcow2 to raw")
-                let raw = disk.dir.appendingPathComponent("datadisk.hanalima-raw.\(ProcessInfo.processInfo.processIdentifier)")
-                defer { try? fm.removeItem(at: raw) }
-                try QCOW2.convertToRaw(disk.image, to: raw)
-                _ = try fm.replaceItemAt(disk.image, withItemAt: raw)
+            // Once: from then on the guest writes the first bytes, and they must not make it qcow2 again.
+            if !RawMark.isSet(disk.image) {
+                if try QCOW2.isQCOW2(disk.image) {
+                    log("converting additional disk \(disk.name) from qcow2 to raw")
+                    let raw = disk.dir.appendingPathComponent("datadisk.hanalima-raw.\(ProcessInfo.processInfo.processIdentifier)")
+                    defer { try? fm.removeItem(at: raw) }
+                    try QCOW2.convertToRaw(disk.image, to: raw)
+                    _ = try fm.replaceItemAt(disk.image, withItemAt: raw)
+                }
+                try RawMark.set(disk.image)
             }
         } catch {
             try? fm.removeItem(at: disk.lock)
@@ -1166,7 +1170,6 @@ enum Usernet {
         endLeftover(endpoint: spec.usernetEndpointSocket)
         try? fm.removeItem(at: spec.usernetPIDURL)
         for sock in [spec.usernetEndpointSocket, spec.usernetFDSocket] { try? fm.removeItem(atPath: sock) }
-        fm.createFile(atPath: spec.usernetLogURL.path, contents: nil)
         // Through a shell that ends usernet when the driver is gone: Lima's `delete --force`
         // kills the driver outright, and macOS has no parent-death signal.
         let process = Process()
@@ -1176,8 +1179,14 @@ enum Usernet {
                              "--subnet", subnet, "--leases", "\(guestIP)=\(spec.macAddress)",
                              "--pidfile", spec.usernetPIDURL.path]
         process.standardOutput = FileHandle.nullDevice
-        process.standardError = try FileHandle(forWritingTo: spec.usernetLogURL)
+        let log = try CappedLog(spec.usernetLogURL), errors = Pipe()
+        process.standardError = errors
         try process.run()
+        // Always read on, so that usernet never waits for its log.
+        Thread.detachNewThread {
+            while case let data = errors.fileHandleForReading.availableData, !data.isEmpty { log.write(data) }
+            log.close()
+        }
         let started = Date()
         while !(fm.fileExists(atPath: spec.usernetFDSocket) && fm.fileExists(atPath: spec.usernetEndpointSocket)) {
             if !process.isRunning { throw DriverError("limactl usernet exited (\(process.terminationStatus)); see \(spec.usernetLogURL.path)") }
