@@ -83,9 +83,10 @@ final class BuildJobs {
         "problem\t\(p.code)\t\(p.path)\t\(p.message)" + (p.alternative.map { "\talternative: \($0)" } ?? "")
     }
 
-    private func facts() -> PlannerFacts {
+    private func facts(_ read: [LimaInstance]? = nil) -> PlannerFacts {
+        let vms = read ?? model.instances
         return PlannerFacts(
-            vms: model.instances.map { inst in
+            vms: vms.map { inst in
                 let id = model.metadata[inst.name]?.id
                 // Its forwards, and its SSH port (fixed in its config, or the one it has while running).
                 let ssh = [inst.config?["ssh"]?["localPort"]?.intValue, inst.isRunning ? inst.sshLocalPort : nil]
@@ -108,11 +109,11 @@ final class BuildJobs {
             ownedNetworks: Set(model.virtualNetworks.map(\.name).filter(state.ownsNetwork)),
             templates: model.templates,
             physicalMemory: Int64(ProcessInfo.processInfo.physicalMemory),
-            runningMemory: model.instances.filter(\.isRunning).reduce(0) { $0 + ($1.memory ?? 0) },
+            runningMemory: vms.filter(\.isRunning).reduce(0) { $0 + ($1.memory ?? 0) },
             hasDriver: AppModel.hasDriver, canUseCustomDevices: AppModel.hasWireless,
             // From the disk: `hanalima-wireless` changes them too.
             wireless: ((try? WirelessNetwork.all().networks) ?? []).map {
-                .init(id: $0.id, name: $0.name, ownedByMCP: state.ownsWireless($0.id), vms: Radios(of: $0.id, among: model.instances).radios.map(\.vm.name))
+                .init(id: $0.id, name: $0.name, ownedByMCP: state.ownsWireless($0.id), vms: Radios(of: $0.id, among: vms).radios.map(\.vm.name))
             })
     }
 
@@ -153,13 +154,14 @@ final class BuildJobs {
             jobs.record(id, JobTargetResult(target: target, outcome: error == nil ? "done" : "failed", message: error))
         }
         // Once more with what Lima says now: the app's list can be behind a terminal by some seconds.
-        if plan.vms.contains(where: { $0.action == .unchanged }) || plan.wireless.contains(where: { $0.action == .unchanged }) {
-            let vms = await model.refreshAndReadList(), now = TopologyPlanner.plan(spec, facts: facts())
-            guard let vms, plan.wireless.isEmpty || (try? Radios.checkReadable(vms)) != nil else {
+        let reusesAir = plan.wireless.contains { $0.action == .unchanged }
+        if reusesAir || plan.vms.contains(where: { $0.action == .unchanged }) {
+            guard let vms = await model.refreshAndReadList(), !reusesAir || (try? Radios.checkReadable(vms)) != nil else {
                 record("plan", "a VM's settings can't be read; nothing was started")
                 return finish(id)
             }
-            guard now.fingerprint == plan.fingerprint, now.problems.isEmpty else {
+            let now = TopologyPlanner.plan(spec, facts: facts(vms))
+            guard now.isStill(plan) else {
                 record("plan", "PLAN_STALE: the Mac changed since the plan; plan again")
                 return finish(id)
             }
@@ -473,10 +475,7 @@ final class BuildJobs {
         case .build(let spec, let plan):
             // The Mac may have changed while the person decided.
             let now = TopologyPlanner.plan(spec, facts: facts())
-            // A reason to approve that appeared meanwhile (memory, say) wasn't on the sheet.
-            let kind = { (reason: String) in reason.prefix { $0 != ":" } }  // "memory", "consoleLogin on gw"
-            guard now.fingerprint == plan.fingerprint, now.problems.isEmpty,
-                  Set(now.approvals.map(kind)).isSubset(of: plan.approvals.map(kind)) else {
+            guard now.isStill(plan) else {
                 state.jobs.record(request.jobID, JobTargetResult(target: "plan", outcome: "failed", message: "PLAN_STALE: the Mac changed; plan again"))
                 return finish(request.jobID)
             }

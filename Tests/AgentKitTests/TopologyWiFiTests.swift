@@ -100,6 +100,13 @@ import Testing
         #expect(paths(other.problems) == ["CONFLICT /vms/0", "CONFLICT /vms/1"])
     }
 
+    @Test func aNewReasonToApproveStopsAnApprovedPlan() throws {
+        let before = try plan(declaration())
+        let crowded = try plan(declaration(), facts { $0.runningMemory = 15 << 30 })
+        #expect(crowded.fingerprint == before.fingerprint && !crowded.approvals.isEmpty)
+        #expect(before.isStill(before) && before.isStill(crowded) && !crowded.isStill(before))
+    }
+
     /// On the air is what the helper heard, in the declared bands and at the declared access point.
     @Test func waitsForEveryBandAndTheRightAccessPoint() throws {
         let plan = try plan(declaration(ap: #","band24":"off""#)), id = UUID(), nics = ["ap1": UUID(), "phone": UUID()]

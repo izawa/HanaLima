@@ -68,6 +68,13 @@ extension TopologyPlan {
         return lines.joined(separator: "\n")
     }
 
+    /// Whether this, planned again, may be built in the place of `earlier`. A reason to approve that
+    /// appeared meanwhile (memory, say) is one the person hasn't seen.
+    public func isStill(_ earlier: TopologyPlan) -> Bool {
+        let kind = { (reason: String) in reason.prefix { $0 != ":" } }  // "memory", "consoleLogin on gw"
+        return fingerprint == earlier.fingerprint && problems.isEmpty && Set(approvals.map(kind)).isSubset(of: earlier.approvals.map(kind))
+    }
+
     /// Canonical, length-delimited JSON avoids process-random hashing and ambiguous concatenation.
     /// Presentation notes and approvals are excluded; apply's inputs and execution order are included.
     public var fingerprint: String {
