@@ -531,7 +531,7 @@ extension MCPEndToEndTests {
         print(walked, after, separator: "\n")
         let own = try require(before.firstMatch(of: /192\.168\.224\.\d+\/24/), before).output
         try require(after.contains(own), "the address changed: \(before) \(after)")
-        let ping = try require(after.firstMatch(of: /(\d+)% packet loss/).flatMap { Int($0.output.1) }, after)
+        let ping = try require(after.firstMatch(of: /([\d.]+)% packet loss/).flatMap { Double($0.output.1) }, after)
         try require(ping < 5, after)
 
         let deleted = try client.wait(client.call("delete", arguments: ["key": UUID().uuidString, "vms": vms, "networks": [wire], "wireless": [air]]).text, seconds: 180)

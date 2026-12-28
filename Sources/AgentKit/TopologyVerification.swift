@@ -90,7 +90,7 @@ public enum TopologyVerification {
                 if let (name, address) = wired {
                     overWiFi("\(name) \(address) on \(uplink)", ping(address), "no reply")
                 } else if let subnet = plan.networks.first(where: { $0.network.name == uplink })?.network.subnet {
-                    overWiFi("an address from \(uplink)'s DHCP", "ip -4 route show dev wlan0 | grep -qF \"\(subnet) \"", "no address")
+                    overWiFi("an address from \(uplink)'s DHCP", "ip -4 -o address show dev wlan0 scope global to \(subnet) | grep -q inet", "no address")
                 }
             } else {
                 overWiFi("access point \(DeclaredWiFi.accessPointAddress)", ping(DeclaredWiFi.accessPointAddress), "no reply")

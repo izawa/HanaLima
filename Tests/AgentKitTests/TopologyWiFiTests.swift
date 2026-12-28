@@ -159,6 +159,7 @@ import Testing
         #expect(Set(scripts.keys) == ["phone"] && scripts["phone"]?.script.contains("-I wlan0 192.168.77.10") == true)
         let unknown = TopologyVerification.scripts(for: try self.plan(roaming(peerIP: "")))
         #expect(unknown["phone"]?.checks.map(\.description) == ["phone → an address from back's DHCP"])
+        #expect(unknown["phone"]?.script.contains("show dev wlan0 scope global to 192.168.77.0/24 ") == true)
     }
 
     /// They are on the uplink too: for its addresses, and for the person whose network it is.
