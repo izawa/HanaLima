@@ -93,13 +93,17 @@ extension DeviceJobs {
                 let radios = try await radios(network.id)
                 guard try draft.resolved(radios).tracks == scenario.tracks else { throw Failure.invalid(Self.stale) }
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
+                var isOver = false
                 do {
                     try await change { try await $0.run(scenario, names: radios.names, in: network.id) }
                 } catch {
                     // It may have started, and even ended, although its answer got lost: one that is refused leaves no record.
-                    guard await Self.record(of: scenario.id, in: network.id) != nil else { throw error }
+                    // The helper answers one after another, so it is through with the start once it answers again.
+                    _ = try? await self.scenario(in: network.id)
+                    guard let record = await Self.record(of: scenario.id, in: network.id) else { throw error }
+                    isOver = record.end != nil
                 }
-                state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s")
+                if !isOver { state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s") }
                 await follow(scenario.id, in: network, jobID: jobID)
             case .stop(let run):
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
