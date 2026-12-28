@@ -153,6 +153,14 @@ struct ConfigTab: View {
         }
     }
 
+    /// An override.yaml wins over the VM's own lima.yaml: saying NIC 0 is off there isn't enough.
+    private func warnIfNIC0Stays() {
+        guard let saved = try? JSONValue.parseYAML(yamlOriginal), saved["vmOpts"]?["hanalima"]?["usernet"]?.boolValue == false,
+              let now = model.instance(named: instance.name), now.usesUsernet else { return }
+        model.alert = AppModel.AlertMessage(title: String(localized: "「\(instance.name)」には NIC 0 が付いたままです"),
+                                            message: AppModel.isolationNotApplied)
+    }
+
     /// Disposable mode turned on in the draft, but something else (a disk moved meanwhile, a
     /// disk added) rules it out.
     private var disposableBlocked: Bool {
@@ -168,7 +176,7 @@ struct ConfigTab: View {
     private func save() {
         let done: @MainActor (Bool) -> Void = { ok in
             // On success, reload what Lima actually wrote; on failure keep the draft for fixing.
-            if ok { load() }
+            if ok { load(); warnIfNIC0Stays() }
         }
         switch mode {
         case .form:
@@ -191,15 +199,7 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: AppModel.isolatedDriverReason(pending: model.isIsolationPending(instance.name)))
                 return
             }
-            let removesNIC0 = proposed.usernet == false && proposed.vmType?.lowercased() == "hanalima"
-            model.edit(instance.name, set: pendingExpressions) { ok in
-                done(ok)
-                // An override.yaml wins over what was saved.
-                if ok, removesNIC0, model.instance(named: instance.name)?.usesUsernet != false {
-                    model.alert = AppModel.AlertMessage(title: String(localized: "「\(instance.name)」には NIC 0 が付いたままです"),
-                                                        message: AppModel.isolationNotApplied)
-                }
-            }
+            model.edit(instance.name, set: pendingExpressions, completion: done)
         case .yaml: model.replaceConfig(instance.name, yaml: yamlDraft, completion: done)
         }
     }

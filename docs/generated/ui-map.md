@@ -219,29 +219,34 @@
   - 72　文　外のアドレス … にも ping を送ります。 ／ Also pings the outside address ….
   - 79　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
   - 84　区画　対象にしない ／ Left Out
-  - 97　ボタン　許可しない ／ Don’t Allow
-  - 99　ボタン　許可する ／ Allow
-- 122　文字列　起動 ／ Start
-- 123　文字列　停止 ／ Stop
-- 124　文字列　再起動 ／ Restart
-- 125　文字列　一時停止 ／ Pause
-- 126　文字列　再開 ／ Resume
-- 127　文字列　休止 ／ Hibernate
-- 128　文字列　スナップショットの作成 ／ Create Snapshot
-- 129　文字列　スナップショットに戻す ／ Restore Snapshot
-- 130　文字列　スクリプトの実行 ／ Run a Script
-- 131　文字列　起動のログを読む ／ Read the Start Logs
-- 132　文字列　「…」として複製 ／ Copy as “…”
-- 133　文字列　疎通の検査 ／ Traffic Check
-- 134　文字列　ファイルの取り出し ／ Fetch a File
+  - 98　ボタン　許可しない ／ Don’t Allow
+  - 100　ボタン　許可する ／ Allow
+- 127　文字列　起動 ／ Start
+- 128　文字列　停止 ／ Stop
+- 129　文字列　再起動 ／ Restart
+- 130　文字列　一時停止 ／ Pause
+- 131　文字列　再開 ／ Resume
+- 132　文字列　休止 ／ Hibernate
+- 133　文字列　スナップショットの作成 ／ Create Snapshot
+- 134　文字列　スナップショットに戻す ／ Restore Snapshot
+- 135　文字列　スクリプトの実行 ／ Run a Script
+- 136　文字列　起動のログを読む ／ Read the Start Logs
+- 137　文字列　「…」として複製 ／ Copy as “…”
+- 138　文字列　疎通の検査 ／ Traffic Check
+- 139　文字列　ファイルの取り出し ／ Fetch a File
 
 ## ScriptReview（Sources/HanaLima/Views/ScriptReview.swift:6）
 元: AgentApprovalSheet、BuildApprovalSheet
 
 - `body`
-  - 29　文字列　‹空行 … 行› ／ ‹… blank lines›
-  - 35　文　… 行、… バイト。見えない文字は ‹U+202E› のように番号で示します。 ／ … lines, … bytes. Invisible characters are shown by number, such as ‹U+202E›.
-  - 38　スイッチ　スクロールして最後まで読みました ／ I have scrolled through and read all of it
+  - 36　文字列　‹空行 … 行› ／ ‹… blank lines›
+  - 42　文　… 行、… バイト。見えない文字は ‹U+202E› のように番号で示します。 ／ … lines, … bytes. Invisible characters are shown by number, such as ‹U+202E›.
+  - 45　スイッチ　スクロールして最後まで読みました ／ I have scrolled through and read all of it
+
+## UnreadNote（Sources/HanaLima/Views/ScriptReview.swift:14）
+
+- `body`
+  - 16　文　スクリプトを最後まで読み、チェックを付けると許可できます。 ／ Read the script to the end and tick the box to allow this.
 
 ## ExportInstanceSheet（Sources/HanaLima/Views/ArchiveSheets.swift:5）
 元: ContentView
@@ -309,18 +314,18 @@
   - 41　文　…: プロビジョニングの例「コンソールに自動ログイン（画面・シリアル）」を入れます。画面やシリアルコンソールを開ける人は、パスワードなしでこのユーザーのシェル（sudo 可）を使えます。 ／ …: adds the provisioning example “Log In Automatically on the Consoles (Screen and Serial)”. Anyone who can open the screen or the serial console gets this user's shell (with sudo) without a password.
   - 48　ラベル　… には NIC 0 も付くので、「…」にいる仮想マシンの外への通り道になりえます。 ／ … will also have NIC 0, so it can become a way out for the virtual machines on “…”.
   - 51　文　… を、あなたのゲスト専用ネットワーク「…」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。 ／ Connects … to your guest-only network “…” by DHCP. They can then talk to the other VMs on that network. The network's settings stay as they are.
-  - 65　ボタン　許可しない ／ Don’t Allow
-  - 69　ボタン　削除する ／ Delete
-  - 70　ボタン　構築する ／ Build
+  - 66　ボタン　許可しない ／ Don’t Allow
+  - 70　ボタン　削除する ／ Delete
+  - 71　ボタン　構築する ／ Build
 - `details`
-  - 86　項目　NIC 0
-  - 87　文字列　あり（Mac の 127.0.0.1、LAN、インターネットに届く） ／ Yes (reaches the Mac’s 127.0.0.1, the LAN and the internet)
-  - 88　文字列　最初の起動だけあり（そのあと外す） ／ For the first boot only (then removed)
-  - 88　文字列　なし ／ None
-  - 91　項目　ネットワーク ／ Networks
-  - 94　項目　ポート転送 ／ Port forwarding
-  - 99　項目　ゲートウェイが外へ通す先 ／ Destinations the gateway lets through
-  - 102　文　起動のたびに root で実行するスクリプト ／ Script run as root at every boot
+  - 91　項目　NIC 0
+  - 92　文字列　あり（Mac の 127.0.0.1、LAN、インターネットに届く） ／ Yes (reaches the Mac’s 127.0.0.1, the LAN and the internet)
+  - 93　文字列　最初の起動だけあり（そのあと外す） ／ For the first boot only (then removed)
+  - 93　文字列　なし ／ None
+  - 96　項目　ネットワーク ／ Networks
+  - 99　項目　ポート転送 ／ Port forwarding
+  - 104　項目　ゲートウェイが外へ通す先 ／ Destinations the gateway lets through
+  - 107　文　起動のたびに root で実行するスクリプト ／ Script run as root at every boot
 
 ## SetupView（Sources/HanaLima/Views/ContentView.swift:238）
 元: ContentView
@@ -524,9 +529,9 @@
 - 229　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
 - 230　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
 - 231　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
-- 232　文字列　つながっていない機器の規則（…）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, it is held and goes to no virtual machine.
-- 233　文字列　つながっていない機器の規則（…）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, it goes to a virtual machine that can’t be found.
-- 234　文字列　つながっていない機器の規則（…）を削除します。次につないだときは「…」に渡ります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, it goes to “…”.
+- 232　文字列　つながっていない機器の規則（…）を削除します。次につないだときは、ほかの規則に当てはまらなければ、どの仮想マシンにも渡らず保留になります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, unless another rule matches, it is held and goes to no virtual machine.
+- 233　文字列　つながっていない機器の規則（…）を削除します。次につないだときは、ほかの規則に当てはまらなければ、見つからない仮想マシンが受け取り先になります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, unless another rule matches, it goes to a virtual machine that can’t be found.
+- 234　文字列　つながっていない機器の規則（…）を削除します。次につないだときは、ほかの規則に当てはまらなければ「…」に渡ります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, unless another rule matches, it goes to “…”.
 
 ## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:135）
 元: DeviceApprovalSheet、ScenarioChart
@@ -1098,11 +1103,11 @@
   - 124　文　未保存の変更があります ／ Unsaved changes
   - 127　ボタン　元に戻す ／ Revert
   - 129　ボタン　保存 ／ Save
-- 179　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 183　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 160　文字列　「…」には NIC 0 が付いたままです ／ “…” Still Has NIC 0
 - 187　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
 - 191　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 199　文字列　「…」には NIC 0 が付いたままです ／ “…” Still Has NIC 0
+- 195　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 199　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
 
 ## Mode（Sources/HanaLima/Views/ConfigTab.swift:10）
 

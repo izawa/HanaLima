@@ -694,12 +694,12 @@
 ## FetchStage（Sources/LimaKit/FetchStage.swift:7）
 
 - 23　文字列　指定したものと違う名前のファイルが届いたので、保存しませんでした。 ／ A file with a different name than requested arrived, so it wasn’t saved.
-- 35　文字列　保存先に「…」がすでにあります。別の保存先を選ぶか、先に移動してください。 ／ “…” already exists at the destination. Choose another destination or move it first.
-- 36　文字列　保存先へ移せませんでした: … ／ Couldn’t move it to the destination: …
+- 33　文字列　保存先に「…」がすでにあります。別の保存先を選ぶか、先に移動してください。 ／ “…” already exists at the destination. Choose another destination or move it first.
+- 34　文字列　保存先へ移せませんでした: … ／ Couldn’t move it to the destination: …
 
 ## FileTransfer（Sources/LimaKit/FileTransfer.swift:6）
 
-- 203　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
+- 223　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
 
 ## InstallerFixup（Sources/LimaKit/InstallerFixup.swift:7）
 

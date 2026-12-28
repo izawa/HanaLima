@@ -207,7 +207,7 @@ final class BuildJobs {
                 // A limactl error can quote the --set expression, including the script or the passphrase.
                 record(vm.name, vm.bootScript == nil && vm.wifi == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript and passphrases)")
                 failed.insert(vm.name)
-            } else if !isAsDeclared(vm) {
+            } else if model.instance(named: vm.name).map({ isAsDeclared($0, vm) }) != true {
                 // Never started, nor put in the ledger, which would exempt it from approval.
                 record(vm.name, "created but not started: it shares Mac folders, has a NIC that wasn't declared, or its config can't be read (Lima's _config/default.yaml or override.yaml?); it is the user's VM now, to delete in the app")
                 failed.insert(vm.name)
@@ -375,9 +375,8 @@ final class BuildJobs {
         .init(usernet: vm.keepsUsernet, networks: vm.nics.map(\.network))
     }
 
-    /// Whether the VM just made reaches only what its declaration says: Lima's `_config` can add to it.
-    private func isAsDeclared(_ vm: TopologyPlan.PlannedVM) -> Bool {
-        guard let inst = model.instance(named: vm.name) else { return false }
+    /// Whether the VM reaches only what its declaration says: Lima's `_config` can add to it, and so can the person.
+    private func isAsDeclared(_ inst: LimaInstance, _ vm: TopologyPlan.PlannedVM) -> Bool {
         var made = Self.reach(vm)
         made.usernet = vm.startsWithUsernet
         return AgentReach.gains(of: inst, made: made, networks: model.virtualNetworks, ownsWireless: state.ownsWireless).isEmpty
@@ -387,9 +386,10 @@ final class BuildJobs {
     /// from the VM's config, not from whether it runs: a build interrupted after the first boot
     /// leaves it running with NIC 0, and only removing NIC 0 finishes it.
     private func start(_ vm: TopologyPlan.PlannedVM) async -> String? {
-        guard let client = model.client, let inst = model.instance(named: vm.name) else { return "not found" }
-        // A VM an earlier version put in the ledger may share folders from Lima's default.yaml.
-        guard inst.hasNoShares else { return "it shares Mac folders, or its config can't be read; not started" }
+        guard let client = model.client else { return "not found" }
+        // Settings may have changed since it was made: other VMs were made in between.
+        guard let inst = await model.refreshAndReadList()?.first(where: { $0.name == vm.name }) else { return "not found, or Lima's list can't be read; not started" }
+        guard isAsDeclared(inst, vm) else { return "it shares Mac folders, has a NIC that wasn't declared, or its config can't be read; not started" }
         let isolate = vm.bootstrapUsernet && inst.usesUsernet
         // NIC 0 already off: an earlier build removed it, even if it ended before recording that.
         if vm.bootstrapUsernet && !inst.usesUsernet, let id = model.metadata[vm.name]?.id { state.markBootstrapped(id) }
@@ -400,9 +400,10 @@ final class BuildJobs {
             return "remove NIC 0: \(error)"
         }
         // An override.yaml can keep it.
-        guard await model.refreshAndReadList()?.first(where: { $0.name == vm.name })?.usesUsernet == false else {
+        guard let isolated = await model.refreshAndReadList()?.first(where: { $0.name == vm.name }), !isolated.usesUsernet else {
             return "NIC 0 is still attached after removing it (Lima's _config/override.yaml?); not started again"
         }
+        guard isAsDeclared(isolated, vm) else { return "it got a share or a NIC that wasn't declared during the first boot; not started again" }
         if let id = model.metadata[vm.name]?.id { state.markBootstrapped(id) }
         if let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start without NIC 0: \(error)" }
         return nil

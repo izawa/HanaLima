@@ -61,14 +61,15 @@ struct BuildApprovalSheet: View {
             .formStyle(.grouped)
             Divider()
             HStack {
+                if isUnread { ScriptReview.UnreadNote() }
                 Spacer()
                 Button("許可しない", role: .cancel) { model.agentHost.buildJobs.deny(request) }
                     .keyboardShortcut(.cancelAction)
                 Group {
                     switch request.kind {
                     case .delete: Button("削除する", role: .destructive) { model.agentHost.buildJobs.approve(request) }
-                    case .build(_, let plan): Button("構築する") { model.agentHost.buildJobs.approve(request) }
-                        .disabled(created(plan).contains { vm in vm.bootScript.map(ScriptReview.needsTick) == true && !read.contains(key(vm)) })
+                    case .build: Button("構築する") { model.agentHost.buildJobs.approve(request) }
+                        .disabled(isUnread)
                     }
                 }
                 .approvalPause(request.jobID)
@@ -78,6 +79,10 @@ struct BuildApprovalSheet: View {
         .frame(width: 520, height: min(260 + 34 * CGFloat(rows), 640))
     }
 
+    private var isUnread: Bool {
+        guard case .build(_, let plan) = request.kind else { return false }
+        return created(plan).contains { vm in vm.bootScript.map(ScriptReview.needsTick) == true && !read.contains(key(vm)) }
+    }
     private func created(_ plan: TopologyPlan) -> [TopologyPlan.PlannedVM] { plan.vms.filter { $0.action == .create } }
     private func key(_ vm: TopologyPlan.PlannedVM) -> String { "\(request.jobID) \(vm.name)" }
 

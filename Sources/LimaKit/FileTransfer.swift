@@ -94,7 +94,7 @@ public enum FileTransfer {
     /// in one: that guest could put a link in a copy's way and have it write any file of the user's.
     /// Folders are compared by identity, so case and links in the paths don't matter.
     public static func isInside(_ shares: [URL], folder: URL) -> Bool {
-        !Set(shares.compactMap { FolderID.chain(of: $0).first }).isDisjoint(with: FolderID.chain(of: folder))
+        !Set(shares.compactMap { FolderID.chain(of: $0).first }).isDisjoint(with: FolderID.passed(resolving: folder))
     }
 
     /// Whether sending `item` would read from one of `shares`: `item` is in one, holds one, or
@@ -107,13 +107,14 @@ public enum FileTransfer {
         func touches(_ url: URL) -> Bool {
             let chain = FolderID.chain(of: url)
             guard let own = chain.first else { return false }
-            return !roots.isDisjoint(with: chain) || shared.contains { $0.contains(own) }
+            return !roots.isDisjoint(with: FolderID.passed(resolving: url)) || shared.contains { $0.contains(own) }
         }
         var pending = [item], seen = Set<FolderID>()
         while let next = pending.popLast() {
             guard !Task.isCancelled else { return true }
-            guard let id = FolderID.chain(of: next).first, seen.insert(id).inserted else { continue }
+            // Before `seen`: another link may lead to the same place through a share.
             if touches(next) { return true }
+            guard let id = FolderID.chain(of: next).first, seen.insert(id).inserted else { continue }
             // Below a folder only links lead elsewhere.
             guard let walker = FileManager.default.enumerator(at: next.resolvingSymlinksInPath(), includingPropertiesForKeys: [.isSymbolicLinkKey]) else { continue }
             for case let url as URL in walker
@@ -124,6 +125,25 @@ public enum FileTransfer {
 
     private struct FolderID: Hashable {
         let device: dev_t, inode: ino_t
+
+        /// Every folder that decides where `url` leads: those above it, and those above each link on
+        /// the way, since who can write there can change the link.
+        static func passed(resolving url: URL) -> Set<FolderID> {
+            var ids = Set<FolderID>(), at = "/", links = 0
+            var rest = url.standardizedFileURL.path.split(separator: "/").map(String.init)
+            while !rest.isEmpty {
+                let name = rest.removeFirst()
+                if name == "." { continue }
+                if name == ".." { at = (at as NSString).deletingLastPathComponent; continue }
+                let path = (at as NSString).appendingPathComponent(name)
+                guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: path), links < 64 else { at = path; continue }
+                links += 1
+                ids.formUnion(chain(of: URL(filePath: at)))
+                if target.hasPrefix("/") { at = "/" }
+                rest = target.split(separator: "/").map(String.init) + rest
+            }
+            return ids.union(chain(of: url))
+        }
 
         /// `url` (links resolved), then every folder above it; empty if it isn't there.
         static func chain(of url: URL) -> [FolderID] {

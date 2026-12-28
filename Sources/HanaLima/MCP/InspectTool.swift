@@ -498,7 +498,7 @@ struct InspectTool {
             move (station to network, network to station); it includes the time in which nothing was sent, so keep traffic \
             flowing (ping -i 0.02); - = not measured. query <run ID>: its events. A station that hears nothing any more \
             counts as connected until it tries anew. \
-            Tool wireless changes the losses; the user approves each change, unless the network and all VMs in it were made through MCP (madeBy). A loss runs from 0 to 200 dB. \
+            Tool wireless changes the losses; the user approves each change, unless the network and all VMs in it were made through MCP (madeBy) and reach nothing the user added since. A loss runs from 0 to 200 dB. \
             What arrives is 20 - loss dBm at 2.4 GHz (at 5 GHz about 7 dB less), and the noise is at -95 dBm: 50 dB = near, 98 = weak and slow, 120 = out of reach. \
             While a scenario runs, loss is refused. Scenario (YAML):
             tracks:
@@ -588,7 +588,7 @@ struct InspectTool {
             "copy": """
             vm with action copy, one stopped VM in targets and an unused newName: the app's copy (an instant APFS \
             clone; new MAC addresses, so the copy gets its own DHCP leases and the source keeps its fixed IPs). The \
-            copy stays stopped, in the source's group. A copy of a VM made through MCP is MCP's (no approval); \
+            copy stays stopped, in the source's group. A copy of a VM made through MCP is MCP's (no approval, unless the user has since given it a share or another network); \
             copying the user's VM needs their approval in the app, and the copy stays theirs (each later operation \
             on it asks again). A copy wasn't made from a declaration, so a plan won't reuse it as a declared VM.
             """,
@@ -639,7 +639,7 @@ struct InspectTool {
             start answers once the note says accepted; without wait, run the exec next, then `job` wait for the end. No accepted note yet: ask `job` before the exec. \
             Give exec a timeout longer than the hold; an exec that a power cut hits fails, which is expected. \
             After a powerCut the job ends when the VM is stopped: start it with vm, mount the disk and check the data. \
-            Approval: each action on a VM MCP didn't make, and a powerCut on any VM with a USB device attached, waits for the user in the app; \
+            Approval: each action on a VM MCP didn't make (or that the user has since given a share or another network), and a powerCut on any VM with a USB device attached, waits for the user in the app; \
             a power cut started without that is cancelled if a USB device is seen attached first (asked each second, so not a guarantee). \
             After fault create, planning the VM's declaration again gives CONFLICT (its settings changed). \
             job cancel ends the job's scenario; clear ends any fault, whoever started it. If HanaLima quits, the job is interrupted but the scenario goes on. \

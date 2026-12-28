@@ -229,9 +229,9 @@ struct DeviceApprovalSheet: View {
         case .setDefault(let vm?): String(localized: "規則の無い機器の受け取り先を「\(vm)」にします。")
         case .setDefault(nil): String(localized: "規則の無い機器の受け取り先を「なし（保留）」にします。")
         case .retarget(let rule, let vm): String(localized: "つながっていない機器の規則（\(rule)）の受け取り先を「\(vm)」にします。")
-        case .forget(let rule, nil): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。")
-        case .forget(let rule, ""): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。")
-        case .forget(let rule, let vm?): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは「\(vm)」に渡ります。")
+        case .forget(let rule, nil): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは、ほかの規則に当てはまらなければ、どの仮想マシンにも渡らず保留になります。")
+        case .forget(let rule, ""): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは、ほかの規則に当てはまらなければ、見つからない仮想マシンが受け取り先になります。")
+        case .forget(let rule, let vm?): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは、ほかの規則に当てはまらなければ「\(vm)」に渡ります。")
         }
     }
 }

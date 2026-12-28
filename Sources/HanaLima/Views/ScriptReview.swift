@@ -10,6 +10,13 @@ struct ScriptReview: View {
     /// Rows the box shows, and about how many characters fit in one.
     private static let rows = 10, columns = 64
 
+    /// Next to the button that waits for the tick, which may be scrolled out of sight.
+    struct UnreadNote: View {
+        var body: some View {
+            Text("スクリプトを最後まで読み、チェックを付けると許可できます。").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     static func needsTick(_ script: String) -> Bool {
         var count = 0
         for line in VisibleText.escaped(script).split(separator: "\n", omittingEmptySubsequences: false) {

@@ -11668,50 +11668,50 @@
         }
       }
     },
-    "つながっていない機器の規則（%@）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。": {
+    "つながっていない機器の規則（%@）を削除します。次につないだときは、ほかの規則に当てはまらなければ、どの仮想マシンにも渡らず保留になります。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deletes the rule for a device that isn’t connected (%@). The next time it is connected, it goes to a virtual machine that can’t be found."
+            "value": "Deletes the rule for a device that isn’t connected (%@). The next time it is connected, unless another rule matches, it is held and goes to no virtual machine."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "つながっていない機器の規則（%@）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。"
+            "value": "つながっていない機器の規則（%@）を削除します。次につないだときは、ほかの規則に当てはまらなければ、どの仮想マシンにも渡らず保留になります。"
           }
         }
       }
     },
-    "つながっていない機器の規則（%@）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。": {
+    "つながっていない機器の規則（%@）を削除します。次につないだときは、ほかの規則に当てはまらなければ、見つからない仮想マシンが受け取り先になります。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deletes the rule for a device that isn’t connected (%@). The next time it is connected, it is held and goes to no virtual machine."
+            "value": "Deletes the rule for a device that isn’t connected (%@). The next time it is connected, unless another rule matches, it goes to a virtual machine that can’t be found."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "つながっていない機器の規則（%@）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。"
+            "value": "つながっていない機器の規則（%@）を削除します。次につないだときは、ほかの規則に当てはまらなければ、見つからない仮想マシンが受け取り先になります。"
           }
         }
       }
     },
-    "つながっていない機器の規則（%@）を削除します。次につないだときは「%@」に渡ります。": {
+    "つながっていない機器の規則（%@）を削除します。次につないだときは、ほかの規則に当てはまらなければ「%@」に渡ります。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deletes the rule for a device that isn’t connected (%1$@). The next time it is connected, it goes to “%2$@”."
+            "value": "Deletes the rule for a device that isn’t connected (%1$@). The next time it is connected, unless another rule matches, it goes to “%2$@”."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "つながっていない機器の規則（%1$@）を削除します。次につないだときは「%2$@」に渡ります。"
+            "value": "つながっていない機器の規則（%1$@）を削除します。次につないだときは、ほかの規則に当てはまらなければ「%2$@」に渡ります。"
           }
         }
       }
@@ -15256,6 +15256,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "スクリプトを実行中"
+          }
+        }
+      }
+    },
+    "スクリプトを最後まで読み、チェックを付けると許可できます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the script to the end and tick the box to allow this."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリプトを最後まで読み、チェックを付けると許可できます。"
           }
         }
       }

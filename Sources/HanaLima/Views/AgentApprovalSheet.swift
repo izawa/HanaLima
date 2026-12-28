@@ -25,7 +25,7 @@ struct AgentApprovalSheet: View {
                                 Text(step.name)
                             }
                             if let gains = plan.gains[step.name] {
-                                Text("AI が作った仮想マシンですが、作ったときより届く先が増えているので確認します: \(gains.map(AppModel.text).joined(separator: "、"))")
+                                Text("AI が作った仮想マシンですが、作ったときより届く先が増えているので確認します: \(gains.map(AppModel.text).formatted(.list(type: .and, width: .narrow)))")
                                     .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                                     .padding(.leading, 20)
                             }
@@ -93,16 +93,21 @@ struct AgentApprovalSheet: View {
             .formStyle(.grouped)
             Divider()
             HStack {
+                if isUnread { ScriptReview.UnreadNote() }
                 Spacer()
                 Button("許可しない", role: .cancel) { model.agentHost.vmJobs.deny(plan) }
                     .keyboardShortcut(.cancelAction)
                 Button("許可する") { model.agentHost.vmJobs.approve(plan, confirmations: approved) }
                     .approvalPause(plan.jobID)
-                    .disabled(plan.steps.isEmpty || plan.exec.map { ScriptReview.needsTick($0.script) && readScriptOf != plan.jobID } == true)
+                    .disabled(plan.steps.isEmpty || isUnread)
             }
             .padding()
         }
         .frame(width: 520, height: sheetHeight)
+    }
+
+    private var isUnread: Bool {
+        plan.exec.map { ScriptReview.needsTick($0.script) } == true && readScriptOf != plan.jobID
     }
 
     /// Tall enough for the rows, like the group sheet (a fixed height left most of it empty).

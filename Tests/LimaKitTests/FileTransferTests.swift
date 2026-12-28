@@ -164,6 +164,14 @@ import Testing
         #expect(reaches("share") && reaches("share/project") && reaches("alias/project") && reaches("own/linked"))
         #expect(reaches(""), "holds the share")
         #expect(!reaches("own/plain"))
+        // A link in the share that leads out of it: the guest can point it elsewhere meanwhile.
+        try fm.createSymbolicLink(at: root.appending(path: "share/out"), withDestinationURL: root.appending(path: "own/plain"))
+        try fm.createDirectory(at: root.appending(path: "own/via"), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: root.appending(path: "own/via/1"), withDestinationURL: root.appending(path: "own/plain"))
+        try fm.createSymbolicLink(atPath: root.appending(path: "own/via/2").path, withDestinationPath: "../../share/out")
+        #expect(reaches("share/out") && reaches("own/via"))
+        #expect(FileTransfer.isInside(shares, folder: root.appending(path: "share/out")))
+        #expect(!FileTransfer.isInside(shares, folder: root.appending(path: "own/via/1")))
         #expect(!FileTransfer.reaches([], from: root))
         #expect(FileTransfer.isInside(shares, folder: root.appending(path: "alias/project")))
         #expect(!FileTransfer.isInside(shares, folder: root), "a guest can't write next to its share")
@@ -189,6 +197,14 @@ import Testing
         try fm.removeItem(at: root.appending(path: "a"))
         try stage.place("a")
         #expect(try String(contentsOf: root.appending(path: "a"), encoding: .utf8) == "new")
+        // The way for volumes that can't move exclusively.
+        try fm.createDirectory(at: stage.url.appending(path: "d/sub"), withIntermediateDirectories: true)
+        try Data("newer".utf8).write(to: stage.url.appending(path: "a"))
+        func move(_ name: String) -> Int32? { FetchStage.moveByReserving(stage.url.appending(path: name).path, root.appending(path: name).path) }
+        #expect(move("a") == EEXIST && move("d") == nil && fm.fileExists(atPath: root.appending(path: "d/sub").path))
+        #expect(try String(contentsOf: root.appending(path: "a"), encoding: .utf8) == "new")
+        try fm.removeItem(at: root.appending(path: "a"))
+        #expect(try move("a") == nil && String(contentsOf: root.appending(path: "a"), encoding: .utf8) == "newer")
         stage.discard()
         #expect(!fm.fileExists(atPath: stage.url.path))
     }

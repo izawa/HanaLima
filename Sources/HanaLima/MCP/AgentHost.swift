@@ -146,7 +146,10 @@ final class AgentHost {
             }
         }
         // Whether these need approval depends on the VMs' settings, which a terminal may have changed.
-        if [ToolCatalog.vm.name, ToolCatalog.exec.name].contains(request.tool) { _ = await model.refreshAndReadList() }
+        if [ToolCatalog.vm.name, ToolCatalog.exec.name, ToolCatalog.fault.name].contains(request.tool),
+           await model.refreshAndReadList() == nil {
+            return AgentResponse(text: "can't read the VMs from Lima now; nothing was done, try again", isError: true)
+        }
         guard session == deviceJobs.generation else { return turnedOff }
         do {
             let text: String

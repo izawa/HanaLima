@@ -490,7 +490,8 @@ final class VMJobs {
             // Each VM is found by its record just before its read: one made again under the name isn't run in.
             let stop: @MainActor @Sendable () -> Bool = { [weak self] in self?.store.job(id)?.cancelRequested ?? true }
             for step in draft.steps where !stop() {
-                guard let name = model.currentName(of: step), recheck(step, action: .check, tag: nil) == nil else { continue }
+                guard await gainedSince(step, submitted) == nil,
+                      let name = model.currentName(of: step), recheck(step, action: .check, tag: nil) == nil else { continue }
                 store.setCurrent(id, name)
                 draft.observed[name] = await model.mapCheckAddresses(of: name, stop: stop)
             }
@@ -499,7 +500,10 @@ final class VMJobs {
         _ = await GroupRunner.run(
             plan.steps, approved: confirmations,
             isCancelled: { await MainActor.run { self.store.job(id)?.cancelRequested ?? true } },
-            recheck: { step in await self.recheck(step, action: plan.action, tag: plan.tag) },
+            recheck: { step in
+                if let reason = await self.gainedSince(step, plan) { return reason }
+                return await self.recheck(step, action: plan.action, tag: plan.tag)
+            },
             perform: { step, approvals in
                 await MainActor.run { self.store.setCurrent(id, step.name) }
                 return await self.perform(step, plan, approvals: approvals)
@@ -519,6 +523,16 @@ final class VMJobs {
             })
         store.setCurrent(id, nil)
         store.finish(id)
+    }
+
+    /// Why a VM MCP made can't be operated under what was asked: it reaches more than it did then
+    /// (the steps before it can take minutes).
+    private func gainedSince(_ step: GroupPlan.Step, _ plan: Plan) async -> String? {
+        guard state.ownsVM(step.id) else { return nil }
+        guard let vms = await model.refreshAndReadList() else { return "can't read its settings from Lima now" }
+        guard let name = model.currentName(of: step), let inst = vms.first(where: { $0.name == name }) else { return "not found (deleted or made again)" }
+        let gains = Set(model.agentGains(of: inst, id: step.id) ?? [])
+        return gains.isSubset(of: plan.gains[step.name] ?? []) ? nil : "STALE: it reaches more now (a share or a network was added); ask again for the user's approval"
     }
 
     private func recheck(_ step: GroupPlan.Step, action: Action, tag: String?) -> String? {
