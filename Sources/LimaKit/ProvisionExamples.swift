@@ -463,7 +463,8 @@ public enum ProvisionExamples {
           if [ "$all" = 1 ]; then
             for s in $UPSTREAM; do echo "server=$s"; done
           else
-            # Other names have no server, so they are refused.
+            # Other names have no server, so they are refused; nor do those in /etc/hosts resolve.
+            echo "no-hosts"
             printf '%s\n' "$LIST" | sort -u | while read -r kind name; do
               case $kind in name | under) ;; *) continue ;; esac
               for s in $UPSTREAM; do echo "server=/$name/$s"; done

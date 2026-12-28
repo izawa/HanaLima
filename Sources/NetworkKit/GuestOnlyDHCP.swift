@@ -190,8 +190,10 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         switch type {
         case 1:
             guard let candidate = assigned(to: mac, requested: nil, port: port) else { return (nil, nil) }
-            // A client that has a lease keeps it as it is until it asks for it.
-            if active[mac]?.isBound != true {
+            // A client that has a lease keeps it as it is until it asks for it, at least so long.
+            if let lease = active[mac], lease.isBound {
+                active[mac]?.expires = max(lease.expires, time.addingTimeInterval(Self.offerTime))
+            } else {
                 active[mac] = Lease(ip: candidate, expires: time.addingTimeInterval(Self.offerTime), port: port, offeredName: active[mac]?.offeredName)
             }
             if let hostname { active[mac]?.offeredName = hostname }

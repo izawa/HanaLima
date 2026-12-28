@@ -231,10 +231,11 @@ public struct ProcessRunner: Sendable {
             process.waitUntilExit()
             // Grandchildren (e.g. a backgrounded ssh) can inherit the pipes and keep them open
             // long after our process is gone; don't let them hold the stream hostage.
-            // A slow consumer gets what the process left in the pipes, though: 64 KiB in each at most.
+            // A slow consumer gets what the process left, though: of each output, at most 64 KiB in
+            // the pipe and as much that was read and waits for its place.
             let before = places.state.passed
             while group.wait(timeout: .now() + 1) == .timedOut,
-                  case let now = places.state, now.isWaiting, now.passed - before <= 2 * 64 * 1024 {}
+                  case let now = places.state, now.isWaiting, now.passed - before <= 4 * 64 * 1024 {}
 
             let status = process.terminationStatus
             if status == 0 || handle.wasCancelled {

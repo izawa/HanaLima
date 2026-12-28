@@ -242,6 +242,18 @@ import Testing
         #expect(next == 3000)
     }
 
+    @Test func aSlowConsumerGetsTheEndOfBothOutputs() async throws {
+        let line = String(repeating: "x", count: 1023)
+        // What stays in the buffers, over both outputs, once the consumer pauses.
+        let script = "for f in 1 2; do ( i=0; while [ $i -lt 600 ]; do echo \(line) >&$f; i=$((i+1)); done ) & done; wait"
+        var count = 0
+        for try await _ in runner.lines(["-c", script]) {
+            count += 1
+            if count == 300 { try await Task.sleep(for: .seconds(3)) }
+        }
+        #expect(count == 1200)
+    }
+
     @Test func leavingAStreamStopsAHeldProcess() async throws {
         let pid = FileManager.default.temporaryDirectory.appending(path: "hanalima-left-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: pid) }

@@ -68,7 +68,9 @@ struct GatewayEndToEndTests {
         #expect(try await sh(client, "ping -c 2 -W 2 \(routerIP) >/dev/null && echo ok") == "ok")
         // Names resolve through the gateway's dnsmasq; only the allowed host is reachable.
         #expect(try await sh(client, "nslookup dl-cdn.alpinelinux.org \(routerIP) >/dev/null 2>&1 && echo ok") == "ok")
-        for name in ["example.com", "x.dl-cdn.alpinelinux.org"] {
+        // Nor one that only the gateway's /etc/hosts has.
+        _ = try await sh(gateway, "echo 10.9.8.7 only-here.test | sudo tee -a /etc/hosts >/dev/null; sudo rc-service dnsmasq restart >/dev/null 2>&1")
+        for name in ["example.com", "only-here.test", "x.dl-cdn.alpinelinux.org"] {
             #expect(try await sh(client, "nslookup \(name) \(routerIP) >/dev/null 2>&1 && echo resolved || echo refused") == "refused", "\(name)")
         }
         #expect(try await sh(client, "wget -qO- --timeout=15 http://dl-cdn.alpinelinux.org/alpine/MIRRORS.txt | head -c 4 | wc -c | tr -d ' '") == "4", "allowed host")

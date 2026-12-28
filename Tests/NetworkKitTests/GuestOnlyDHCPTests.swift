@@ -339,6 +339,18 @@ import Testing
         #expect(try addresses(old, "db") == [5])
     }
 
+    @Test func anOfferOutlivesTheLeaseItIsFor() throws {
+        let clock = Clock()
+        let server = server(clock: clock)
+        try lease(server, mac: Self.first, name: "a")
+        clock.advance(79)
+        #expect(handle(server, Self.request(1)).map(Self.yiaddr) == [192, 168, 233, 2])
+        clock.advance(2)
+        #expect(handle(server, Self.request(1, mac: Self.second)).map(Self.yiaddr) == [192, 168, 233, 3])
+        let ack = try #require(handle(server, Self.request(3, requested: [192, 168, 233, 2])))
+        #expect(Self.options(ack)[53] == [5])
+    }
+
     @Test func aNewNameInTheDiscoverAloneCounts() throws {
         let server = server()
         try lease(server, mac: Self.first, name: "old")
