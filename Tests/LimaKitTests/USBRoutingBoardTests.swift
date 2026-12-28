@@ -61,6 +61,18 @@ import Testing
         #expect(USBRoutingBoard.takenAway(by: moved, rows: rows, name: name).map(\.id) == ["a"])
     }
 
+    @Test func whatAnEditGivesAlsoToOthers() {
+        let rows = [USBDeviceRow(device: device("a", stick, .attached), holder: "vm1"), USBDeviceRow(device: device("b", disk))]
+        let old = USBRoutes(rules: [.init(match: stick.serialMatch!, destination: vm1)])
+        func given(_ routes: USBRoutes) -> [String] { USBRoutingBoard.given(by: routes, from: old, rows: rows).map { "\($0.row.id) \(name($0.to)!)" } }
+        #expect(given(old).isEmpty)
+        // A new default takes every device without a rule along.
+        #expect(given(USBRoutes(defaultRoute: vm2, rules: old.rules)) == ["b vm2"])
+        // The rule gone, the default decides; held is given to no one.
+        #expect(given(USBRoutes(defaultRoute: vm2)) == ["a vm2", "b vm2"])
+        #expect(given(USBRoutes()).isEmpty)
+    }
+
     // MARK: find
 
     @Test func findsTheDeviceEnumeratedAgain() {

@@ -202,35 +202,46 @@
 - 224　文字列　… 秒経過 ／ … s elapsed
 - 224　文字列　… 秒で終了 ／ Finished in … s
 
-## AgentApprovalSheet（Sources/HanaLima/Views/AgentApprovalSheet.swift:6）
-元: ContentView
+## AgentApprovalSheet（Sources/HanaLima/Views/AgentApprovalSheet.swift:7）
+中: ScriptReview ／ 元: ContentView
 
 - `body`
-  - 16　文　この操作の対象になる仮想マシンはありません。 ／ No virtual machines to do this to.
-  - 21　文　….
-  - 32　区画　AI が仮想マシンの操作を求めています: … ／ AI is asking to operate virtual machines: …
-  - 34　文　MCP クライアントからの依頼です。許可した操作だけを、この順に実行します。 ／ This request comes from an MCP client. Only what you allow runs, in this order.
-  - 47　区画　実行するスクリプト（ログインユーザー、各仮想マシンで最長 … 秒） ／ Script to run (as the login user, up to … seconds in each virtual machine)
-  - 52　文　複製は止まったまま、元と同じグループに入ります。あなたの仮想マシンの複製なので、あなたのものとして扱い、AI がその後に操作するときも、そのたびに承認を求めます。 ／ The copy stays stopped, in the same group as the original. As a copy of your VM, it is treated as yours: each later operation on it by AI asks for your approval too.
-  - 58　文　各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。 ／ In each virtual machine, reads the NICs’ addresses and pings peers and routers on the same networks (the same as “Check Traffic” in the map). Whether each got a reply, and the guests’ addresses, are passed to the AI.
-  - 61　文　外のアドレス … にも ping を送ります。 ／ Also pings the outside address ….
-  - 68　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
-  - 73　区画　対象にしない ／ Left Out
-  - 86　ボタン　許可しない ／ Don’t Allow
-  - 88　ボタン　許可する ／ Allow
-- 109　文字列　起動 ／ Start
-- 110　文字列　停止 ／ Stop
-- 111　文字列　再起動 ／ Restart
-- 112　文字列　一時停止 ／ Pause
-- 113　文字列　再開 ／ Resume
-- 114　文字列　休止 ／ Hibernate
-- 115　文字列　スナップショット「…」の作成 ／ Create snapshot “…”
-- 116　文字列　スナップショット「…」に戻す ／ Restore snapshot “…”
-- 117　文字列　スクリプトの実行 ／ Run a Script
-- 118　文字列　起動のログを読む ／ Read the Start Logs
-- 119　文字列　「…」として複製 ／ Copy as “…”
-- 120　文字列　疎通の検査 ／ Traffic Check
-- 121　文字列　ファイルの取り出し ／ Fetch a File
+  - 19　文　この操作の対象になる仮想マシンはありません。 ／ No virtual machines to do this to.
+  - 24　文　….
+  - 28　文　AI が作った仮想マシンですが、作ったときより届く先が増えているので確認します: … ／ AI made this virtual machine, but it reaches more now than when it was made, so you are asked: …
+  - 40　区画　AI が仮想マシンの操作を求めています: … ／ AI is asking to operate virtual machines: …
+  - 42　文　MCP クライアントからの依頼です。許可した操作だけを、この順に実行します。 ／ This request comes from an MCP client. Only what you allow runs, in this order.
+  - 49　区画　実行するスクリプト（ログインユーザー、各仮想マシンで最長 … 秒） ／ Script to run (as the login user, up to … seconds in each virtual machine)
+  - 54　項目　スナップショットの名前 ／ Snapshot name
+  - 56　ラベル　このスナップショットのあとにディスクへ書いた変更は失われ、元に戻せません。 ／ Changes written to the disk after this snapshot will be lost and can’t be recovered.
+  - 63　文　複製は止まったまま、元と同じグループに入ります。あなたの仮想マシンの複製なので、あなたのものとして扱い、AI がその後に操作するときも、そのたびに承認を求めます。 ／ The copy stays stopped, in the same group as the original. As a copy of your VM, it is treated as yours: each later operation on it by AI asks for your approval too.
+  - 69　文　各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。 ／ In each virtual machine, reads the NICs’ addresses and pings peers and routers on the same networks (the same as “Check Traffic” in the map). Whether each got a reply, and the guests’ addresses, are passed to the AI.
+  - 72　文　外のアドレス … にも ping を送ります。 ／ Also pings the outside address ….
+  - 79　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
+  - 84　区画　対象にしない ／ Left Out
+  - 97　ボタン　許可しない ／ Don’t Allow
+  - 99　ボタン　許可する ／ Allow
+- 122　文字列　起動 ／ Start
+- 123　文字列　停止 ／ Stop
+- 124　文字列　再起動 ／ Restart
+- 125　文字列　一時停止 ／ Pause
+- 126　文字列　再開 ／ Resume
+- 127　文字列　休止 ／ Hibernate
+- 128　文字列　スナップショットの作成 ／ Create Snapshot
+- 129　文字列　スナップショットに戻す ／ Restore Snapshot
+- 130　文字列　スクリプトの実行 ／ Run a Script
+- 131　文字列　起動のログを読む ／ Read the Start Logs
+- 132　文字列　「…」として複製 ／ Copy as “…”
+- 133　文字列　疎通の検査 ／ Traffic Check
+- 134　文字列　ファイルの取り出し ／ Fetch a File
+
+## ScriptReview（Sources/HanaLima/Views/ScriptReview.swift:6）
+元: AgentApprovalSheet、BuildApprovalSheet
+
+- `body`
+  - 29　文字列　‹空行 … 行› ／ ‹… blank lines›
+  - 35　文　… 行、… バイト。見えない文字は ‹U+202E› のように番号で示します。 ／ … lines, … bytes. Invisible characters are shown by number, such as ‹U+202E›.
+  - 38　スイッチ　スクロールして最後まで読みました ／ I have scrolled through and read all of it
 
 ## ExportInstanceSheet（Sources/HanaLima/Views/ArchiveSheets.swift:5）
 元: ContentView
@@ -286,19 +297,30 @@
 - 145　文字列　スナップショット … 個 ／ … snapshots
 - 147　文字列　元の仮想マシンにあった次の設定は入っていません: …。要るものは、読み込んだあとで設定し直してください。 ／ These settings of the original virtual machine aren’t included: …. Set up the ones you need after the import.
 
-## BuildApprovalSheet（Sources/HanaLima/Views/BuildApprovalSheet.swift:5）
-元: ContentView
+## BuildApprovalSheet（Sources/HanaLima/Views/BuildApprovalSheet.swift:6）
+中: ScriptReview ／ 元: ContentView
 
 - `body`
-  - 19　区画　AI が削除を求めています ／ AI is asking to delete
-  - 21　文　MCP で作った仮想マシンとネットワークです。仮想マシンはディスクとスナップショットも消え、元に戻せません。 ／ These virtual machines and networks were made through MCP. Deleting a virtual machine removes its disk and snapshots too, and can’t be undone.
-  - 30　区画　AI が構築を求めています ／ AI Is Asking to Build
-  - 32　区画　確認が要る理由 ／ Why It Needs Your OK
-  - 34　文　…: プロビジョニングの例「コンソールに自動ログイン（画面・シリアル）」を入れます。画面やシリアルコンソールを開ける人は、パスワードなしでこのユーザーのシェル（sudo 可）を使えます。 ／ …: adds the provisioning example “Log In Automatically on the Consoles (Screen and Serial)”. Anyone who can open the screen or the serial console gets this user's shell (with sudo) without a password.
-  - 39　文　… を、あなたのゲスト専用ネットワーク「…」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。 ／ Connects … to your guest-only network “…” by DHCP. They can then talk to the other VMs on that network. The network's settings stay as they are.
-  - 50　ボタン　許可しない ／ Don’t Allow
-  - 54　ボタン　削除する ／ Delete
-  - 55　ボタン　構築する ／ Build
+  - 22　区画　AI が削除を求めています ／ AI is asking to delete
+  - 24　文　MCP で作った仮想マシンとネットワークです。仮想マシンはディスクとスナップショットも消え、元に戻せません。 ／ These virtual machines and networks were made through MCP. Deleting a virtual machine removes its disk and snapshots too, and can’t be undone.
+  - 33　区画　AI が構築を求めています ／ AI Is Asking to Build
+  - 35　区画　確認が要る理由 ／ Why It Needs Your OK
+  - 38　文　… に NIC 0（Lima のユーザーモードネットワーク）を付けます。ゲストのプログラムから、この Mac の 127.0.0.1 で動いているサービス、LAN、インターネットに届きます。作ったあとの AI の操作では、確認を求めません。 ／ … will get NIC 0 (Lima’s user-mode network). Programs in the guest can reach the services on this Mac’s 127.0.0.1, the LAN and the internet. You won’t be asked about what AI does with them afterwards.
+  - 41　文　…: プロビジョニングの例「コンソールに自動ログイン（画面・シリアル）」を入れます。画面やシリアルコンソールを開ける人は、パスワードなしでこのユーザーのシェル（sudo 可）を使えます。 ／ …: adds the provisioning example “Log In Automatically on the Consoles (Screen and Serial)”. Anyone who can open the screen or the serial console gets this user's shell (with sudo) without a password.
+  - 48　ラベル　… には NIC 0 も付くので、「…」にいる仮想マシンの外への通り道になりえます。 ／ … will also have NIC 0, so it can become a way out for the virtual machines on “…”.
+  - 51　文　… を、あなたのゲスト専用ネットワーク「…」に DHCP でつなぎます。そのネットワークにいるほかの仮想マシンと通信できるようになります。ネットワークの設定は変えません。 ／ Connects … to your guest-only network “…” by DHCP. They can then talk to the other VMs on that network. The network's settings stay as they are.
+  - 65　ボタン　許可しない ／ Don’t Allow
+  - 69　ボタン　削除する ／ Delete
+  - 70　ボタン　構築する ／ Build
+- `details`
+  - 86　項目　NIC 0
+  - 87　文字列　あり（Mac の 127.0.0.1、LAN、インターネットに届く） ／ Yes (reaches the Mac’s 127.0.0.1, the LAN and the internet)
+  - 88　文字列　最初の起動だけあり（そのあと外す） ／ For the first boot only (then removed)
+  - 88　文字列　なし ／ None
+  - 91　項目　ネットワーク ／ Networks
+  - 94　項目　ポート転送 ／ Port forwarding
+  - 99　項目　ゲートウェイが外へ通す先 ／ Destinations the gateway lets through
+  - 102　文　起動のたびに root で実行するスクリプト ／ Script run as root at every boot
 
 ## SetupView（Sources/HanaLima/Views/ContentView.swift:238）
 元: ContentView
@@ -426,8 +448,9 @@
   - 182　文字列　未選択 ／ Not chosen
   - 186　ボタン　選択… ／ Choose…
   - 191　ラベル　「…」（…）・空き …。保存先: … ／ “…” (…), … free. Saved in: …
-- 220　文字列　選択 ／ Choose
-- 221　文字列　ディスクを置く場所（外付けドライブなど）を選んでください。中に「…」フォルダを作ります。 ／ Choose where to keep the disk, such as an external drive. A “…” folder is created there.
+  - 196　ラベル　「…」は「このボリューム上の所有権を無視」がオンなので、この Mac のほかのアカウントも、置いたディスクの中身を読み書きできます。防ぐには、Finder の「情報を見る」でオフにしてから移してください。 ／ “Ignore ownership on this volume” is on for “…”, so other accounts on this Mac can read and change a disk placed there. To prevent that, turn it off in Finder’s Get Info before moving the disk.
+- 225　文字列　選択 ／ Choose
+- 226　文字列　ディスクを置く場所（外付けドライブなど）を選んでください。中に「…」フォルダを作ります。 ／ Choose where to keep the disk, such as an external drive. A “…” folder is created there.
 
 ## DiskLocationText（Sources/HanaLima/Views/DiskLocationViews.swift:137）
 
@@ -447,59 +470,63 @@
   - 26　項目　記録の ID ／ Capture ID
   - 32　区画　AI が USB 機器の振り分けの変更を求めています ／ AI Asks to Change USB Device Routing
   - 34　文　受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。 ／ The destination virtual machine controls the device directly. A wireless device (Wi-Fi, Bluetooth) transmits as the virtual machine configures it.
-  - 41　区画　この変更で仮想マシンから外れる機器 ／ Devices This Change Detaches from Virtual Machines
-  - 43　文　ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ If it’s storage, unmount it in the virtual machine first.
-  - 52　区画　AI が USB 機器の付け直しを求めています ／ AI Asks to Reattach a USB Device
-  - 54　文　機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。 ／ Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change.
-  - 67　ボタン　許可しない ／ Don’t Allow
-  - 71　ボタン　記録を始める ／ Start Recording
-  - 72　ボタン　記録を止める ／ Stop Recording
-  - 74　文字列　変更する ／ Change
-  - 74　文字列　外して変更 ／ Detach and Change
-  - 75　ボタン　付け直す ／ Reattach
-  - 78　ボタン　作成して付ける ／ Create and Attach
-  - 80　ボタン　障害を開始 ／ Start Faults
-  - 81　ボタン　障害を終わらせる ／ End Fault
-  - 82　ボタン　すべて削除 ／ Delete All
-  - 86　ボタン　変更する ／ Change
-  - 87　ボタン　シナリオを開始 ／ Start Scenario
-  - 88　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 38　区画　この変更で新しく仮想マシンに渡る機器 ／ Devices this change newly gives to a virtual machine
+  - 40　ラベル　… → …
+  - 48　区画　この変更で仮想マシンから外れる機器 ／ Devices This Change Detaches from Virtual Machines
+  - 50　文　ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ If it’s storage, unmount it in the virtual machine first.
+  - 59　区画　AI が USB 機器の付け直しを求めています ／ AI Asks to Reattach a USB Device
+  - 61　文　機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。 ／ Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change.
+  - 74　ボタン　許可しない ／ Don’t Allow
+  - 78　ボタン　記録を始める ／ Start Recording
+  - 79　ボタン　記録を止める ／ Stop Recording
+  - 81　文字列　変更する ／ Change
+  - 81　文字列　外して変更 ／ Detach and Change
+  - 82　ボタン　付け直す ／ Reattach
+  - 85　ボタン　作成して付ける ／ Create and Attach
+  - 87　ボタン　障害を開始 ／ Start Faults
+  - 88　ボタン　障害を終わらせる ／ End Fault
+  - 89　ボタン　すべて削除 ／ Delete All
+  - 93　ボタン　変更する ／ Change
+  - 94　ボタン　シナリオを開始 ／ Start Scenario
+  - 95　ボタン　シナリオを中止 ／ Cancel Scenario
 - `fault`
-  - 115　項目　サイズ ／ Size
-  - 117　区画　AI が、障害を入れられるディスクの追加を求めています ／ AI Asks to Add a Fault Disk
-  - 119　文　空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。 ／ Creates an empty disk and attaches it. The guest sees it from its next start. While it’s attached, hibernation, snapshots, export and disposable mode aren’t available.
-  - 126　文字列　手順 … ／ Step …
-  - 128　区画　AI がディスクの障害の開始を求めています ／ AI Asks to Start Disk Faults
-  - 130　文　障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。 ／ Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer.
-  - 135　文字列　この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。 ／ A USB device is attached to this virtual machine. The power cut can interrupt writes to it.
-  - 136　文字列　この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。 ／ HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it.
-  - 151　開閉　破棄するブロックをすべて表示 ／ Show All Blocks to Drop
-  - 160　項目　今の障害 ／ Current Fault
-  - 162　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
-  - 164　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
-  - 170　文字列　… 個の項目 ／ … entries
-  - 170　項目　壊れたセクタ ／ Bad Sectors
-  - 172　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
-  - 174　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
+  - 122　項目　サイズ ／ Size
+  - 124　区画　AI が、障害を入れられるディスクの追加を求めています ／ AI Asks to Add a Fault Disk
+  - 126　文　空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。 ／ Creates an empty disk and attaches it. The guest sees it from its next start. While it’s attached, hibernation, snapshots, export and disposable mode aren’t available.
+  - 133　文字列　手順 … ／ Step …
+  - 135　区画　AI がディスクの障害の開始を求めています ／ AI Asks to Start Disk Faults
+  - 137　文　障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。 ／ Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer.
+  - 142　文字列　この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。 ／ A USB device is attached to this virtual machine. The power cut can interrupt writes to it.
+  - 143　文字列　この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。 ／ HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it.
+  - 158　開閉　破棄するブロックをすべて表示 ／ Show All Blocks to Drop
+  - 167　項目　今の障害 ／ Current Fault
+  - 169　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
+  - 171　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
+  - 177　文字列　… 個の項目 ／ … entries
+  - 177　項目　壊れたセクタ ／ Bad Sectors
+  - 179　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
+  - 181　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
 - `wireless`
-  - 185　項目　組 ／ Pair
-  - 186　項目　減衰 ／ Loss
-  - 188　区画　AI が、無線 LAN の減衰の変更を求めています ／ AI asks to change a loss in a Wi-Fi network
-  - 190　文　減衰を大きくすると、通信が遅くなったり切れたりします。保存してある値は変わりません。 ／ A higher loss makes connections slower or drops them. The saved values don’t change.
-  - 196　文字列　… 秒 ／ … s
-  - 196　項目　長さ ／ Length
-  - 198　文字列　時間と減衰のグラフ ／ Graph of the loss over time
-  - 200　区画　AI が、無線 LAN のシナリオの開始を求めています ／ AI asks to start a scenario in a Wi-Fi network
-  - 202　文　グラフのとおりに減衰が変わるので、この無線 LAN の通信が切れることがあります。終わると、減衰は元の値に戻ります。 ／ The losses change as the graph shows, so connections in this Wi-Fi network may drop. When it ends, they go back to what they were.
-  - 209　区画　AI が、実行中のシナリオの中止を求めています ／ AI asks to stop the running scenario
-  - 211　文　減衰は、シナリオを始める前の値に戻ります。 ／ The losses go back to what they were before the scenario.
-- 219　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
-- 220　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
-- 221　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
-- 222　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
-- 223　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
-- 224　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
-- 225　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
+  - 192　項目　組 ／ Pair
+  - 193　項目　減衰 ／ Loss
+  - 195　区画　AI が、無線 LAN の減衰の変更を求めています ／ AI asks to change a loss in a Wi-Fi network
+  - 197　文　減衰を大きくすると、通信が遅くなったり切れたりします。保存してある値は変わりません。 ／ A higher loss makes connections slower or drops them. The saved values don’t change.
+  - 203　文字列　… 秒 ／ … s
+  - 203　項目　長さ ／ Length
+  - 205　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+  - 207　区画　AI が、無線 LAN のシナリオの開始を求めています ／ AI asks to start a scenario in a Wi-Fi network
+  - 209　文　グラフのとおりに減衰が変わるので、この無線 LAN の通信が切れることがあります。終わると、減衰は元の値に戻ります。 ／ The losses change as the graph shows, so connections in this Wi-Fi network may drop. When it ends, they go back to what they were.
+  - 216　区画　AI が、実行中のシナリオの中止を求めています ／ AI asks to stop the running scenario
+  - 218　文　減衰は、シナリオを始める前の値に戻ります。 ／ The losses go back to what they were before the scenario.
+- 226　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
+- 227　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
+- 228　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
+- 229　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
+- 230　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
+- 231　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
+- 232　文字列　つながっていない機器の規則（…）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, it is held and goes to no virtual machine.
+- 233　文字列　つながっていない機器の規則（…）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, it goes to a virtual machine that can’t be found.
+- 234　文字列　つながっていない機器の規則（…）を削除します。次につないだときは「…」に渡ります。 ／ Deletes the rule for a device that isn’t connected (…). The next time it is connected, it goes to “…”.
 
 ## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:135）
 元: DeviceApprovalSheet、ScenarioChart
@@ -1075,6 +1102,7 @@
 - 183　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
 - 187　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
 - 191　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 199　文字列　「…」には NIC 0 が付いたままです ／ “…” Still Has NIC 0
 
 ## Mode（Sources/HanaLima/Views/ConfigTab.swift:10）
 
@@ -1127,10 +1155,10 @@
 - 195　文字列　選択 ／ Choose
 - 196　文字列　ansible-playbook の実行ファイルを選んでください。 ／ Choose the ansible-playbook executable.
 
-## RemoveButton（Sources/HanaLima/Views/ConfigTab.swift:756）
+## RemoveButton（Sources/HanaLima/Views/ConfigTab.swift:764）
 元: AnsibleSection、DiskSection、MountSection、NetworkEditorSheet、NetworkSection、PortForwardSection、ProvisionSection
 
-- 757　文字列　削除 ／ Delete
+- 765　文字列　削除 ／ Delete
 
 ## BoardSection（Sources/HanaLima/Views/BoardSection.swift:7）
 中: BoardEditorSheet ／ 元: ConfigForm
@@ -1222,55 +1250,55 @@
   - 406　ボタン　下へ移動 ／ Move Down
   - 407　ボタン　線を削除 ／ Delete Line
 
-## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:269）
+## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:277）
 元: ConfigForm
 
 - `body`
-  - 276　区画　ハードウェア ／ Hardware
-  - 279　項目　仮想 CPU ／ CPUs
-  - 279　文　… コア ／ … cores
-  - 282　項目　メモリ ／ Memory
-  - 285　項目　ディスク ／ Disk
-  - 287　文　ディスクは拡張のみ可能です（縮小はできません）。 ／ Disks can only grow (they can't be shrunk).
-  - 291　文　画面（ディスプレイ） ／ Display
-  - 293　文字列　起動すると仮想マシンの画面ウィンドウが開きます。概要タブに画面のサムネイルを表示します。 ／ Opens the VM's display window when it starts, and shows a live thumbnail in the Overview tab.
-  - 294　文字列　起動すると仮想マシンの画面ウィンドウが開きます（QEMU ではサムネイルは表示できません）。 ／ Opens the VM's display window when it starts (QEMU VMs can't show a thumbnail).
-  - 301　選択　仮想化方式 ／ Virtualization
-  - 307　文　HanaLima のドライバー（VZ） ／ HanaLima's Driver (VZ)
-  - 308　文　VZ（Lima） ／ VZ (Lima)
-  - 314　文　どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、ターミナルの limactl からも使えます（HanaLima がドライバーを Lima の置き場所に写します）。HanaLima を入れていない Mac では起動できなくなります。 ／ Both run on Virtualization.framework and keep the disk and EFI variables as they are. With HanaLima's driver the screen can be closed and reopened, the Console tab gets a serial console, and the terminal's limactl works too (HanaLima places the driver where Lima looks). A Mac without HanaLima can no longer start it.
+  - 284　区画　ハードウェア ／ Hardware
+  - 287　項目　仮想 CPU ／ CPUs
+  - 287　文　… コア ／ … cores
+  - 290　項目　メモリ ／ Memory
+  - 293　項目　ディスク ／ Disk
+  - 295　文　ディスクは拡張のみ可能です（縮小はできません）。 ／ Disks can only grow (they can't be shrunk).
+  - 299　文　画面（ディスプレイ） ／ Display
+  - 301　文字列　起動すると仮想マシンの画面ウィンドウが開きます。概要タブに画面のサムネイルを表示します。 ／ Opens the VM's display window when it starts, and shows a live thumbnail in the Overview tab.
+  - 302　文字列　起動すると仮想マシンの画面ウィンドウが開きます（QEMU ではサムネイルは表示できません）。 ／ Opens the VM's display window when it starts (QEMU VMs can't show a thumbnail).
+  - 309　選択　仮想化方式 ／ Virtualization
+  - 315　文　HanaLima のドライバー（VZ） ／ HanaLima's Driver (VZ)
+  - 316　文　VZ（Lima） ／ VZ (Lima)
+  - 322　文　どちらも Virtualization.framework で、ディスクと EFI の変数はそのまま引き継ぎます。HanaLima のドライバーでは、画面を閉じて開き直せ、コンソールタブでシリアルコンソールが使え、ターミナルの limactl からも使えます（HanaLima がドライバーを Lima の置き場所に写します）。HanaLima を入れていない Mac では起動できなくなります。 ／ Both run on Virtualization.framework and keep the disk and EFI variables as they are. With HanaLima's driver the screen can be closed and reopened, the Console tab gets a serial console, and the terminal's limactl works too (HanaLima places the driver where Lima looks). A Mac without HanaLima can no longer start it.
 
-## DisposableSection（Sources/HanaLima/Views/ConfigTab.swift:332）
+## DisposableSection（Sources/HanaLima/Views/ConfigTab.swift:340）
 元: ConfigForm
 
 - `body`
-  - 345　スイッチ　使い捨てモード ／ Disposable Mode
-  - 346　文　起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。 ／ Each start runs on a copy of the current disk, and the copy is discarded at stop. The current disk stays unchanged.
-  - 352　ラベル　書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。 ／ Writes to shared folders that allow writing and to USB devices passed to the virtual machine are kept. To keep the changes of a run, turn this off before starting it.
-  - 356　アラート　「…」を使い捨てにしますか？ ／ Make “…” Disposable?
-  - 357　ボタン　キャンセル ／ Cancel
-  - 358　ボタン　使い捨てにする ／ Make Disposable
-  - 360　文　停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。  止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。  使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。  設定を保存すると有効になります。 ／ Every stop and restart discards what the guest changed on the boot disk and in the EFI store. Fetch any files you want to keep to your Mac before stopping.  What stays after a stop: writes to shared folders that allow writing, writes to USB devices passed to the virtual machine, files fetched to your Mac, and anything sent over the network.  A disposable virtual machine can’t hibernate, use a rescue boot, restore a snapshot, or move its disk. To keep the changes of a run, turn this off before starting it.  This takes effect when you save the settings.
+  - 353　スイッチ　使い捨てモード ／ Disposable Mode
+  - 354　文　起動のたびに今のディスクの複製で動かし、停止したら複製を捨てます。今のディスクは変わりません。 ／ Each start runs on a copy of the current disk, and the copy is discarded at stop. The current disk stays unchanged.
+  - 360　ラベル　書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。 ／ Writes to shared folders that allow writing and to USB devices passed to the virtual machine are kept. To keep the changes of a run, turn this off before starting it.
+  - 364　アラート　「…」を使い捨てにしますか？ ／ Make “…” Disposable?
+  - 365　ボタン　キャンセル ／ Cancel
+  - 366　ボタン　使い捨てにする ／ Make Disposable
+  - 368　文　停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。  止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。  使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。  設定を保存すると有効になります。 ／ Every stop and restart discards what the guest changed on the boot disk and in the EFI store. Fetch any files you want to keep to your Mac before stopping.  What stays after a stop: writes to shared folders that allow writing, writes to USB devices passed to the virtual machine, files fetched to your Mac, and anything sent over the network.  A disposable virtual machine can’t hibernate, use a rescue boot, restore a snapshot, or move its disk. To keep the changes of a run, turn this off before starting it.  This takes effect when you save the settings.
 
-## FaultDiskSection（Sources/HanaLima/Views/ConfigTab.swift:366）
+## FaultDiskSection（Sources/HanaLima/Views/ConfigTab.swift:374）
 中: FaultDiskDetails ／ 元: ConfigForm
 
 - `body`
-  - 378　文字列　設定を保存するか、元に戻してからディスクを変更してください。 ／ Save or revert the settings before changing the disk.
-  - 380　区画　障害を入れられるディスク ／ Fault Disk
-  - 383　ボタン　外す ／ Remove
-  - 387　項目　サイズ ／ Size
-  - 390　ボタン　作成して付ける ／ Create and Attach
-  - 396　文　外したディスク（…） ／ Detached disk (…)
-  - 400　文　壊れたセクタの登録数：… ／ Bad sector entries: …
-  - 402　文　表を読めません ／ Can’t read the table
-  - 406　ボタン　付ける ／ Attach
-  - 408　ボタン　削除… ／ Delete…
-  - 415　文　別のディスクを付けるには、先に今のディスクを外してください。 ／ To attach another disk, detach the current one first.
-  - 419　アラート　外したディスクを削除しますか？ ／ Delete the Detached Disk?
-  - 422　ボタン　キャンセル ／ Cancel
-  - 423　ボタン　削除 ／ Delete
-  - 426　文　「…」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。 ／ All data and bad sector settings on “…” will be deleted. You can’t undo this action.
+  - 386　文字列　設定を保存するか、元に戻してからディスクを変更してください。 ／ Save or revert the settings before changing the disk.
+  - 388　区画　障害を入れられるディスク ／ Fault Disk
+  - 391　ボタン　外す ／ Remove
+  - 395　項目　サイズ ／ Size
+  - 398　ボタン　作成して付ける ／ Create and Attach
+  - 404　文　外したディスク（…） ／ Detached disk (…)
+  - 408　文　壊れたセクタの登録数：… ／ Bad sector entries: …
+  - 410　文　表を読めません ／ Can’t read the table
+  - 414　ボタン　付ける ／ Attach
+  - 416　ボタン　削除… ／ Delete…
+  - 423　文　別のディスクを付けるには、先に今のディスクを外してください。 ／ To attach another disk, detach the current one first.
+  - 427　アラート　外したディスクを削除しますか？ ／ Delete the Detached Disk?
+  - 430　ボタン　キャンセル ／ Cancel
+  - 431　ボタン　削除 ／ Delete
+  - 434　文　「…」のデータと壊れたセクタの設定がすべて削除されます。この操作は取り消せません。 ／ All data and bad sector settings on “…” will be deleted. You can’t undo this action.
 
 ## FaultDiskDetails（Sources/HanaLima/Views/FaultTab.swift:6）
 中: CopyableText ／ 元: FaultDiskSection、FaultTab
@@ -1328,92 +1356,92 @@
 - `body`
   - 195　ヘルプ　コピー ／ Copy
 
-## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:433）
+## ClipboardSection（Sources/HanaLima/Views/ConfigTab.swift:441）
 元: ConfigForm
 
 - `body`
-  - 444　スイッチ　Mac のクリップボードを共有 ／ Share the Mac’s Clipboard
-  - 445　文　画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。 ／ Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start.
-  - 448　ラベル　動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。 ／ While it runs, the guest can read and replace the Mac’s clipboard.
-  - 451　ラベル　隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。 ／ This virtual machine is isolated. If you try suspicious software in it, leave this off.
-  - 455　文　画面がオフなので働きません。 ／ This has no effect while the display is off.
-  - 459　文　休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。 ／ Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start).
+  - 452　スイッチ　Mac のクリップボードを共有 ／ Share the Mac’s Clipboard
+  - 453　文　画面のデスクトップ（GNOME など）で、Mac とゲストのあいだでテキストをコピー・貼り付けできます。ゲストに spice-vdagent が要ります（プロビジョニングの例「デスクトップのゲスト」）。テキストのコンソールでは働きません。次の起動から有効です。 ／ Copy and paste text between the Mac and the guest’s desktop (GNOME and the like). The guest needs spice-vdagent (the provisioning example “Desktop guest”). It has no effect on a text console. Takes effect at the next start.
+  - 456　ラベル　動いているあいだ、ゲストは Mac のクリップボードを読み、書き換えられます。 ／ While it runs, the guest can read and replace the Mac’s clipboard.
+  - 459　ラベル　隔離した仮想マシンです。怪しいソフトウェアを試すなら、オフのままにしてください。 ／ This virtual machine is isolated. If you try suspicious software in it, leave this off.
+  - 463　文　画面がオフなので働きません。 ／ This has no effect while the display is off.
+  - 467　文　休止中に変えると、保存した状態から再開できなくなります（捨てて起動することになります）。 ／ Changing this while the VM is hibernated keeps it from resuming the saved state (it will have to be discarded to start).
 
-## NetworkSection（Sources/HanaLima/Views/ConfigTab.swift:471）
+## NetworkSection（Sources/HanaLima/Views/ConfigTab.swift:479）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 481　スイッチ　NIC 0: Lima のユーザーモード NAT ／ NIC 0: Lima's User-Mode NAT
-  - 483　文字列　外しています（隔離）。仮想マシンから届くのは、下に追加した NIC の先だけです。SSH は vsock を通ります（systemd 256 以降のゲストはそのまま。Alpine や古い systemd のゲストは、usernet を付けて一度起動すると HanaLima が socat を入れて同じ経路を作ります）。 ／ Off (isolated). The VM reaches only what the NICs added below lead to. SSH goes over vsock (built into guests with systemd 256 or later; for Alpine and older systemd, boot once with usernet on and HanaLima installs socat to provide the same route).
-  - 484　文字列　Lima と同じ、インターネットと Mac の 127.0.0.1 に届く NIC です。外すと、仮想マシンをホストから切り離せます（HanaLima のドライバーだけの機能）。 ／ The same NIC Lima gives every VM, reaching the internet and the Mac's 127.0.0.1. Turn it off to cut the VM off from the host (HanaLima's driver only).
-  - 487　ラベル　隔離中は、起動のたびに HanaLima のドライバーが Lima のホスト側の名前解決（hostResolver）と containerd（nerdctl）を無効にし、eth0 を待たずに起動させます。この lima.yaml の設定は変えません（NIC 0 を戻すとそのまま効きます）。 ／ While isolated, at every start HanaLima's driver turns off Lima's host-side name resolution (hostResolver) and containerd (nerdctl), and lets the boot go on without waiting for eth0. Those settings in lima.yaml are left as they are (they apply again once NIC 0 is back).
-  - 491　項目　NIC 0
-  - 491　文　ユーザーモード NAT（常に有効） ／ User-mode NAT (always on)
-  - 497　選択　NIC …
-  - 504　文　自動 ／ Automatic
-  - 504　入力欄　MAC アドレス ／ MAC Address
-  - 514　ラベル　socket_vmnet のネットワーク（…）と HanaLima の仮想ネットワーク（…）を同時に使います。HanaLima では動作を確認済みですが、macOS の不具合（FB25122122）のため、起動時に確認を表示します。 ／ Uses socket_vmnet networks (…) and HanaLima virtual networks (…) together. This works in HanaLima, but because of a macOS bug (FB25122122) you'll be asked to confirm when starting.
-  - 518　メニュー　NIC を追加 ／ Add NIC
-  - 526　区画　ネットワーク ／ Networks
-  - 529　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights. lima:shared, host and bridged are Lima's classic networks (socket_vmnet).
-  - 530　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights.
-- 556　文字列　vzNAT（NAT・高速） ／ vzNAT (NAT, fast)
-- 561　文字列　ホストオンリー … ／ Host-only …
-- 562　文字列　ブリッジ … ／ Bridge …
-- 563　文字列　VM 間ネットワーク … ／ VM-to-VM network …
-- 566　文字列　lima:…（…） ／ lima:… (…)
-- 572　文字列　削除したネットワーク「…」 ／ Deleted network “…”
-- 581　文字列　vzNAT は VZ でのみ使えます。 ／ vzNAT is available only for VZ.
-- 584　文字列　networks.yaml に「…」が定義されていません。 ／ “…” is not defined in networks.yaml.
-- 587　文字列　socket_vmnet が未インストールのため、このままでは起動に失敗します。HanaLima の仮想ネットワークに切り替えるか、Lima の手順で socket_vmnet を導入してください。 ／ socket_vmnet isn't installed, so this virtual machine won't start. Switch to a HanaLima virtual network, or install socket_vmnet by following Lima's instructions.
-- 592　文字列　このネットワークは削除されています。この NIC を外してください。 ／ This network was deleted. Remove this NIC.
-- 595　文字列　ソケット … が見つかりません。 ／ Socket … not found.
+  - 489　スイッチ　NIC 0: Lima のユーザーモード NAT ／ NIC 0: Lima's User-Mode NAT
+  - 491　文字列　外しています（隔離）。仮想マシンから届くのは、下に追加した NIC の先だけです。SSH は vsock を通ります（systemd 256 以降のゲストはそのまま。Alpine や古い systemd のゲストは、usernet を付けて一度起動すると HanaLima が socat を入れて同じ経路を作ります）。 ／ Off (isolated). The VM reaches only what the NICs added below lead to. SSH goes over vsock (built into guests with systemd 256 or later; for Alpine and older systemd, boot once with usernet on and HanaLima installs socat to provide the same route).
+  - 492　文字列　Lima と同じ、インターネットと Mac の 127.0.0.1 に届く NIC です。外すと、仮想マシンをホストから切り離せます（HanaLima のドライバーだけの機能）。 ／ The same NIC Lima gives every VM, reaching the internet and the Mac's 127.0.0.1. Turn it off to cut the VM off from the host (HanaLima's driver only).
+  - 495　ラベル　隔離中は、起動のたびに HanaLima のドライバーが Lima のホスト側の名前解決（hostResolver）と containerd（nerdctl）を無効にし、eth0 を待たずに起動させます。この lima.yaml の設定は変えません（NIC 0 を戻すとそのまま効きます）。 ／ While isolated, at every start HanaLima's driver turns off Lima's host-side name resolution (hostResolver) and containerd (nerdctl), and lets the boot go on without waiting for eth0. Those settings in lima.yaml are left as they are (they apply again once NIC 0 is back).
+  - 499　項目　NIC 0
+  - 499　文　ユーザーモード NAT（常に有効） ／ User-mode NAT (always on)
+  - 505　選択　NIC …
+  - 512　文　自動 ／ Automatic
+  - 512　入力欄　MAC アドレス ／ MAC Address
+  - 522　ラベル　socket_vmnet のネットワーク（…）と HanaLima の仮想ネットワーク（…）を同時に使います。HanaLima では動作を確認済みですが、macOS の不具合（FB25122122）のため、起動時に確認を表示します。 ／ Uses socket_vmnet networks (…) and HanaLima virtual networks (…) together. This works in HanaLima, but because of a macOS bug (FB25122122) you'll be asked to confirm when starting.
+  - 526　メニュー　NIC を追加 ／ Add NIC
+  - 534　区画　ネットワーク ／ Networks
+  - 537　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。lima:shared / host / bridged は Lima の従来方式（socket_vmnet）です。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights. lima:shared, host and bridged are Lima's classic networks (socket_vmnet).
+  - 538　文字列　HanaLima の仮想ネットワーク（NAT・ホストオンリー・ブリッジ）と vzNAT は管理者権限なしで使えます。 ／ HanaLima's virtual networks (NAT, host-only, bridged) and vzNAT work without administrator rights.
+- 564　文字列　vzNAT（NAT・高速） ／ vzNAT (NAT, fast)
+- 569　文字列　ホストオンリー … ／ Host-only …
+- 570　文字列　ブリッジ … ／ Bridge …
+- 571　文字列　VM 間ネットワーク … ／ VM-to-VM network …
+- 574　文字列　lima:…（…） ／ lima:… (…)
+- 580　文字列　削除したネットワーク「…」 ／ Deleted network “…”
+- 589　文字列　vzNAT は VZ でのみ使えます。 ／ vzNAT is available only for VZ.
+- 592　文字列　networks.yaml に「…」が定義されていません。 ／ “…” is not defined in networks.yaml.
+- 595　文字列　socket_vmnet が未インストールのため、このままでは起動に失敗します。HanaLima の仮想ネットワークに切り替えるか、Lima の手順で socket_vmnet を導入してください。 ／ socket_vmnet isn't installed, so this virtual machine won't start. Switch to a HanaLima virtual network, or install socket_vmnet by following Lima's instructions.
+- 600　文字列　このネットワークは削除されています。この NIC を外してください。 ／ This network was deleted. Remove this NIC.
+- 603　文字列　ソケット … が見つかりません。 ／ Socket … not found.
 
-## MountSection（Sources/HanaLima/Views/ConfigTab.swift:604）
+## MountSection（Sources/HanaLima/Views/ConfigTab.swift:612）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 610　文　共有フォルダはありません ／ No shared folders
-  - 615　入力欄　ホストのフォルダ ／ Host Folder
-  - 617　ボタン　選択… ／ Choose…
-  - 622　文　ホストと同じパス ／ Same as host
-  - 622　入力欄　ゲスト側のパス ／ Path in Guest
-  - 624　スイッチ　ゲストからの書き込みを許可 ／ Allow Writes from Guest
-  - 627　ボタン　共有フォルダを追加 ／ Add Shared Folder
-  - 632　区画　共有フォルダ ／ Shared Folders
-- 641　文字列　選択 ／ Choose
+  - 618　文　共有フォルダはありません ／ No shared folders
+  - 623　入力欄　ホストのフォルダ ／ Host Folder
+  - 625　ボタン　選択… ／ Choose…
+  - 630　文　ホストと同じパス ／ Same as host
+  - 630　入力欄　ゲスト側のパス ／ Path in Guest
+  - 632　スイッチ　ゲストからの書き込みを許可 ／ Allow Writes from Guest
+  - 635　ボタン　共有フォルダを追加 ／ Add Shared Folder
+  - 640　区画　共有フォルダ ／ Shared Folders
+- 649　文字列　選択 ／ Choose
 
-## PortForwardSection（Sources/HanaLima/Views/ConfigTab.swift:651）
+## PortForwardSection（Sources/HanaLima/Views/ConfigTab.swift:659）
 中: RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 657　文　明示的なポートフォワードはありません（ゲストで待ち受けたポートは自動で転送されます） ／ No explicit port forwards (ports the guest listens on are forwarded automatically)
-  - 668　ヘルプ　この規則は YAML モードで編集してください ／ Edit this rule in YAML mode
-  - 670　文　127.0.0.1
-  - 670　入力欄　ホスト IP ／ Host IP
-  - 672　文　:
-  - 673　入力欄　ホスト ／ Host
-  - 674　文　同じ ／ Same
-  - 677　入力欄　ゲスト ／ Guest
-  - 680　選択　既定 ／ Default
-  - 681　文　TCP
-  - 682　文　UDP
-  - 683　文　TCP+UDP
-  - 693　ボタン　ポートフォワードを追加 ／ Add Port Forward
-  - 698　区画　ポートフォワード（ホスト → ゲスト） ／ Port Forwards (Host → Guest)
+  - 665　文　明示的なポートフォワードはありません（ゲストで待ち受けたポートは自動で転送されます） ／ No explicit port forwards (ports the guest listens on are forwarded automatically)
+  - 676　ヘルプ　この規則は YAML モードで編集してください ／ Edit this rule in YAML mode
+  - 678　文　127.0.0.1
+  - 678　入力欄　ホスト IP ／ Host IP
+  - 680　文　:
+  - 681　入力欄　ホスト ／ Host
+  - 682　文　同じ ／ Same
+  - 685　入力欄　ゲスト ／ Guest
+  - 688　選択　既定 ／ Default
+  - 689　文　TCP
+  - 690　文　UDP
+  - 691　文　TCP+UDP
+  - 701　ボタン　ポートフォワードを追加 ／ Add Port Forward
+  - 706　区画　ポートフォワード（ホスト → ゲスト） ／ Port Forwards (Host → Guest)
 
-## DiskSection（Sources/HanaLima/Views/ConfigTab.swift:703）
+## DiskSection（Sources/HanaLima/Views/ConfigTab.swift:711）
 中: CreateDiskSheet、RemoveButton ／ 元: ConfigForm
 
 - `body`
-  - 711　文　追加ディスクはありません ／ No additional disks
-  - 723　ラベル　見つかりません ／ Not found
-  - 727　文字列　取り外す ／ Detach
-  - 730　メニュー　ディスクを接続 ／ Attach Disk
-  - 735　ボタン　…（…） ／ … (…)
-  - 740　ボタン　新しいディスクを作成… ／ Create New Disk…
-  - 745　区画　追加ディスク ／ Additional Disks
-  - 747　文　ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。 ／ Mounted automatically at /mnt/lima-<disk name> in the guest. Detaching keeps the disk's data.
+  - 719　文　追加ディスクはありません ／ No additional disks
+  - 731　ラベル　見つかりません ／ Not found
+  - 735　文字列　取り外す ／ Detach
+  - 738　メニュー　ディスクを接続 ／ Attach Disk
+  - 743　ボタン　…（…） ／ … (…)
+  - 748　ボタン　新しいディスクを作成… ／ Create New Disk…
+  - 753　区画　追加ディスク ／ Additional Disks
+  - 755　文　ゲストでは /mnt/lima-<ディスク名> に自動でマウントされます。取り外してもディスクのデータは残ります。 ／ Mounted automatically at /mnt/lima-<disk name> in the guest. Detaching keeps the disk's data.
 
 ## DiskLocationSection（Sources/HanaLima/Views/DiskLocationViews.swift:32）
 中: MoveDiskSheet ／ 元: ConfigForm
@@ -1441,19 +1469,19 @@
 - 132　文字列　ディスク（…）を Mac の内蔵ディスクにコピーし、終わったら外付けドライブ上のディスクを削除します。内蔵の空き: …。 ／ The disk (…) is copied to the Mac's internal disk, then the copy on the other drive is deleted. Free on the internal disk: ….
 - 133　文字列　内蔵ディスクの空きが足りません（必要 …、空き …）。 ／ Not enough space on the internal disk (… needed, … free).
 
-## MoveDiskSheet（Sources/HanaLima/Views/DiskLocationViews.swift:238）
+## MoveDiskSheet（Sources/HanaLima/Views/DiskLocationViews.swift:243）
 中: ExternalFolderPicker ／ 元: DiskLocationSection
 
 - `body`
-  - 262　文　「…」のディスクを移動 ／ Move the Disk of “…”
-  - 263　文　仮想マシンのディスク（いちばん大きなファイル、今 …）だけを、選んだ場所へ移します。設定やログは ~/.lima に残り、移したあとも、これまでどおり起動・編集できます。 ／ Only the virtual machine's disk (its largest file, now …) moves to the place you choose. Settings and logs stay in ~/.lima, and it still starts and can be edited as before.
-  - 269　区画　移す前に ／ Before You Move
-  - 270　ラベル　そのドライブを外しているあいだは、この仮想マシンは起動できません。 ／ While that drive is disconnected, this virtual machine can't start.
-  - 271　ラベル　仮想マシンを削除すると、移動先のディスクも一緒に削除します。 ／ Deleting the virtual machine deletes the moved disk too.
-  - 272　ラベル　あとから「この Mac に戻す」で、いつでも内蔵ディスクに戻せます。 ／ You can bring it back to the internal disk anytime with Move Back to This Mac.
-  - 274　ラベル　この仮想マシンは、ログイン時に自動で起動する設定です。ログインの時点でドライブが接続されていないと、起動に失敗します。 ／ This virtual machine starts at login. If the drive isn't connected when you log in, it fails to start.
-  - 284　ボタン　キャンセル ／ Cancel
-  - 286　ボタン　移動 ／ Move
+  - 267　文　「…」のディスクを移動 ／ Move the Disk of “…”
+  - 268　文　仮想マシンのディスク（いちばん大きなファイル、今 …）だけを、選んだ場所へ移します。設定やログは ~/.lima に残り、移したあとも、これまでどおり起動・編集できます。 ／ Only the virtual machine's disk (its largest file, now …) moves to the place you choose. Settings and logs stay in ~/.lima, and it still starts and can be edited as before.
+  - 274　区画　移す前に ／ Before You Move
+  - 275　ラベル　そのドライブを外しているあいだは、この仮想マシンは起動できません。 ／ While that drive is disconnected, this virtual machine can't start.
+  - 276　ラベル　仮想マシンを削除すると、移動先のディスクも一緒に削除します。 ／ Deleting the virtual machine deletes the moved disk too.
+  - 277　ラベル　あとから「この Mac に戻す」で、いつでも内蔵ディスクに戻せます。 ／ You can bring it back to the internal disk anytime with Move Back to This Mac.
+  - 279　ラベル　この仮想マシンは、ログイン時に自動で起動する設定です。ログインの時点でドライブが接続されていないと、起動に失敗します。 ／ This virtual machine starts at login. If the drive isn't connected when you log in, it fails to start.
+  - 289　ボタン　キャンセル ／ Cancel
+  - 291　ボタン　移動 ／ Move
 
 ## ProvisionSection（Sources/HanaLima/Views/ProvisionSection.swift:46）
 中: ProvisionEditorSheet、ProvisionExamplesSheet、RemoveButton、ScriptRunSheet ／ 元: ConfigForm
@@ -1578,12 +1606,12 @@
 - `body`
   - 53　ボタン　電波を調整… ／ Adjust Signal…
 
-## LockedBanner（Sources/HanaLima/Views/ConfigTab.swift:200）
+## LockedBanner（Sources/HanaLima/Views/ConfigTab.swift:208）
 元: ConfigTab
 
 - `body`
-  - 207　文　仮想マシンの実行中は設定を変更できません。 ／ Settings can't be changed while the VM is running.
-  - 210　ボタン　停止 ／ Stop
+  - 215　文　仮想マシンの実行中は設定を変更できません。 ／ Settings can't be changed while the VM is running.
+  - 218　ボタン　停止 ／ Stop
 
 ## ConsoleTab（Sources/HanaLima/Views/ConsoleTab.swift:213）
 中: ShellTabStrip、TerminalHost ／ 元: InstanceDetailView
@@ -2983,72 +3011,76 @@
 - 186　文字列　送るものが見つかりません。 ／ The item to send wasn’t found.
 - 191　文字列　保存先のフォルダが見つかりません。 ／ The destination folder wasn’t found.
 - 196　文字列　保存先に「…」がすでにあります。別の保存先を選ぶか、先に移動してください。 ／ “…” already exists at the destination. Choose another destination or move it first.
-- 212　文字列　ゲストを確かめられませんでした: … ／ Couldn’t check the guest: …
-- 225　文字列　AI の依頼のファイルを取り出せません ／ Can’t Fetch the File the AI Asked For
-- 249　文字列　ゲストにフォルダ「…」がありません。 ／ The guest has no folder “…”.
-- 250　文字列　ゲストに「…」がありません。 ／ “…” doesn’t exist in the guest.
-- 251　文字列　ゲストの「…」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。 ／ “…” in the guest is a symbolic link. Choose another destination so the copy doesn’t write to what it points to.
-- 261　文字列　Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。 ／ This involves a folder shared with the Mac, so it isn’t handled here. Copy the shared folder’s contents in Finder.
-- 275　文字列　開始できませんでした。 ／ Couldn’t start.
-- 282　文字列　「…」はゲストにすでにあります。上書きしますか？ ／ “…” already exists in the guest. Overwrite it?
-- 284　文字列　シンボリックリンクの先の中身を送ります。送りますか？ ／ Send what the symbolic links point to?
-- 288　文字列　上書きして送る ／ Overwrite and Send
-- 289　文字列　送る ／ Send
-- 295　文字列　同じ名前のファイルは置き換わります。フォルダの場合、送り先にだけあるファイルは残ります。 ／ Files with the same name are replaced. For a folder, files that exist only at the destination are kept.
-- 298　文字列　… 個以上 ／ … or more
-- 298　文字列　… 個 ／ …
-- 299　文字列　送るフォルダにシンボリックリンクが … あります。リンクではなく、リンク先の中身を送ります。 ／ The folder contains … symbolic links. What they point to is sent, not the links themselves.
+- 214　文字列　実行中の仮想マシンが書き込める共有フォルダが関わるので、送れません（送っているあいだに、ゲストが別のファイルにすり替えられます）。共有していないフォルダに複製してから送ってください。 ／ This can’t be sent because it involves a shared folder that a running virtual machine can write to (the guest could swap it for another file during the copy). Copy it to a folder that isn’t shared, then send that.
+- 215　文字列　実行中の仮想マシンが書き込める共有フォルダには保存できません（ゲストが保存先をすり替えられます）。別の保存先を選んでください。 ／ This can’t be saved in a shared folder that a running virtual machine can write to (the guest could redirect where it is saved). Choose another destination.
+- 222　文字列　ゲストを確かめられませんでした: … ／ Couldn’t check the guest: …
+- 235　文字列　AI の依頼のファイルを取り出せません ／ Can’t Fetch the File the AI Asked For
+- 259　文字列　ゲストにフォルダ「…」がありません。 ／ The guest has no folder “…”.
+- 260　文字列　ゲストに「…」がありません。 ／ “…” doesn’t exist in the guest.
+- 261　文字列　ゲストの「…」はシンボリックリンクです。リンク先に書き込まないように、別の送り先を選んでください。 ／ “…” in the guest is a symbolic link. Choose another destination so the copy doesn’t write to what it points to.
+- 271　文字列　Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。 ／ This involves a folder shared with the Mac, so it isn’t handled here. Copy the shared folder’s contents in Finder.
+- 285　文字列　開始できませんでした。 ／ Couldn’t start.
+- 292　文字列　「…」はゲストにすでにあります。上書きしますか？ ／ “…” already exists in the guest. Overwrite it?
+- 294　文字列　シンボリックリンクの先の中身を送ります。送りますか？ ／ Send what the symbolic links point to?
+- 298　文字列　上書きして送る ／ Overwrite and Send
+- 299　文字列　送る ／ Send
+- 305　文字列　同じ名前のファイルは置き換わります。フォルダの場合、送り先にだけあるファイルは残ります。 ／ Files with the same name are replaced. For a folder, files that exist only at the destination are kept.
+- 308　文字列　… 個以上 ／ … or more
+- 308　文字列　… 個 ／ …
+- 309　文字列　送るフォルダにシンボリックリンクが … あります。リンクではなく、リンク先の中身を送ります。 ／ The folder contains … symbolic links. What they point to is sent, not the links themselves.
 
-## USBRoutingView（Sources/HanaLima/Views/USBRoutingView.swift:7）
+## USBRoutingView（Sources/HanaLima/Views/USBRoutingView.swift:8）
 中: DeviceRow ／ 元: ContentView
 
 - `body`
-  - 19　選択　規則の無い機器の受け取り先 ／ Receiving VM for Devices Without a Rule
-  - 22　文　なし（保留） ／ None (Hold)
-  - 28　文　設定を反映中です。 ／ Applying the settings.
-  - 31　文　「…」は前のバージョンの HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。 ／ “…” runs on a driver from an earlier version of HanaLima. Restart it to receive devices according to the routing.
-  - 35　文　「…」のドライバーが応答しません。この仮想マシンの機器は一覧に出ていないことがあります。 ／ The driver of “…” isn’t responding. Its devices may be missing from the list.
-  - 39　文　「…」: … ／ “…”: …
-  - 44　区画　HanaLima に割り当てられた機器 ／ Devices Assigned to HanaLima
-  - 48　文字列　HanaLima のドライバーの仮想マシンを起動し、メニューバーの「仮想マシンアクセサリ」で機器を「HanaLima で使用」にすると、ここに出ます。 ／ Start a VM that uses HanaLima’s driver, then choose “Use with HanaLima” for a device in Virtual Machine Accessories in the menu bar. The device appears here.
-  - 49　文字列　メニューバーの「仮想マシンアクセサリ」で「HanaLima で使用」にした機器が、ここに出ます。 ／ Devices set to “Use with HanaLima” in Virtual Machine Accessories in the menu bar appear here.
-  - 60　区画　いまつながっていない機器の規則 ／ Rules for Devices Not Connected
-  - 70　ボタン　削除 ／ Delete
-  - 78　文　受け取れるのは、HanaLima のドライバーの仮想マシンが動いている間に、メニューバーの「仮想マシンアクセサリ」で「HanaLima で使用」にした機器です（ターミナルやログイン時の自動起動で起動した仮想マシンでは「不明なアプリケーション」と出ます）。受け取り先が止まっている機器は、ほかの仮想マシンには回さずに保留します。保留中の機器も Mac からは使えません。Mac で使うときは、メニューバーで「“このMac” で使用」にしてください。使用中のストレージの受け取り先を変えるときは、先に元の仮想マシンの中でアンマウントしてください。最初の 1 回は、リムーバブルボリュームへのアクセスの許可を求められます。 ／ VMs on HanaLima’s driver receive the devices set to “Use with HanaLima” in Virtual Machine Accessories in the menu bar while one of those VMs runs (for a VM started from Terminal or at login, the menu shows “Unknown Application” instead). A device whose receiving VM is stopped is held, not given to another VM, and the Mac can’t use it meanwhile; to use it on the Mac, choose “Use with This Mac”. Before changing the receiving VM of storage in use, unmount it in the VM that has it. The first time, macOS asks for access to removable volumes.
-  - 83　タイトル　USB 機器 ／ USB Devices
-  - 84　アラート　使用中の機器を外しますか？ ／ Detach Devices in Use?
-  - 87　ボタン　外して変更 ／ Detach and Change
-  - 88　ボタン　キャンセル ／ Cancel
-  - 90　文　この変更で、… が仮想マシンから外れます。ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ This change detaches … from the VM. If it is storage, unmount it in the VM first.
+  - 20　選択　規則の無い機器の受け取り先 ／ Receiving VM for Devices Without a Rule
+  - 23　文　なし（保留） ／ None (Hold)
+  - 29　文　設定を反映中です。 ／ Applying the settings.
+  - 32　文　「…」は前のバージョンの HanaLima のドライバーで動いています。再起動すると、振り分けに従って受け取ります。 ／ “…” runs on a driver from an earlier version of HanaLima. Restart it to receive devices according to the routing.
+  - 36　文　「…」のドライバーが応答しません。この仮想マシンの機器は一覧に出ていないことがあります。 ／ The driver of “…” isn’t responding. Its devices may be missing from the list.
+  - 40　文　「…」: … ／ “…”: …
+  - 45　区画　HanaLima に割り当てられた機器 ／ Devices Assigned to HanaLima
+  - 49　文字列　HanaLima のドライバーの仮想マシンを起動し、メニューバーの「仮想マシンアクセサリ」で機器を「HanaLima で使用」にすると、ここに出ます。 ／ Start a VM that uses HanaLima’s driver, then choose “Use with HanaLima” for a device in Virtual Machine Accessories in the menu bar. The device appears here.
+  - 50　文字列　メニューバーの「仮想マシンアクセサリ」で「HanaLima で使用」にした機器が、ここに出ます。 ／ Devices set to “Use with HanaLima” in Virtual Machine Accessories in the menu bar appear here.
+  - 61　区画　いまつながっていない機器の規則 ／ Rules for Devices Not Connected
+  - 71　ボタン　削除 ／ Delete
+  - 79　文　受け取れるのは、HanaLima のドライバーの仮想マシンが動いている間に、メニューバーの「仮想マシンアクセサリ」で「HanaLima で使用」にした機器です（ターミナルやログイン時の自動起動で起動した仮想マシンでは「不明なアプリケーション」と出ます）。受け取り先が止まっている機器は、ほかの仮想マシンには回さずに保留します。保留中の機器も Mac からは使えません。Mac で使うときは、メニューバーで「“このMac” で使用」にしてください。使用中のストレージの受け取り先を変えるときは、先に元の仮想マシンの中でアンマウントしてください。最初の 1 回は、リムーバブルボリュームへのアクセスの許可を求められます。 ／ VMs on HanaLima’s driver receive the devices set to “Use with HanaLima” in Virtual Machine Accessories in the menu bar while one of those VMs runs (for a VM started from Terminal or at login, the menu shows “Unknown Application” instead). A device whose receiving VM is stopped is held, not given to another VM, and the Mac can’t use it meanwhile; to use it on the Mac, choose “Use with This Mac”. Before changing the receiving VM of storage in use, unmount it in the VM that has it. The first time, macOS asks for access to removable volumes.
+  - 84　タイトル　USB 機器 ／ USB Devices
+  - 85　アラート　使用中の機器を外しますか？ ／ Detach Devices in Use?
+  - 88　ボタン　外して変更 ／ Detach and Change
+  - 89　ボタン　キャンセル ／ Cancel
+  - 91　文　この変更で、… が仮想マシンから外れます。ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ This change detaches … from the VM. If it is storage, unmount it in the VM first.
 - `destinationOptions`
-  - 107　文　見つからない仮想マシン（選び直してください） ／ VM not found (choose again)
-- 114　文字列　… シリアル番号 …… ／ …, serial number ……
-- 115　文字列　… ポート … ／ …, port …
+  - 108　文　見つからない仮想マシン（選び直してください） ／ VM not found (choose again)
+- 115　文字列　… シリアル番号 …… ／ …, serial number ……
+- 116　文字列　… ポート … ／ …, port …
+- 123　文字列　ポート … ／ Port …
+- 124　文字列　シリアル番号 …… ／ serial ……
 
-## DeviceRow（Sources/HanaLima/Views/USBRoutingView.swift:118）
+## DeviceRow（Sources/HanaLima/Views/USBRoutingView.swift:128）
 元: USBRoutingView
 
 - `body`
-  - 137　選択　受け取り先 ／ Receiving VM
-  - 140　文　規則の無い機器の受け取り先に従う ／ Same as Devices Without a Rule
-  - 143　文　見つからない仮想マシン（選び直してください） ／ VM not found (choose again)
-  - 148　文　この機器は見分けられないので、規則を作れません。挿し直すと読み直します。 ／ This device can’t be identified, so no rule can be made for it. Unplug it and plug it in again to read it again.
-  - 151　選択　見分け方 ／ Identify By
-  - 154　文　シリアル番号（……） ／ Serial Number (……)
-  - 155　文　挿したポート ／ Port
-- 169　文字列　ポート … ／ Port …
-- 185　文字列　… で使用中 ／ In use by …
-- 186　文字列　… に接続中 ／ Attaching to …
-- 187　文字列　… から取り外し中 ／ Detaching from …
-- 188　文字列　… への接続を待っています ／ Waiting to attach to …
-- 192　文字列　保留中（規則の無い機器の受け取り先が「なし」） ／ Held (devices without a rule go to “None”)
-- 193　文字列　保留中（同じ規則に当たる機器がほかにもあります。見分け方を「挿したポート」にしてください） ／ Held (another device matches the same rule; identify them by “Port”)
-- 194　文字列　保留中（機器の識別情報を読めません） ／ Held (the device’s identity can’t be read)
-- 198　文字列　保留中（受け取り先の仮想マシンが見つかりません） ／ Held (the receiving VM can’t be found)
-- 199　文字列　保留中（… の起動待ち） ／ Held (waiting for … to start)
-- 204　文字列　保留中（… にこの機器が届いていません。メニューバーの「仮想マシンアクセサリ」の割り当てを、… の起動のしかたに合わせてください。HanaLima から起動したなら「HanaLima で使用」、ターミナルやログイン時の自動起動なら「“不明なアプリケーション” で使用」です） ／ Held (this device doesn’t reach …. In Virtual Machine Accessories in the menu bar, assign it to match how … was started: “Use with HanaLima” if HanaLima started it, “Use with Unknown Application” if Terminal or login did)
-- 206　文字列　… への接続を待っています ／ Waiting to attach to …
-- 208　文字列　状態を確認できません ／ Status unknown
+  - 147　選択　受け取り先 ／ Receiving VM
+  - 150　文　規則の無い機器の受け取り先に従う ／ Same as Devices Without a Rule
+  - 153　文　見つからない仮想マシン（選び直してください） ／ VM not found (choose again)
+  - 158　文　この機器は見分けられないので、規則を作れません。挿し直すと読み直します。 ／ This device can’t be identified, so no rule can be made for it. Unplug it and plug it in again to read it again.
+  - 161　選択　見分け方 ／ Identify By
+  - 164　文　シリアル番号（……） ／ Serial Number (……)
+  - 165　文　挿したポート ／ Port
+- 179　文字列　ポート … ／ Port …
+- 195　文字列　… で使用中 ／ In use by …
+- 196　文字列　… に接続中 ／ Attaching to …
+- 197　文字列　… から取り外し中 ／ Detaching from …
+- 198　文字列　… への接続を待っています ／ Waiting to attach to …
+- 202　文字列　保留中（規則の無い機器の受け取り先が「なし」） ／ Held (devices without a rule go to “None”)
+- 203　文字列　保留中（同じ規則に当たる機器がほかにもあります。見分け方を「挿したポート」にしてください） ／ Held (another device matches the same rule; identify them by “Port”)
+- 204　文字列　保留中（機器の識別情報を読めません） ／ Held (the device’s identity can’t be read)
+- 208　文字列　保留中（受け取り先の仮想マシンが見つかりません） ／ Held (the receiving VM can’t be found)
+- 209　文字列　保留中（… の起動待ち） ／ Held (waiting for … to start)
+- 214　文字列　保留中（… にこの機器が届いていません。メニューバーの「仮想マシンアクセサリ」の割り当てを、… の起動のしかたに合わせてください。HanaLima から起動したなら「HanaLima で使用」、ターミナルやログイン時の自動起動なら「“不明なアプリケーション” で使用」です） ／ Held (this device doesn’t reach …. In Virtual Machine Accessories in the menu bar, assign it to match how … was started: “Use with HanaLima” if HanaLima started it, “Use with Unknown Application” if Terminal or login did)
+- 216　文字列　… への接続を待っています ／ Waiting to attach to …
+- 218　文字列　状態を確認できません ／ Status unknown
 
 ## MenuBarContent（Sources/HanaLima/Views/MenuBarContent.swift:6）
 中: AssistantGuideButton、CheckForUpdatesButton ／ 元: HanaLimaApp

@@ -60,7 +60,9 @@ extension DeviceJobs {
     /// Whether MCP made the network and every VM that is in it, or might be.
     private func isMCPs(_ network: UUID, among vms: [LimaInstance]) -> Bool {
         guard state.ownsWireless(network), (try? Radios.checkReadable(vms)) != nil else { return false }
-        return Radios(of: network, among: vms).radios.allSatisfy { model.metadata[$0.vm.name].map { state.ownsVM($0.id) } == true }
+        return Radios(of: network, among: vms).radios.allSatisfy { radio in
+            model.metadata[radio.vm.name].map { model.agentGains(of: radio.vm, id: $0.id)?.isEmpty == true } == true
+        }
     }
 
     /// In English, and without a path of the Mac.

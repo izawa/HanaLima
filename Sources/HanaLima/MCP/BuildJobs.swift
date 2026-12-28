@@ -205,15 +205,15 @@ final class BuildJobs {
             jobs.setCurrent(id, vm.name)
             if let error = await model.createNow(vm.options, template: vm.template, group: plan.group) {
                 // A limactl error can quote the --set expression, including the script or the passphrase.
-                record(vm.name, vm.bootScriptBytes == nil && vm.wifi == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript and passphrases)")
+                record(vm.name, vm.bootScript == nil && vm.wifi == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript and passphrases)")
                 failed.insert(vm.name)
-            } else if model.instance(named: vm.name)?.hasNoShares != true {
+            } else if !isAsDeclared(vm) {
                 // Never started, nor put in the ledger, which would exempt it from approval.
-                record(vm.name, "created but not started: it shares Mac folders, or its config can't be read (mounts in Lima's _config/default.yaml or override.yaml?); it is the user's VM now, to delete in the app")
+                record(vm.name, "created but not started: it shares Mac folders, has a NIC that wasn't declared, or its config can't be read (Lima's _config/default.yaml or override.yaml?); it is the user's VM now, to delete in the app")
                 failed.insert(vm.name)
             } else if let recordID = model.metadata[vm.name]?.id {
                 func recordMade(settings: String?) {
-                    state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint, settings: settings)
+                    state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint, settings: settings, reach: Self.reach(vm))
                 }
                 // Without its settings until the fault disk and the radio are on: a build that ends in between
                 // leaves a VM the next plan refuses to call unchanged.
@@ -371,6 +371,18 @@ final class BuildJobs {
         state.jobs.finish(id)
     }
 
+    private static func reach(_ vm: TopologyPlan.PlannedVM) -> AgentState.Reach {
+        .init(usernet: vm.keepsUsernet, networks: vm.nics.map(\.network))
+    }
+
+    /// Whether the VM just made reaches only what its declaration says: Lima's `_config` can add to it.
+    private func isAsDeclared(_ vm: TopologyPlan.PlannedVM) -> Bool {
+        guard let inst = model.instance(named: vm.name) else { return false }
+        var made = Self.reach(vm)
+        made.usernet = vm.startsWithUsernet
+        return AgentReach.gains(of: inst, made: made, networks: model.virtualNetworks, ownsWireless: state.ownsWireless).isEmpty
+    }
+
     /// Starts `vm`; a bootstrap VM boots once with NIC 0, then loses it (docs/14 §2). Decided
     /// from the VM's config, not from whether it runs: a build interrupted after the first boot
     /// leaves it running with NIC 0, and only removing NIC 0 finishes it.
@@ -387,6 +399,10 @@ final class BuildJobs {
         if let error = await model.perform(.edit, on: vm.name, client.edit(vm.name, set: [".vmOpts.hanalima.usernet = false"])) {
             return "remove NIC 0: \(error)"
         }
+        // An override.yaml can keep it.
+        guard await model.refreshAndReadList()?.first(where: { $0.name == vm.name })?.usesUsernet == false else {
+            return "NIC 0 is still attached after removing it (Lima's _config/override.yaml?); not started again"
+        }
         if let id = model.metadata[vm.name]?.id { state.markBootstrapped(id) }
         if let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start without NIC 0: \(error)" }
         return nil
@@ -397,7 +413,7 @@ final class BuildJobs {
     /// afterwards for all VMs at once.
     private func verify(_ vm: TopologyPlan.PlannedVM, in plan: TopologyPlan) async -> String? {
         guard model.isReady(vm.name), let inst = model.instance(named: vm.name) else { return "not ready" }
-        let wantsUsernet = !vm.bootstrapUsernet && !vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false")
+        let wantsUsernet = vm.keepsUsernet
         if inst.usesUsernet != wantsUsernet { return wantsUsernet ? "NIC 0 is missing" : "NIC 0 is still attached" }
         var missing: [TopologyPlan.PlannedNIC] = []
         for _ in 0..<30 {

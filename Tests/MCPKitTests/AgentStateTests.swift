@@ -13,7 +13,7 @@ struct AgentStateTests {
             let (done, _) = try state.jobs.submit(key: "a", tool: "apply", input: [:], summary: "build", needsApproval: false)
             state.jobs.finish(done.id)
             _ = try state.jobs.submit(key: "b", tool: "apply", input: [:], summary: "build 2", needsApproval: false)
-            state.recordVM(id, name: "router", job: done.id)
+            state.recordVM(id, name: "router", job: done.id, reach: .init(usernet: false, networks: ["inner"]))
             state.recordNetwork("inner", job: done.id)
             #expect(state.saveError == nil)
         }
@@ -21,7 +21,7 @@ struct AgentStateTests {
         #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600)
 
         let again = AgentState(url: url)
-        #expect(again.ownsVM(id))
+        #expect(again.ownsVM(id) && again.ownedVMs[id]?.reach == .init(usernet: false, networks: ["inner"]))
         #expect(again.ownsNetwork("inner"))
         let jobs = again.jobs.jobs
         #expect(jobs.map(\.state) == [.interrupted, .succeeded])

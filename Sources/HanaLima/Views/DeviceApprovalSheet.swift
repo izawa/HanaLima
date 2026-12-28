@@ -34,6 +34,13 @@ struct DeviceApprovalSheet: View {
                         Text("受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    if !pending.taken.given.isEmpty {
+                        Section("この変更で新しく仮想マシンに渡る機器") {
+                            ForEach(pending.taken.given, id: \.key) { given in
+                                Label("\(USBRoutingView.fullLabel(given.row.device.identity)) → \(given.vm)", systemImage: "cable.connector")
+                            }
+                        }
+                    }
                     if !pending.taken.isEmpty {
                         Section {
                             ForEach(Array(pending.taken.labels.enumerated()), id: \.offset) { Label($0.element, systemImage: "cable.connector") }
@@ -46,7 +53,7 @@ struct DeviceApprovalSheet: View {
                     }
                 case .usbReattach(let device, let vm, _):
                     Section {
-                        Label(USBInspection.label(device.device.identity), systemImage: "cable.connector")
+                        Label(USBRoutingView.fullLabel(device.device.identity), systemImage: "cable.connector")
                         Label(vm, systemImage: "desktopcomputer")
                     } header: {
                         Text("AI が USB 機器の付け直しを求めています")
@@ -222,7 +229,9 @@ struct DeviceApprovalSheet: View {
         case .setDefault(let vm?): String(localized: "規則の無い機器の受け取り先を「\(vm)」にします。")
         case .setDefault(nil): String(localized: "規則の無い機器の受け取り先を「なし（保留）」にします。")
         case .retarget(let rule, let vm): String(localized: "つながっていない機器の規則（\(rule)）の受け取り先を「\(vm)」にします。")
-        case .forget(let rule): String(localized: "つながっていない機器の規則（\(rule)）を削除します。")
+        case .forget(let rule, nil): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。")
+        case .forget(let rule, ""): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。")
+        case .forget(let rule, let vm?): String(localized: "つながっていない機器の規則（\(rule)）を削除します。次につないだときは「\(vm)」に渡ります。")
         }
     }
 }

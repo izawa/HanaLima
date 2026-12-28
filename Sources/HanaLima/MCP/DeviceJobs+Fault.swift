@@ -33,7 +33,7 @@ extension DeviceJobs {
             guard let vm = model.instance(named: command.vm) else { throw Failure.invalid("unknown VM: \(command.vm)") }
             guard vm.usesHanaLimaDriver else { throw Failure.invalid("\(vm.name) isn't on HanaLima's driver, which fault disks need") }
             guard let id = recordID(of: vm) else { throw Failure.invalid("\(vm.name) has no HanaLima record yet; open the app once") }
-            let target = FaultTarget(vm: vm, id: id, owned: state.ownsVM(id))
+            let target = FaultTarget(vm: vm, id: id, owned: isMCPs(vm, id))
             // The driver's answer of now, not of the app's last poll.
             let answer = vm.isRunning ? await model.refreshDriverStatus(vm) : nil
             let usb = command.cutsPower ? FaultCommand.USBUse(answer) : .none
@@ -42,6 +42,9 @@ extension DeviceJobs {
             return (.fault(target, work), "fault \(summary) on \(vm.name)", approval)
         }
     }
+
+    /// Whether MCP made the VM and it reaches nothing of the person's since.
+    private func isMCPs(_ vm: LimaInstance, _ id: UUID) -> Bool { model.agentGains(of: vm, id: id)?.isEmpty == true }
 
     /// The ID of the VM's record, if the app and the file agree: a clone made in a terminal carries
     /// the original's until the app gives it its own.
@@ -187,8 +190,8 @@ extension DeviceJobs {
     func runFault(_ work: FaultWork, on target: FaultTarget, jobID: String) async {
         let vm = target.vm, name = vm.name
         // The VM as asked: it may have been renamed, or deleted and made again, while this waited.
-        guard model.instance(named: name)?.instanceDir == vm.instanceDir,
-              recordID(of: vm) == target.id, state.ownsVM(target.id) == target.owned else {
+        guard let now = model.instance(named: name), now.instanceDir == vm.instanceDir,
+              recordID(of: vm) == target.id, isMCPs(now, target.id) == target.owned else {
             return fail(jobID, name, "STALE: the VM changed or disappeared")
         }
         /// Asked right before each change: a cancel may come during the checks.

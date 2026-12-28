@@ -147,7 +147,9 @@ extension AppModel {
     private func usbTaken(by routes: USBRoutes) -> PendingUSBRoutes.Taken {
         PendingUSBRoutes.Taken(
             devices: USBRoutingBoard.takenAway(by: routes, rows: usbDevices, name: usbName(of:)),
-            silent: usbUnreachable)
+            silent: usbUnreachable,
+            given: USBRoutingBoard.given(by: routes, from: (try? usbRoutes.get()) ?? USBRoutes(), rows: usbDevices)
+                .map { .init(row: $0.row, vm: usbName(of: $0.to) ?? "") })
     }
 
     /// Saves routes the user has confirmed (or that move nothing). With `recheck`, asks the
@@ -270,6 +272,13 @@ struct PendingUSBRoutes {
         var devices: [USBDeviceRow]
         /// VMs whose drivers don't answer: they may have devices the change takes away.
         var silent: [String]
+        /// Devices the change gives to a VM they don't go to now (for MCP's approval).
+        var given: [Given]
+        struct Given {
+            let row: USBDeviceRow
+            let vm: String
+            var key: String { "\(row.id) \(vm)" }
+        }
 
         var isEmpty: Bool { devices.isEmpty && silent.isEmpty }
 
@@ -277,6 +286,7 @@ struct PendingUSBRoutes {
         func isWithin(_ confirmed: Taken) -> Bool {
             Set(devices.map { "\($0.id) \($0.holder ?? "")" }).isSubset(of: confirmed.devices.map { "\($0.id) \($0.holder ?? "")" })
                 && Set(silent).isSubset(of: confirmed.silent)
+                && Set(given.map(\.key)).isSubset(of: confirmed.given.map(\.key))
         }
 
         /// "device (VM)" for the confirmation.

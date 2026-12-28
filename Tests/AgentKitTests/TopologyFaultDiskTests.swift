@@ -30,7 +30,7 @@ func badFaultDiskSizesAreRefused(size: MCPKit.JSONValue) {
 @Test func faultDiskIsPlannedAndFingerprinted() throws {
     let plain = TopologyPlanner.plan(spec(nil), facts: facts()), two = TopologyPlanner.plan(spec(2), facts: facts())
     let three = TopologyPlanner.plan(spec(3), facts: facts())
-    #expect(two.problems.isEmpty && two.approvals.isEmpty)
+    #expect(two.problems.isEmpty && otherApprovals(two).isEmpty)
     #expect(two.vms.first?.faultDiskGiB == 2)
     #expect(two.text(planID: "p", expires: .now).contains(" faultDisk=2GiB"))
     #expect(!plain.text(planID: "p", expires: .now).contains("faultDisk"))

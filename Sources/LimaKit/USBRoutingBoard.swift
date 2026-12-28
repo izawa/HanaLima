@@ -54,6 +54,20 @@ public enum USBRoutingBoard {
         }
     }
 
+    /// The connected devices that `routes` would send to a VM the routes `old` don't send them to,
+    /// and which: what an edit gives away, also for devices it isn't about.
+    public static func given(by routes: USBRoutes, from old: USBRoutes, rows: [USBDeviceRow]) -> [(row: USBDeviceRow, to: USBTarget)] {
+        let all = rows.map(\.device.identity)
+        func target(_ routes: USBRoutes, _ row: USBDeviceRow) -> USBTarget? {
+            guard case .send(let target, _) = routes.decision(for: row.device.identity, among: all) else { return nil }
+            return target
+        }
+        return rows.compactMap { row in
+            guard let to = target(routes, row), to != target(old, row) else { return nil }
+            return (row, to)
+        }
+    }
+
     /// The row of now for `chosen`: the same connection, or the device enumerated again
     /// (moving it between VMs gives it a new registry ID) if exactly one row has both its
     /// serial number and its port (a twin with the same serial number in another port is

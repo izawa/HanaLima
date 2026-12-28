@@ -62,6 +62,8 @@ final class VMJobs {
         var fetchPath: String?
         /// check: the guests' addresses read just before the probes.
         var observed: [String: [String: [String]]] = [:]
+        /// VMs MCP made that reach more now than it gave them, which is why this asks.
+        var gains: [String: [AgentReach.Gain]] = [:]
     }
 
     struct ExecRequest {
@@ -203,6 +205,10 @@ final class VMJobs {
         if [.snapshotCreate, .snapshotRestore].contains(action), (tag ?? "").isEmpty {
             throw Failure.invalid("tag is required for \(action.rawValue)")
         }
+        // Shown in the approval sheet: it must not look like something else there.
+        if let tag, tag.count > 100 || !VisibleText.isPlainLine(tag) {
+            throw Failure.invalid("tag must be one line of at most 100 characters, without control or invisible ones")
+        }
         let summary = "\(action.rawValue) \(names.joined(separator: ", "))" + (tag.map { " (\($0))" } ?? "")
             + (newName.map { " → \($0)" } ?? "") + (outside.map { " (outside: \($0))" } ?? "") + (path.map { " \($0)" } ?? "")
         var plan = makePlan(action: action, names: names, tag: tag, summary: summary)
@@ -219,11 +225,16 @@ final class VMJobs {
         // stop a disposable VM (its run's changes go; the person ticks that in the sheet).
         // A fetch always waits: the person picks the folder on the Mac every time.
         // Nothing left to run (all skipped) asks nothing: the job ends with the reasons at once.
-        let needsApproval = !draft.steps.isEmpty && (draft.action == .snapshotRestore || draft.action == .fetchFile
+        // One the person has since given a shared folder or another network asks as theirs do.
+        var plan = draft
+        for step in draft.steps {
+            guard let inst = model.instance(named: step.name), let gains = model.agentGains(of: inst, id: step.id) else { continue }
+            if !gains.isEmpty { plan.gains[step.name] = gains }
+        }
+        let needsApproval = !draft.steps.isEmpty && (!plan.gains.isEmpty || draft.action == .snapshotRestore || draft.action == .fetchFile
             || draft.steps.contains { !state.ownsVM($0.id) || $0.confirmations[.discardDisposable] != nil })
         if let error = state.saveError { throw Failure.invalid("HanaLima can't save its MCP state (\(error)); nothing was started") }
         let (job, _) = try store.submit(key: key, tool: tool, input: arguments, summary: draft.summary, needsApproval: needsApproval)
-        var plan = draft
         plan.jobID = job.id
         if plan.steps.isEmpty {
             recordSkips(plan)
@@ -344,8 +355,8 @@ final class VMJobs {
             guard let self else { return }
             let outcome: JobTargetResult = switch state {
             case .finished(let exit) where exit == 0: JobTargetResult(target: step.name, outcome: "done", message: "saved one file in the folder the person chose")
-            case .finished(let exit): JobTargetResult(target: step.name, outcome: "failed", message: "copy failed (exit \(exit)); a folder or a missing file is refused")
-            case .cancelled: JobTargetResult(target: step.name, outcome: "failed", message: "cancelled; part of the file may be left on the Mac")
+            case .finished(let exit): JobTargetResult(target: step.name, outcome: "failed", message: "copy failed (exit \(exit)), nothing was saved; a folder or a missing file is refused")
+            case .cancelled: JobTargetResult(target: step.name, outcome: "failed", message: "cancelled; nothing was saved")
             case .failed, .running: JobTargetResult(target: step.name, outcome: "failed", message: "copy failed")
             }
             self.store.record(id, outcome)
@@ -596,7 +607,7 @@ final class VMJobs {
                 let record = try await model.copyNow(name, as: newName, note: "")
                 // A copy of a VM MCP made is MCP's too. One of the person's VMs stays theirs: its
                 // disk is theirs, and MCP may not read it without asking (docs/14 §6.1).
-                if state.ownsVM(step.id) { state.recordVM(record.id, name: newName, job: plan.jobID) }
+                if let made = state.ownedVMs[step.id] { state.recordVM(record.id, name: newName, job: plan.jobID, reach: made.reach) }
                 error = nil
             } catch let failure {
                 error = "copy: \(failure.localizedDescription) (\(newName) may remain; check it in the app)"

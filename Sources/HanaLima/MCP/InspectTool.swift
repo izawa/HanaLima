@@ -559,7 +559,10 @@ struct InspectTool {
             "isolation": """
             A VM without NIC 0 (usernet: false, vmType hanalima) reaches only the networks it is attached to; \
             SSH, the guest agent and port forwarding go over vsock. Ubuntu 26.04 (systemd 256+) works from \
-            the first boot; Alpine and older systemd need one boot with NIC 0 first to install socat.
+            the first boot; Alpine and older systemd need one boot with NIC 0 first to install socat. \
+            NIC 0 reaches the Mac's 127.0.0.1 services, the LAN and the internet, so a build that makes VMs with it is \
+            approved by the user once in the app. What vm and exec do with those VMs afterwards isn't, until the user gives \
+            one a shared folder or another network: from then on each operation asks.
             """,
             "networks": """
             Modes: shared (NAT via the Mac), host (host-only), bridged (the Mac's interface; made by the user only), \

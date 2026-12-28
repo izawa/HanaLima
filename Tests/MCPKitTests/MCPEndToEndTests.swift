@@ -280,7 +280,7 @@ struct MCPEndToEndTests {
             """#
             let joinPlan = try plan(joinSpec)
             try require(joinPlan.split(separator: "\n").first?.contains("\tready") == true
-                        && joinPlan.contains("existing\te2e-mcp") && joinPlan.contains("approval\tnone"), joinPlan)
+                        && joinPlan.contains("existing\te2e-mcp") && joinPlan.contains("approval\tNIC 0 on "), joinPlan)
             let joinID = String((joinPlan.split(separator: "\n").first?.split(separator: "\t").first ?? "").dropFirst("plan ".count))
             let joinApplied = try client.call("apply", arguments: ["plan": joinID, "key": UUID().uuidString])
             let joined = try client.wait(joinApplied.text, seconds: 15 * 60)
@@ -397,7 +397,7 @@ extension MCPEndToEndTests {
             "vms": [["ref": vms[1], "usernet": false, "bootstrapUsernet": true, "wifi": ["network": air, "role": "station", "bands": "5", "maxStandard": "n"]],
                     ["ref": vms[0], "wifi": ["network": air, "role": "ap", "band24": "off"]]]]
         let plan = try client.call("plan", arguments: ["spec": spec]).text
-        try require(plan.contains("\tready") && plan.contains("approval\tnone") && !plan.contains(passphrase), plan)
+        try require(plan.contains("\tready") && plan.contains("approval\tNIC 0 on ") && !plan.contains(passphrase), plan)
         let id = String(plan.dropFirst("plan ".count).prefix { $0 != "\t" })
         let applied = try client.call("apply", arguments: ["plan": id, "key": UUID().uuidString]).text
         isBuilding = true  // its plan found the names free
@@ -499,7 +499,7 @@ extension MCPEndToEndTests {
                     ["ref": vms[2], "wifi": ["network": air, "role": "station", "scanInterval": 5]],
                     ["ref": vms[3], "template": "alpine", "cpus": 1, "memoryGiB": 1, "nics": [["network": wire, "ip": "192.168.224.10"]]]]]
         let plan = try client.call("plan", arguments: ["spec": spec]).text
-        try require(plan.contains("\tready") && plan.contains("approval\tnone"), plan)
+        try require(plan.contains("\tready") && plan.contains("approval\tNIC 0 on "), plan)
         let applied = try client.call("apply", arguments: ["plan": String(plan.dropFirst("plan ".count).prefix { $0 != "\t" }), "key": UUID().uuidString]).text
         isBuilding = true  // its plan found the names free
         let built = try client.wait(applied, seconds: 15 * 60)

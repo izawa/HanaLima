@@ -171,7 +171,7 @@ public enum ToolCatalog {
         name: "apply",
         title: "Build a planned topology",
         description: "Run a ready plan as a job (creates the networks and VMs, starts them, checks boot and DHCP leases). "
-            + "Follow it with `job` wait.",
+            + "New VMs with NIC 0 (also only for the first boot) wait for the user's approval in the app. Follow it with `job` wait.",
         inputSchema: [
             "type": "object",
             "properties": [

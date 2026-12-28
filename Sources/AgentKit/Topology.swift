@@ -257,10 +257,11 @@ public struct TopologyPlan: Equatable, Sendable {
         /// network name -> (mac, ip?) for this VM's NICs on planned networks.
         public var nics: [PlannedNIC]
         public var memoryBytes: Int64
-        public var hasGateway: Bool
+        /// The allow list of the gateway example, if it gets that.
+        public var gatewayAllow: [String]?
         /// The examples it gets (the gateway is shown apart).
         public var provision: [ProvisionExample.ID] = []
-        public var bootScriptBytes: Int?
+        public var bootScript: String?
         public var portForwards: [TopologySpec.PortForward] = []
         /// Added between create and the first start.
         public var faultDiskGiB: Int?
@@ -269,6 +270,11 @@ public struct TopologyPlan: Equatable, Sendable {
         /// What the VM is made from (template, sizes, every set expression, the bootstrap, the fault disk, the Wi-Fi network): the
         /// ledger keeps it, and an existing VM is reused only for the same fingerprint.
         public var fingerprint: String
+
+        /// NIC 0 on its first boot: always, or until that boot is over (`bootstrapUsernet`).
+        public var startsWithUsernet: Bool { !options.setExpressions.contains(".vmOpts.hanalima.usernet = false") }
+        /// NIC 0 once it is built.
+        public var keepsUsernet: Bool { startsWithUsernet && !bootstrapUsernet }
     }
     /// `network`'s NIC is the port of an access point: it has no address, and no lease.
     public static func isUplink(_ network: String, of vm: PlannedVM) -> Bool { vm.wifi?.uplink == network }

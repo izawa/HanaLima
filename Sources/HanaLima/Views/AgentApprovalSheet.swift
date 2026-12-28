@@ -1,3 +1,4 @@
+import AgentKit
 import LimaKit
 import SwiftUI
 
@@ -7,6 +8,8 @@ struct AgentApprovalSheet: View {
     @Environment(AppModel.self) private var model
     let plan: VMJobs.Plan
     @State private var approved: [String: Set<GroupConfirmation>] = [:]
+    /// The job whose script was read to the end.
+    @State private var readScriptOf: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,6 +23,11 @@ struct AgentApprovalSheet: View {
                             HStack {
                                 Text("\(index + 1).").monospacedDigit().foregroundStyle(.secondary)
                                 Text(step.name)
+                            }
+                            if let gains = plan.gains[step.name] {
+                                Text("AI が作った仮想マシンですが、作ったときより届く先が増えているので確認します: \(gains.map(AppModel.text).joined(separator: "、"))")
+                                    .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                                    .padding(.leading, 20)
                             }
                             ForEach(GroupConfirmation.allCases.filter { step.confirmations[$0] != nil }, id: \.self) { kind in
                                 Toggle(kind.title(detail: step.confirmations[kind] ?? ""), isOn: binding(step.name, kind))
@@ -36,18 +44,21 @@ struct AgentApprovalSheet: View {
                 }
                 if let exec = plan.exec {
                     Section {
-                        ScrollView {
-                            Text(verbatim: exec.script)
-                                .font(.caption.monospaced())
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(maxHeight: 160)
+                        ScriptReview(script: exec.script, isRead: Binding(get: { readScriptOf == plan.jobID }, set: { readScriptOf = $0 ? plan.jobID : nil }))
                     } header: {
                         Text("実行するスクリプト（ログインユーザー、各仮想マシンで最長 \(exec.timeout.components.seconds) 秒）")
                     }
                 }
-                if plan.action == .copy {
+                if let tag = plan.tag {
+                    Section {
+                        LabeledContent("スナップショットの名前") { Text(verbatim: tag).textSelection(.enabled) }
+                        if plan.action == .snapshotRestore {
+                            Label("このスナップショットのあとにディスクへ書いた変更は失われ、元に戻せません。", systemImage: "exclamationmark.triangle")
+                                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                if plan.action == .copy, plan.gains.isEmpty {
                     Section {
                         Text("複製は止まったまま、元と同じグループに入ります。あなたの仮想マシンの複製なので、あなたのものとして扱い、AI がその後に操作するときも、そのたびに承認を求めます。")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -87,7 +98,7 @@ struct AgentApprovalSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("許可する") { model.agentHost.vmJobs.approve(plan, confirmations: approved) }
                     .approvalPause(plan.jobID)
-                    .disabled(plan.steps.isEmpty)
+                    .disabled(plan.steps.isEmpty || plan.exec.map { ScriptReview.needsTick($0.script) && readScriptOf != plan.jobID } == true)
             }
             .padding()
         }
@@ -99,7 +110,9 @@ struct AgentApprovalSheet: View {
         let confirmations = plan.steps.reduce(0) { $0 + $1.confirmations.count }
         var height = 170 + 46 * CGFloat(max(plan.steps.count, 1)) + 40 * CGFloat(confirmations)
         if !plan.skipped.isEmpty { height += 50 + 46 * CGFloat(plan.skipped.count) }
-        if plan.exec != nil { height += 220 }
+        if plan.exec != nil { height += 270 }
+        if plan.tag != nil { height += plan.action == .snapshotRestore ? 110 : 60 }
+        height += 50 * CGFloat(plan.gains.count)
         if plan.action == .bootLogs || plan.action == .copy || plan.action == .check { height += 90 }
         return min(height, 640)
     }
@@ -112,8 +125,8 @@ struct AgentApprovalSheet: View {
         case .pause: String(localized: "一時停止")
         case .resume: String(localized: "再開")
         case .hibernate: String(localized: "休止")
-        case .snapshotCreate: String(localized: "スナップショット「\(plan.tag ?? "")」の作成")
-        case .snapshotRestore: String(localized: "スナップショット「\(plan.tag ?? "")」に戻す")
+        case .snapshotCreate: String(localized: "スナップショットの作成")
+        case .snapshotRestore: String(localized: "スナップショットに戻す")
         case .exec: String(localized: "スクリプトの実行")
         case .bootLogs: String(localized: "起動のログを読む")
         case .copy: String(localized: "「\(plan.newName ?? "")」として複製")

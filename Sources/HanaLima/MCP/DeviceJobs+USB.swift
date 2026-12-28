@@ -10,7 +10,8 @@ enum USBChange {
     case inherit(device: String, row: USBDeviceRow)
     case setDefault(vm: String?)
     case retarget(rule: String, vm: String)
-    case forget(rule: String)
+    /// `vm`: where the device goes from then on, by the default; nil: held.
+    case forget(rule: String, vm: String?)
 }
 
 /// The `usb` tool (docs/14 §12, docs/19): what the app's USB page does, as jobs. Every one is
@@ -51,13 +52,13 @@ extension DeviceJobs {
             let row = try snapshot.row(id), target = try snapshot.target(vm)
             let bySerial = try snapshot.bySerial(asked, for: row), label = USBInspection.label(row.device.identity)
             return (await model.prepareUSBRoute(for: row, to: target, bySerial: bySerial, since: since),
-                    .route(device: label, vm: vm, bySerial: bySerial), "route \(label) → \(vm) by \(bySerial ? "serial" : "port")")
+                    .route(device: USBRoutingView.fullLabel(row.device.identity), vm: vm, bySerial: bySerial), "route \(label) → \(vm) by \(bySerial ? "serial" : "port")")
         case .inherit(let id):
             let row = try snapshot.row(id), label = USBInspection.label(row.device.identity)
             // Dropping a serial rule two connected devices share would send the other one to
             // the default too, which the approval wouldn't show.
             if Self.sharesSerialRule(row, snapshot, saved) { throw Failure.invalid(Self.sharedRule) }
-            return (await model.prepareUSBRoute(for: row, to: nil, bySerial: true, since: since), .inherit(device: label, row: row), "inherit \(label)")
+            return (await model.prepareUSBRoute(for: row, to: nil, bySerial: true, since: since), .inherit(device: USBRoutingView.fullLabel(row.device.identity), row: row), "inherit \(label)")
         case .setDefault(let vm):
             let target = try vm.map(snapshot.target)
             return (await model.prepareUSBRoutes(since: since) { $0.defaultRoute = target }, .setDefault(vm: vm), "default → \(vm ?? "none")")
@@ -70,7 +71,7 @@ extension DeviceJobs {
         case .forget(let id):
             let rule = try snapshot.absentRule(id, in: saved)
             return (await model.prepareUSBRoutes(since: since) { $0.rules.removeAll { $0.match == rule.match } },
-                    .forget(rule: USBRoutingView.label(rule.match)), "forget \(id)")
+                    .forget(rule: USBRoutingView.label(rule.match), vm: saved.defaultRoute.map { model.usbName(of: $0) ?? "" }), "forget \(id)")
         case .reattach:
             throw Failure.invalid("reattach changes no routes")
         }
@@ -99,7 +100,7 @@ extension DeviceJobs {
         let saved: USBRoutes
         switch await model.commitUSBRoutes(pending, stillWanted: { self.stillWanted(jobID) }) {
         case .saved(let routes): saved = routes
-        case .moreTaken: return fail(jobID, "routes", "STALE: more devices would be taken from their VMs now than the user approved; inspect usb again")
+        case .moreTaken: return fail(jobID, "routes", "STALE: more devices would move now than the user approved; inspect usb again")
         case .refused(let refusal): return fail(jobID, "routes", refusal.english)
         }
         state.jobs.record(jobID, JobTargetResult(target: "routes", outcome: "done", message: "saved, revision \(USBInspection.revision(saved))"))

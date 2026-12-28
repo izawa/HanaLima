@@ -191,7 +191,7 @@ public enum TopologyPlanner {
             wifi?.uplink = vm.wifi?.uplink.map { realName[$0] ?? $0 }
             result.vms.append(.init(action: action, name: vm.ref, options: options, template: pinned,
                                     bootstrapUsernet: vm.bootstrapUsernet, nics: nics, memoryBytes: memoryBytes,
-                                    hasGateway: vm.gatewayAllow != nil, provision: vm.provision, bootScriptBytes: vm.bootScript?.utf8.count,
+                                    gatewayAllow: vm.gatewayAllow, provision: vm.provision, bootScript: vm.bootScript,
                                     portForwards: vm.portForwards, faultDiskGiB: vm.faultDiskGiB, wifi: wifi, fingerprint: fingerprint))
         }
         let declaredSubnets = spec.networks.compactMap { IPv4Subnet(cidr: $0.cidr) }
@@ -375,6 +375,11 @@ public enum TopologyPlanner {
         let order = { (vm: TopologyPlan.PlannedVM) in routers.contains(vm.name) ? 0 : vm.wifi?.role == .ap ? 1 : 2 }
         result.vms = (0...2).flatMap { place in result.vms.filter { order($0) == place } }
         let memory = result.vms.filter { $0.action == .create }.reduce(Double(facts.runningMemory)) { $0 + Double($1.memoryBytes) }
+        // The user's decision of 2026-12-28: one approval per build, none for what is done with the VMs afterwards.
+        let reaching = result.vms.filter { $0.action == .create && $0.startsWithUsernet }.map(\.name)
+        if !reaching.isEmpty {
+            result.approvals.append("NIC 0 on \(reaching.joined(separator: ", ")): reaches the Mac's 127.0.0.1 services, the LAN and the internet")
+        }
         if memory > Double(facts.physicalMemory) {
             result.approvals.append("memory: \(memory / 1_073_741_824) GiB exceeds the Mac's \(Double(facts.physicalMemory) / 1_073_741_824) GiB")
         }

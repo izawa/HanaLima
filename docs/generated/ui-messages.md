@@ -146,17 +146,17 @@
 
 ## AppModel（Sources/HanaLima/AppModel+Disks.swift:6）
 
-- 62　文字列　「…」はまだ OS が入っていません ／ “…” Has No OS Yet
-- 63　文字列　インストーラーの ISO から OS を入れるまで起動できません。仮想マシンの画面の「インストーラーを開く」から続けてください。 ／ It can’t start until an OS is installed from the installer ISO. Continue with Open Installer on the virtual machine’s page.
-- 66　文字列　「…」は「…」とディスクを共有しています ／ “…” Shares a Disk with “…”
-- 67　文字列　このまま起動すると「…」のディスクを書き換えてしまいます。「設定」タブの「ディスクを独立させる」で、この仮想マシン専用のディスクを作ってから起動してください。 ／ Starting it would write to the disk of “…”. Use Give Disk Its Own Copy in the Settings tab first, then start it.
-- 70　文字列　「…」のディスクが見つかりません ／ The Disk of “…” Can't Be Found
-- 71　文字列　ディスクの保存先 … が見つかりません。外付けドライブを接続してから、もう一度起動してください。 ／ The disk's location … can't be found. Connect the external drive, then start again.
-- 130　文字列　… の…に失敗しました ／ …: … failed
-- 149　文字列　外部のディスクを削除できませんでした ／ Couldn't Delete the External Disk
-- 150　文字列　… を手作業で削除してください。 ／ Delete … manually.
-- 153　文字列　外部のディスクは残っています ／ The External Disk Was Kept
-- 154　文字列　ドライブが接続されていなかったため、… は削除していません。ドライブを接続して、手作業で削除してください。 ／ The drive wasn't connected, so … wasn't deleted. Connect the drive and delete it manually.
+- 63　文字列　「…」はまだ OS が入っていません ／ “…” Has No OS Yet
+- 64　文字列　インストーラーの ISO から OS を入れるまで起動できません。仮想マシンの画面の「インストーラーを開く」から続けてください。 ／ It can’t start until an OS is installed from the installer ISO. Continue with Open Installer on the virtual machine’s page.
+- 67　文字列　「…」は「…」とディスクを共有しています ／ “…” Shares a Disk with “…”
+- 68　文字列　このまま起動すると「…」のディスクを書き換えてしまいます。「設定」タブの「ディスクを独立させる」で、この仮想マシン専用のディスクを作ってから起動してください。 ／ Starting it would write to the disk of “…”. Use Give Disk Its Own Copy in the Settings tab first, then start it.
+- 71　文字列　「…」のディスクが見つかりません ／ The Disk of “…” Can't Be Found
+- 72　文字列　ディスクの保存先 … が見つかりません。外付けドライブを接続してから、もう一度起動してください。 ／ The disk's location … can't be found. Connect the external drive, then start again.
+- 131　文字列　… の…に失敗しました ／ …: … failed
+- 150　文字列　外部のディスクを削除できませんでした ／ Couldn't Delete the External Disk
+- 151　文字列　… を手作業で削除してください。 ／ Delete … manually.
+- 154　文字列　外部のディスクは残っています ／ The External Disk Was Kept
+- 155　文字列　ドライブが接続されていなかったため、… は削除していません。ドライブを接続して、手作業で削除してください。 ／ The drive wasn't connected, so … wasn't deleted. Connect the drive and delete it manually.
 
 ## AppModel（Sources/HanaLima/AppModel+Disposable.swift:8）
 
@@ -272,23 +272,23 @@
 
 ## AppModel（Sources/HanaLima/AppModel+FileTransfer.swift:35）
 
-- 52　文字列　Windows のゲストとはファイルを送受信できません。 ／ Files can't be sent to or fetched from a Windows guest.
-- 54　文字列　起動するとファイルを送受信できます。 ／ Start the VM to transfer files.
-- 55　文字列　一時停止中はファイルを送受信できません。 ／ Files can't be transferred while the VM is paused.
-- 56　文字列　処理中はファイルを送受信できません。 ／ Files can't be transferred while another operation is running.
-- 57　文字列　起動が終わるとファイルを送受信できます。 ／ Files can be transferred once the VM finishes starting.
-- 64　文字列　「…」へ送れません ／ Can’t Send to “…”
-- 66　文字列　1 つずつ送ってください ／ Send One Item at a Time
-- 67　文字列　一度に送れるのは、ファイルかフォルダを 1 つだけです。 ／ You can send only one file or folder at a time.
-- 81　文字列　コピーしています。scp は進み具合を表示しません。 ／ Copying. scp doesn’t show its progress.
-- 84　文字列　「…」を送る ／ Send “…”
-- 85　文字列　「…」の … へ送ります ／ Sending to … on “…”
-- 86　文字列　ゲストに途中までのファイルが残っていることがあります ／ a partial copy may be left in the guest
-- 88　文字列　「…」の … に送りました。 ／ Sent to … on “…”.
-- 92　文字列　「…」を取り出す ／ Fetch “…”
-- 93　文字列　「…」から … へ取り出します ／ Fetching from “…” to …
-- 94　文字列　Mac に途中までのファイルが残っていることがあります ／ a partial copy may be left on the Mac
-- 97　文字列　… に取り出しました。 ／ Fetched to ….
+- 59　文字列　Windows のゲストとはファイルを送受信できません。 ／ Files can't be sent to or fetched from a Windows guest.
+- 61　文字列　起動するとファイルを送受信できます。 ／ Start the VM to transfer files.
+- 62　文字列　一時停止中はファイルを送受信できません。 ／ Files can't be transferred while the VM is paused.
+- 63　文字列　処理中はファイルを送受信できません。 ／ Files can't be transferred while another operation is running.
+- 64　文字列　起動が終わるとファイルを送受信できます。 ／ Files can be transferred once the VM finishes starting.
+- 71　文字列　「…」へ送れません ／ Can’t Send to “…”
+- 73　文字列　1 つずつ送ってください ／ Send One Item at a Time
+- 74　文字列　一度に送れるのは、ファイルかフォルダを 1 つだけです。 ／ You can send only one file or folder at a time.
+- 87　文字列　コピーしています。scp は進み具合を表示しません。 ／ Copying. scp doesn’t show its progress.
+- 90　文字列　「…」を送る ／ Send “…”
+- 91　文字列　「…」の … へ送ります ／ Sending to … on “…”
+- 92　文字列　ゲストに途中までのファイルが残っていることがあります ／ a partial copy may be left in the guest
+- 94　文字列　「…」の … に送りました。 ／ Sent to … on “…”.
+- 98　文字列　「…」を取り出す ／ Fetch “…”
+- 99　文字列　「…」から … へ取り出します ／ Fetching from “…” to …
+- 102　文字列　… に取り出しました。 ／ Fetched to ….
+- 106　文字列　取り出しを始められませんでした ／ Couldn’t Start Fetching
 
 ## GroupAction（Sources/HanaLima/AppModel+GroupRun.swift:36）
 
@@ -403,23 +403,23 @@
 
 - 114　文字列　USB 機器の振り分けを保存できませんでした ／ Couldn’t Save the USB Device Routing
 
-## Taken（Sources/HanaLima/AppModel+USB.swift:269）
+## Taken（Sources/HanaLima/AppModel+USB.swift:271）
 
-- 284　文字列　…（…） ／ … (…)
-- 285　文字列　「…」の機器（応答しないので確かめられません） ／ devices of “…” (it doesn’t answer, so this can’t be checked)
+- 294　文字列　…（…） ／ … (…)
+- 295　文字列　「…」の機器（応答しないので確かめられません） ／ devices of “…” (it doesn’t answer, so this can’t be checked)
 
-## USBRoutesRefusal（Sources/HanaLima/AppModel+USB.swift:306）
+## USBRoutesRefusal（Sources/HanaLima/AppModel+USB.swift:316）
 
-- 324　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
-- 325　文字列　「…」のドライバーが応答しないので、前のバージョンの HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。 ／ The driver of “…” isn’t responding, so HanaLima can’t check whether an earlier version started it. Try again in a moment.
-- 326　文字列　振り分けの設定を読めません（…）。 ／ The routing settings can’t be read (…).
-- 327　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
-- 328　文字列　この規則に当たる機器がほかにもつながっています。見分け方を変えてください。 ／ Another connected device matches this rule. Identify the devices another way.
-- 329　文字列　機器がつなぎ直されました。もう一度選んでください。 ／ The device was connected again. Choose again.
-- 330　文字列　応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。 ／ A driver isn’t responding, so not every device with this serial number can be checked. Try again in a moment.
-- 331　文字列　同じシリアル番号の機器のなかに、挿したポートで見分けられないものがあります。 ／ Some of the devices with this serial number can’t be identified by their port.
-- 332　文字列　同じシリアル番号の機器がほかにもつながっています。見分け方を「挿したポート」にしてください。 ／ Another device with the same serial number is connected. Identify them by “Port”.
-- 333　文字列　この機器は、選んだ見分け方では見分けられません。 ／ This device can’t be identified that way.
+- 334　文字列　「…」が前のバージョンの HanaLima で起動したまま動いています。その仮想マシンを停止するまで、振り分けは変えられません。 ／ “…” is still running from an earlier version of HanaLima. The routing can’t be changed until that VM stops.
+- 335　文字列　「…」のドライバーが応答しないので、前のバージョンの HanaLima で起動したものか確かめられません。しばらくしてからもう一度選んでください。 ／ The driver of “…” isn’t responding, so HanaLima can’t check whether an earlier version started it. Try again in a moment.
+- 336　文字列　振り分けの設定を読めません（…）。 ／ The routing settings can’t be read (…).
+- 337　文字列　ほかの変更と重なりました。もう一度選んでください。 ／ Another change came first. Choose again.
+- 338　文字列　この規則に当たる機器がほかにもつながっています。見分け方を変えてください。 ／ Another connected device matches this rule. Identify the devices another way.
+- 339　文字列　機器がつなぎ直されました。もう一度選んでください。 ／ The device was connected again. Choose again.
+- 340　文字列　応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。 ／ A driver isn’t responding, so not every device with this serial number can be checked. Try again in a moment.
+- 341　文字列　同じシリアル番号の機器のなかに、挿したポートで見分けられないものがあります。 ／ Some of the devices with this serial number can’t be identified by their port.
+- 342　文字列　同じシリアル番号の機器がほかにもつながっています。見分け方を「挿したポート」にしてください。 ／ Another device with the same serial number is connected. Identify them by “Port”.
+- 343　文字列　この機器は、選んだ見分け方では見分けられません。 ／ This device can’t be identified that way.
 
 ## AppModel（Sources/HanaLima/AppModel+Wireless.swift:7）
 
@@ -505,31 +505,37 @@
 
 ## AppModel（Sources/HanaLima/AppModel.swift:117）
 
-- 491　文字列　一時停止中 ／ Paused
-- 492　文字列　休止中 ／ Hibernated
-- 493　文字列　作成中 ／ Creating
-- 641　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 701　文字列　「…」を再起動できません ／ Can’t Restart “…”
-- 745　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 746　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 770　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 776　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 786　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 787　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 797　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 808　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 809　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 880　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 886　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 891　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 896　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 900　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 908　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 913　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 918　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 929　文字列　…に失敗しました ／ … failed
-- 971　文字列　処理中です。 ／ Busy.
-- 1010　文字列　… の…に失敗しました ／ …: … failed
+- 492　文字列　一時停止中 ／ Paused
+- 493　文字列　休止中 ／ Hibernated
+- 494　文字列　作成中 ／ Creating
+- 642　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 678　文字列　共有フォルダ: … ／ Shared folder: …
+- 679　文字列　NIC: …
+- 680　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
+- 681　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
+- 684　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
+- 685　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
+- 724　文字列　「…」を再起動できません ／ Can’t Restart “…”
+- 768　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 769　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 793　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 799　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 809　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 810　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 820　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 831　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 832　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 903　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 909　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 914　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 919　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 923　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 931　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 936　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 941　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 952　文字列　…に失敗しました ／ … failed
+- 994　文字列　処理中です。 ／ Busy.
+- 1033　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
@@ -547,13 +553,10 @@
 
 ## AppModel（Sources/HanaLima/Install/AppModel+Install.swift:4）
 
-- 84　文字列　隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。 ／ The VM can’t be restarted while it is being prepared for isolation. Stop it, and start it once NIC 0 has been removed.
-- 95　文字列　隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。 ／ The virtualization type can’t be changed while the VM is being prepared for isolation (VZ (Lima) can’t leave NIC 0 out).
-- 96　文字列　隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。 ／ The virtualization type of an isolated VM can’t be changed (VZ (Lima) can’t leave NIC 0 out). To change it, first turn NIC 0 on and save.
-
-## IsolationNotApplied（Sources/HanaLima/Install/AppModel+Install.swift:75）
-
-- 77　文字列　NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。 ／ NIC 0 couldn’t be removed. Check vmOpts.hanalima in Lima’s shared settings (default.yaml and override.yaml in _config).
+- 79　文字列　NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。 ／ NIC 0 couldn’t be removed. Check vmOpts.hanalima in Lima’s shared settings (default.yaml and override.yaml in _config).
+- 85　文字列　隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。 ／ The VM can’t be restarted while it is being prepared for isolation. Stop it, and start it once NIC 0 has been removed.
+- 96　文字列　隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。 ／ The virtualization type can’t be changed while the VM is being prepared for isolation (VZ (Lima) can’t leave NIC 0 out).
+- 97　文字列　隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。 ／ The virtualization type of an isolated VM can’t be changed (VZ (Lima) can’t leave NIC 0 out). To change it, first turn NIC 0 on and save.
 
 ## HostedProcess（Sources/HanaLima/Install/HostedProcess.swift:13）
 
@@ -564,13 +567,20 @@
 
 - 107　文字列　記録を保存できませんでした ／ Couldn’t Save the Record
 
+## AppModel（Sources/HanaLima/MCP/AppModel+AgentReach.swift:5）
+
+- 16　文字列　Mac のフォルダを共有しています（または、設定を読めません） ／ it shares Mac folders (or its settings can’t be read)
+- 17　文字列　AI が付けていない NIC があります（…） ／ it has a NIC that AI didn’t add (…)
+- 18　文字列　AI が外した NIC 0 が付いています ／ NIC 0, which AI had removed, is attached
+- 19　文字列　AI が作っていない無線 LAN につながっています ／ it is on a Wi-Fi network that AI didn’t make
+
 ## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
 
-- 334　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 336　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
-- 338　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
-- 340　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 361　文字列　開始できませんでした。 ／ Couldn’t start.
+- 345　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 347　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
+- 349　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
+- 351　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 372　文字列　開始できませんでした。 ／ Couldn’t start.
 
 ## AppModel（Sources/HanaLima/Rescue/AppModel+Rescue.swift:4）
 
@@ -662,24 +672,34 @@
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 
-- 72　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
-- 92　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
-- 95　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
-- 124　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
-- 155　文字列　APFS のクローンを作れませんでした（…）。ディスクのあるボリュームが APFS でない可能性があります。 ／ Couldn’t make an APFS clone (…). The volume with the disk may not be APFS.
-- 163　文字列　ファイルを置き換えられませんでした: … ／ Couldn’t replace the file: …
+- 77　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
+- 97　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
+- 100　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
+- 129　文字列　ディスクが見つかりません。 ／ The disk can’t be found.
+- 160　文字列　APFS のクローンを作れませんでした（…）。ディスクのあるボリュームが APFS でない可能性があります。 ／ Couldn’t make an APFS clone (…). The volume with the disk may not be APFS.
+- 168　文字列　ファイルを置き換えられませんでした: … ／ Couldn’t replace the file: …
 
 ## ExternalDisk（Sources/LimaKit/ExternalDisk.swift:30）
 
-- 168　文字列　移動できるディスクがありません。 ／ There's no disk to move.
-- 172　文字列　移動先に「…」が既にあります。 ／ “…” already exists at the destination.
-- 195　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
-- 201　文字列　ディスクを戻せませんでした: … ／ Couldn't move the disk back: …
-- 217　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
-- 223　文字列　「…」が既にあります。 ／ “…” already exists.
-- 251　文字列　ディスクをリンクに置き換えられませんでした: … ／ Couldn't replace the disk with a link: …
-- 311　文字列　コピーに失敗しました: … ／ Copy failed: …
-- 325　文字列　コピーしたディスクのサイズが元と一致しません。 ／ The copied disk's size doesn't match the original.
+- 185　文字列　移動できるディスクがありません。 ／ There's no disk to move.
+- 189　文字列　移動先に「…」が既にあります。 ／ “…” already exists at the destination.
+- 212　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
+- 218　文字列　ディスクを戻せませんでした: … ／ Couldn't move the disk back: …
+- 234　文字列　外部のディスクが見つかりません。 ／ The external disk can't be found.
+- 240　文字列　「…」が既にあります。 ／ “…” already exists.
+- 268　文字列　ディスクをリンクに置き換えられませんでした: … ／ Couldn't replace the disk with a link: …
+- 328　文字列　コピーに失敗しました: … ／ Copy failed: …
+- 342　文字列　コピーしたディスクのサイズが元と一致しません。 ／ The copied disk's size doesn't match the original.
+
+## FetchStage（Sources/LimaKit/FetchStage.swift:7）
+
+- 23　文字列　指定したものと違う名前のファイルが届いたので、保存しませんでした。 ／ A file with a different name than requested arrived, so it wasn’t saved.
+- 35　文字列　保存先に「…」がすでにあります。別の保存先を選ぶか、先に移動してください。 ／ “…” already exists at the destination. Choose another destination or move it first.
+- 36　文字列　保存先へ移せませんでした: … ／ Couldn’t move it to the destination: …
+
+## FileTransfer（Sources/LimaKit/FileTransfer.swift:6）
+
+- 203　文字列　ゲストの応答を読み取れませんでした。 ／ The guest’s answer couldn’t be read.
 
 ## InstallerFixup（Sources/LimaKit/InstallerFixup.swift:7）
 

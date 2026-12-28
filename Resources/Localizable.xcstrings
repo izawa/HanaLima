@@ -254,6 +254,16 @@
         }
       }
     },
+    "%@ → %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ → %2$@"
+          }
+        }
+      }
+    },
     "%@ から %lld バイト読む": {
       "localizations": {
         "en": {
@@ -362,6 +372,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ に %lld バイト書く"
+          }
+        }
+      }
+    },
+    "%@ に NIC 0（Lima のユーザーモードネットワーク）を付けます。ゲストのプログラムから、この Mac の 127.0.0.1 で動いているサービス、LAN、インターネットに届きます。作ったあとの AI の操作では、確認を求めません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will get NIC 0 (Lima’s user-mode network). Programs in the guest can reach the services on this Mac’s 127.0.0.1, the LAN and the internet. You won’t be asked about what AI does with them afterwards."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に NIC 0（Lima のユーザーモードネットワーク）を付けます。ゲストのプログラムから、この Mac の 127.0.0.1 で動いているサービス、LAN、インターネットに届きます。作ったあとの AI の操作では、確認を求めません。"
+          }
+        }
+      }
+    },
+    "%@ には NIC 0 も付くので、「%@」にいる仮想マシンの外への通り道になりえます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ will also have NIC 0, so it can become a way out for the virtual machines on “%2$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ には NIC 0 も付くので、「%2$@」にいる仮想マシンの外への通り道になりえます。"
           }
         }
       }
@@ -2418,6 +2460,22 @@
         }
       }
     },
+    "%lld 行、%lld バイト。見えない文字は ‹U+202E› のように番号で示します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld lines, %2$lld bytes. Invisible characters are shown by number, such as ‹U+202E›."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld 行、%2$lld バイト。見えない文字は ‹U+202E› のように番号で示します。"
+          }
+        }
+      }
+    },
     "%lld.": {
       "localizations": {
         "ja": {
@@ -3157,6 +3215,22 @@
         }
       }
     },
+    "AI が付けていない NIC があります（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "it has a NIC that AI didn’t add (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が付けていない NIC があります（%@）"
+          }
+        }
+      }
+    },
     "AI が仮想マシンの操作を求めています: %@": {
       "localizations": {
         "en": {
@@ -3173,6 +3247,38 @@
         }
       }
     },
+    "AI が作った仮想マシンですが、作ったときより届く先が増えているので確認します: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI made this virtual machine, but it reaches more now than when it was made, so you are asked: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が作った仮想マシンですが、作ったときより届く先が増えているので確認します: %@"
+          }
+        }
+      }
+    },
+    "AI が作っていない無線 LAN につながっています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "it is on a Wi-Fi network that AI didn’t make"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が作っていない無線 LAN につながっています"
+          }
+        }
+      }
+    },
     "AI が削除を求めています": {
       "localizations": {
         "en": {
@@ -3185,6 +3291,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI が削除を求めています"
+          }
+        }
+      }
+    },
+    "AI が外した NIC 0 が付いています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0, which AI had removed, is attached"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が外した NIC 0 が付いています"
           }
         }
       }
@@ -5357,6 +5479,7 @@
       }
     },
     "Mac に途中までのファイルが残っていることがあります": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5482,6 +5605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac のファイルは仮想マシンから見えません。必要なフォルダだけを、作成後に「設定」タブの共有フォルダで追加できます。"
+          }
+        }
+      }
+    },
+    "Mac のフォルダを共有しています（または、設定を読めません）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "it shares Mac folders (or its settings can’t be read)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のフォルダを共有しています（または、設定を読めません）"
           }
         }
       }
@@ -5762,6 +5901,22 @@
         }
       }
     },
+    "NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます）"
+          }
+        }
+      }
+    },
     "NIC 1": {
       "localizations": {
         "ja": {
@@ -5864,6 +6019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "NIC を追加"
+          }
+        }
+      }
+    },
+    "NIC: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIC: %@"
           }
         }
       }
@@ -7753,6 +7918,22 @@
         }
       }
     },
+    "‹空行 %lld 行›": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹%lld blank lines›"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹空行 %lld 行›"
+          }
+        }
+      }
+    },
     "「%@」": {
       "localizations": {
         "en": {
@@ -8133,6 +8314,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」に 2 つの配線があります。"
+          }
+        }
+      }
+    },
+    "「%@」には NIC 0 が付いたままです": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” Still Has NIC 0"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」には NIC 0 が付いたままです"
           }
         }
       }
@@ -8681,6 +8878,22 @@
         }
       }
     },
+    "「%@」は、選んだとおりに切り離されていません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” Isn’t as Isolated as You Chose"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は、選んだとおりに切り離されていません"
+          }
+        }
+      }
+    },
     "「%@」は「%@」とディスクを共有しています": {
       "localizations": {
         "en": {
@@ -8693,6 +8906,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」は「%2$@」とディスクを共有しています"
+          }
+        }
+      }
+    },
+    "「%@」は「このボリューム上の所有権を無視」がオンなので、この Mac のほかのアカウントも、置いたディスクの中身を読み書きできます。防ぐには、Finder の「情報を見る」でオフにしてから移してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Ignore ownership on this volume” is on for “%@”, so other accounts on this Mac can read and change a disk placed there. To prevent that, turn it off in Finder’s Get Info before moving the disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は「このボリューム上の所有権を無視」がオンなので、この Mac のほかのアカウントも、置いたディスクの中身を読み書きできます。防ぐには、Finder の「情報を見る」でオフにしてから移してください。"
           }
         }
       }
@@ -9353,6 +9582,22 @@
         }
       }
     },
+    "あり（Mac の 127.0.0.1、LAN、インターネットに届く）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes (reaches the Mac’s 127.0.0.1, the LAN and the internet)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あり（Mac の 127.0.0.1、LAN、インターネットに届く）"
+          }
+        }
+      }
+    },
     "いまつながっていない機器の規則": {
       "localizations": {
         "en": {
@@ -9881,6 +10126,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このシナリオの終わりを確かめられません（ドライバーが途中で終了したとみられます）。"
+          }
+        }
+      }
+    },
+    "このスナップショットのあとにディスクへ書いた変更は失われ、元に戻せません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes written to the disk after this snapshot will be lost and can’t be recovered."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このスナップショットのあとにディスクへ書いた変更は失われ、元に戻せません。"
           }
         }
       }
@@ -10506,6 +10767,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この変更で仮想マシンから外れる機器"
+          }
+        }
+      }
+    },
+    "この変更で新しく仮想マシンに渡る機器": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices this change newly gives to a virtual machine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この変更で新しく仮想マシンに渡る機器"
           }
         }
       }
@@ -11375,6 +11652,7 @@
       }
     },
     "つながっていない機器の規則（%@）を削除します。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -11386,6 +11664,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "つながっていない機器の規則（%@）を削除します。"
+          }
+        }
+      }
+    },
+    "つながっていない機器の規則（%@）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the rule for a device that isn’t connected (%@). The next time it is connected, it goes to a virtual machine that can’t be found."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっていない機器の規則（%@）を削除します。次につないだときの受け取り先は、見つからない仮想マシンです。"
+          }
+        }
+      }
+    },
+    "つながっていない機器の規則（%@）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the rule for a device that isn’t connected (%@). The next time it is connected, it is held and goes to no virtual machine."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっていない機器の規則（%@）を削除します。次につないだときは、どの仮想マシンにも渡らず保留になります。"
+          }
+        }
+      }
+    },
+    "つながっていない機器の規則（%@）を削除します。次につないだときは「%@」に渡ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the rule for a device that isn’t connected (%1$@). The next time it is connected, it goes to “%2$@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "つながっていない機器の規則（%1$@）を削除します。次につないだときは「%2$@」に渡ります。"
           }
         }
       }
@@ -13701,6 +14027,22 @@
         }
       }
     },
+    "ゲストの応答を読み取れませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The guest’s answer couldn’t be read."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの応答を読み取れませんでした。"
+          }
+        }
+      }
+    },
     "ゲストの操作": {
       "localizations": {
         "en": {
@@ -13906,6 +14248,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲスト専用（VM 同士のみ・Mac は参加しない）"
+          }
+        }
+      }
+    },
+    "ゲートウェイが外へ通す先": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinations the gateway lets through"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲートウェイが外へ通す先"
           }
         }
       }
@@ -14806,6 +15164,22 @@
         }
       }
     },
+    "シリアル番号 …%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "serial …%@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シリアル番号 …%@"
+          }
+        }
+      }
+    },
     "シリアル番号（…%@）": {
       "localizations": {
         "en": {
@@ -14882,6 +15256,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "スクリプトを実行中"
+          }
+        }
+      }
+    },
+    "スクロールして最後まで読みました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have scrolled through and read all of it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクロールして最後まで読みました"
           }
         }
       }
@@ -14983,6 +15373,7 @@
       }
     },
     "スナップショット「%@」に戻す": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -14999,6 +15390,7 @@
       }
     },
     "スナップショット「%@」の作成": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -15062,6 +15454,38 @@
         }
       }
     },
+    "スナップショットに戻す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Snapshot"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スナップショットに戻す"
+          }
+        }
+      }
+    },
+    "スナップショットの作成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Snapshot"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スナップショットの作成"
+          }
+        }
+      }
+    },
     "スナップショットの作成・復元・削除は、仮想マシンを停止してから行えます。": {
       "localizations": {
         "en": {
@@ -15074,6 +15498,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "スナップショットの作成・復元・削除は、仮想マシンを停止してから行えます。"
+          }
+        }
+      }
+    },
+    "スナップショットの名前": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapshot name"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スナップショットの名前"
           }
         }
       }
@@ -18603,6 +19043,22 @@
         }
       }
     },
+    "ポート転送": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port forwarding"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポート転送"
+          }
+        }
+      }
+    },
     "ポート転送 %lld 個": {
       "localizations": {
         "en": {
@@ -21841,6 +22297,22 @@
         }
       }
     },
+    "作成画面で外したものが付いているので、起動しませんでした。\n%@\nLima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things you left out when creating it are attached, so it wasn’t started.\n%@\nCheck Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作成画面で外したものが付いているので、起動しませんでした。\n%@\nLima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。"
+          }
+        }
+      }
+    },
     "作業フォルダ": {
       "localizations": {
         "en": {
@@ -22606,6 +23078,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存先のフォルダが見つかりません。"
+          }
+        }
+      }
+    },
+    "保存先へ移せませんでした: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t move it to the destination: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先へ移せませんでした: %@"
           }
         }
       }
@@ -23407,6 +23895,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "共有フォルダ %lld 個"
+          }
+        }
+      }
+    },
+    "共有フォルダ: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared folder: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有フォルダ: %@"
           }
         }
       }
@@ -25011,6 +25515,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "反転するビット（16 進）"
+          }
+        }
+      }
+    },
+    "取り出しを始められませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Start Fetching"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り出しを始められませんでした"
           }
         }
       }
@@ -27327,6 +27847,38 @@
         }
       }
     },
+    "実行中の仮想マシンが書き込める共有フォルダが関わるので、送れません（送っているあいだに、ゲストが別のファイルにすり替えられます）。共有していないフォルダに複製してから送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be sent because it involves a shared folder that a running virtual machine can write to (the guest could swap it for another file during the copy). Copy it to a folder that isn’t shared, then send that."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中の仮想マシンが書き込める共有フォルダが関わるので、送れません（送っているあいだに、ゲストが別のファイルにすり替えられます）。共有していないフォルダに複製してから送ってください。"
+          }
+        }
+      }
+    },
+    "実行中の仮想マシンが書き込める共有フォルダには保存できません（ゲストが保存先をすり替えられます）。別の保存先を選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be saved in a shared folder that a running virtual machine can write to (the guest could redirect where it is saved). Choose another destination."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中の仮想マシンが書き込める共有フォルダには保存できません（ゲストが保存先をすり替えられます）。別の保存先を選んでください。"
+          }
+        }
+      }
+    },
     "実行中の仮想マシンの中から ping して、つながりを確かめる": {
       "localizations": {
         "en": {
@@ -28091,6 +28643,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "指定した MAC アドレスの NIC に常に同じ IP を割り当てます。VM の一覧には、このネットワークに接続している VM が表示されます。反映には VM の再起動が必要です。"
+          }
+        }
+      }
+    },
+    "指定したものと違う名前のファイルが届いたので、保存しませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file with a different name than requested arrived, so it wasn’t saved."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定したものと違う名前のファイルが届いたので、保存しませんでした。"
           }
         }
       }
@@ -29668,6 +30236,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最初の起動だけ NIC 0 を付け、停止したら HanaLima が自動で外します。Alpine や systemd 256 より古いゲスト（Ubuntu 24.04 など）は、この 1 回で vsock の SSH 中継（socat）とプロビジョニングを入れられます。"
+          }
+        }
+      }
+    },
+    "最初の起動だけあり（そのあと外す）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the first boot only (then removed)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の起動だけあり（そのあと外す）"
           }
         }
       }
@@ -34245,6 +34829,22 @@
         }
       }
     },
+    "設定を読めないので、確かめられません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "its settings can’t be read, so this couldn’t be checked"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を読めないので、確かめられません"
+          }
+        }
+      }
+    },
     "設定変更": {
       "localizations": {
         "en": {
@@ -34972,6 +35572,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "起動のごく初期（cloud-init の bootcmd）に /bin/sh で実行されます。"
+          }
+        }
+      }
+    },
+    "起動のたびに root で実行するスクリプト": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script run as root at every boot"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動のたびに root で実行するスクリプト"
           }
         }
       }

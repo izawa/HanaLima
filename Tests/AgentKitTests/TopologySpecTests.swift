@@ -93,10 +93,27 @@ private func trial(bootstrap: Bool = true) -> TopologySpec {
     #expect(plan.networks.count == 1)
 }
 
+/// Without the one a build that gives a new VM NIC 0 always asks.
+func otherApprovals(_ plan: TopologyPlan) -> [String] { plan.approvals.filter { !$0.hasPrefix("NIC 0 on ") } }
+
+@Test func aBuildAsksOnceForTheNewVMsWithNIC0() throws {
+    let plan = TopologyPlanner.plan(trial(), facts: facts())
+    #expect(plan.approvals == ["NIC 0 on router, client1, client2: reaches the Mac's 127.0.0.1 services, the LAN and the internet"])
+    // Two of them only boot once with it.
+    #expect(plan.vms.map(\.startsWithUsernet) == [true, true, true])
+    #expect(plan.vms.map(\.keepsUsernet) == [true, false, false])
+    // Nothing new, nothing to ask.
+    var f = facts()
+    f.networks = plan.networks.map(\.network); f.ownedNetworks = ["inner"]
+    f.vms = plan.vms.map { made($0) }
+    let again = TopologyPlanner.plan(trial(), facts: f)
+    #expect(again.vms.allSatisfy { $0.action == .unchanged } && again.approvals.isEmpty, "\(again.problems)")
+}
+
 @Test func trialReadyAndDeterministic() throws {
     let plan = TopologyPlanner.plan(trial(), facts: facts())
     #expect(plan.problems.isEmpty)
-    #expect(plan.approvals.isEmpty)
+    #expect(otherApprovals(plan).isEmpty)
     #expect(plan.vms.map(\.name) == ["router", "client1", "client2"])
     #expect(plan == TopologyPlanner.plan(trial(), facts: facts()))
     let network = try #require(plan.networks.first?.network)
@@ -246,13 +263,13 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
     f.runningMemory = 2 * 1_073_741_824
     let plan = TopologyPlanner.plan(trial(), facts: f)
     #expect(plan.problems.isEmpty)
-    #expect(plan.approvals.count == 1)
-    #expect(plan.approvals[0].hasPrefix("memory: "))
+    #expect(otherApprovals(plan).count == 1)
+    #expect(otherApprovals(plan)[0].hasPrefix("memory: "))
     f.vms = TopologyPlanner.plan(trial(), facts: facts()).vms.filter { $0.name == "router" }.map { made($0) }
-    #expect(TopologyPlanner.plan(trial(), facts: f).approvals.isEmpty)
+    #expect(otherApprovals(TopologyPlanner.plan(trial(), facts: f)).isEmpty)
     let defaults = TopologyPlanner.plan(.init(vms: [.init(ref: "a")]), facts: f)
     #expect(defaults.vms.first?.memoryBytes == Int64(4_294_967_296))
-    #expect(defaults.approvals.count == 1)
+    #expect(otherApprovals(defaults).count == 1)
 }
 
 @Test func invalidReferencesAndAddresses() {
@@ -327,7 +344,7 @@ private func made(_ vm: TopologyPlan.PlannedVM, usernet: Bool? = nil, group: Str
     #expect(text.contains("order\trouter → client1 → client2"))
     #expect(text.contains("filled\tdriver=hanalima; shares=none;"))
     #expect(text.contains("assumption\t/defaults\tSmall lab"))
-    #expect(text.contains("approval\tnone"))
+    #expect(text.contains("approval\tNIC 0 on "))
     #expect(text.hasSuffix("verify\tconfig, boot, DHCP lease, traffic (outside: not checked; give verifyOutside)"))
     let blocked = TopologyPlanner.plan(trial(bootstrap: false), facts: facts()).text(planID: "p2", expires: date)
     #expect(blocked.contains("plan p2\tblocked"))
@@ -583,7 +600,7 @@ private func attaching(_ target: String = "inner") -> TopologySpec {
     f.ownedNetworks = ["inner"]
     let plan = TopologyPlanner.plan(attaching(), facts: f)
     #expect(plan.problems.isEmpty, "\(plan.problems)")
-    #expect(plan.approvals.isEmpty)  // MCP made it
+    #expect(otherApprovals(plan).isEmpty)  // MCP made it
     #expect(plan.networks.first?.action == .existing && plan.networks.first?.network == f.networks[0])  // left as it is
     // A DHCP range someone gave the network stays: apply saves only the networks it creates.
     f.networks[0].dhcpStart = "10.20.0.100"; f.networks[0].dhcpEnd = "10.20.0.199"
@@ -600,7 +617,7 @@ private func attaching(_ target: String = "inner") -> TopologySpec {
 
     // The user's network: approval. A fixed IP, a missing or non-guest-only network: refused.
     f.ownedNetworks = []
-    #expect(TopologyPlanner.plan(attaching(), facts: f).approvals == ["connect worker to inner, the user's guest-only network"])
+    #expect(otherApprovals(TopologyPlanner.plan(attaching(), facts: f)) == ["connect worker to inner, the user's guest-only network"])
     var fixed = attaching()
     fixed.vms[0].nics[0].ip = "10.20.0.50"
     #expect(TopologyPlanner.plan(fixed, facts: f).problems.contains { $0.path == "/vms/0/nics/0/ip" && $0.code == "UNSUPPORTED" })

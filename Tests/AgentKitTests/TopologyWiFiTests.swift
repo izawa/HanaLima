@@ -30,7 +30,7 @@ import Testing
 
     @Test func plansTheAccessPointFirstAndHidesThePassphrase() throws {
         let plan = try plan(declaration(ap: #","band5":"off","channel24":6"#, station: #","bands":"2.4","roaming":false"#, vm: #","usernet":false,"bootstrapUsernet":true"#))
-        #expect(plan.problems.isEmpty && plan.approvals.isEmpty)
+        #expect(plan.problems.isEmpty && otherApprovals(plan).isEmpty)
         #expect(plan.vms.map(\.name) == ["ap1", "phone"])
         #expect(plan.wireless == [.init(action: .create, name: "air", ssid: "Lab.1", id: nil)])
         let text = plan.text(planID: "p", expires: .now)
@@ -103,7 +103,7 @@ import Testing
     @Test func aNewReasonToApproveStopsAnApprovedPlan() throws {
         let before = try plan(declaration())
         let crowded = try plan(declaration(), facts { $0.runningMemory = 15 << 30 })
-        #expect(crowded.fingerprint == before.fingerprint && !crowded.approvals.isEmpty)
+        #expect(crowded.fingerprint == before.fingerprint && !otherApprovals(crowded).isEmpty)
         #expect(before.isStill(before) && before.isStill(crowded) && !crowded.isStill(before))
     }
 
@@ -170,7 +170,7 @@ import Testing
         #expect(try plan(roaming(peerIP: "", network: #""mode":"guestOnly","cidr":"10.77.0.0/24""#)).problems.isEmpty)
         let lab = VirtualNetwork(name: "lab", mode: .guestOnly, gateway: "192.168.77.254", prefixLength: 24)
         let joined = try plan(roaming(peerIP: "", network: #""existing":"lab""#), facts { $0.networks = [lab] })
-        #expect(joined.problems.isEmpty && joined.approvals == ["connect ap1, ap2, peer, phone to lab, the user's guest-only network"], "\(joined.problems) \(joined.approvals)")
+        #expect(joined.problems.isEmpty && otherApprovals(joined) == ["connect ap1, ap2, peer, phone to lab, the user's guest-only network"], "\(joined.problems) \(joined.approvals)")
         #expect(joined.vms[0].wifi?.uplink == "lab" && joined.text(planID: "p", expires: .now).contains("nics=lab:uplink "))
         var full = lab
         full.dhcpStart = "192.168.77.100"

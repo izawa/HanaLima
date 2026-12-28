@@ -14,6 +14,15 @@ public final class AgentState {
         public var bootstrapped: Bool?
         /// The planner's `Made.settings` right after it was made.
         public var settings: String?
+        /// What it was declared to reach (`AgentReach`); nil in files written before.
+        public var reach: Reach?
+    }
+    public struct Reach: Codable, Equatable, Sendable {
+        /// NIC 0 after the first boot.
+        public var usernet: Bool
+        /// The networks of its NICs, by name.
+        public var networks: [String]
+        public init(usernet: Bool, networks: [String]) { self.usernet = usernet; self.networks = networks }
     }
     public struct LedgerNetwork: Codable, Equatable, Sendable {
         public var job: String
@@ -60,8 +69,8 @@ public final class AgentState {
     public func ownsNetwork(_ name: String) -> Bool { networks[name] != nil }
     public var ownedVMs: [UUID: LedgerVM] { vms }
 
-    public func recordVM(_ id: UUID, name: String, job: String, fingerprint: String? = nil, settings: String? = nil) {
-        vms[id] = LedgerVM(name: name, job: job, fingerprint: fingerprint, settings: settings); changed()
+    public func recordVM(_ id: UUID, name: String, job: String, fingerprint: String? = nil, settings: String? = nil, reach: Reach? = nil) {
+        vms[id] = LedgerVM(name: name, job: job, fingerprint: fingerprint, settings: settings, reach: reach); changed()
     }
     public func forgetVM(_ id: UUID) { vms[id] = nil; changed() }
     public func markBootstrapped(_ id: UUID) {

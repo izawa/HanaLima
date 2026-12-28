@@ -1,3 +1,4 @@
+import AgentKit
 import LimaKit
 import SwiftUI
 
@@ -113,6 +114,15 @@ struct USBRoutingView: View {
         let ids = String(format: "%04x:%04x", match.vendor, match.product)
         if let serial = match.serial { return String(localized: "\(ids) シリアル番号 …\(String(serial.suffix(4)))") }
         return String(localized: "\(ids) ポート \(String(format: "0x%08x", match.locationID ?? 0))")
+    }
+
+    /// Which of several alike: name, IDs, port, and the end of the serial number. For the person
+    /// only; MCP gets `USBInspection.label`, without the serial number.
+    static func fullLabel(_ identity: USBDeviceIdentity) -> String {
+        [USBInspection.label(identity),
+         identity.locationID.map { String(localized: "ポート \(String(format: "0x%08x", $0))") },
+         identity.serial.map { String(localized: "シリアル番号 …\(String($0.suffix(4)))") }]
+            .compactMap { $0 }.joined(separator: " ")
     }
 
     private struct DeviceRow: View {

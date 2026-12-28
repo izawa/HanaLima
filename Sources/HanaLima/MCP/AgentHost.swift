@@ -49,7 +49,9 @@ final class AgentHost {
     /// At launch: points `mcp.json` at this app's helper and starts listening if the setting is on.
     func launch() {
         // Screenshot runs (DebugSnapshot) leave the user's mcp.json alone.
-        guard ProcessInfo.processInfo.environment["HANALIMA_SNAPSHOT"] == nil else { return }
+        // Except one with its own MCP home, to write an approval sheet to PNG.
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["HANALIMA_SNAPSHOT"] == nil || environment["HANALIMA_MCP_HOME"] != nil else { return }
         writeConfigFile()
         update()
     }
@@ -67,8 +69,11 @@ final class AgentHost {
                 state = .otherInstance
                 return
             }
+            // A request belongs to the listening that took it: once AI operations are turned off it
+            // does nothing, also when they are on again.
+            let session = deviceJobs.generation
             let server = UnixSocketServer(path: paths.socket.path, maxConnections: VMJobs.maxWaits * 2) { [weak self] line, peer in
-                await self?.handle(line, peer: peer) ?? Self.encode(AgentResponse(text: "HanaLima is shutting down.", isError: true))
+                await self?.handle(line, peer: peer, session: session) ?? Self.encode(AgentResponse(text: "HanaLima is shutting down.", isError: true))
             }
             try server.start()
             self.lock = lock
@@ -107,11 +112,11 @@ final class AgentHost {
 
     // MARK: - Calls
 
-    private func handle(_ line: Data, peer: PeerInfo) async -> Data {
+    private func handle(_ line: Data, peer: PeerInfo, session: Int) async -> Data {
         let start = Date()
         let response: AgentResponse
         if let request = try? JSONDecoder().decode(AgentRequest.self, from: line) {
-            response = await call(request)
+            response = await call(request, session: session)
             ToolCallLog.append(ToolCallRecord(
                 date: start, tool: request.tool,
                 argumentBytes: request.arguments.jsonString().utf8.count,
@@ -125,13 +130,13 @@ final class AgentHost {
         return Self.encode(response)
     }
 
-    private func call(_ request: AgentRequest) async -> AgentResponse {
+    private func call(_ request: AgentRequest, session: Int) async -> AgentResponse {
+        let turnedOff = AgentResponse(text: "AI operations were turned off in HanaLima.", isError: true)
+        guard session == deviceJobs.generation else { return turnedOff }
         guard let model else { return AgentResponse(text: "HanaLima is shutting down.", isError: true) }
         guard ToolCatalog.tool(named: request.tool) != nil else {
             return AgentResponse(text: "Unknown tool: \(request.tool)", isError: true)
         }
-        // Turned off while this call waits below: it files nothing (`DeviceJobs.call`).
-        let asked = deviceJobs.generation
         // A fresh launch loads the VMs, networks and templates a moment later.
         guard await model.waitUntilBootstrapped(timeout: .seconds(20)) else {
             switch model.availability {
@@ -140,6 +145,9 @@ final class AgentHost {
             default: return AgentResponse(text: "HanaLima is still loading; try again in a few seconds.", isError: true)
             }
         }
+        // Whether these need approval depends on the VMs' settings, which a terminal may have changed.
+        if [ToolCatalog.vm.name, ToolCatalog.exec.name].contains(request.tool) { _ = await model.refreshAndReadList() }
+        guard session == deviceJobs.generation else { return turnedOff }
         do {
             let text: String
             switch request.tool {
@@ -153,10 +161,10 @@ final class AgentHost {
             case ToolCatalog.vm.name: text = try await vmJobs.call("vm", request.arguments)
             case ToolCatalog.job.name: text = try await vmJobs.job(request.arguments)
             case ToolCatalog.exec.name: text = try await vmJobs.call("exec", request.arguments)
-            case ToolCatalog.capture.name: text = try await deviceJobs.capture(request.arguments, asked: asked)
-            case ToolCatalog.usb.name: text = try await deviceJobs.usb(request.arguments, asked: asked)
-            case ToolCatalog.fault.name: text = try await deviceJobs.fault(request.arguments, asked: asked)
-            case ToolCatalog.wireless.name: text = try await deviceJobs.wireless(request.arguments, asked: asked)
+            case ToolCatalog.capture.name: text = try await deviceJobs.capture(request.arguments, asked: session)
+            case ToolCatalog.usb.name: text = try await deviceJobs.usb(request.arguments, asked: session)
+            case ToolCatalog.fault.name: text = try await deviceJobs.fault(request.arguments, asked: session)
+            case ToolCatalog.wireless.name: text = try await deviceJobs.wireless(request.arguments, asked: session)
             case ToolCatalog.plan.name: text = try buildJobs.plan(request.arguments)
             case ToolCatalog.apply.name: text = try buildJobs.apply(request.arguments)
             case ToolCatalog.delete.name: text = try buildJobs.delete(request.arguments)

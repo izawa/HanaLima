@@ -35,14 +35,13 @@ extension TopologyPlan {
             if let cpus = vm.options.cpus { detail += " \(cpus)cpu" }
             if let memory = vm.options.memoryGiB { detail += " \(Self.number(memory))GiB" }
             detail += " nics=" + vm.nics.map { "\($0.network):\(l2.contains($0.network) ? "l2" : Self.isUplink($0.network, of: vm) ? "uplink" : $0.ip ?? "dhcp")" }.joined(separator: ",")
-            let off = vm.options.setExpressions.contains(".vmOpts.hanalima.usernet = false")
-            detail += " usernet=" + (vm.bootstrapUsernet ? "bootstrap→off" : off ? "off" : "on")
-            if vm.hasGateway { detail += " gateway" }
+            detail += " usernet=" + (vm.keepsUsernet ? "on" : vm.startsWithUsernet ? "bootstrap→off" : "off")
+            if vm.gatewayAllow != nil { detail += " gateway" }
             if !vm.portForwards.isEmpty {
                 detail += " ports=" + vm.portForwards.map { "127.0.0.1:\($0.hostPort)→\($0.guestPort)" }.joined(separator: ",")
             }
             if !vm.provision.isEmpty { detail += " provision=" + vm.provision.map(\.rawValue).joined(separator: ",") }
-            if let bytes = vm.bootScriptBytes { detail += " bootScript=\(bytes)B" }
+            if let bytes = vm.bootScript?.utf8.count { detail += " bootScript=\(bytes)B" }
             if let size = vm.faultDiskGiB { detail += " faultDisk=\(size)GiB" }
             if let wifi = vm.wifi {
                 detail += " wifi=" + ([wifi.network, wifi.role.rawValue] + wifi.settings.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" } + (wifi.uplink.map { ["uplink=\($0)"] } ?? [])).joined(separator: ":")
