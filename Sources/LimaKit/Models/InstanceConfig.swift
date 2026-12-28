@@ -211,9 +211,9 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
     public var mountPoint: String
     public var writable: Bool
     var extra: [String: JSONValue]
-    /// lima.yaml doesn't say whether `location` is writable; Lima uses this. Left unsaid until changed.
+    /// lima.yaml doesn't say whether this mount is writable; Lima uses this. Left unsaid until changed.
     private var inherited: Inherited?
-    private struct Inherited: Hashable, Sendable { var location: String, writable: Bool }
+    private struct Inherited: Hashable, Sendable { var location: String, mountPoint: String, writable: Bool }
 
     public init(location: String, mountPoint: String = "", writable: Bool = false) {
         self.location = location
@@ -239,13 +239,13 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
         o["location"] = .string(location)
         if !mountPoint.isEmpty { o["mountPoint"] = .string(mountPoint) }
         // Also when false: Lima takes a missing key from default.yaml's mount of the same folder.
-        if inherited != Inherited(location: location, writable: writable) { o["writable"] = .bool(writable) }
+        if inherited != Inherited(location: location, mountPoint: mountPoint, writable: writable) { o["writable"] = .bool(writable) }
         return .object(o)
     }
 
     mutating func inherit(writable: Bool) {
         self.writable = writable
-        inherited = Inherited(location: location, writable: writable)
+        inherited = Inherited(location: location, mountPoint: mountPoint, writable: writable)
     }
 
     public static func == (a: Self, b: Self) -> Bool { a.json == b.json }

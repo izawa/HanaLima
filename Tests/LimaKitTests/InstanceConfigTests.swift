@@ -115,6 +115,9 @@ import Testing
         c.mounts[1].writable = false
         #expect(c.setExpressions(comparedTo: original)
             == [#".mounts = [{"location":"~"},{"location":"/w","writable":false}]"#])
+        var moved = c.mounts[0]
+        moved.mountPoint = "/mnt/new"
+        #expect(moved.json["writable"] == .bool(moved.writable), "Lima goes by the mount point")
         c.mounts[0].location = "/other"
         #expect(c.mounts[0].json["writable"] == .bool(false), "nothing is known of another folder")
     }
