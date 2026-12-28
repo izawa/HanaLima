@@ -176,6 +176,10 @@ import Testing
         try fm.removeItem(atPath: root.path + "/own/via/2")
         try fm.createSymbolicLink(atPath: root.path + "/own/via/2", withDestinationPath: "../../share/none")
         #expect(reaches("own/via"))
+        // Straight to a file the guest hasn't made yet.
+        try fm.removeItem(atPath: root.path + "/own/via/2")
+        try fm.createSymbolicLink(atPath: root.path + "/own/via/2", withDestinationPath: "../../share/new/file")
+        #expect(reaches("own/via"))
         try fm.createSymbolicLink(atPath: root.path + "/share/\u{301}x", withDestinationPath: "../own/plain")
         try fm.removeItem(atPath: root.path + "/own/via/2")
         try fm.createSymbolicLink(atPath: root.path + "/own/via/2", withDestinationPath: "../../share/\u{301}x")

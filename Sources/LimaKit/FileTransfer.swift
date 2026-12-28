@@ -148,7 +148,9 @@ public enum FileTransfer {
                 if target.hasPrefix("/") { at = "/" }
                 rest = names(target) + rest
             }
-            return ids.union(chain(of: url))
+            // What isn't there can be made by whoever writes to the nearest folder that is.
+            while at != "/", access(at, F_OK) != 0 { at = (at as NSString).deletingLastPathComponent }
+            return ids.union(chain(of: URL(filePath: at)))
         }
 
         /// `url` (links resolved), then every folder above it; empty if it isn't there.
