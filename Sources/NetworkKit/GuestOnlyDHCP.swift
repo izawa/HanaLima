@@ -108,7 +108,10 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     public func handle(_ frame: UnsafeRawBufferPointer, from port: Int = 0, isForeign: Bool = false) -> Outcome {
         guard frame.count >= 14 else { return .other }
         let bytes = Array(frame)
-        if Self.word(bytes, 12) == 0x0806 { return arpReply(bytes).map(Outcome.reply) ?? .other }
+        if Self.word(bytes, 12) == 0x0806 {
+            if !isForeign { lock.withLock { claim(Self.text(bytes[6..<12]), port: port) } }
+            return arpReply(bytes).map(Outcome.reply) ?? .other
+        }
         guard Self.word(bytes, 12) == 0x0800, bytes.count >= 34,
               bytes[14] >> 4 == 4, bytes[23] == 17,
               bytes[20] & 0x3f == 0, bytes[21] == 0 else { return .other }
@@ -150,7 +153,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
               options[50].map({ $0.count == 4 }) ?? true,
               options[54].map({ $0 == Self.octets(serverIP.value) }) ?? true else { return nil }
         let macBytes = Array(bootp[28..<34])
-        let mac = macBytes.map { String(format: "%02x", $0) }.joined(separator: ":")
+        let mac = Self.text(macBytes)
         let ciaddr = IPv4(Self.address(bootp, 12))
         let requested = options[50].map { IPv4(Self.address($0, 0)) } ?? (ciaddr.value == 0 ? nil : ciaddr)
         let hostname = options[12].map { Self.dnsLabel(String(decoding: $0, as: UTF8.self)) }
@@ -179,6 +182,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             }
             return (2, candidate)
         case 3:
+            claim(mac, port: port)
             let candidate = assigned(to: mac, requested: requested, port: port)
             guard let candidate, requested == candidate else { return (6, nil) }
             var lease = active[mac] ?? Lease(ip: candidate, expires: time)
@@ -189,7 +193,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             }
             (lease.ip, lease.isBound, lease.port) = (candidate, true, port)
             lease.expires = time.addingTimeInterval(Double(leaseSeconds))
-            lease.holder = connections[port].flatMap { $0 }.map { "vm\($0)" } ?? "port\(port)"
+            lease.holder = holder(on: port)
             active[mac] = lease
             stateVersion += 1
             return (5, candidate)
@@ -209,6 +213,24 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         default: break
         }
         return (nil, nil)
+    }
+
+    private static func text(_ mac: some Sequence<UInt8>) -> String {
+        mac.map { String(format: "%02x", $0) }.joined(separator: ":")
+    }
+
+    private func holder(on port: Int) -> String {
+        connections[port].flatMap { $0 }.map { "vm\($0)" } ?? "port\(port)"
+    }
+
+    /// The client of a restored lease was heard on `port`: the leases of its VM are of that one now.
+    private func claim(_ mac: String, port: Int) {
+        guard let lease = active[mac], lease.isBound, lease.port == nil else { return }
+        active[mac]?.port = port
+        active[mac]?.holder = holder(on: port)
+        guard let old = lease.holder else { return }
+        for (other, value) in active where value.holder == old { active[other]?.holder = holder(on: port) }
+        stateVersion += 1
     }
 
     /// The first label of a hostname, if DNS may answer it; else "". Not those that clients look up
@@ -379,7 +401,8 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         }
         let named = active.values.filter { $0.isBound && $0.name.lowercased() == host }
         // A lease outlives its VM, and one made anew under the same name has another MAC.
-        let connected = named.filter { $0.port.map { connections[$0] != nil } ?? true }
+        // A restored one counts once its client was heard.
+        let connected = named.filter { $0.port.map { connections[$0] != nil } ?? false }
         guard let first = (connected.isEmpty ? named : connected).min(by: { $0.named < $1.named }) else { return nil }
         return Array(named.filter { $0.ip == first.ip || $0.holder != nil && $0.holder == first.holder }.map(\.ip).sorted().prefix(Self.maxAnswers))
     }

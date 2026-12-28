@@ -381,6 +381,10 @@ import Testing
             let duid = [DHCPLease(name: "lima-vm", ip: "10.0.0.7", hwAddress: id, expires: soon)]
             #expect(DHCPLeases.address(mac: "52:55:55:00:00:01", instance: "vm", in: subnet, leases: duid)! == ("10.0.0.7", false))
         }
+        // A NAT's leases are macOS's, which name no network; a guest-only one's are its netd's.
+        let ours = DHCPLease(name: "x", ip: "10.0.0.9", hwAddress: "1,2:0:0:0:0:9", expires: nil, network: "lab")
+        #expect(DHCPLeases.granted(by: VirtualNetwork(name: "demo", mode: .shared, gateway: "10.0.0.1"), leases + [ours]) == leases)
+        #expect(DHCPLeases.granted(by: VirtualNetwork(name: "lab", mode: .guestOnly, gateway: "10.0.0.1"), leases + [ours]) == [ours])
         // Several clients under the name: it doesn't tell which is the VM.
         #expect(DHCPLeases.address(mac: nil, instance: "vm", in: subnet, leases: leases) == nil)
         #expect(DHCPLeases.address(mac: nil, instance: "vm", in: subnet, leases: [leases[0]])?.ip == "10.0.0.4")

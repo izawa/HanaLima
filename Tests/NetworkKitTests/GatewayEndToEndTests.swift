@@ -78,10 +78,19 @@ struct GatewayEndToEndTests {
         #expect(try await sh(gateway, "sudo nft list set inet hanalima allowed | grep -c 'elements'") == "1")
         #expect(try await sh(gateway, "sudo dmesg | grep -c 'hanalima-gateway drop'") != "0")
 
+        let script = example.entries.first { $0.mode == .system }!.script
+        func runAgain() async throws {
+            for try await _ in lima.runner.lines(["shell", "--tty=false", gateway, "sudo", "sh", "-s"], input: Data(script.utf8)) {}
+        }
+        // As after a reboot: the list is the same, the rules are gone.
+        _ = try await sh(gateway, "sudo nft delete table inet hanalima")
+        try await runAgain()
+        #expect(try await sh(gateway, "sudo nft list chain inet hanalima forward | grep -c 'policy drop'; sysctl -n net.ipv4.ip_forward") == "1\n1")
+        #expect(try await sh(client, "wget -qO- --timeout=5 http://example.com >/dev/null 2>&1 && echo reached || echo blocked") == "blocked")
+
         // Open it up: "*" in the allow list, then the example's script again (as "Run now" does).
         _ = try await sh(gateway, "echo '*' | sudo tee -a /etc/hanalima/gateway.conf >/dev/null")
-        let script = example.entries.first { $0.mode == .system }!.script
-        for try await _ in lima.runner.lines(["shell", "--tty=false", gateway, "sudo", "sh", "-s"], input: Data(script.utf8)) {}
+        try await runAgain()
         #expect(try await sh(gateway, "sudo nft list chain inet hanalima forward | grep -c '^[[:space:]]*accept'") == "1")
         #expect(try await sh(client, "wget -qO- --timeout=10 http://example.com >/dev/null 2>&1 && echo reached || echo blocked") == "reached")
 

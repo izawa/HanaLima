@@ -26,8 +26,9 @@ public struct SwitchTable: Sendable {
 
     private var owners: [UInt64: Int] = [:]
     private var learned: [Int: Learned] = [:]
-    /// The first source of each port, normally the VM's own NIC. Unlike a learned one it can't be
-    /// taken by sending from it on another port.
+    /// The first source of each port with Lima's prefix, normally the VM's own NIC. Unlike a learned
+    /// one it can't be taken by sending from it on another port. Others may be of clients that the
+    /// VM bridges, which move between ports: Wi-Fi stations between access points, USB devices.
     private var homes: [Int: UInt64] = [:]
     public var faults: FaultTable
     /// The mirror port (docs/17), or nil: it gets a copy of every frame and nothing else, and
@@ -40,7 +41,7 @@ public struct SwitchTable: Sendable {
     /// port, or new, dropping the port's least recently heard source when it is full.
     public mutating func learn(_ mac: UInt64, on port: Int) {
         guard mac & 0x0100_0000_0000 == 0 else { return }
-        if homes[port] == nil, !isForeign(mac, on: port) { homes[port] = mac }
+        if homes[port] == nil, mac >> 24 == 0x525555, !isForeign(mac, on: port) { homes[port] = mac }
         if owners[mac] == port {
             guard let entry = learned[port], entry.first != mac, entry.others.last != mac else { return }
             learned[port]?.others.removeAll { $0 == mac }

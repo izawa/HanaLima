@@ -167,14 +167,14 @@ import Testing
 
     @Test func nakReleaseAndAssignableRequest() throws {
         let server = server()
-        let offer = try #require(handle(server, Self.request(1)))
-        let ip = Self.yiaddr(offer)
-        _ = try #require(handle(server, Self.request(1, mac: Self.second)))
+        let ip: [UInt8] = [192, 168, 233, 2]
+        try lease(server, mac: Self.first, name: "a")
+        try lease(server, mac: Self.second, name: "b")
         let nak = try #require(handle(server, Self.request(3, requested: [192, 168, 233, 5])))
         #expect(Self.options(nak)[53] == [6])
         #expect(Self.yiaddr(nak) == [0, 0, 0, 0])
         #expect(handle(server, Self.request(7, ciaddr: ip)) == nil)
-        #expect(server.leases.isEmpty, "the other one was only offered an address")
+        #expect(server.leases.map(\.name) == ["b"])
         let next = try #require(handle(server, Self.request(1, mac: Self.third)))
         #expect(Self.yiaddr(next) == ip)
         let fresh = self.server()
@@ -227,12 +227,13 @@ import Testing
     @Test func expiryDeclineAndInform() throws {
         let clock = Clock()
         let server = server(clock: clock)
-        let offer = try #require(handle(server, Self.request(1)))
-        let ip = Self.yiaddr(offer)
+        let ip: [UInt8] = [192, 168, 233, 2]
+        try lease(server, mac: Self.first, name: "a")
+        #expect(server.leases.map(\.ip) == ["192.168.233.2"])
         #expect(handle(server, Self.request(4, requested: ip)) == nil)
         #expect(server.leases.isEmpty)
         try lease(server, mac: Self.second, name: "x")
-        #expect(server.leases.map(\.ip) != [IPv4(ip.map(String.init).joined(separator: "."))!.description])
+        #expect(server.leases.map(\.ip) == ["192.168.233.3"], "not the declined one")
         clock.advance(79)
         #expect(server.leases.count == 1)
         clock.advance(1)
@@ -299,6 +300,15 @@ import Testing
         let again = self.server(clock: clock)
         again.restore(DHCPLeases.parse(server.leaseFileText()))
         #expect(try addresses(server, "lima-db") == [2, 4] && addresses(again, "lima-db") == [2, 4])
+        // After the restart, a VM that is there comes before one that isn't, and one NIC of a VM
+        // speaks for its other one.
+        again.connect(7, process: 200); again.connect(8, process: 100)
+        try lease(again, mac: Self.second, name: "lima-db", port: 7)
+        #expect(try addresses(again, "lima-db") == [3])
+        let gratuitousARP = [UInt8](repeating: 255, count: 6) + Self.first + [8, 6, 0, 1, 8, 0, 6, 4, 0, 1] + Self.first
+            + [192, 168, 233, 2] + [UInt8](repeating: 0, count: 6) + [192, 168, 233, 2]
+        #expect(outcome(again, gratuitousARP, port: 8) == .other)
+        #expect(try addresses(again, "lima-db") == [2, 4])
         // Gone, as when it was deleted and made again: the name goes on to who is there.
         server.disconnect(1); server.disconnect(3)
         #expect(try addresses(server, "lima-db") == [3])

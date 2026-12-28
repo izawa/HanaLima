@@ -468,8 +468,10 @@ public enum ProvisionExamples {
               case $kind in name | under) ;; *) continue ;; esac
               for s in $UPSTREAM; do echo "server=/$name/$s"; done
               echo "nftset=/$name/4#inet#hanalima#allowed"
-              # dnsmasq takes the names below along; this keeps them out.
-              [ "$kind" = under ] || printf '%s\n' "$LIST" | grep -qxF "under $name" || echo "local=/*.$name/"
+              # dnsmasq takes the names below along; this keeps them out, unless "*." allows them.
+              printf '%s\n' "$LIST" | awk -v name=".$name" '
+                $1 == "under" && substr(name, length(name) - length($2)) == "." $2 { found = 1 }
+                END { exit !found }' || echo "local=/*.$name/"
             done
           fi
         } > "$DNSCONF.new"
@@ -504,6 +506,8 @@ public enum ProvisionExamples {
         nets=$(printf '%s\n' "$LIST" | awk '$1 == "net" { printf "%s%s", sep, $2; sep = ", " }')
         {
           echo "# Written by HanaLima's gateway example at every boot; edit $CONF instead."
+          # A name that left the list takes the addresses learned for it along.
+          echo "# names: $(printf '%s\n' "$LIST" | awk '$1 == "name" || $1 == "under" { print }' | sort -u | tr '\n' ' ')"
           echo "table inet hanalima"
           echo "delete table inet hanalima"
           echo "table inet hanalima {"
@@ -557,8 +561,8 @@ public enum ProvisionExamples {
     /// Whether the gateway's allow list takes `entry`; its script skips others.
     public static func isGatewayEntry(_ entry: String) -> Bool {
         if entry == "*" { return true }
-        if let match = entry.wholeMatch(of: /(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?/) {
-            return [match.1, match.2, match.3, match.4].allSatisfy { Int($0)! < 256 } && match.5.map { Int($0)! <= 32 } != false
+        if let match = entry.wholeMatch(of: /([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(?:\/([0-9]{1,2}))?/) {
+            return [match.1, match.2, match.3, match.4].allSatisfy { Int($0) ?? 256 < 256 } && match.5.map { Int($0) ?? 33 <= 32 } != false
         }
         return entry.utf8.count <= 253 && entry.wholeMatch(of: /(?:\*\.)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?/) != nil
     }

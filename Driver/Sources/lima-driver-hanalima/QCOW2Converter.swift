@@ -124,6 +124,9 @@ enum QCOW2 {
         }
         // An image without snapshots uses each cluster once. One that names a cluster again could
         // make a few megabytes write any amount.
+        guard sourceLength / clusterSize < 1 << 29 else {  // 64 MiB for the marks
+            throw QCOW2Error("Too many clusters: \(sourceLength) bytes in clusters of \(clusterSize)")
+        }
         var used = [UInt64](repeating: 0, count: Int(sourceLength / clusterSize / 64 + 1))
         func use(_ offset: UInt64) throws {
             let cluster = offset / clusterSize, bit = UInt64(1) << (cluster % 64)

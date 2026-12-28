@@ -34,10 +34,11 @@ import Testing
         table.learn(b, on: 2)
         table.learn(a, on: 2)  // sent by another VM: switched there, but not that one's
         #expect(table.isForeign(a, on: 2) && !table.isForeign(a, on: 1) && !table.isForeign(b, on: 2))
-        // A client behind one VM moves to another, as a Wi-Fi station does.
-        table.learn(0x5255_5500_0009, on: 1)
-        table.learn(0x5255_5500_0009, on: 2)
-        #expect(!table.isForeign(0x5255_5500_0009, on: 2))
+        // A client behind one VM moves to another, as a Wi-Fi station does, even one heard first.
+        let station: UInt64 = 0x0200_0000_0009
+        table.learn(station, on: 3)
+        table.learn(station, on: 2)
+        #expect(!table.isForeign(station, on: 2))
         table.forget(1)
         #expect(!table.isForeign(a, on: 2))
     }
