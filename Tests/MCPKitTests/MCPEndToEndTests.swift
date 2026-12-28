@@ -447,6 +447,91 @@ extension MCPEndToEndTests {
         }
     }
 
+    /// Two access points on one wire, a station that walks from one to the other and back while it pings a VM on the
+    /// wire, all through MCP and without a question. About 4 minutes; needs the Internet.
+    @Test(.timeLimit(.minutes(20)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
+    func aStationWalksBetweenDeclaredAccessPoints() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let home = root.appending(path: "build/mcp-e2e"), app = root.appending(path: "build/HanaLima.app"), files = FileManager.default
+        let helpers = app.appending(path: "Contents/Helpers")
+        try require(try run(URL(filePath: "/usr/bin/pgrep"), ["-x", "HanaLima"]).status == 1, "quit HanaLima first")
+        let limactl = try locateLima(), vms = ["hanalima-e2e-ra1", "hanalima-e2e-ra2", "hanalima-e2e-rphone", "hanalima-e2e-rpeer"], air = "hanalima-e2e-rair", wire = "e2e-rwire"
+        try require(try Set(existingVMs(limactl)).isDisjoint(with: vms), "delete \(vms) first")
+        func networks() throws -> String {
+            let listed = try run(helpers.appending(path: "hanalima-wireless"), ["list"], timeout: 60)
+            try require(listed.status == 0, listed.text)
+            return listed.text
+        }
+        var isBuilding = false
+        try require(try !networks().contains(air), "delete \(air) first")
+        try? files.removeItem(at: home)
+        try files.createDirectory(at: home, withIntermediateDirectories: true)
+        files.createFile(atPath: home.appending(path: "app.log").path, contents: nil)
+        let log = try FileHandle(forWritingTo: home.appending(path: "app.log"))
+        let process = Process()
+        process.executableURL = app.appending(path: "Contents/MacOS/HanaLima")
+        process.environment = ProcessInfo.processInfo.environment.merging(
+            ["HANALIMA_MCP_HOME": home.path, "HANALIMA_MCP_ACCEPT": "1", "HANALIMA_MCP_AUTO_APPROVE": "1", "HANALIMA_MCP_LAUNCH": "1"]) { _, new in new }
+        process.standardOutput = log
+        process.standardError = log
+        try process.run()
+        defer {
+            stop(process)
+            if isBuilding {
+                for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], timeout: 60) }
+                _ = try? run(helpers.appending(path: "hanalima-wireless"), ["delete", air], timeout: 60)
+            }
+        }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !files.fileExists(atPath: home.appending(path: "agent.sock").path), ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        let client = Client(helper: helpers.appending(path: "hanalima-mcp"), home: home, log: log)
+
+        let spec: [String: Any] = ["defaults": ["template": "ubuntu-26.04", "cpus": 2, "memoryGiB": 2, "diskGiB": 10],
+            "networks": [["ref": wire, "mode": "guestOnly", "cidr": "192.168.224.0/24"]],
+            "wireless": [["ref": air, "ssid": "E2E", "passphrase": "e2e-made-up-phrase", "fastRoaming": true]],
+            "vms": [["ref": vms[0], "nics": [["network": wire]], "wifi": ["network": air, "role": "ap", "band5": "off", "uplink": wire]],
+                    ["ref": vms[1], "nics": [["network": wire]], "wifi": ["network": air, "role": "ap", "band5": "off", "uplink": wire, "channel24": 11]],
+                    ["ref": vms[2], "wifi": ["network": air, "role": "station", "scanInterval": 5]],
+                    ["ref": vms[3], "template": "alpine", "cpus": 1, "memoryGiB": 1, "nics": [["network": wire, "ip": "192.168.224.10"]]]]]
+        let plan = try client.call("plan", arguments: ["spec": spec]).text
+        try require(plan.contains("\tready") && plan.contains("approval\tnone"), plan)
+        let applied = try client.call("apply", arguments: ["plan": String(plan.dropFirst("plan ".count).prefix { $0 != "\t" }), "key": UUID().uuidString]).text
+        isBuilding = true  // its plan found the names free
+        let built = try client.wait(applied, seconds: 15 * 60)
+        try require(try jobHeader(built).state == .succeeded && built.contains("verified 4 of 4"), built)
+        print(built)
+
+        // It may have joined either: the second goes out of reach before the walk.
+        _ = try client.wait(client.call("wireless", arguments: ["key": UUID().uuidString, "network": air, "action": "loss", "from": vms[1], "to": vms[2], "dB": 98, "wait": 15]).text, seconds: 30)
+        let deadlineToJoin = ContinuousClock.now + .seconds(60)
+        while try !client.call("inspect", arguments: ["topics": ["wireless"], "ids": [air]]).text.contains("\(vms[2])\tup\tconnected\t\(vms[0])\t") {
+            try require(ContinuousClock.now < deadlineToJoin, "the station stays away from \(vms[0])")
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let address = "ip -4 -o address show dev wlan0 | awk '{ print $4 }'"
+        func phone(_ script: String) throws -> String {
+            try client.wait(client.call("exec", arguments: ["key": UUID().uuidString, "targets": [vms[2]], "wait": 60, "script": script]).text, seconds: 60)
+        }
+        let before = try phone("\(address); nohup ping -q -i 0.02 -w 40 -I wlan0 192.168.224.10 > /tmp/ping 2>&1 &")
+        let scenario = """
+            tracks:
+              - between: [\(vms[0]), \(vms[2])]
+                loss: [[0, 50], [4, 98], [18, 98], [22, 50], [36, 50]]
+              - between: [\(vms[1]), \(vms[2])]
+                loss: [[0, 98], [4, 50], [18, 50], [22, 98], [36, 98]]
+            """
+        let walked = try client.wait(client.call("wireless", arguments: ["key": UUID().uuidString, "network": air, "action": "run", "scenario": scenario, "wait": 60]).text, seconds: 60)
+        try require(try jobHeader(walked).state == .succeeded && walked.contains("moves=2 "), walked)
+        let after = try phone("\(address); sleep 5; grep loss /tmp/ping")
+        print(walked, after, separator: "\n")
+        let own = try require(before.firstMatch(of: /192\.168\.224\.\d+\/24/), before).output
+        try require(after.contains(own), "the address changed: \(before) \(after)")
+
+        let deleted = try client.wait(client.call("delete", arguments: ["key": UUID().uuidString, "vms": vms, "networks": [wire], "wireless": [air]]).text, seconds: 180)
+        try require(try jobHeader(deleted).state == .succeeded, deleted)
+        try require(try !networks().contains(air) && Set(existingVMs(limactl)).isDisjoint(with: vms), "left behind")
+    }
+
     /// The losses and scenarios of a simulated Wi-Fi network, whose VMs needn't run for it. About 20 seconds.
     @Test(.timeLimit(.minutes(5)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
     func changesTheLossesOfAWirelessNetwork() throws {

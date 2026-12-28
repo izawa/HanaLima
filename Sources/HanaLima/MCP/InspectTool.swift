@@ -508,8 +508,8 @@ struct InspectTool {
                 interval: 0.5  # with a new value every 0.5 s
             seed: 1   # optional: the same seed, the same variation
             It starts at 0 s and lasts as long as the longest track; then the losses go back to what they were. Start it with run and exec the traffic as soon as run or job answers "accepted". The job's result has the moves and gaps. job cancel ends the job's own run. \
-            A plan makes a network with one access point and its stations (wireless and wifi, help spec), delete deletes it after its VMs. \
-            Anything else (a VM that exists, several access points, saving losses) is up to the user: HanaLima (Networks), or the command hanalima-wireless.
+            A plan makes a network with its access points and stations (wireless and wifi, help spec), delete deletes it after its VMs. \
+            Anything else (joining a VM that exists, saving losses) is up to the user: HanaLima (Networks), or the command hanalima-wireless.
             """,
             "capture": """
             Start or stop recording all traffic on a guestOnly or guestOnlyL2 network. Starting always needs \
@@ -533,11 +533,16 @@ struct InspectTool {
             usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts, CIDRs or \
             *]}, provision [example ids], bootScript (shell script), portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
             proto: tcp}] (at most 32), faultDiskGiB (1-4096; an empty disk that takes faults, there from the first boot: help faults), wifi. \
-            wireless (macOS 27; simulated, nothing leaves the Mac): ref (as for a network), ssid (1-32) and passphrase (8-63; letters, digits and ._-; it stays readable in the VMs' settings: make one up, never a real one). \
-            wifi (VMs on ubuntu-26.04): network (a wireless ref) and role. One VM per network is the ap: band24 (off, b, g, n, ax), band5 (off, a, n, ac, ax; both default ax), \
-            channel24 (1-13, default 1). The others are stations: bands ("both", "2.4", "5"), maxStandard (g, n, ax: the newest), roaming (true: \
+            wireless (macOS 27; simulated, nothing leaves the Mac): ref (as for a network), ssid (1-32) and passphrase (8-63; letters, digits and ._-; it stays readable in the VMs' settings: make one up, never a real one), \
+            fastRoaming (true: 802.11r, so that a move cuts the data for less than 0.1 s instead of up to a few s). \
+            wifi (VMs on ubuntu-26.04): network (a wireless ref) and role. At least one VM per network is an ap: band24 (off, b, g, n, ax), band5 (off, a, n, ac, ax; both default ax), \
+            channel24 (1-13, default 1), uplink (below). The others are stations: bands ("both", "2.4", "5"), maxStandard (g, n, ax: the newest), roaming (true: \
             looks for a better signal), scanInterval (1-300 s, default 30: how often while the signal is weak). \
-            The ap is 10.77.0.1 and gives the stations addresses over wlan0, without a route or DNS: NIC 0 stays their way out. A station needs no nics, also with usernet false. A template alias (alpine) is pinned to a versioned template when the catalog \
+            The ap is 10.77.0.1 and gives the stations addresses over wlan0, without a route or DNS: NIC 0 stays their way out. A station needs no nics, also with usernet false. \
+            Several aps, between which the stations move: each needs a NIC on the same guestOnly network (no ip) and that network's ref as its uplink. Its DHCP then \
+            serves the stations, which keep their address when they move; give another VM there an ip and the build pings it from each station. Give the aps channels 1, 6, 11. \
+            To make a station walk, run a scenario (help wireless): one track from each ap to it, one loss rising while the other falls. \
+            A template alias (alpine) is pinned to a versioned template when the catalog \
             has one: the plan's filled template[<vm>] shows what will be used.
             bootScript runs as root after the gateway and bundled examples on every boot; start it with #!/bin/sh. Skip work already done. \
             Use a nonempty string (UTF-8, up to 64 KiB per VM and 256 KiB per spec). Omit NUL and "{{" (Lima \

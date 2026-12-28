@@ -63,7 +63,7 @@ import Testing
         #expect(try refused(declaration(ap: #","band5":"off""#, station: #","bands":"5""#)) == ["INVALID /vms/0/wifi/bands"])
         #expect(try refused(declaration(station: #","scanInterval":0"#)) == ["INVALID /vms/0/wifi/scanInterval"])
         #expect(try refused(declaration(station: #","uplink":"x""#)) == ["INVALID /vms/0/wifi/uplink"])
-        #expect(try refused(declaration(more: #",{"ref":"ap2","wifi":{"network":"air","role":"ap"}}"#)) == ["UNSUPPORTED /wireless/0"])
+        #expect(try refused(declaration(more: #",{"ref":"ap2","wifi":{"network":"air","role":"ap"}}"#)) == ["INVALID /wireless/0"])
         #expect(try refused(declaration(more: #",{"ref":"x","wifi":{"network":"sea","role":"station"}}"#)) == ["INVALID /vms/2/wifi/network"])
         #expect(try refused(declaration().replacingOccurrences(of: "\"role\":\"ap\"", with: "\"role\":\"station\"")) == ["INVALID /wireless/0"])
         for wrong in ["short", "has space in", "quote\\\"inside", "$(reboot)x"] {
@@ -115,7 +115,7 @@ import Testing
             try #require(try LimaInstance.decodeList(Data(#"{"name":"\#(name)","status":"Running","dir":"/tmp/\#(name)","vmType":"hanalima","config":{"vmOpts":{"hanalima":{"wireless":{"network":"\#(id)","nic":"\#(nic)","mac":"02:00:00:00:00:01"}}}}}"#.utf8)).first)
         }
         let board = try WirelessBoard(network, Radios(of: id, among: vms), now: nil)
-        #expect(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: board) == ["ap1": "access point on the air in 0 of 1 bands", "phone": "not connected to the access point"])
+        #expect(DeclaredWiFi.waiting(plan.vms, for: ["ap1"], on: board) == ["ap1": "access point on the air in 0 of 1 bands", "phone": "not connected to a declared access point"])
         func heard(_ frequency: UInt32, by accessPoint: String, name: String) -> WirelessBoard {
             var board = board
             let channel = WirelessBoard.Channel(frequency: frequency, profile: nil)
@@ -123,9 +123,52 @@ import Testing
             board.clients = [.init(address: "c", nic: nics["phone"]!, name: "phone", state: .connected, accessPoint: accessPoint, channel: channel)]
             return board
         }
-        #expect(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: heard(5180, by: "a", name: "ap1")).isEmpty)
-        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: heard(2412, by: "a", name: "ap1")).keys) == ["ap1"])
-        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: "ap1", on: heard(5180, by: "a", name: "other")).keys) == ["ap1", "phone"])
+        #expect(DeclaredWiFi.waiting(plan.vms, for: ["ap1"], on: heard(5180, by: "a", name: "ap1")).isEmpty)
+        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: ["ap1"], on: heard(2412, by: "a", name: "ap1")).keys) == ["ap1"])
+        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: ["ap1", "other"], on: heard(5180, by: "a", name: "other")).keys) == ["ap1"])
+        #expect(Set(DeclaredWiFi.waiting(plan.vms, for: ["ap1"], on: heard(5180, by: "a", name: "other")).keys) == ["ap1", "phone"])
+    }
+
+    private func roaming(ap2: String = #""uplink":"back","channel24":11"#, ap2NIC: String = "", phone: String = "", peerIP: String = #","ip":"192.168.77.10""#, network: String = #""mode":"guestOnly","cidr":"192.168.77.0/24""#) -> String {
+        """
+        {"defaults":{"template":"ubuntu-26.04","memoryGiB":2},"networks":[{"ref":"back",\(network)}],
+         "wireless":[{"ref":"air","ssid":"Lab","passphrase":"made-up-one","fastRoaming":true}],
+         "vms":[{"ref":"phone","wifi":{"network":"air","role":"station"}\(phone)},
+                {"ref":"ap1","nics":[{"network":"back"}],"wifi":{"network":"air","role":"ap","uplink":"back"}},
+                {"ref":"ap2","nics":[{"network":"back"\(ap2NIC)}],"wifi":{"network":"air","role":"ap",\(ap2)}},
+                {"ref":"peer","nics":[{"network":"back"\(peerIP)}]}]}
+        """
+    }
+
+    @Test func joinsSeveralAccessPointsByAWire() throws {
+        let plan = try plan(roaming())
+        #expect(plan.problems.isEmpty, "\(plan.problems)")
+        #expect(plan.vms.map(\.name) == ["ap1", "ap2", "phone", "peer"])
+        let text = plan.text(planID: "p", expires: .now)
+        #expect(text.contains("wireless ssid=Lab fastRoaming=on addresses=from back's DHCP") && text.contains(" wifi=air:ap:channel24=11:uplink=back"))
+        for vm in plan.vms {
+            let set = vm.options.setExpressions.joined()
+            #expect(set.contains("uplink0") == (vm.wifi?.role == .ap), "\(vm.name)")
+        }
+        let air = TopologySpec.Wireless(ref: "air", ssid: "Lab", passphrase: "made-up-one", fastRoaming: true)
+        let ap = DeclaredWiFi.entries(try #require(plan.vms[1].wifi), in: air)[0].content
+        #expect(ap.contains("\nUPLINK=\"uplink0\"\n") && ap.contains("\nFAST_ROAMING=\"on\"\n") && ap.contains("\nCHANNEL24=\"11\"\n"))
+        #expect(DeclaredWiFi.entries(try #require(plan.vms[2].wifi), in: air)[0].content.contains("\nFAST_ROAMING=\"on\"\n"))
+        // An access point's port has no address: nobody pings it, and it checks nothing.
+        let scripts = TopologyVerification.scripts(for: plan)
+        #expect(Set(scripts.keys) == ["phone"] && scripts["phone"]?.script.contains("-I wlan0 192.168.77.10") == true)
+        let unknown = TopologyVerification.scripts(for: try self.plan(roaming(peerIP: "")))
+        #expect(unknown["phone"]?.checks.map(\.description) == ["phone → an address from back's DHCP"])
+    }
+
+    @Test func refusesUplinksThatCannotWork() throws {
+        #expect(paths(try decode(roaming(ap2: #""channel24":11"#)).problems) == ["INVALID /wireless/0"])
+        #expect(paths(try decode(roaming(ap2NIC: #","ip":"192.168.77.9""#)).problems) == ["INVALID /vms/2/nics/0/ip"])
+        #expect(paths(try decode(roaming(phone: #","nics":[{"network":"back"}]"#)).problems) == ["INVALID /vms/0/nics/0"])
+        #expect(paths(try decode(roaming(ap2: #""uplink":"else""#)).problems) == ["INVALID /wireless/0", "INVALID /vms/2/wifi/uplink"])
+        #expect(paths(try plan(roaming(peerIP: "", network: #""mode":"guestOnlyL2""#)).problems) == ["UNSUPPORTED /vms/1/wifi/uplink", "UNSUPPORTED /vms/2/wifi/uplink"])
+        let alias = #""mode":"guestOnly","cidr":"192.168.77.0/24","dnsAliases":[{"name":"x.test","vm":"ap2"}]"#
+        #expect(paths(try plan(roaming(network: alias)).problems) == ["INVALID /networks/0/dnsAliases/0/vm"])
     }
 
     /// Ledgers from before stay valid: without Wi-Fi, nothing new is hashed.

@@ -35,9 +35,10 @@ extension TopologySpec {
         }
         let wireless: [Wireless] = reader.array(root, "wireless", at: "").enumerated().map { i, value in
             let path = "/wireless/\(i)"
-            let o = reader.object(value, at: path, keys: ["ref", "ssid", "passphrase"])
+            let o = reader.object(value, at: path, keys: ["ref", "ssid", "passphrase", "fastRoaming"])
             return Wireless(ref: reader.string(o, "ref", at: path, required: true) ?? "", ssid: reader.string(o, "ssid", at: path, required: true) ?? "",
-                            passphrase: reader.string(o, "passphrase", at: path, required: true) ?? "")
+                            passphrase: reader.string(o, "passphrase", at: path, required: true) ?? "",
+                            fastRoaming: reader.boolean(o, "fastRoaming", at: path) ?? false)
         }
         let vms: [VM] = reader.array(root, "vms", at: "").enumerated().map { i, value in
             let path = "/vms/\(i)"

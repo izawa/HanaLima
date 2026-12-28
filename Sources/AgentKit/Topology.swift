@@ -238,6 +238,7 @@ public struct TopologyPlan: Equatable, Sendable {
         public var action: Action
         public var name: String
         public var ssid: String
+        public var fastRoaming = false
         /// Nil until it is made.
         public var id: UUID?
     }
@@ -263,12 +264,14 @@ public struct TopologyPlan: Equatable, Sendable {
         public var portForwards: [TopologySpec.PortForward] = []
         /// Added between create and the first start.
         public var faultDiskGiB: Int?
-        /// Its radio is added between create and the first start.
+        /// Its radio is added between create and the first start. `uplink` is the network's real name.
         public var wifi: TopologySpec.WiFi?
         /// What the VM is made from (template, sizes, every set expression, the bootstrap, the fault disk, the Wi-Fi network): the
         /// ledger keeps it, and an existing VM is reused only for the same fingerprint.
         public var fingerprint: String
     }
+    /// `network`'s NIC is the port of an access point: it has no address, and no lease.
+    public static func isUplink(_ network: String, of vm: PlannedVM) -> Bool { vm.wifi?.uplink == network }
     public struct PlannedNIC: Equatable, Sendable {
         public var network: String
         public var mac: String

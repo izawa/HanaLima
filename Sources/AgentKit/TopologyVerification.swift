@@ -42,7 +42,7 @@ public enum TopologyVerification {
         // netd answers no DHCP or DNS on an L2 network: its addresses are the guests' to set.
         for entry in plan.networks where entry.network.mode != .guestOnlyL2 {
             let network = entry.network
-            let members = plan.vms.filter { vm in vm.nics.contains { $0.network == network.name } }
+            let members = plan.vms.filter { vm in vm.nics.contains { $0.network == network.name } && !TopologyPlan.isUplink(network.name, of: vm) }
             let router = members.first { vm in
                 !network.router.isEmpty && vm.nics.contains { $0.network == network.name && $0.ip == network.router }
             }
@@ -77,10 +77,24 @@ public enum TopologyVerification {
             }
         }
         // Bound to the radio, a simulated one: a VM may have wires too, or a real adapter. DHCP can come a moment after the connection.
-        for vm in plan.vms where vm.wifi?.role == .station {
-            let address = DeclaredWiFi.accessPointAddress
-            probe(vm.name, "wifi", "\(vm.name) → access point \(address)",
-                  command: "sh -c \(ShellWord.quoted("case $(readlink -f /sys/class/net/wlan0/device/driver) in */mac80211_hwsim) ;; *) exit 1 ;; esac; n=0; until ping -c 1 -W 1 -I wlan0 \(address); do n=$((n+1)); [ $n -lt 20 ] || exit 1; sleep 1; done"))", reason: "no reply")
+        for vm in plan.vms {
+            guard let wifi = vm.wifi, wifi.role == .station else { continue }
+            func overWiFi(_ target: String, _ command: String, _ reason: String) {
+                probe(vm.name, "wifi", "\(vm.name) → \(target)",
+                      command: "sh -c \(ShellWord.quoted("case $(readlink -f /sys/class/net/wlan0/device/driver) in */mac80211_hwsim) ;; *) exit 1 ;; esac; n=0; until \(command); do n=$((n+1)); [ $n -lt 20 ] || exit 1; sleep 1; done"))", reason: reason)
+            }
+            let ping = { (address: String) in "ping -c 1 -W 1 -I wlan0 \(address)" }
+            // Through several access points' uplink, to a VM on the wire: names there aren't for the station.
+            if let uplink = plan.vms.compactMap({ $0.wifi?.network == wifi.network ? $0.wifi?.uplink : nil }).first {
+                let wired = plan.vms.lazy.compactMap { peer in peer.nics.first { $0.network == uplink }?.ip.map { (peer.name, $0) } }.first
+                if let (name, address) = wired {
+                    overWiFi("\(name) \(address) on \(uplink)", ping(address), "no reply")
+                } else {
+                    overWiFi("an address from \(uplink)'s DHCP", "ip -4 -o address show dev wlan0 scope global | grep -q inet", "no address")
+                }
+            } else {
+                overWiFi("access point \(DeclaredWiFi.accessPointAddress)", ping(DeclaredWiFi.accessPointAddress), "no reply")
+            }
         }
         return scripts
     }

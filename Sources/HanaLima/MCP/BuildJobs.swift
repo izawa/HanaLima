@@ -257,8 +257,8 @@ final class BuildJobs {
                 skipped.insert(vm.name)
                 continue
             }
-            if vm.wifi?.role == .station, plan.vms.contains(where: { failed.contains($0.name) && $0.wifi?.role == .ap && $0.wifi?.network == vm.wifi?.network }) {
-                jobs.record(id, JobTargetResult(target: vm.name, outcome: "skipped", message: "its access point failed; not started"))
+            if vm.wifi?.role == .station, plan.vms.allSatisfy({ $0.wifi?.role != .ap || $0.wifi?.network != vm.wifi?.network || failed.contains($0.name) || skipped.contains($0.name) }) {
+                jobs.record(id, JobTargetResult(target: vm.name, outcome: "skipped", message: "no access point of its network started; not started"))
                 skipped.insert(vm.name)
                 continue
             }
@@ -308,7 +308,7 @@ final class BuildJobs {
             let deadline = ContinuousClock.now + .seconds(60)
             while true {
                 if jobs.job(id)?.cancelRequested == true { return finish(id) }
-                waiting = await Self.waiting(members, for: plan.vms.first { $0.wifi?.role == .ap && $0.wifi?.network == net.name }?.name, on: network, among: model.instances)
+                waiting = await Self.waiting(members, for: Set(plan.vms.filter { $0.wifi?.role == .ap && $0.wifi?.network == net.name }.map(\.name)), on: network, among: model.instances)
                 if waiting.isEmpty || ContinuousClock.now > deadline { break }
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -352,12 +352,12 @@ final class BuildJobs {
         finish(id)
     }
 
-    @concurrent private nonisolated static func waiting(_ members: [TopologyPlan.PlannedVM], for accessPoint: String?, on network: UUID, among vms: [LimaInstance]) async -> [String: String] {
+    @concurrent private nonisolated static func waiting(_ members: [TopologyPlan.PlannedVM], for accessPoints: Set<String>, on network: UUID, among vms: [LimaInstance]) async -> [String: String] {
         guard let definition = try? WirelessNetwork.load(network), let now = try? WirelessControl.send(.init(), to: network, timeout: 3),
               let board = try? WirelessBoard(definition, Radios(of: network, among: vms), now: now) else {
             return Dictionary(uniqueKeysWithValues: members.map { ($0.name, "no answer from the network's helper") })
         }
-        return DeclaredWiFi.waiting(members, for: accessPoint, on: board)
+        return DeclaredWiFi.waiting(members, for: accessPoints, on: board)
     }
 
     private func finish(_ id: String) {
@@ -400,7 +400,7 @@ final class BuildJobs {
                 // A network whose mode changed since the plan fails, rather than pass by the other check.
                 guard let net = model.virtualNetworks.first(where: { $0.name == nic.network }),
                       (net.mode == .guestOnlyL2) == plan.isL2(nic.network) else { return true }
-                if plan.isL2(nic.network) { return false }
+                if plan.isL2(nic.network) || TopologyPlan.isUplink(nic.network, of: vm) { return false }
                 let address = model.address(of: inst, on: net)
                 return nic.ip.map { address != $0 } ?? (address == nil)
             }

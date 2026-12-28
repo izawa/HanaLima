@@ -26,7 +26,8 @@ extension TopologyPlan {
             lines.append(row(entry.action.rawValue, n.name, detail))
         }
         for entry in wireless {
-            lines.append(row(entry.action.rawValue, entry.name, "wireless ssid=\(entry.ssid) addresses=\(DeclaredWiFi.subnet) from the access point"))
+            lines.append(row(entry.action.rawValue, entry.name, "wireless ssid=\(entry.ssid)" + (entry.fastRoaming ? " fastRoaming=on" : "") + " addresses="
+                + (vms.compactMap { $0.wifi?.network == entry.name ? $0.wifi?.uplink : nil }.first.map { "from \($0)'s DHCP" } ?? "\(DeclaredWiFi.subnet) from the access point")))
         }
         let l2 = Set(networks.filter { $0.network.mode == .guestOnlyL2 }.map(\.network.name))
         for vm in vms {
@@ -44,7 +45,7 @@ extension TopologyPlan {
             if let bytes = vm.bootScriptBytes { detail += " bootScript=\(bytes)B" }
             if let size = vm.faultDiskGiB { detail += " faultDisk=\(size)GiB" }
             if let wifi = vm.wifi {
-                detail += " wifi=" + ([wifi.network, wifi.role.rawValue] + wifi.settings.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }).joined(separator: ":")
+                detail += " wifi=" + ([wifi.network, wifi.role.rawValue] + wifi.settings.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" } + (wifi.uplink.map { ["uplink=\($0)"] } ?? [])).joined(separator: ":")
             }
             lines.append(row(vm.action.rawValue, vm.name, detail))
         }

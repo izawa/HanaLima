@@ -152,7 +152,7 @@ public enum ToolCatalog {
             + "A VM's \"provision\":[\"basicTools\",...] adds bundled examples (inspect topic examples); "
             + "\"portForwards\":[{\"guestPort\":80,\"hostPort\":18080}] makes a guest TCP port reachable at the Mac's 127.0.0.1:18080. "
             + "\"wireless\":[{\"ref\":\"air\",\"ssid\":\"Lab\",\"passphrase\":\"only-for-the-lab\"}] makes a simulated Wi-Fi network; a VM (ubuntu-26.04) joins with "
-            + "\"wifi\":{\"network\":\"air\",\"role\":\"ap\"} (one VM) or \"role\":\"station\". "
+            + "\"wifi\":{\"network\":\"air\",\"role\":\"ap\"} (several aps: help spec) or \"role\":\"station\". "
             + "\"faultDiskGiB\":2 adds an empty disk that tool fault can make fail. "
             + "A network {\"ref\":\"lab\",\"existing\":\"<name>\"} attaches new VMs to a guest-only network that exists (DHCP only; the user's asks for approval). "
             + "A guestOnly network can narrow DHCP (dhcpStart, dhcpEnd) and name declared VMs in DNS "

@@ -28,7 +28,7 @@ public enum TopologyPlanner {
             if existing?.ownedByMCP == true, !others.isEmpty {
                 problem("CONFLICT", path, "\(declared.ref) exists with other VMs (\(others.joined(separator: ", "))); MCP doesn't change existing networks", "another ref")
             }
-            result.wireless.append(.init(action: existing == nil ? .create : .unchanged, name: declared.ref, ssid: declared.ssid, id: existing?.id))
+            result.wireless.append(.init(action: existing == nil ? .create : .unchanged, name: declared.ref, ssid: declared.ssid, fastRoaming: declared.fastRoaming, id: existing?.id))
         }
         var vmNames = Set<String>(), networkNames = Set<String>()
         for (i, network) in spec.networks.enumerated() {
@@ -103,14 +103,18 @@ public enum TopologyPlanner {
             }
             var expressions: [String] = []
             if !nics.isEmpty {
-                let entries = nics.map { NetworkConfig(kind: .socket(VirtualNetwork(name: $0.network).socketPath), macAddress: $0.mac).json }
+                let uplink = vm.wifi?.uplink.map { realName[$0] ?? $0 }
+                let entries = nics.map {
+                    NetworkConfig(kind: .socket(VirtualNetwork(name: $0.network).socketPath), macAddress: $0.mac,
+                                  interface: $0.network == uplink ? DeclaredWiFi.uplinkInterface : "").json
+                }
                 expressions.append(".networks += " + LimaKit.JSONValue.array(entries).yqText)
             }
             if !usernet && !vm.bootstrapUsernet { expressions.append(".vmOpts.hanalima.usernet = false") }
             let distribution = TemplateCatalog.distribution(of: pinned)
             // A router whose gateway lets everything out is a way out without NIC 0 (it starts first).
             let routedOut = vm.nics.contains { nic in
-                spec.networks.contains { net in
+                nic.network != vm.wifi?.uplink && spec.networks.contains { net in
                     net.ref == nic.network && net.router.map { r in spec.vms.contains { $0.ref == r && $0.ref != vm.ref && $0.gatewayAllow?.contains("*") == true } } == true
                 }
             }
@@ -183,10 +187,12 @@ public enum TopologyPlanner {
             else if let existing, existing.ownedByMCP, let air, existing.made?.wireless != facts.wireless.first(where: { $0.name == air.ref && $0.ownedByMCP })?.id {
                 problem("CONFLICT", path + "/wifi", "\(vm.ref) exists, but its radio isn't in \(air.ref) (deleted, renamed or made again?)", "delete \(vm.ref) with the delete tool and plan again")
             }
+            var wifi = vm.wifi
+            wifi?.uplink = vm.wifi?.uplink.map { realName[$0] ?? $0 }
             result.vms.append(.init(action: action, name: vm.ref, options: options, template: pinned,
                                     bootstrapUsernet: vm.bootstrapUsernet, nics: nics, memoryBytes: memoryBytes,
                                     hasGateway: vm.gatewayAllow != nil, provision: vm.provision, bootScriptBytes: vm.bootScript?.utf8.count,
-                                    portForwards: vm.portForwards, faultDiskGiB: vm.faultDiskGiB, wifi: vm.wifi, fingerprint: fingerprint))
+                                    portForwards: vm.portForwards, faultDiskGiB: vm.faultDiskGiB, wifi: wifi, fingerprint: fingerprint))
         }
         let declaredSubnets = spec.networks.compactMap { IPv4Subnet(cidr: $0.cidr) }
         for (i, declaration) in spec.networks.enumerated() {
@@ -295,6 +301,9 @@ public enum TopologyPlanner {
                     problem("INVALID", p + "/vm", "Must name a declared VM with a NIC on \(declaration.ref)")
                     continue
                 }
+                if spec.vms.contains(where: { $0.ref == alias.vm && $0.wifi?.uplink == declaration.ref }) {
+                    problem("INVALID", p + "/vm", "\(alias.vm)'s NIC there is an uplink and has no address", "another VM")
+                }
                 // netd answers an alias before a leased name: the build's checks reach peers by lima-<vm>.
                 if let key = DNSAlias.key(alias.name), spec.vms.contains(where: { "lima-" + $0.ref == key }) {
                     problem("INVALID", p + "/name", "\(alias.name) would hide a VM's own name", "another name")
@@ -348,6 +357,9 @@ public enum TopologyPlanner {
         }
         for (i, vm) in spec.vms.enumerated() where vm.wifi != nil {
             let nics = Set(result.vms[i].nics.map(\.network))
+            if let uplink = result.vms[i].wifi?.uplink, let net = result.networks.first(where: { $0.network.name == uplink }), net.network.mode != .guestOnly {
+                problem("UNSUPPORTED", "/vms/\(i)/wifi/uplink", "\(uplink) hands out no addresses, which the stations need", "a guestOnly network")
+            }
             if let net = result.networks.first(where: { nics.contains($0.network.name) && $0.network.subnet?.overlaps(DeclaredWiFi.subnet) == true }) {
                 problem("CONFLICT", "/vms/\(i)/nics", "\(net.network.name) overlaps \(DeclaredWiFi.subnet), which the access point hands out", "a network with another cidr")
             }
