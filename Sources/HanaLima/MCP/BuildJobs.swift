@@ -142,15 +142,27 @@ final class BuildJobs {
         if needsApproval {
             enqueue(ApprovalRequest(jobID: job.id, kind: .build(spec: stored.spec, plan: now)))
         } else {
-            Task { await run(now, jobID: job.id) }
+            Task { await run(stored.spec, now, jobID: job.id) }
         }
         return JobStore.text(job, detail: false)
     }
 
-    private func run(_ plan: TopologyPlan, jobID id: String) async {
+    private func run(_ spec: TopologySpec, _ plan: TopologyPlan, jobID id: String) async {
         let jobs = state.jobs
         func record(_ target: String, _ error: String?) {
             jobs.record(id, JobTargetResult(target: target, outcome: error == nil ? "done" : "failed", message: error))
+        }
+        // Once more with what Lima says now: the app's list can be behind a terminal by some seconds.
+        if plan.vms.contains(where: { $0.action == .unchanged }) || plan.wireless.contains(where: { $0.action == .unchanged }) {
+            let vms = await model.refreshAndReadList(), now = TopologyPlanner.plan(spec, facts: facts())
+            guard let vms, plan.wireless.isEmpty || (try? Radios.checkReadable(vms)) != nil else {
+                record("plan", "a VM's settings can't be read; nothing was started")
+                return finish(id)
+            }
+            guard now.fingerprint == plan.fingerprint, now.problems.isEmpty else {
+                record("plan", "PLAN_STALE: the Mac changed since the plan; plan again")
+                return finish(id)
+            }
         }
         // 1. Networks, with every reservation and the router in place before any VM starts:
         //    saving a network restarts its netd, which would cut running VMs off.
@@ -176,18 +188,6 @@ final class BuildJobs {
             } catch {
                 record(net.name, DeviceJobs.wirelessMessage(error))
                 return finish(id)
-            }
-        }
-        // A VM connected in a terminal since Lima was last read isn't in the plan's facts.
-        if plan.wireless.contains(where: { $0.action == .unchanged }) {
-            let vms = await model.refreshAndReadList()
-            for net in plan.wireless where net.action == .unchanged {
-                let planned = Set(plan.vms.filter { $0.action == .unchanged && $0.wifi?.network == net.name }.map(\.name))
-                guard let vms, let network = net.id, (try? Radios.checkReadable(vms)) != nil,
-                      Set(Radios(of: network, among: vms).radios.map(\.vm.name)) == planned else {
-                    record(net.name, "its VMs have changed since the plan, or a VM's settings can't be read; plan again")
-                    return finish(id)
-                }
             }
         }
         // 2. VMs, stopped. A group that didn't exist is the build's, so a delete can remove it
@@ -480,7 +480,7 @@ final class BuildJobs {
                 state.jobs.record(request.jobID, JobTargetResult(target: "plan", outcome: "failed", message: "PLAN_STALE: the Mac changed; plan again"))
                 return finish(request.jobID)
             }
-            Task { await run(now, jobID: request.jobID) }
+            Task { await run(spec, now, jobID: request.jobID) }
         }
     }
 
