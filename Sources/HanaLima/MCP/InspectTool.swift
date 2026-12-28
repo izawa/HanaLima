@@ -497,7 +497,18 @@ struct InspectTool {
             moves: a station's data went by way of another access point or band than before. maxUp_ms and maxDown_ms: the longest time without data around a \
             move (station to network, network to station); it includes the time in which nothing was sent, so keep traffic \
             flowing (ping -i 0.02); - = not measured. query <run ID>: its events. A station that hears nothing any more \
-            counts as connected until it tries anew. MCP can't change these networks yet: the user does that in HanaLima (Networks) or with hanalima-wireless.
+            counts as connected until it tries anew. \
+            Tool wireless changes the losses; the user approves each change. A loss runs from 0 to 200 dB: 50 = near, about 95 = weak, 110 = out of reach. \
+            While a scenario runs, loss is refused. Scenario (YAML):
+            tracks:
+              - between: [ap1, phone]   # or from: ap1, to: phone for one way
+                loss: [[0, 50], [30, 110]]   # [seconds, dB], straight lines between; two points at one time = a jump
+                variation: 3   # optional: strays up to 3 dB at random
+                interval: 0.5  # with a new value every 0.5 s
+            seed: 1   # optional: the same seed, the same variation
+            It starts at 0 s and lasts as long as the longest track; then the losses go back to what they were. Start it with run, which needs \
+            the approval, and exec the traffic as soon as run or job answers "accepted". The job's result has the moves and gaps. job cancel ends the job's own run. \
+            Making these networks, joining VMs to them and saving losses is up to the user: HanaLima (Networks), or the command hanalima-wireless.
             """,
             "capture": """
             Start or stop recording all traffic on a guestOnly or guestOnlyL2 network. Starting always needs \

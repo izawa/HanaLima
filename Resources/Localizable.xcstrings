@@ -3029,6 +3029,54 @@
         }
       }
     },
+    "AI が、実行中のシナリオの中止を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI asks to stop the running scenario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が、実行中のシナリオの中止を求めています"
+          }
+        }
+      }
+    },
+    "AI が、無線 LAN のシナリオの開始を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI asks to start a scenario in a Wi-Fi network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が、無線 LAN のシナリオの開始を求めています"
+          }
+        }
+      }
+    },
+    "AI が、無線 LAN の減衰の変更を求めています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI asks to change a loss in a Wi-Fi network"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI が、無線 LAN の減衰の変更を求めています"
+          }
+        }
+      }
+    },
     "AI が、障害を入れられるディスクの追加を求めています": {
       "localizations": {
         "en": {
@@ -12688,6 +12736,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "クリックすると、いちばん近い出来事を選びます。Shift を押しながらもう 1 つ選ぶと、時間の差が出ます。ピンチか ⌘ とスクロールで拡大します。"
+          }
+        }
+      }
+    },
+    "グラフのとおりに減衰が変わるので、この無線 LAN の通信が切れることがあります。終わると、減衰は元の値に戻ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The losses change as the graph shows, so connections in this Wi-Fi network may drop. When it ends, they go back to what they were."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グラフのとおりに減衰が変わるので、この無線 LAN の通信が切れることがあります。終わると、減衰は元の値に戻ります。"
           }
         }
       }
@@ -30509,6 +30573,22 @@
         }
       }
     },
+    "減衰": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loss"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰"
+          }
+        }
+      }
+    },
     "減衰 %@ dB": {
       "localizations": {
         "en": {
@@ -30601,6 +30681,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "減衰は 80 や 80.5 のように書いてください（いまは %@）。"
+          }
+        }
+      }
+    },
+    "減衰は、シナリオを始める前の値に戻ります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The losses go back to what they were before the scenario."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰は、シナリオを始める前の値に戻ります。"
+          }
+        }
+      }
+    },
+    "減衰を大きくすると、通信が遅くなったり切れたりします。保存してある値は変わりません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A higher loss makes connections slower or drops them. The saved values don’t change."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減衰を大きくすると、通信が遅くなったり切れたりします。保存してある値は変わりません。"
           }
         }
       }
@@ -35981,6 +36093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "長いので、一部を省いて記録しました。"
+          }
+        }
+      }
+    },
+    "長さ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Length"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長さ"
           }
         }
       }

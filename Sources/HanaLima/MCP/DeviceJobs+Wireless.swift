@@ -1,0 +1,138 @@
+import AgentKit
+import Foundation
+import LimaKit
+import MCPKit
+import NetworkKit
+import WirelessKit
+
+enum WirelessWork {
+    case loss(from: String, to: String, dB: Double?, oneWay: Bool, changes: [LossTable.Change])
+    /// `scenario` is the draft with the NICs that the VMs had when it was asked.
+    case run(ScenarioDraft, scenario: LossScenario)
+    case stop(UUID)
+}
+
+/// The `wireless` tool (docs/14 §12): the losses of a simulated Wi-Fi network, and its scenarios.
+/// A `run` job lasts as long as its scenario; the call returns once the helper took it.
+/// Every change needs the person's approval: MCP doesn't make these networks yet.
+extension DeviceJobs {
+    private static let acceptTime: Duration = .seconds(15)
+    private static let noHelper = "no answer from the network's helper; try again"
+
+    func wireless(_ arguments: MCPKit.JSONValue, asked: Int) async throws -> String {
+        try await call("wireless", arguments, asked: asked, noted: Self.acceptTime) { [self] args in
+            let command = try WirelessCommand(args)
+            do {
+                let network = try WirelessInspection.find(command.network, among: try WirelessNetwork.all().networks)
+                let (work, summary) = try await plan(command.action, network)
+                return (.wireless(network, work), "wireless \(summary) in \(network.name)", true)
+            } catch let failure as Failure { throw failure } catch { throw Failure.invalid(error.localizedDescription) }
+        }
+    }
+
+    private func plan(_ action: WirelessCommand.Action, _ network: WirelessNetwork) async throws -> (WirelessWork, String) {
+        let running = try await scenario(in: network.id)
+        switch action {
+        case .loss(let from, let to, let dB, let oneWay):
+            let changes = try await radios(network.id).changes(from: from, to: to, dB: dB, oneWay: oneWay)
+            guard running == nil else { throw WirelessRefusal.scenarioRunning }
+            let value = WirelessInspection.number(dB ?? network.defaultLoss)
+            return (.loss(from: from, to: to, dB: dB, oneWay: oneWay, changes: changes), "loss \(from) \(oneWay ? "->" : "<->") \(to) \(value) dB")
+        case .run(let draft):
+            let scenario = try draft.resolved(await radios(network.id))
+            guard running == nil else { throw WirelessRefusal.scenarioRunning }
+            return (.run(draft, scenario: scenario), "run \(WirelessInspection.number(scenario.duration)) s")
+        case .stop(let run):
+            guard running == run else { throw Failure.invalid("that run isn't running") }
+            return (.stop(run), "stop")
+        }
+    }
+
+    /// The VMs as Lima has them now: a terminal may have changed them.
+    private func radios(_ network: UUID) async -> Radios {
+        Radios(of: network, among: await model.refreshAndReadList() ?? model.instances)
+    }
+
+    /// The scenario that runs. Starts the helper if need be.
+    private func scenario(in network: UUID) async throws -> UUID? {
+        try await change { try await $0.ask(network) }.scenario?.id
+    }
+
+    /// Off the main thread: it waits for launchd and the helper.
+    private func change<T: Sendable>(_ body: @escaping @Sendable (WirelessNetworks) async throws -> T) async throws -> T {
+        guard let tool = AppModel.wirelessTool else { throw Failure.invalid("this build has no helper for Wi-Fi networks") }
+        return try await Task.detached { try await body(tool) }.value
+    }
+
+    // MARK: - Running
+
+    func runWireless(_ work: WirelessWork, in network: WirelessNetwork, jobID: String) async {
+        func done(_ message: String) {
+            state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "done", message: message))
+        }
+        do {
+            // The person may have taken minutes to approve.
+            switch work {
+            case .loss(let from, let to, let dB, let oneWay, let changes):
+                guard try await radios(network.id).changes(from: from, to: to, dB: dB, oneWay: oneWay) == changes else { throw Failure.invalid(Self.stale) }
+                guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
+                _ = try await change { try await $0.ask(network.id, changes) }
+                done("set until the network's helper ends (soon after its last VM stops); the user can save it in the app")
+            case .run(let draft, let scenario):
+                let radios = await radios(network.id)
+                guard try draft.resolved(radios).tracks == scenario.tracks else { throw Failure.invalid(Self.stale) }
+                guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
+                do {
+                    try await change { try await $0.run(scenario, names: radios.names, in: network.id) }
+                } catch {
+                    // It may have started although its answer got lost.
+                    guard (try? await self.scenario(in: network.id)) == scenario.id else { throw error }
+                }
+                state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s")
+                await follow(scenario.id, in: network, jobID: jobID)
+            case .stop(let run):
+                guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
+                try await change { try await $0.stopScenario(run, in: network.id) }
+                done("stopped; the losses are what they were before")
+            }
+        } catch Failure.invalid(let message) {
+            fail(jobID, network.name, message)
+        } catch {
+            fail(jobID, network.name, (error as? WirelessRefusal)?.localizedDescription ?? FaultInspection.reason(error.localizedDescription))
+        }
+    }
+
+    private static let stale = "STALE: the VMs' radios changed; inspect wireless and try again"
+    private static let withdrawn = "cancelled, or HanaLima can't save its MCP state; nothing was changed"
+
+    /// Waits for the end of a run and records it. A cancelled job stops the run.
+    private func follow(_ run: UUID, in network: WirelessNetwork, jobID: String) async {
+        var silent = 0
+        while true {
+            if state.jobs.job(jobID)?.cancelRequested == true {
+                _ = try? await change { try await $0.stopScenario(run, in: network.id) }
+            }
+            // Only those of the network's own socket: a deleted network must not come back.
+            let answer = await Self.answer(of: network.id)
+            if let answer, answer.scenario?.id != run {
+                guard let record = await Self.record(of: run, in: network.id) else {
+                    return state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "unverified", message: "it's over, but its record can't be read"))
+                }
+                return state.jobs.record(jobID, WirelessRunReport.result(record, network: network.name))
+            }
+            silent = answer == nil ? silent + 1 : 0
+            if silent == 10 {
+                return state.jobs.record(jobID, JobTargetResult(target: network.name, outcome: "unverified", message: Self.noHelper + ": inspect wireless"))
+            }
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    @concurrent private nonisolated static func answer(of network: UUID) async -> WirelessControl.Response? {
+        try? WirelessControl.send(.init(), to: network, timeout: 3)
+    }
+
+    @concurrent private nonisolated static func record(of run: UUID, in network: UUID) async -> ScenarioRecord? {
+        ScenarioRecord.all(of: network).first { $0.id == run }
+    }
+}

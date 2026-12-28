@@ -437,54 +437,85 @@
 - 166　文字列　選んだ場所に「…/…」の同じ名前のフォルダが既にあります。別の場所を選ぶか、そのフォルダを片付けてください。 ／ A “…/…” folder with this name already exists there. Choose another place or clean up that folder.
 - 168　文字列　この場所には書き込めません。 ／ This location isn't writable.
 
-## DeviceApprovalSheet（Sources/HanaLima/Views/DeviceApprovalSheet.swift:5）
-元: ContentView
+## DeviceApprovalSheet（Sources/HanaLima/Views/DeviceApprovalSheet.swift:6）
+中: ScenarioDrawing ／ 元: ContentView
 
 - `body`
-  - 17　区画　AI がパケットの記録を求めています ／ AI Asks to Capture Packets
-  - 19　文　このネットワークに接続したすべての仮想マシンの通信内容が、この Mac のファイルに記録されます。パスワードなどが含まれることがあります。記録は 64 MiB または 5 分で止まります。記録の中身は AI に渡されません。 ／ Everything the virtual machines on this network send and receive is recorded to a file on this Mac. It may include passwords. The capture stops at 64 MiB or after 5 minutes. Its contents aren’t given to the AI.
-  - 23　区画　AI がパケットの記録の停止を求めています ／ AI Asks to Stop a Packet Capture
-  - 25　項目　記録の ID ／ Capture ID
-  - 31　区画　AI が USB 機器の振り分けの変更を求めています ／ AI Asks to Change USB Device Routing
-  - 33　文　受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。 ／ The destination virtual machine controls the device directly. A wireless device (Wi-Fi, Bluetooth) transmits as the virtual machine configures it.
-  - 40　区画　この変更で仮想マシンから外れる機器 ／ Devices This Change Detaches from Virtual Machines
-  - 42　文　ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ If it’s storage, unmount it in the virtual machine first.
-  - 51　区画　AI が USB 機器の付け直しを求めています ／ AI Asks to Reattach a USB Device
-  - 53　文　機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。 ／ Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change.
-  - 64　ボタン　許可しない ／ Don’t Allow
-  - 68　ボタン　記録を始める ／ Start Recording
-  - 69　ボタン　記録を止める ／ Stop Recording
-  - 71　文字列　変更する ／ Change
-  - 71　文字列　外して変更 ／ Detach and Change
-  - 72　ボタン　付け直す ／ Reattach
-  - 75　ボタン　作成して付ける ／ Create and Attach
-  - 77　ボタン　障害を開始 ／ Start Faults
-  - 78　ボタン　障害を終わらせる ／ End Fault
-  - 79　ボタン　すべて削除 ／ Delete All
+  - 18　区画　AI がパケットの記録を求めています ／ AI Asks to Capture Packets
+  - 20　文　このネットワークに接続したすべての仮想マシンの通信内容が、この Mac のファイルに記録されます。パスワードなどが含まれることがあります。記録は 64 MiB または 5 分で止まります。記録の中身は AI に渡されません。 ／ Everything the virtual machines on this network send and receive is recorded to a file on this Mac. It may include passwords. The capture stops at 64 MiB or after 5 minutes. Its contents aren’t given to the AI.
+  - 24　区画　AI がパケットの記録の停止を求めています ／ AI Asks to Stop a Packet Capture
+  - 26　項目　記録の ID ／ Capture ID
+  - 32　区画　AI が USB 機器の振り分けの変更を求めています ／ AI Asks to Change USB Device Routing
+  - 34　文　受け取り先の仮想マシンは、その機器を直接操作できます。無線の機器（Wi-Fi、Bluetooth）は、仮想マシンの設定に従って電波を出します。 ／ The destination virtual machine controls the device directly. A wireless device (Wi-Fi, Bluetooth) transmits as the virtual machine configures it.
+  - 41　区画　この変更で仮想マシンから外れる機器 ／ Devices This Change Detaches from Virtual Machines
+  - 43　文　ストレージなら、先に仮想マシンの中でアンマウントしてください。 ／ If it’s storage, unmount it in the virtual machine first.
+  - 52　区画　AI が USB 機器の付け直しを求めています ／ AI Asks to Reattach a USB Device
+  - 54　文　機器を仮想マシンからいったん外し、同じ仮想マシンに付け直します。挿し直したときと同じで、ストレージなら、先に仮想マシンの中でアンマウントしてください。振り分けは変わりません。 ／ Detaches the device from the virtual machine and attaches it to the same one again, as if you had replugged it. If it’s storage, unmount it in the virtual machine first. The routing doesn’t change.
+  - 67　ボタン　許可しない ／ Don’t Allow
+  - 71　ボタン　記録を始める ／ Start Recording
+  - 72　ボタン　記録を止める ／ Stop Recording
+  - 74　文字列　変更する ／ Change
+  - 74　文字列　外して変更 ／ Detach and Change
+  - 75　ボタン　付け直す ／ Reattach
+  - 78　ボタン　作成して付ける ／ Create and Attach
+  - 80　ボタン　障害を開始 ／ Start Faults
+  - 81　ボタン　障害を終わらせる ／ End Fault
+  - 82　ボタン　すべて削除 ／ Delete All
+  - 86　ボタン　変更する ／ Change
+  - 87　ボタン　シナリオを開始 ／ Start Scenario
+  - 88　ボタン　シナリオを中止 ／ Cancel Scenario
 - `fault`
-  - 104　項目　サイズ ／ Size
-  - 106　区画　AI が、障害を入れられるディスクの追加を求めています ／ AI Asks to Add a Fault Disk
-  - 108　文　空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。 ／ Creates an empty disk and attaches it. The guest sees it from its next start. While it’s attached, hibernation, snapshots, export and disposable mode aren’t available.
-  - 115　文字列　手順 … ／ Step …
-  - 117　区画　AI がディスクの障害の開始を求めています ／ AI Asks to Start Disk Faults
-  - 119　文　障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。 ／ Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer.
-  - 124　文字列　この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。 ／ A USB device is attached to this virtual machine. The power cut can interrupt writes to it.
-  - 125　文字列　この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。 ／ HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it.
-  - 140　開閉　破棄するブロックをすべて表示 ／ Show All Blocks to Drop
-  - 149　項目　今の障害 ／ Current Fault
-  - 151　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
-  - 153　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
-  - 159　文字列　… 個の項目 ／ … entries
-  - 159　項目　壊れたセクタ ／ Bad Sectors
-  - 161　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
-  - 163　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
-- 171　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
-- 172　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
-- 173　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
-- 174　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
-- 175　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
-- 176　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
-- 177　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
+  - 115　項目　サイズ ／ Size
+  - 117　区画　AI が、障害を入れられるディスクの追加を求めています ／ AI Asks to Add a Fault Disk
+  - 119　文　空のディスクを作って付けます。ゲストには、次に起動したときから見えます。付けているあいだは、休止、スナップショット、書き出し、使い捨てモードを使えません。 ／ Creates an empty disk and attaches it. The guest sees it from its next start. While it’s attached, hibernation, snapshots, export and disposable mode aren’t available.
+  - 126　文字列　手順 … ／ Step …
+  - 128　区画　AI がディスクの障害の開始を求めています ／ AI Asks to Start Disk Faults
+  - 130　文　障害は、障害を入れられるディスクだけに起きます。そのディスクを使っているゲストのソフトウェアは、エラーになったり、応答を待ち続けたりします。 ／ Faults happen only on the fault disk. Guest software using that disk can get errors or wait without an answer.
+  - 135　文字列　この仮想マシンには USB 機器が付いています。電源断で、機器への書き込みが途中で切れることがあります。 ／ A USB device is attached to this virtual machine. The power cut can interrupt writes to it.
+  - 136　文字列　この仮想マシンに USB 機器が付いているかを確かめられませんでした。付いていれば、電源断で、機器への書き込みが途中で切れることがあります。 ／ HanaLima couldn’t check whether a USB device is attached to this virtual machine. If one is, the power cut can interrupt writes to it.
+  - 151　開閉　破棄するブロックをすべて表示 ／ Show All Blocks to Drop
+  - 160　項目　今の障害 ／ Current Fault
+  - 162　区画　AI が障害を終わらせることを求めています ／ AI Asks to End the Fault
+  - 164　文　予約中か発動中の障害とシナリオを、今すぐ終わらせます。壊れたセクタは残ります。 ／ Ends the armed or active fault and the scenario now. Bad sectors stay.
+  - 170　文字列　… 個の項目 ／ … entries
+  - 170　項目　壊れたセクタ ／ Bad Sectors
+  - 172　区画　AI が、壊れたセクタの削除を求めています ／ AI Asks to Remove Bad Sectors
+  - 174　文　壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。 ／ Removes every entry of the bad-sector table. The sectors can then be read and written normally.
+- `wireless`
+  - 185　項目　組 ／ Pair
+  - 186　項目　減衰 ／ Loss
+  - 188　区画　AI が、無線 LAN の減衰の変更を求めています ／ AI asks to change a loss in a Wi-Fi network
+  - 190　文　減衰を大きくすると、通信が遅くなったり切れたりします。保存してある値は変わりません。 ／ A higher loss makes connections slower or drops them. The saved values don’t change.
+  - 196　文字列　… 秒 ／ … s
+  - 196　項目　長さ ／ Length
+  - 198　文字列　時間と減衰のグラフ ／ Graph of the loss over time
+  - 200　区画　AI が、無線 LAN のシナリオの開始を求めています ／ AI asks to start a scenario in a Wi-Fi network
+  - 202　文　グラフのとおりに減衰が変わるので、この無線 LAN の通信が切れることがあります。終わると、減衰は元の値に戻ります。 ／ The losses change as the graph shows, so connections in this Wi-Fi network may drop. When it ends, they go back to what they were.
+  - 209　区画　AI が、実行中のシナリオの中止を求めています ／ AI asks to stop the running scenario
+  - 211　文　減衰は、シナリオを始める前の値に戻ります。 ／ The losses go back to what they were before the scenario.
+- 219　文字列　「…」を、シリアル番号で見分けて「…」に渡します。 ／ Gives “…”, identified by its serial number, to “…”.
+- 220　文字列　「…」を、挿したポートで見分けて「…」に渡します。 ／ Gives “…”, identified by the port it’s plugged into, to “…”.
+- 221　文字列　「…」の規則を消し、規則の無い機器の受け取り先に従わせます。 ／ Removes the rule for “…”, so it follows the destination for devices without a rule.
+- 222　文字列　規則の無い機器の受け取り先を「…」にします。 ／ Sets the destination for devices without a rule to “…”.
+- 223　文字列　規則の無い機器の受け取り先を「なし（保留）」にします。 ／ Sets the destination for devices without a rule to “None (Hold)”.
+- 224　文字列　つながっていない機器の規則（…）の受け取り先を「…」にします。 ／ Changes the destination of the rule for a disconnected device (…) to “…”.
+- 225　文字列　つながっていない機器の規則（…）を削除します。 ／ Deletes the rule for a disconnected device (…).
+
+## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:135）
+元: DeviceApprovalSheet、ScenarioChart
+
+- `body`
+  - 156　文字列　秒 ／ Seconds
+  - 156　文字列　減衰（dB） ／ Loss (dB)
+  - 156　文字列　減衰（dB） ／ Loss (dB)
+  - 157　文字列　組 ／ Pair
+  - 159　文字列　組 ／ Pair
+  - 164　文字列　秒 ／ Seconds
+  - 164　文字列　減衰（dB） ／ Loss (dB)
+  - 165　文字列　組 ／ Pair
+  - 167　文字列　組 ／ Pair
+  - 181　文字列　秒 ／ Seconds
+  - 182　文字列　減衰（dB） ／ Loss (dB)
 
 ## DiskListView（Sources/HanaLima/Views/DiskListView.swift:6）
 中: CreateDiskSheet、ResizeDiskSheet ／ 元: ContentView
@@ -3159,28 +3190,12 @@
 - `body`
   - 128　文字列　時間と減衰のグラフ ／ Graph of the loss over time
 
-## ScenarioDrawing（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:140）
-元: ScenarioChart
-
-- `body`
-  - 154　文字列　秒 ／ Seconds
-  - 154　文字列　減衰（dB） ／ Loss (dB)
-  - 154　文字列　減衰（dB） ／ Loss (dB)
-  - 155　文字列　組 ／ Pair
-  - 157　文字列　組 ／ Pair
-  - 162　文字列　秒 ／ Seconds
-  - 162　文字列　減衰（dB） ／ Loss (dB)
-  - 163　文字列　組 ／ Pair
-  - 165　文字列　組 ／ Pair
-  - 179　文字列　秒 ／ Seconds
-  - 180　文字列　減衰（dB） ／ Loss (dB)
-
-## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:216）
+## WirelessScenarioStatus（Sources/HanaLima/Wireless/WirelessScenarioSection.swift:225）
 元: WirelessWindow
 
 - `body`
-  - 224　ボタン　シナリオを中止 ／ Cancel Scenario
-  - 226　ラベル　シナリオを実行中 ／ Scenario running
+  - 233　ボタン　シナリオを中止 ／ Cancel Scenario
+  - 235　ラベル　シナリオを実行中 ／ Scenario running
 
 ## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:314）
 元: WirelessWindow

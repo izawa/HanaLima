@@ -121,7 +121,7 @@ private struct ScenarioChart: View {
                                     now: now, clock: WirelessText.clock(now, of: scenario.duration))
                 }
             } else {
-                ScenarioDrawing(curves: overview, seconds: 0...Double(overview.first?.points.last?.tenths ?? 0) / 10, limits: limits, now: nil, clock: "")
+                ScenarioDrawing(all: overview)
                     .equatable()
             }
         }
@@ -129,21 +129,23 @@ private struct ScenarioChart: View {
         .frame(height: 180)
     }
 
-    /// The same for every part of the scenario, with some room for the lines.
-    private var limits: ClosedRange<Double> {
-        let all = overview.flatMap { curve in curve.points.flatMap { [$0.dB - curve.variation, $0.dB + curve.variation] } }
-        guard let low = all.min(), let high = all.max() else { return 0...100 }
-        return max(((low - 1) / 10).rounded(.down) * 10, 0)...(((high + 1) / 10).rounded(.up) * 10)
-    }
+    private var limits: ClosedRange<Double> { ScenarioDrawing.limits(of: overview) }
 }
 
-private struct ScenarioDrawing: View, Equatable {
+struct ScenarioDrawing: View, Equatable {
     let curves: [ScenarioCurve]
     let seconds: ClosedRange<Double>
     let limits: ClosedRange<Double>
     /// Where to draw the line that shows the time, and what it says.
     let now: Double?
     let clock: String
+
+    /// The same for every part of the scenario, with some room for the lines.
+    static func limits(of overview: [ScenarioCurve]) -> ClosedRange<Double> {
+        let all = overview.flatMap { curve in curve.points.flatMap { [$0.dB - curve.variation, $0.dB + curve.variation] } }
+        guard let low = all.min(), let high = all.max() else { return 0...100 }
+        return max(((low - 1) / 10).rounded(.down) * 10, 0)...(((high + 1) / 10).rounded(.up) * 10)
+    }
 
     var body: some View {
         Chart {
@@ -209,6 +211,13 @@ private struct ScenarioDrawing: View, Equatable {
         .allowsHitTesting(false)
         // The status at the top of the window says where it is.
         .accessibilityHidden(true)
+    }
+}
+
+extension ScenarioDrawing {
+    /// All of a scenario, from its overview.
+    init(all overview: [ScenarioCurve]) {
+        self.init(curves: overview, seconds: 0...Double(overview.first?.points.last?.tenths ?? 0) / 10, limits: Self.limits(of: overview), now: nil, clock: "")
     }
 }
 

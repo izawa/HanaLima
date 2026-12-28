@@ -156,6 +156,7 @@ final class AgentHost {
             case ToolCatalog.capture.name: text = try await deviceJobs.capture(request.arguments, asked: asked)
             case ToolCatalog.usb.name: text = try await deviceJobs.usb(request.arguments, asked: asked)
             case ToolCatalog.fault.name: text = try await deviceJobs.fault(request.arguments, asked: asked)
+            case ToolCatalog.wireless.name: text = try await deviceJobs.wireless(request.arguments, asked: asked)
             case ToolCatalog.plan.name: text = try buildJobs.plan(request.arguments)
             case ToolCatalog.apply.name: text = try buildJobs.apply(request.arguments)
             case ToolCatalog.delete.name: text = try buildJobs.delete(request.arguments)

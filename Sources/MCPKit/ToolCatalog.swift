@@ -250,6 +250,32 @@ public enum ToolCatalog {
         ],
         readOnly: false, destructive: true)
 
+    public static let wireless = MCPToolDefinition(
+        name: "wireless",
+        title: "Change simulated Wi-Fi",
+        description: "Change the losses between the VMs of a simulated Wi-Fi network, or run a scenario in which they change over time (a walk between two "
+            + "access points, say), as a job that the user approves in the app. Read `inspect` help wireless first.",
+        inputSchema: [
+            "type": "object",
+            "properties": [
+                "key": ["type": "string"],
+                "network": ["type": "string", "description": "Name or ID"],
+                "action": ["type": "string", "enum": ["loss", "run", "stop"],
+                           "description": .string("loss: set one now. run: start a scenario; the answer comes once it runs, and the job ends with it. "
+                               + "stop: end a run now.")],
+                "from": ["type": "string", "description": "loss: a VM"],
+                "to": ["type": "string", "description": "loss: another VM"],
+                "dB": ["type": ["number", "null"], "minimum": 0, "maximum": 200, "description": "loss: null = the network's default"],
+                "oneWay": ["type": "boolean", "description": "loss: only from -> to (default: both ways)"],
+                "scenario": ["type": "string", "description": "run: YAML, see help wireless"],
+                "run": ["type": "string", "description": "stop: the run's ID"],
+                "wait": waitProperty,
+            ],
+            "required": ["key", "network", "action"],
+            "additionalProperties": false,
+        ],
+        readOnly: false)
+
     public static let delete = MCPToolDefinition(
         name: "delete",
         title: "Delete what MCP made",
@@ -288,7 +314,7 @@ public enum ToolCatalog {
         readOnly: false)
 
     /// The tools this build offers (docs/14 §4).
-    public static let tools: [MCPToolDefinition] = [inspect, plan, apply, vm, exec, job, capture, usb, fault, delete]
+    public static let tools: [MCPToolDefinition] = [inspect, plan, apply, vm, exec, job, capture, usb, fault, wireless, delete]
 
     public static func tool(named name: String) -> MCPToolDefinition? {
         tools.first { $0.name == name }

@@ -3,7 +3,7 @@ import Foundation
 import MCPKit
 import Testing
 
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct MCPEndToEndTests {
     @Test(.timeLimit(.minutes(25)))
     func buildOperateAndDeleteTopology() throws {
@@ -85,8 +85,8 @@ struct MCPEndToEndTests {
                         "HanaLima did not create agent.sock within 30 seconds")
             let listed = try client.request("tools/list")
             let tools = listed["tools"]?.arrayValue ?? []
-            try require(tools.count == 10 && Set(tools.compactMap { $0["name"]?.stringValue })
-                        == Set(["inspect", "plan", "apply", "vm", "exec", "job", "capture", "usb", "fault", "delete"]),
+            try require(tools.count == 11 && Set(tools.compactMap { $0["name"]?.stringValue })
+                        == Set(["inspect", "plan", "apply", "vm", "exec", "job", "capture", "usb", "fault", "wireless", "delete"]),
                         "Unexpected tools/list: \(listed)")
             let context = try client.call("inspect", arguments: [:])
             try require(!context.isError && context.text.contains("# context"), context.text)
@@ -347,6 +347,93 @@ struct MCPEndToEndTests {
             try require(try !storedNames("groups", supportFile("groups.json")).contains("hanalima-e2e-mcp"), "Test group remains")
         } catch {
             Issue.record("MCP E2E failed: \(error). App log: \(log.path)")
+        }
+    }
+}
+
+extension MCPEndToEndTests {
+    /// The losses and scenarios of a simulated Wi-Fi network, whose VMs needn't run for it. About 40 seconds.
+    @Test(.timeLimit(.minutes(5)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
+    func changesTheLossesOfAWirelessNetwork() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let home = root.appending(path: "build/mcp-e2e"), app = root.appending(path: "build/HanaLima.app"), files = FileManager.default
+        try require(try run(URL(filePath: "/usr/bin/pgrep"), ["-x", "HanaLima"]).status == 1, "quit HanaLima first")
+        let limactl = try locateLima(), vms = ["hanalima-e2e-ma", "hanalima-e2e-mb"], air = "hanalima-e2e-air"
+        let helpers = app.appending(path: "Contents/Helpers")
+        let lima = ProcessInfo.processInfo.environment.merging(["LIMA_DRIVERS_PATH": helpers.appending(path: "HanaLimaDriver.app/Contents/MacOS").path]) { _, new in new }
+        @discardableResult func wireless(_ arguments: String...) throws -> String {
+            let result = try run(helpers.appending(path: "hanalima-wireless"), arguments, timeout: 60)
+            try require(result.status == 0, "\(arguments): \(result.text)")
+            return result.text
+        }
+        defer {
+            for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], environment: lima, timeout: 60) }
+            _ = try? wireless("delete", air)
+        }
+        for vm in vms {
+            let made = try run(limactl, ["create", "--tty=false", "--name", vm, "--vm-type", "hanalima", "--cpus", "1", "--memory", "1", "--disk", "10", "--mount-none", "template:alpine"],
+                               environment: lima, timeout: 120)
+            try require(made.status == 0, made.text)
+        }
+        try wireless("create", air)
+        for vm in vms { try wireless("attach", air, vm) }
+
+        try? files.removeItem(at: home)
+        try files.createDirectory(at: home, withIntermediateDirectories: true)
+        files.createFile(atPath: home.appending(path: "app.log").path, contents: nil)
+        let log = try FileHandle(forWritingTo: home.appending(path: "app.log"))
+        let process = Process()
+        process.executableURL = app.appending(path: "Contents/MacOS/HanaLima")
+        process.environment = ProcessInfo.processInfo.environment.merging(
+            ["HANALIMA_MCP_HOME": home.path, "HANALIMA_MCP_ACCEPT": "1", "HANALIMA_MCP_AUTO_APPROVE": "1", "HANALIMA_MCP_LAUNCH": "1"]) { _, new in new }
+        process.standardOutput = log
+        process.standardError = log
+        try process.run()
+        defer { stop(process) }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !files.fileExists(atPath: home.appending(path: "agent.sock").path), ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        let client = Client(helper: helpers.appending(path: "hanalima-mcp"), home: home, log: log)
+
+        func change(_ arguments: [String: Any]) throws -> String {
+            try client.call("wireless", arguments: arguments.merging(["key": UUID().uuidString, "network": air]) { a, _ in a }).text
+        }
+        func refusal(_ arguments: [String: Any]) -> String { do { return "accepted: " + (try change(arguments)) } catch { return "\(error)" } }
+        func links() throws -> String { try client.call("inspect", arguments: ["topics": ["wireless"], "ids": [air], "query": "links"]).text }
+        func scenario(_ seconds: Int) -> [String: Any] { ["action": "run", "scenario": "tracks:\n  - between: [\(vms[0]), \(vms[1])]\n    loss: [[0, 90], [\(seconds), 90]]"] }
+
+        // A loss one way, both ways, and back to the default.
+        try require(try jobHeader(client.wait(change(["action": "loss", "from": vms[0], "to": vms[1], "dB": 85.5]), seconds: 20)).state == .succeeded, "loss")
+        try require(try jobHeader(client.wait(change(["action": "loss", "from": vms[1], "to": vms[0], "dB": NSNull(), "oneWay": true]), seconds: 20)).state == .succeeded, "default")
+        var rows = try links()
+        try require(rows.contains("\(vms[0])\t\(vms[1])\t85.5\tno\t") && rows.contains("\(vms[1])\t\(vms[0])\t50\tyes\t"), rows)
+        for wrong in [["action": "loss", "from": vms[0], "to": "nobody", "dB": 1], ["action": "loss", "from": vms[0], "to": vms[1], "dB": 201], ["action": "stop", "run": UUID().uuidString]] as [[String: Any]] {
+            try require(!refusal(wrong).hasPrefix("accepted"), "\(wrong)")
+        }
+
+        // A scenario: the call returns while it runs, and the job ends with it.
+        let started = try change(scenario(6))
+        try require(try jobHeader(started).state == .running && started.contains("note\taccepted: run "), started)
+        rows = try links()
+        try require(rows.contains("\t90\tscenario\t"), rows)
+        try require(refusal(["action": "loss", "from": vms[0], "to": vms[1], "dB": 60]).contains("a scenario is running"), "a loss during a scenario")
+        try require(refusal(scenario(5)).contains("a scenario is running"), "a second scenario")
+        let ended = try client.wait(started, seconds: 30)
+        try require(try jobHeader(ended).state == .succeeded && ended.contains("completed after 6 s; moves=0"), ended)
+        rows = try links()
+        try require(rows.contains("\(vms[0])\t\(vms[1])\t85.5\tno\t"), rows)
+
+        // Ended early: by stop, and by cancelling its job.
+        for byCancel in [false, true] {
+            let long = try change(scenario(300)), id = try jobHeader(long).id
+            if byCancel {
+                _ = try client.call("job", arguments: ["id": id, "action": "cancel"])
+            } else {
+                let run = try require(long.firstMatch(of: /run ([0-9a-f-]{36})/).map { String($0.1) }, long)
+                try require(try jobHeader(client.wait(change(["action": "stop", "run": run]), seconds: 20)).state == .succeeded, "stop")
+            }
+            let over = try client.wait(long, seconds: 20)
+            try require(try jobHeader(over).state == (byCancel ? .cancelled : .failed) && over.contains("stopped after "), over)
+            try require(try links().contains("scenario\tnone running"), "still running")
         }
     }
 }

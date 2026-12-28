@@ -19,6 +19,7 @@ final class DeviceJobs {
             /// Detach `device` from `vm` and let it come back, while the routes are still at `revision`.
             case usbReattach(device: USBDeviceRow, vm: String, revision: String)
             case fault(FaultTarget, FaultWork)
+            case wireless(WirelessNetwork, WirelessWork)
         }
         let jobID: String
         let kind: Kind
@@ -111,7 +112,7 @@ final class DeviceJobs {
 
     func cancelAll() {
         generation += 1
-        for job in state.jobs.jobs where !job.state.isFinished && ["capture", "usb", "fault"].contains(job.tool) {
+        for job in state.jobs.jobs where !job.state.isFinished && ["capture", "usb", "fault", "wireless"].contains(job.tool) {
             _ = try? state.jobs.cancel(job.id)
         }
     }
@@ -136,6 +137,8 @@ final class DeviceJobs {
             await runUSBReattach(device, vm: vm, revision: revision, jobID: id)
         case .fault(let target, let work):
             await runFault(work, on: target, jobID: id)
+        case .wireless(let network, let work):
+            await runWireless(work, in: network, jobID: id)
         }
     }
 

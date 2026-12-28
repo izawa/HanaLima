@@ -126,13 +126,23 @@ public struct WirelessInspection: Sendable {
 
     // MARK: - Runs of scenarios
 
+    /// How many moves a run had, and the longest time without data around one in each direction.
+    struct Moves {
+        let count: Int, up: String, down: String
+
+        init(_ record: ScenarioRecord) {
+            let moves = record.events.compactMap { if case .handover(let h) = $0 { h } else { nil } }
+            // A move is there once for each direction, but the last one of a stay may still lack one.
+            count = Dictionary(grouping: moves, by: \.stationAddress).values.map { max($0.count(where: \.isUp), $0.count { !$0.isUp }) }.reduce(0, +)
+            func longest(up: Bool) -> String { moves.filter { $0.isUp == up }.compactMap(\.gap).max().map(WirelessInspection.milliseconds) ?? "-" }
+            (self.up, down) = (longest(up: true), longest(up: false))
+        }
+    }
+
     private func run(_ record: ScenarioRecord) -> String {
-        let moves = record.events.compactMap { if case .handover(let h) = $0 { h } else { nil } }
-        // A move is there once for each direction, but the last one of a stay may still lack one.
-        let count = Dictionary(grouping: moves, by: \.stationAddress).values.map { max($0.count(where: \.isUp), $0.count { !$0.isUp }) }.reduce(0, +)
-        func longest(up: Bool) -> String { moves.filter { $0.isUp == up }.compactMap(\.gap).max().map(Self.milliseconds) ?? "-" }
-        return [Self.id(record.id), MapInspection.timestamp(record.start.date), state(record), Self.number(seconds(record)), "\(count)",
-                longest(up: true), longest(up: false), record.end.map { "\($0.omitted)" } ?? "-"].joined(separator: "\t")
+        let moves = Moves(record)
+        return [Self.id(record.id), MapInspection.timestamp(record.start.date), state(record), Self.number(seconds(record)), "\(moves.count)",
+                moves.up, moves.down, record.end.map { "\($0.omitted)" } ?? "-"].joined(separator: "\t")
     }
 
     private func isRunning(_ record: ScenarioRecord) -> Bool { record.end == nil && now?.scenario?.id == record.id }
@@ -172,7 +182,7 @@ public struct WirelessInspection: Sendable {
     private static func cells(_ c: WirelessBoard.Channel) -> [String] { ["\(c.frequency)", c.profile?.standard ?? "unknown", c.profile.map { "\($0.width)" } ?? "-"] }
     private static func id(_ id: UUID) -> String { id.uuidString.lowercased() }
     private static func milliseconds(_ seconds: Double) -> String { "\(Int((seconds * 1000).rounded()))" }
-    private static func number(_ value: Double) -> String {
+    public static func number(_ value: Double) -> String {
         let tenths = (value * 10).rounded() / 10
         return tenths == tenths.rounded() ? "\(Int(tenths))" : "\(tenths)"
     }

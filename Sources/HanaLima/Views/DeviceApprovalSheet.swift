@@ -1,6 +1,7 @@
 import AgentKit
 import LimaKit
 import SwiftUI
+import WirelessKit
 
 struct DeviceApprovalSheet: View {
     @Environment(AppModel.self) private var model
@@ -55,6 +56,8 @@ struct DeviceApprovalSheet: View {
                     }
                 case .fault(let target, let work):
                     fault(target.vm.name, work)
+                case .wireless(let network, let work):
+                    wireless(network.name, network.defaultLoss, work)
                 }
             }
             .formStyle(.grouped)
@@ -78,6 +81,12 @@ struct DeviceApprovalSheet: View {
                         case .clear: Button("障害を終わらせる") { model.agentHost.deviceJobs.approve(request) }
                         case .clearSectors: Button("すべて削除", role: .destructive) { model.agentHost.deviceJobs.approve(request) }
                         }
+                    case .wireless(_, let work):
+                        switch work {
+                        case .loss: Button("変更する") { model.agentHost.deviceJobs.approve(request) }
+                        case .run: Button("シナリオを開始") { model.agentHost.deviceJobs.approve(request) }
+                        case .stop: Button("シナリオを中止") { model.agentHost.deviceJobs.approve(request) }
+                        }
                     }
                 }
                 .approvalPause(request.jobID)
@@ -92,6 +101,8 @@ struct DeviceApprovalSheet: View {
         case .usbRoutes(let pending, _) where !pending.taken.isEmpty: min(320 + 34 * CGFloat(pending.taken.labels.count), 600)
         case .fault(_, .start(let draft, _, _, _)): min(400 + 34 * CGFloat(draft.steps.count), 600)
         case .fault: 260
+        case .wireless(_, .run): 480
+        case .wireless: 300
         default: 220
         }
     }
@@ -161,6 +172,43 @@ struct DeviceApprovalSheet: View {
                 Text("AI が、壊れたセクタの削除を求めています")
             } footer: {
                 Text("壊れたセクタの表の項目を、すべて削除します。削除したセクタは、ふつうに読み書きできるようになります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private func wireless(_ name: String, _ defaultLoss: Double, _ work: WirelessWork) -> some View {
+        switch work {
+        case .loss(let from, let to, let dB, let oneWay, _):
+            Section {
+                Label(name, systemImage: "wifi")
+                LabeledContent("組", value: "\(from) \(oneWay ? "→" : "↔") \(to)")
+                LabeledContent("減衰", value: "\(WirelessInspection.number(dB ?? defaultLoss)) dB")
+            } header: {
+                Text("AI が、無線 LAN の減衰の変更を求めています")
+            } footer: {
+                Text("減衰を大きくすると、通信が遅くなったり切れたりします。保存してある値は変わりません。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .run(let draft, let scenario):
+            Section {
+                Label(name, systemImage: "wifi")
+                LabeledContent("長さ", value: String(localized: "\(WirelessInspection.number(scenario.duration)) 秒"))
+                ScenarioDrawing(all: ScenarioCurve.all(of: draft).map(\.overview)).equatable()
+                    .frame(height: 180).accessibilityLabel("時間と減衰のグラフ")
+            } header: {
+                Text("AI が、無線 LAN のシナリオの開始を求めています")
+            } footer: {
+                Text("グラフのとおりに減衰が変わるので、この無線 LAN の通信が切れることがあります。終わると、減衰は元の値に戻ります。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .stop:
+            Section {
+                Label(name, systemImage: "wifi")
+            } header: {
+                Text("AI が、実行中のシナリオの中止を求めています")
+            } footer: {
+                Text("減衰は、シナリオを始める前の値に戻ります。")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
