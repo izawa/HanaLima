@@ -94,6 +94,7 @@ public enum DeclaredWiFi {
             problem("/wireless", "At most 4 wireless networks are supported")
             return problems
         }
+        var bands: [String: [WiFiBand]] = [:]  // of each network's access point
         for (i, network) in spec.wireless.enumerated() {
             let path = "/wireless/\(i)"
             // Read by a shell, hostapd and wpa_supplicant, which each quote in their own way.
@@ -101,6 +102,7 @@ public enum DeclaredWiFi {
             if network.passphrase.wholeMatch(of: /[A-Za-z0-9._-]{8,63}/) == nil { problem(path + "/passphrase", "Expected 8–63 ASCII letters, digits, dots, underscores or hyphens") }
             if spec.wireless.prefix(i).contains(where: { $0.ref == network.ref }) { problem(path + "/ref", "Duplicate wireless ref") }
             let accessPoints = spec.vms.filter { $0.wifi?.network == network.ref && $0.wifi?.role == .ap }
+            bands[network.ref] = accessPoints.first?.wifi?.bands
             if accessPoints.isEmpty { problem(path, "No VM is its access point", "give one VM wifi {network: \(network.ref), role: ap}") }
             if accessPoints.count > 1 { problem(path, "Only one access point per wireless network can be declared for now", "one ap; the user can add others in the app", code: "UNSUPPORTED") }
         }
@@ -109,8 +111,7 @@ public enum DeclaredWiFi {
             let path = "/vms/\(i)"
             if !spec.wireless.contains(where: { $0.ref == wifi.network }) { problem(path + "/wifi/network", "Unknown wireless ref: \(wifi.network)") }
             if wifi.role == .ap && wifi.bands.isEmpty { problem(path + "/wifi", "band24 and band5 are both off") }
-            if let bands = wifi.settings["bands"], bands != "both",
-               let ap = spec.vms.compactMap(\.wifi).first(where: { $0.role == .ap && $0.network == wifi.network }), !ap.bands.contains(bands == "5" ? .ghz5 : .ghz2) {
+            if let own = wifi.settings["bands"], own != "both", bands[wifi.network]?.contains(own == "5" ? .ghz5 : .ghz2) == false {
                 problem(path + "/wifi/bands", "The access point is off in this band", "both")
             }
             if vm.gatewayAllow != nil {

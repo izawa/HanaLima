@@ -359,7 +359,7 @@ extension MCPEndToEndTests {
         let home = root.appending(path: "build/mcp-e2e"), app = root.appending(path: "build/HanaLima.app"), files = FileManager.default
         let helpers = app.appending(path: "Contents/Helpers")
         try require(try run(URL(filePath: "/usr/bin/pgrep"), ["-x", "HanaLima"]).status == 1, "quit HanaLima first")
-        let limactl = try locateLima(), vms = ["hanalima-e2e-wap", "hanalima-e2e-wphone"], air = "hanalima-e2e-wair"
+        let limactl = try locateLima(), vms = ["hanalima-e2e-wap", "hanalima-e2e-wphone", "hanalima-e2e-wguest"], air = "hanalima-e2e-wair"
         try require(try Set(existingVMs(limactl)).isDisjoint(with: vms), "delete \(vms) first")
         func networks() throws -> String {
             let listed = try run(helpers.appending(path: "hanalima-wireless"), ["list"], timeout: 60)
@@ -413,14 +413,27 @@ extension MCPEndToEndTests {
             "script": "ip -4 -br address show scope global; ping -c 1 -W 1 192.168.5.2 >/dev/null 2>&1 || echo no-nic0"]).text
         try require(seen.contains("wlan0") && seen.contains("10.77.0.1") && !seen.contains("eth0") && seen.contains("no-nic0"), seen)
         let again = try client.call("plan", arguments: ["spec": spec]).text
-        try require(again.contains("\tready") && again.contains("unchanged\t\(air)\t") && vms.allSatisfy { again.contains("unchanged\t\($0)\t") }, again)
+        try require(again.contains("\tready") && again.contains("unchanged\t\(air)\t") && vms.prefix(2).allSatisfy { again.contains("unchanged\t\($0)\t") }, again)
+        let reused = try client.wait(client.call("apply", arguments: ["plan": String(again.dropFirst("plan ".count).prefix { $0 != "\t" }), "key": UUID().uuidString]).text, seconds: 180)
+        try require(try jobHeader(reused).state == .succeeded && reused.contains("verified 3 of 3"), reused)
+        // A VM that joins between the plan and apply stops the build.
+        let stale = try client.call("plan", arguments: ["spec": spec]).text
+        try require(try run(limactl, ["create", "--tty=false", "--name", vms[2], "--vm-type", "hanalima", "--cpus", "1", "--memory", "1", "--disk", "10", "--mount-none", "template:alpine"],
+                            environment: ProcessInfo.processInfo.environment.merging(["LIMA_DRIVERS_PATH": helpers.appending(path: "HanaLimaDriver.app/Contents/MacOS").path]) { _, new in new },
+                            timeout: 120).status == 0, "create \(vms[2])")
+        try require(try run(helpers.appending(path: "hanalima-wireless"), ["attach", air, vms[2]], timeout: 60).status == 0, "attach \(vms[2])")
+        let refused = try client.call("apply", arguments: ["plan": String(stale.dropFirst("plan ".count).prefix { $0 != "\t" }), "key": UUID().uuidString]).text
+        let outcome = refused.hasPrefix("job ") ? try client.wait(refused, seconds: 60) : refused
+        try require(outcome.contains("its VMs have changed since the plan") || outcome.contains("CONFLICT") || outcome.contains("STALE"), outcome)
+        print(outcome)
+        try require(try run(limactl, ["delete", "--force", vms[2]], timeout: 60).status == 0, "delete \(vms[2])")
 
         func delete(_ arguments: [String: Any]) throws -> String {
             try client.wait(client.call("delete", arguments: arguments.merging(["key": UUID().uuidString]) { a, _ in a }).text, seconds: 180)
         }
         let used = try delete(["wireless": [air]])
         try require(try jobHeader(used).state == .failed && used.contains("still used by"), used)
-        let deleted = try delete(["vms": vms, "wireless": [air]])
+        let deleted = try delete(["vms": Array(vms.prefix(2)), "wireless": [air]])
         try require(try jobHeader(deleted).state == .succeeded, deleted)
         try require(try !networks().contains(air) && Set(existingVMs(limactl)).isDisjoint(with: vms), "left behind")
         for file in ["agent-state.json", "calls.jsonl", "app.log"] {

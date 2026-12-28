@@ -179,12 +179,13 @@ final class BuildJobs {
             }
         }
         // A VM connected in a terminal since Lima was last read isn't in the plan's facts.
-        if plan.wireless.contains(where: { $0.action == .unchanged }), plan.vms.contains(where: { $0.action == .create && $0.wifi != nil }) {
+        if plan.wireless.contains(where: { $0.action == .unchanged }) {
             let vms = await model.refreshAndReadList()
             for net in plan.wireless where net.action == .unchanged {
-                let known = Set(plan.vms.filter { $0.wifi?.network == net.name }.map(\.name))
-                guard let vms, let network = net.id, Radios(of: network, among: vms).radios.allSatisfy({ known.contains($0.vm.name) }) else {
-                    record(net.name, "another VM joined it, or Lima's VMs can't be read; plan again")
+                let planned = Set(plan.vms.filter { $0.action == .unchanged && $0.wifi?.network == net.name }.map(\.name))
+                guard let vms, let network = net.id, (try? Radios.checkReadable(vms)) != nil,
+                      Set(Radios(of: network, among: vms).radios.map(\.vm.name)) == planned else {
+                    record(net.name, "its VMs have changed since the plan, or a VM's settings can't be read; plan again")
                     return finish(id)
                 }
             }
