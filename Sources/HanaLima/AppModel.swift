@@ -634,7 +634,7 @@ final class AppModel {
     /// With `installISO`, the VM gets a blank disk (`options` carry the placeholder image) and is
     /// marked "install pending"; `startAfterCreate` then opens the installer instead.
     func create(_ options: CreateOptions, startAfterCreate: Bool, diskFolder: URL? = nil, installISO: URL? = nil,
-                isolateAfterFirstBoot: Bool = false, group: String? = nil) {
+                isolated: Bool = false, isolateAfterFirstBoot: Bool = false, group: String? = nil) {
         guard let client else { return }
         pendingGroups[options.name] = group
         if installISO != nil {
@@ -650,18 +650,40 @@ final class AppModel {
             Task {
                 if let installISO {
                     await self.recordCreation(of: options.name, template: "iso:\(installISO.lastPathComponent)", pendingISO: installISO)
-                    if startAfterCreate { self.installRequest = InstallRequest(name: options.name) }
+                    let start = await self.startsAsChosen(options, isolated: isolated) && startAfterCreate
+                    if start { self.installRequest = InstallRequest(name: options.name) }
                     return
                 }
                 await self.recordCreation(of: options.name, template: options.template, pendingIsolation: isolateAfterFirstBoot)
+                let start = await self.startsAsChosen(options, isolated: isolated) && startAfterCreate
                 if let diskFolder {
                     await self.refresh()  // moveDisk needs the instance listed
-                    self.moveDisk(options.name, to: diskFolder, thenStart: startAfterCreate)
-                } else if startAfterCreate {
+                    self.moveDisk(options.name, to: diskFolder, thenStart: start)
+                } else if start {
                     self.start(options.name)
                 }
             }
         }
+    }
+
+    /// Whether the VM just made is as cut off as the sheet said; if not, says what it reaches, and
+    /// it isn't started here (the person can start it after that).
+    private func startsAsChosen(_ options: CreateOptions, isolated: Bool) async -> Bool {
+        guard options.mountNone || isolated || options.setExpressions.contains(CreateOptions.withoutUsernet) else { return true }
+        let inst = await refreshAndReadList()?.first { $0.name == options.name }
+        let found = inst.map { options.unwanted(in: $0, isolated: isolated) } ?? [.unreadable]
+        guard !found.isEmpty else { return true }
+        let reasons = found.map { found in
+            switch found {
+            case .share(let path): String(localized: "共有フォルダ: \(path)")
+            case .nic(let kind): String(localized: "NIC: \(kind)")
+            case .nic0: String(localized: "NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます）")
+            case .unreadable: String(localized: "設定を読めないので、確かめられません")
+            }
+        }
+        alert = AlertMessage(title: String(localized: "「\(options.name)」は、選んだとおりに切り離されていません"),
+                             message: String(localized: "作成画面で外したものが付いているので、起動しませんでした。\n\(reasons.joined(separator: "\n"))\nLima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。"))
+        return false
     }
 
     /// Starts `name`. If it would mix socket_vmnet and HanaLima networks, asks first

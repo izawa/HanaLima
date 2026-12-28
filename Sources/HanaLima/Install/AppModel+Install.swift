@@ -73,9 +73,10 @@ extension AppModel {
     }
 
     private struct IsolationNotApplied: LocalizedError {
-        var errorDescription: String? {
-            String(localized: "NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。")
-        }
+        var errorDescription: String? { AppModel.isolationNotApplied }
+    }
+    nonisolated static var isolationNotApplied: String {
+        String(localized: "NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。")
     }
 
     /// Why `name` can't be restarted, or nil: a restart would boot it with NIC 0 again.

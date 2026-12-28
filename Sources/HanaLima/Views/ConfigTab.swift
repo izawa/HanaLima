@@ -191,7 +191,15 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: AppModel.isolatedDriverReason(pending: model.isIsolationPending(instance.name)))
                 return
             }
-            model.edit(instance.name, set: pendingExpressions, completion: done)
+            let removesNIC0 = proposed.usernet == false && proposed.vmType?.lowercased() == "hanalima"
+            model.edit(instance.name, set: pendingExpressions) { ok in
+                done(ok)
+                // An override.yaml wins over what was saved.
+                if ok, removesNIC0, model.instance(named: instance.name)?.usesUsernet != false {
+                    model.alert = AppModel.AlertMessage(title: String(localized: "「\(instance.name)」には NIC 0 が付いたままです"),
+                                                        message: AppModel.isolationNotApplied)
+                }
+            }
         case .yaml: model.replaceConfig(instance.name, yaml: yamlDraft, completion: done)
         }
     }

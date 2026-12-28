@@ -294,7 +294,7 @@ struct CreateInstanceSheet: View {
                     model.create(options, startAfterCreate: startAfterCreate,
                                  diskFolder: diskOnOtherDrive ? diskFolder : nil,
                                  installISO: source == .iso ? isoURL : nil,
-                                 isolateAfterFirstBoot: isolationPreset && prepareFirstBoot,
+                                 isolated: isolationPreset, isolateAfterFirstBoot: isolationPreset && prepareFirstBoot,
                                  group: group.isEmpty ? nil : group)
                     dismiss()
                 }
@@ -407,7 +407,7 @@ struct CreateInstanceSheet: View {
             mountNone: !shareHome,
             mountOnly: shareHome ? [] : workFolderMount,
             setExpressions: (source == .iso ? InstallSupport.createExpressions : []) + virtualNetworkExpression
-                + (isolated && !(isolationPreset && prepareFirstBoot) ? [".vmOpts.hanalima.usernet = false"] : [])
+                + (isolated && !(isolationPreset && prepareFirstBoot) ? [CreateOptions.withoutUsernet] : [])
                 // Written, not left to Lima's default.yaml: the clipboard is opted into per VM afterwards.
                 + (isolationPreset ? [".vmOpts.hanalima.clipboard = false"] : []),
             // With QEMU the picker always decides: a template may name its own (windows-2025 is

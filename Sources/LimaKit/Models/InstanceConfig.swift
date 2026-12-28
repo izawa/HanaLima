@@ -65,10 +65,10 @@ public struct InstanceConfig: Hashable, Sendable {
         disk = effective?["disk"]?.stringValue ?? raw["disk"]?.stringValue
         videoDisplay = effective?["video"]?["display"]?.stringValue ?? raw["video"]?["display"]?.stringValue
         vmType = effective?["vmType"]?.stringValue ?? raw["vmType"]?.stringValue
-        usernet = raw["vmOpts"]?["hanalima"]?["usernet"]?.boolValue ?? effective?["vmOpts"]?["hanalima"]?["usernet"]?.boolValue
         // What the driver gets: an override.yaml wins over the instance's own value, and its map
         // replaces the instance's, so a key missing there is off even if lima.yaml has it.
         let driverOpts = (effective ?? raw)["vmOpts"]?["hanalima"]
+        usernet = driverOpts?["usernet"]?.boolValue
         disposable = driverOpts?["disposable"]?.boolValue
         clipboard = driverOpts?["clipboard"]?.boolValue
         faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)

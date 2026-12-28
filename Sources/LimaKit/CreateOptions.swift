@@ -92,6 +92,36 @@ public struct CreateOptions: Sendable, Hashable {
         !path.utf8.contains("{{".utf8) && !path.unicodeScalars.contains { ":,\"\\".unicodeScalars.contains($0) || $0.properties.generalCategory == .control }
     }
 
+    /// What the created VM reaches although these options left it out: Lima's `_config` adds to
+    /// every VM's mounts and networks, and its override.yaml wins over them.
+    /// `isolated`: made to reach only its NICs (NIC 0 may still be there for the first boot).
+    public func unwanted(in inst: LimaInstance, isolated: Bool) -> [Unwanted] {
+        var found: [Unwanted] = []
+        if mountNone {
+            let allowed = Set(mountOnly.map { $0.hasSuffix(":w") ? String($0.dropLast(2)) : $0 })
+            if let config = inst.config, config.objectValue != nil {
+                for mount in config["mounts"]?.arrayValue ?? [] {
+                    let path = mount["location"]?.stringValue ?? "?"
+                    if !allowed.contains(path) || (mount["writable"]?.boolValue == true && !mountOnly.contains(path + ":w")) { found.append(.share(path)) }
+                }
+            } else { found.append(.unreadable) }
+        }
+        let withoutNIC0 = setExpressions.contains(Self.withoutUsernet)
+        if withoutNIC0, inst.usesUsernet { found.append(.nic0) }
+        if isolated || withoutNIC0 {
+            // What was chosen is in the options: vzNAT as an argument, a socket in an expression.
+            for nic in inst.networks ?? [] where !networks.contains(nic.kindDescription) {
+                guard let socket = nic.socket, setExpressions.contains(where: { $0.hasPrefix(".networks += ") && $0.contains(JSONValue.string(socket).yqText) }) else {
+                    found.append(.nic(nic.kindDescription))
+                    continue
+                }
+            }
+        }
+        return found
+    }
+    public enum Unwanted: Equatable, Sendable { case share(String), nic(String), nic0, unreadable }
+    public static let withoutUsernet = ".vmOpts.hanalima.usernet = false"
+
     /// Mirrors Lima's `dirnames.ValidateInstName`: alphanumeric runs joined by single
     /// `.`, `_` or `-`, at most 76 characters, and no `.yml`/`.yaml` suffix.
     public static func isValidName(_ name: String) -> Bool {
