@@ -485,13 +485,13 @@ public enum ExternalDisk {
     }
 
     /// Deletes what HanaLima keeps in `folder`, then the folder if nothing else is in it: a disk the
-    /// user linked by hand and registered can be among other files. False when the disk is still there.
+    /// user linked by hand and registered can be among other files. False when the disk or a partial copy is still there.
     @discardableResult
     static func removeFolder(_ folder: URL, opened: OpenFolder) -> Bool {
         // Each step only after the one before worked, the marker last: it is how what remains is found.
         guard DiskSnapshot.removeAll(in: opened) else { return false }
         for name in ["disk", partialName, DiskSnapshot.restoringName, ".DS_Store"] { opened.remove(name) }
-        guard opened.lacks("disk") else { return false }
+        guard opened.lacks("disk"), opened.lacks(partialName) else { return false }
         opened.remove(markerName)
         removeEmpty(folder)
         return true
