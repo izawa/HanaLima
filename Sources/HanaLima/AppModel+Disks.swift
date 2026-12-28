@@ -24,6 +24,7 @@ extension AppModel {
         for inst in instances where current[inst.name]?.externalURL != nil {
             let dir = URL(filePath: inst.dir, directoryHint: .isDirectory)
             ExternalDisk.claimIfOrphaned(instanceDir: dir, name: inst.name)
+            ExternalDisk.closeToOthers(instanceDir: dir)
             if let owner = ExternalDisk.owner(sharingWith: dir) {
                 shared[inst.name] = instances.first { ExternalDisk.samePath(URL(filePath: $0.dir), owner) }?.name ?? owner.lastPathComponent
             }

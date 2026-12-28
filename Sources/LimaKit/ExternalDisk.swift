@@ -65,6 +65,14 @@ public enum ExternalDisk {
         try? writeMarker(in: target.deletingLastPathComponent(), name: name, instanceDir: instanceDir)
     }
 
+    /// Closes the folder of `instanceDir`'s moved disk to other accounts (made before these
+    /// folders were private); only one whose marker names the instance.
+    public static func closeToOthers(instanceDir: URL) {
+        guard case .external(let target) = placement(instanceDir: instanceDir),
+              let named = markedOwner(of: target), samePath(named, instanceDir) else { return }
+        PrivateFolder.close(target.deletingLastPathComponent())
+    }
+
     /// The instance folder the marker next to `disk` names.
     static func markedOwner(of disk: URL) -> URL? {
         let marker = disk.deletingLastPathComponent().appending(path: markerName)
@@ -114,6 +122,9 @@ public enum ExternalDisk {
         public var available: Int64
         public var required: Int64
         public var problems: [Problem]
+        /// "Ignore ownership on this volume", the default for external drives: every account on
+        /// the Mac can read and change the disk there, whatever its mode.
+        public var ignoresOwnership = false
 
         public var isOK: Bool { problems.isEmpty }
     }
@@ -141,7 +152,13 @@ public enum ExternalDisk {
         if available < required + 1 << 30 { problems.append(.notEnoughSpace) }
         if FileManager.default.fileExists(atPath: target.deletingLastPathComponent().path) { problems.append(.alreadyExists) }
         return DestinationCheck(target: target, volumeName: volume?.volumeName ?? folder.lastPathComponent,
-                                fileSystem: fileSystem, available: available, required: required, problems: problems)
+                                fileSystem: fileSystem, available: available, required: required, problems: problems,
+                                ignoresOwnership: ignoresOwnership(folder))
+    }
+
+    private static func ignoresOwnership(_ folder: URL) -> Bool {
+        var info = statfs()
+        return statfs(folder.path, &info) == 0 && info.f_flags & UInt32(MNT_IGNORE_OWNERSHIP) != 0
     }
 
     /// "Important usage" capacity is what the Finder offers, but volumes other than the startup
@@ -171,7 +188,7 @@ public enum ExternalDisk {
         guard !fm.fileExists(atPath: folder.path) else {
             throw Failure(message: String(localized: "移動先に「\(folder.path)」が既にあります。"))
         }
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try PrivateFolder.create(folder)
         do {
             try writeMarker(in: folder, name: name, instanceDir: instanceDir)
             let partial = folder.appending(path: partialName)
@@ -222,7 +239,7 @@ public enum ExternalDisk {
         guard !fm.fileExists(atPath: folder.path) else {
             throw Failure(message: String(localized: "「\(folder.path)」が既にあります。"))
         }
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try PrivateFolder.create(folder)
         do {
             try writeMarker(in: folder, name: name, instanceDir: instanceDir)
             let partial = folder.appending(path: partialName)

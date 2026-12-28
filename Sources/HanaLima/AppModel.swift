@@ -384,6 +384,7 @@ final class AppModel {
         guard !bootstrapStarted else { return }
         bootstrapStarted = true
         observeVolumes()
+        DiskSnapshot.closeToOthers(limaHome: LimaNetworks.limaHome)
         loadGroupLayout()
         availability = .checking
         guard let url = LimaClient.locate() else {

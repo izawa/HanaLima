@@ -192,6 +192,11 @@ struct ExternalFolderPicker: View {
                       systemImage: "checkmark.circle.fill")
                     .font(.callout).foregroundStyle(.green)
                     .help(check.target.deletingLastPathComponent().path)
+                if check.ignoresOwnership {
+                    Label("「\(check.volumeName)」は「このボリューム上の所有権を無視」がオンなので、この Mac のほかのアカウントも、置いたディスクの中身を読み書きできます。防ぐには、Finder の「情報を見る」でオフにしてから移してください。",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout).foregroundStyle(.orange)
+                }
             } else {
                 ForEach(Array(check.problems.enumerated()), id: \.offset) { _, problem in
                     Label(DiskLocationText.problem(problem, check: check, nominal: nominalSize),

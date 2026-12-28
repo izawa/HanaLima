@@ -53,6 +53,11 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
             .appending(path: id.uuidString, directoryHint: .isDirectory)
     }
 
+    /// Closes the local snapshots to other accounts (made before the folder was private).
+    public static func closeToOthers(limaHome: URL) {
+        PrivateFolder.close(limaHome.appending(path: localFolderName, directoryHint: .isDirectory))
+    }
+
     public static func list(instanceDir: URL) -> [DiskSnapshot] {
         guard let folder = folder(instanceDir: instanceDir) else { return [] }
         return list(in: folder)
@@ -73,7 +78,7 @@ public struct DiskSnapshot: Codable, Identifiable, Equatable, Sendable {
         let snapshot = DiskSnapshot(name: name, instance: instanceDir.lastPathComponent)
         let dir = folder.appending(path: snapshot.id.uuidString, directoryHint: .isDirectory)
         let fm = FileManager.default
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        try PrivateFolder.create(dir)
         do {
             try cloneFile(ExternalDisk.diskURL(instanceDir: instanceDir).resolvingSymlinksInPath(), to: dir.appending(path: "disk"))
             let efi = instanceDir.appending(path: efiName)

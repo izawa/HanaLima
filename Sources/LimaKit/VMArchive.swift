@@ -361,7 +361,7 @@ public enum VMArchive {
         let fm = FileManager.default
         try validate(manifest)
         // A Mac that has never run a VM has no Lima home yet.
-        try fm.createDirectory(at: limaHome, withIntermediateDirectories: true)
+        try PrivateFolder.create(limaHome)
         if let problem = nameProblem(name, limaHome: limaHome) { throw problem }
         let target = limaHome.appending(path: name, directoryHint: .isDirectory)
         let sparse = (try? limaHome.resourceValues(forKeys: [.volumeSupportsSparseFilesKey]))?.volumeSupportsSparseFiles ?? false
