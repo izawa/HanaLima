@@ -669,7 +669,7 @@ final class AppModel {
         guard let client, confirmed || !askIfDeletedNetworks(name, restart: false) else { return }
         guard confirmed || !askIfConflicting(name, restart: false) else { return }
         let hibernated = isHibernated(name)
-        run(.start, on: name, client.start(name)) { [weak self] ok in
+        run(.start, on: name, startStream(name, client: client)) { [weak self] ok in
             if ok, allowPending { self?.clearPendingInstall(name) }
             if !ok, hibernated { self?.offerDiscardAfterFailedResume(name) }
         }
@@ -695,6 +695,10 @@ final class AppModel {
     }
 
     func restart(_ name: String, confirmed: Bool = false, discardConfirmed: Bool = false) {
+        if let reason = restartBlocker(name) {
+            alert = AlertMessage(title: String(localized: "「\(name)」を再起動できません"), message: reason)
+            return
+        }
         guard discardConfirmed || !askIfDisposable(name, restart: true) else { return }
         guard !refuseIfDiskUnusable(name) else { return }
         guard let client, confirmed || !askIfDeletedNetworks(name, restart: true) else { return }
@@ -707,6 +711,7 @@ final class AppModel {
     /// those in the app.
     func restartNow(_ name: String) async -> String? {
         guard let client, let inst = instance(named: name) else { return "not found" }
+        if isIsolationPending(name) { return "NIC 0 isn't removed yet: stop it, then start it" }
         if let reason = diskUnusableReason(name) { return reason.title }
         if !deletedNetworkSockets(of: inst).isEmpty { return "it has NICs on deleted networks; restart it in the app" }
         if networkConflict(starting: name) != nil { return "it would mix socket_vmnet and HanaLima networks; restart it in the app" }
@@ -880,8 +885,13 @@ final class AppModel {
                 return completion(false)
             }
             if options?["wireless"] != nil, instance(named: name)?.usesHanaLimaDriver == true, 
-               RadioLimit.refusesDriver(proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue) {
+               LimaInstance.leavesHanaLimaDriver(proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
+                return completion(false)
+            }
+            if refusesLeavingDriver(name, vmType: proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue,
+                                    usernet: options?["usernet"]?.boolValue) {
+                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: Self.isolatedDriverReason(pending: isIsolationPending(name)))
                 return completion(false)
             }
         } catch {

@@ -144,6 +144,8 @@ struct InstanceSpec: Sendable {
         var seed: URL?
         /// Attach Lima's `cidata.iso` if present (the rescue boot: cloud-init sees the same instance).
         var cidata = true
+        /// False for an isolated VM: NIC 0 is there but plugged into nothing, as under Lima.
+        var usernet = true
         /// The serial log's name in the instance directory.
         var serialLog = "serialv.log"
     }
@@ -254,8 +256,8 @@ struct InstanceSpec: Sendable {
         }
     }
 
-    /// A spec for a hosted boot: the instance's own disk, EFI store and identifier, usernet on
-    /// NIC 0 with Lima's MAC, a display unless headless, and nothing of Lima's: no mounts, no
+    /// A spec for a hosted boot: the instance's own disk, EFI store and identifier, usernet (unless
+    /// told otherwise) on NIC 0 with Lima's MAC, a display unless headless, and nothing of Lima's: no mounts, no
     /// extra NICs, no additional disks.
     init(hostedDir dir: URL, cpus: Int, memoryBytes: UInt64, display: Bool, hosted: Hosted) {
         name = dir.lastPathComponent
@@ -275,7 +277,7 @@ struct InstanceSpec: Sendable {
         sshOverVsock = false
         rosetta = false
         rosettaBinFmt = false
-        usernet = true
+        usernet = hosted.usernet
         disposable = false
         clipboard = false  // boot media never gets the installed guest's clipboard
         sharedUsernet = nil

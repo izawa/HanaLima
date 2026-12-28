@@ -261,10 +261,14 @@ extension AppModel {
     func removeDeletedNICs(_ name: String, thenStart: Bool) {
         guard let client, let inst = instance(named: name) else { return }
         guard let expression = deletedNICsExpression(of: inst) else { return }
+        if thenStart, inst.isRunning, let reason = restartBlocker(name) {
+            alert = AlertMessage(title: String(localized: "「\(name)」を再起動できません"), message: reason)
+            return
+        }
         var steps: [@Sendable () -> AsyncThrowingStream<LogEntry, Error>] = []
         if inst.isRunning { steps.append { client.stop(name) } }
         steps.append { client.edit(name, set: [expression]) }
-        if thenStart { steps.append { client.start(name) } }
+        if thenStart { steps += startSteps(name, client: client) }
         let kind: Operation.Kind = thenStart ? (inst.isRunning ? .restart : .start) : .edit
         run(kind, on: name, Self.sequence(steps))
     }

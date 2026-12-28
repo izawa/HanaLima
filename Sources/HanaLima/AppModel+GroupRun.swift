@@ -174,7 +174,7 @@ extension AppModel {
             if !approvals.contains(.allowNetworkConflict), networkConflict(starting: name) != nil {
                 return .failed(String(localized: "計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。"))
             }
-            if let error = await perform(.start, on: name, client.start(name)) { return .failed(error) }
+            if let error = await perform(.start, on: name, startStream(name, client: client)) { return .failed(error) }
             return .done
         case .stop:
             if let error = await perform(.stop, on: name, client.stop(name)) { return .failed(error) }

@@ -173,6 +173,7 @@ public struct InstanceMetadata: Codable, Equatable, Sendable {
                 meta = InstanceMetadata(instanceDir: entry.dir, createdAt: .now,
                                         parent: Parent(id: old.id, name: original, copiedAt: .now))
                 meta.group = old.group  // a copy stays in its source's group
+                meta.pendingIsolation = old.pendingIsolation  // it has NIC 0 like its source
             } else if var old = entry.meta {
                 // Renamed (or its original is gone): keep the id.
                 old.instanceDir = entry.dir.path(percentEncoded: false)

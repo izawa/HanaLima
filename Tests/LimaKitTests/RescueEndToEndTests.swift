@@ -58,6 +58,17 @@ struct RescueEndToEndTests {
         let serial = (try? String(contentsOf: dir.appending(path: serialLog), encoding: .utf8)) ?? ""
         if !Self.template.hasPrefix("alpine") { #expect(serial.contains("login:")) }
 
+        // An isolated VM's rescue: the guest boots with nothing behind NIC 0.
+        let isolated = try HostedBoot(dir: dir, cpus: 2, memoryGiB: 2, options: ["--serial-log", serialLog, "--no-usernet"])
+        #expect(await isolated.waitUntilRunning(), "the isolated boot came up: \(isolated.logText.suffix(300))")
+        #expect(isolated.logText.contains("usernet is off"))
+        for name in ["hanalima-usernet.pid", "default_ep.sock"] {
+            #expect(!FileManager.default.fileExists(atPath: dir.appending(path: name).path), Comment(rawValue: name))
+        }
+        try await Task.sleep(for: .seconds(25))  // far enough for the guest to take the power button
+        isolated.stop()
+        #expect(await isolated.waitForExit(timeout: 40) == 0)
+
         // Back under Lima: boots and answers over SSH, with the same user and the NIC it had.
         _ = try await drain(client.start(vm))
         #expect(try await sh("id -un") == user)

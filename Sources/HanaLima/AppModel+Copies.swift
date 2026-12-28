@@ -52,13 +52,14 @@ extension AppModel {
     func copyBlocker(_ name: String) -> String? { copyBlock(name)?.text }
 
     enum CopyBlock {
-        case missing, running, busy, installing, hibernated, diskMissing
+        case missing, running, busy, installing, isolating, hibernated, diskMissing
         var text: String {
             switch self {
             case .missing: ""
             case .running: String(localized: "停止すると複製できます。")
             case .busy: String(localized: "処理中は複製できません。")
             case .installing: String(localized: "OS のインストールが終わると複製できます。")
+            case .isolating: String(localized: "隔離の準備中は複製できません。一度起動して停止し、NIC 0 が外れると複製できます。")
             case .hibernated: String(localized: "休止中は複製できません。起動して再開するか、保存した状態を捨ててください。")
             case .diskMissing: String(localized: "ディスクのある外付けドライブを接続すると複製できます。")
             }
@@ -70,6 +71,7 @@ extension AppModel {
             case .running: "stop the VM first"
             case .busy: "busy with another operation"
             case .installing: "its OS install isn't finished"
+            case .isolating: "NIC 0 isn't removed yet: start it once and stop it when it has booted"
             case .hibernated: "hibernated; start it or discard the saved state first"
             case .diskMissing: "the external drive with its disk isn't connected"
             }
@@ -81,6 +83,7 @@ extension AppModel {
         if inst.isRunning { return .running }
         if isBusy(name) { return .busy }
         if pendingInstall(name) != nil { return .installing }
+        if isIsolationPending(name) { return .isolating }
         if isHibernated(name) { return .hibernated }
         if case .missing = diskPlacement(of: inst) { return .diskMissing }
         return nil

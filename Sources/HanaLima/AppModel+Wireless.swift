@@ -135,12 +135,6 @@ extension AppModel {
 enum RadioLimit {
     case hibernate, switchDriver
 
-    /// Whether `vmType` leaves HanaLima's driver, also when it was there and is gone: Lima's default is another.
-    static func refusesDriver(_ vmType: String?, replacing current: String?) -> Bool {
-        guard let vmType else { return current != nil }
-        return vmType.lowercased() != "hanalima"
-    }
-
     var reason: String {
         switch self {
         case .hibernate: String(localized: "無線 LAN につないだ仮想マシンは休止できません。")

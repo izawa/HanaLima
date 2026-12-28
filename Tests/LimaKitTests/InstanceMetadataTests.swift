@@ -97,6 +97,7 @@ import Testing
         let a = try vm(root, "a"), b = try vm(root, "b")
         var original = InstanceMetadata(instanceDir: a.dir, note: "base")
         original.group = "lab"
+        original.pendingIsolation = true
         try original.save()
         try FileManager.default.copyItem(at: InstanceMetadata.url(instanceDir: a.dir), to: InstanceMetadata.url(instanceDir: b.dir))
         let records = InstanceMetadata.reconcile([b, a], busy: ["a"])
@@ -104,6 +105,7 @@ import Testing
         #expect(records["b"]?.id != original.id)
         #expect(records["b"]?.parent?.id == original.id)
         #expect(records["b"]?.group == "lab")
+        #expect(records["b"]?.pendingIsolation == true, "the copy has NIC 0 too")
         #expect(InstanceMetadata.load(instanceDir: a.dir) == original, "the busy VM's file is left alone")
         // Once the command is done, a keeps its id and b stays its copy (b sorts first).
         let after = InstanceMetadata.reconcile([b, a])

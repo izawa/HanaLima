@@ -36,7 +36,7 @@ private struct RescueSessionView: View {
             footer
         }
         .navigationTitle(String(localized: "救出起動 · \(session.name)"))
-        .task { if session.vm == nil { session.boot() } }
+        .task { if session.vm == nil { session.boot(usernet: model.rescueUsesUsernet(session.name)) } }
     }
 
     private var stoppedView: some View {
@@ -53,7 +53,7 @@ private struct RescueSessionView: View {
                     .frame(maxWidth: 560)
             }
             HStack {
-                Button("もう一度救出起動") { session.boot() }
+                Button("もう一度救出起動") { session.boot(usernet: model.rescueUsesUsernet(session.name)) }
                 Button("Lima で起動") {
                     model.closeRescueSession()
                     model.start(session.name)
@@ -80,7 +80,11 @@ private struct RescueSessionView: View {
             }
             Text("ゲストの画面のコンソール（tty1）にログインして直します。Lima はユーザーのパスワードをロックしているので、設定タブの「プロビジョニング」の「例から追加…」で「コンソールに自動ログイン（画面・シリアル）」を入れて一度 Lima で起動しておいた仮想マシンでないと、ログインできません。この画面にはクリップボードが届かないので、手で入力します。")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("ここで使えるのは、ディスク、cidata、Lima と同じ MAC アドレスの NIC 1 つ（Lima のユーザーモードネットワーク。インターネットと名前解決は Lima で起動したときと同じ）です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。")
+            Text(model.rescueUsesUsernet(session.name)
+                 ? "NIC 0 は、Lima のユーザーモードネットワークにつながります。インターネットと名前解決は、Lima で起動したときと同じです。"
+                 : "隔離した仮想マシンなので、NIC 0 はどこにもつながりません。ネットワークは使えません。")
+                .font(.caption).foregroundStyle(.secondary)
+            Text("ここで使えるのは、ディスク、cidata、NIC 0 です。追加ディスク、共有フォルダ、HanaLima のネットワーク、ポート転送は付きません。終わったら、ゲストの中で `sudo poweroff` か「電源を切る（要求）」で止めてください。仮想マシンの画面のウインドウを閉じると電源が切れます。HanaLima を終了しても仮想マシンは動き続け、次に開いたときにここに戻ります。")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)

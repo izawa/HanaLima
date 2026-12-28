@@ -24,6 +24,8 @@ final class HostedProcess {
         var helper: URL?
         /// Lima's `cidata.iso`, so cloud-init sees the same instance and does nothing new.
         var cidata = true
+        /// Lima's user-mode network on NIC 0. Off for an isolated VM.
+        var usernet = true
         /// The file in the instance directory that receives the guest's serial console.
         var serialLog = "hanalima-installer-serial.log"
     }
@@ -48,6 +50,7 @@ final class HostedProcess {
         if let iso = options.iso { args += ["--iso", iso.path] }
         if let helper = options.helper { args += ["--helper", helper.path] }
         if !options.cidata { args.append("--no-cidata") }
+        if !options.usernet { args.append("--no-usernet") }
         p.arguments = args
         // limactl (for usernet) must be findable: Finder-launched apps don't carry Homebrew's PATH.
         var env = ProcessInfo.processInfo.environment

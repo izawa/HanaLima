@@ -9,7 +9,7 @@ import LimaKit
 ///
 /// What the guest gets: the disk, `vz-efi`, `vz-identifier` and `cidata.iso` as under Lima, and
 /// NIC 0 on Lima's user-mode network with Lima's MAC address (so DNS and the internet work as
-/// under Lima). Not: additional disks, shared folders, HanaLima networks, port forwarding, the
+/// under Lima), unplugged for an isolated VM. Not: additional disks, shared folders, HanaLima networks, port forwarding, the
 /// guest agent's host.
 @MainActor
 @Observable
@@ -34,11 +34,11 @@ final class RescueSession {
 
     static let serialLog = "hanalima-rescue-serial.log"
 
-    func boot() {
+    func boot(usernet: Bool) {
         guard !isRunning else { return }
         error = nil
         do {
-            vm = try HostedProcess.start(instanceDir: instanceDir, options: .init(cidata: true, serialLog: Self.serialLog),
+            vm = try HostedProcess.start(instanceDir: instanceDir, options: .init(cidata: true, usernet: usernet, serialLog: Self.serialLog),
                                          cpus: cpus, memoryBytes: memoryBytes)
         } catch {
             self.error = error.localizedDescription

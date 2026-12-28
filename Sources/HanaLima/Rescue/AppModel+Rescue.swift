@@ -24,6 +24,12 @@ extension AppModel {
         return nil
     }
 
+    /// Whether a rescue boot of `name` gets NIC 0: only if its next start under Lima would.
+    func rescueUsesUsernet(_ name: String) -> Bool {
+        guard let inst = instance(named: name) else { return false }
+        return inst.usesUsernet && !isIsolationDue(inst)
+    }
+
     /// Opens (or reuses) the rescue session for `name`; the window shows it.
     func beginRescue(_ name: String) -> RescueSession? {
         if let session = rescueSession, session.name == name { return session }

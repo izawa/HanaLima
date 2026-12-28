@@ -15,7 +15,7 @@ import NIOPosix
 /// address on usernet, power it off (development aid).
 ///
 /// `--hosted <dir> --cpus N --memory BYTES [--iso P] [--boot-image P] [--helper P] [--seed P]
-/// [--no-cidata] [--headless] [--serial-log NAME]`: a boot outside Lima on the instance's own
+/// [--no-cidata] [--no-usernet] [--headless] [--serial-log NAME]`: a boot outside Lima on the instance's own
 /// files (the rescue boot, the installer; docs/07), with a window unless headless and the
 /// control socket for HanaLima; exits when the guest stops.
 ///
@@ -208,6 +208,7 @@ struct LimaDriverHanaLima {
             case "--helper": options.helper = URL(fileURLWithPath: try value(arg))
             case "--seed": options.seed = URL(fileURLWithPath: try value(arg))
             case "--no-cidata": options.cidata = false
+            case "--no-usernet": options.usernet = false
             case "--headless": display = false
             case "--serial-log": options.serialLog = try value(arg)
             default: throw DriverError("unknown option \(arg)")

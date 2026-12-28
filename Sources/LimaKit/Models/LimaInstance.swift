@@ -114,6 +114,11 @@ public struct LimaInstance: Codable, Sendable, Hashable, Identifiable {
     /// share `disk`/`vz-efi`/`vz-identifier` and the MAC derivation, so VZ-only features apply to both.
     public var usesVirtualization: Bool { Self.usesVirtualization(vmType: vmType) }
     public var usesHanaLimaDriver: Bool { vmType?.lowercased() == "hanalima" }
+    /// Whether `vmType` leaves HanaLima's driver, also when it was there and is gone: Lima's default is another.
+    public static func leavesHanaLimaDriver(_ vmType: String?, replacing current: String?) -> Bool {
+        guard let vmType else { return current != nil }
+        return vmType.lowercased() != "hanalima"
+    }
     public static func usesVirtualization(vmType: String?) -> Bool {
         ["vz", "hanalima"].contains((vmType ?? "vz").lowercased())
     }

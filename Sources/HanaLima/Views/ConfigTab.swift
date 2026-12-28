@@ -183,8 +183,12 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: conflict.reason)
                 return
             }
-            if let now = model.instance(named: instance.name), now.wirelessOption != nil, now.usesHanaLimaDriver, RadioLimit.refusesDriver(proposed.vmType, replacing: original?.vmType) {
+            if let now = model.instance(named: instance.name), now.wirelessOption != nil, now.usesHanaLimaDriver, LimaInstance.leavesHanaLimaDriver(proposed.vmType, replacing: original?.vmType) {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
+                return
+            }
+            if model.refusesLeavingDriver(instance.name, vmType: proposed.vmType, replacing: original?.vmType, usernet: proposed.usernet) {
+                model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: AppModel.isolatedDriverReason(pending: model.isIsolationPending(instance.name)))
                 return
             }
             model.edit(instance.name, set: pendingExpressions, completion: done)
@@ -230,7 +234,7 @@ private struct ConfigForm: View {
     var body: some View {
         Form {
             Group {
-                HardwareSection(config: $config, original: original, vmType: vmType)
+                HardwareSection(config: $config, original: original, vmType: vmType, isolationPending: model.isIsolationPending(instance.name))
             }
             .disabled(isLocked)
             if config.vmType?.lowercased() == "hanalima" {
@@ -266,6 +270,7 @@ private struct HardwareSection: View {
     @Binding var config: InstanceConfig
     let original: InstanceConfig
     let vmType: String?
+    let isolationPending: Bool
 
     var body: some View {
         Section("ハードウェア") {
@@ -291,7 +296,8 @@ private struct HardwareSection: View {
             if isVZ, AppModel.hasDriver || config.vmType?.lowercased() == "hanalima" {
                 let reasons = [FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID) ? FaultDiskPolicy.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil,
-                               original.vmType?.lowercased() == "hanalima" && original.wireless != nil ? RadioLimit.switchDriver.reason : nil].compactMap(\.self)
+                               original.vmType?.lowercased() == "hanalima" && original.wireless != nil ? RadioLimit.switchDriver.reason : nil,
+                               original.vmType?.lowercased() == "hanalima" && (config.usernet == false || isolationPending) ? AppModel.isolatedDriverReason(pending: isolationPending) : nil].compactMap(\.self)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
                                                        config.vmType = $0
