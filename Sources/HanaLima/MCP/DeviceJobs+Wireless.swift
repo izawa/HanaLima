@@ -90,7 +90,8 @@ extension DeviceJobs {
                 let now = await Self.answer(of: network.id)
                 if let failure {
                     guard let now else { return record("unverified", Self.unverified) }
-                    guard changes.allSatisfy({ change in now.losses.first { $0.direction == change.direction }?.dB == change.dB }) else { throw failure }
+                    // A scenario that started meanwhile keeps the losses it goes back to, and refuses new ones.
+                    guard now.scenario == nil, changes.allSatisfy({ change in now.losses.first { $0.direction == change.direction }?.dB == change.dB }) else { throw failure }
                 }
                 record("done", "set until the network's helper ends (10 minutes after its last VM stops); the user can save it in the app" + Self.silence(now))
             case .run(let draft, let scenario):
@@ -101,10 +102,9 @@ extension DeviceJobs {
                 let now = await Self.answer(of: network.id)
                 // Although the answer got lost it may have started, and even ended. One that is refused leaves no record.
                 if let failure, now?.scenario?.id != scenario.id, await Self.record(of: scenario.id, in: network.id) == nil { throw failure }
-                if failure == nil || now?.scenario?.id == scenario.id {
-                    state.jobs.setNote(jobID, "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s" + Self.silence(now))
-                }
-                await follow(scenario.id, in: network, jobID: jobID)
+                let accepted = "accepted: run \(scenario.id.uuidString.lowercased()), lasts \(WirelessInspection.number(scenario.duration)) s" + Self.silence(now)
+                if failure == nil { state.jobs.setNote(jobID, accepted) }
+                await follow(scenario.id, in: network, jobID: jobID, accepted: failure == nil ? nil : accepted)
             case .stop(let run):
                 guard stillWanted(jobID) else { throw Failure.invalid(Self.withdrawn) }
                 if let failure = await sent({ try await $0.stopScenario(run, in: network.id) }) {
@@ -133,7 +133,9 @@ extension DeviceJobs {
     private static let withdrawn = "cancelled, or HanaLima can't save its MCP state; nothing was changed"
 
     /// Waits for the end of a run and records it. A cancelled job stops the run.
-    private func follow(_ run: UUID, in network: WirelessNetwork, jobID: String) async {
+    /// `accepted` is the note still to give, once the run is seen.
+    private func follow(_ run: UUID, in network: WirelessNetwork, jobID: String, accepted: String?) async {
+        var accepted = accepted
         var silent = 0
         while true {
             if state.jobs.job(jobID)?.cancelRequested == true {
@@ -152,6 +154,10 @@ extension DeviceJobs {
                     result.message = nil
                 }
                 return state.jobs.record(jobID, result)
+            }
+            if answer != nil, let note = accepted {
+                state.jobs.setNote(jobID, note)
+                accepted = nil
             }
             silent = answer == nil ? silent + 1 : 0
             if silent == 10 {
