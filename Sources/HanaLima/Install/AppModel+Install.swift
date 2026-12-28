@@ -11,7 +11,9 @@ extension AppModel {
         isolationTried = isolationTried.filter(isIsolationPending)
         for inst in instances where isIsolationPending(inst.name) && !isBusy(inst.name) {
             let name = inst.name
-            if !inst.usesUsernet {  // `startStream` has removed it
+            // In the VM's own lima.yaml, not just in `_config`, which may change later.
+            let own = try? JSONValue.parseYAML(client.configYAML(of: inst))["vmOpts"]?["hanalima"]?["usernet"]?.boolValue
+            if !inst.usesUsernet, own == false {
                 clearPendingIsolation(name)
             } else if isIsolationDue(inst), isolationTried.insert(name).inserted {
                 // The mark goes when the listing shows NIC 0 gone (above). Tried once per run of the
@@ -35,7 +37,7 @@ extension AppModel {
 
     /// The first boot is over: NIC 0 must be gone before the VM starts again.
     func isIsolationDue(_ inst: LimaInstance) -> Bool {
-        isIsolationPending(inst.name) && inst.usesUsernet && inst.status == .stopped
+        isIsolationPending(inst.name) && inst.status == .stopped
             && !SavedState.exists(instanceDir: inst.instanceDir) && WatchEvent.lastStartFinishedBooting(instanceDir: inst.instanceDir)
     }
 

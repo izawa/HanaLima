@@ -414,7 +414,7 @@
 - 355　文字列　インストーラーの ISO（arm64）を選んでください。 ／ Choose an installer ISO (arm64).
 - 379　文字列　英数字と . _ - が使えます（記号は連続不可、先頭と末尾は英数字）。 ／ Use letters, digits, . _ and - (no consecutive symbols; start and end with a letter or digit).
 - 381　文字列　「…」は既に存在します。 ／ “…” already exists.
-- 427　文字列　パスに「:」「,」「"」、バックスラッシュ、制御文字を含むフォルダは選べません。 ／ A folder whose path contains “:”, “,”, a double quotation mark, a backslash or a control character can’t be chosen.
+- 427　文字列　パスに「:」「,」「"」「{{」、バックスラッシュ、制御文字を含むフォルダは選べません。 ／ A folder whose path contains “:”, “,”, “{{”, a double quotation mark, a backslash or a control character can’t be chosen.
 - 435　文字列　選択 ／ Choose
 - 436　文字列　仮想マシンと共有するフォルダを選んでください。仮想マシンから見えるのは、このフォルダだけになります。 ／ Choose the folder to share with the virtual machine. It will be the only folder the virtual machine can see.
 

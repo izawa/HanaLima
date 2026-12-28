@@ -546,13 +546,13 @@
 
 ## AppModel（Sources/HanaLima/Install/AppModel+Install.swift:4）
 
-- 82　文字列　隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。 ／ The VM can’t be restarted while it is being prepared for isolation. Stop it, and start it once NIC 0 has been removed.
-- 93　文字列　隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。 ／ The virtualization type can’t be changed while the VM is being prepared for isolation (VZ (Lima) can’t leave NIC 0 out).
-- 94　文字列　隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。 ／ The virtualization type of an isolated VM can’t be changed (VZ (Lima) can’t leave NIC 0 out). To change it, first turn NIC 0 on and save.
+- 84　文字列　隔離の準備中は再起動できません。停止して NIC 0 が外れてから、起動してください。 ／ The VM can’t be restarted while it is being prepared for isolation. Stop it, and start it once NIC 0 has been removed.
+- 95　文字列　隔離の準備中は、仮想化方式を変更できません（VZ（Lima）では NIC 0 を外せません）。 ／ The virtualization type can’t be changed while the VM is being prepared for isolation (VZ (Lima) can’t leave NIC 0 out).
+- 96　文字列　隔離した仮想マシンの仮想化方式は変更できません（VZ（Lima）では NIC 0 を外せません）。変更するには、先に NIC 0 を付けて保存してください。 ／ The virtualization type of an isolated VM can’t be changed (VZ (Lima) can’t leave NIC 0 out). To change it, first turn NIC 0 on and save.
 
-## IsolationNotApplied（Sources/HanaLima/Install/AppModel+Install.swift:73）
+## IsolationNotApplied（Sources/HanaLima/Install/AppModel+Install.swift:75）
 
-- 75　文字列　NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。 ／ NIC 0 couldn’t be removed. Check vmOpts.hanalima in Lima’s shared settings (default.yaml and override.yaml in _config).
+- 77　文字列　NIC 0 を外せませんでした。Lima の共通設定（_config の default.yaml と override.yaml）の vmOpts.hanalima を確かめてください。 ／ NIC 0 couldn’t be removed. Check vmOpts.hanalima in Lima’s shared settings (default.yaml and override.yaml in _config).
 
 ## HostedProcess（Sources/HanaLima/Install/HostedProcess.swift:13）
 
@@ -688,10 +688,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:343）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:344）
 
-- 417　文字列　（パス未設定） ／ (no path)
-- 422　文字列　（空のスクリプト） ／ (empty script)
+- 418　文字列　（パス未設定） ／ (no path)
+- 423　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 

@@ -167,7 +167,7 @@ import Testing
     }
 
     @Test(arguments: [("/Users/u/work 1", true), ("/a:b", false), ("/p,~", false), ("/p,\u{301}~", false), ("/a\"b", false),
-                      ("/a\\(b)", false), ("/a\nb", false)])
+                      ("/a\\(b)", false), ("/a\nb", false), ("/a/{{.Name}}", false)])
     func refusesWorkFoldersLimaWouldReadAsMore(path: String, ok: Bool) {
         #expect(CreateOptions.canMountOnly(path) == ok)
     }

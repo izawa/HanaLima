@@ -114,7 +114,9 @@ import Testing
         #expect(unmatched.mounts[0].json["writable"] == nil, "which one Lima means isn't known: left to it")
         c.mounts[1].writable = false
         #expect(c.setExpressions(comparedTo: original)
-            == [#".mounts = [{"location":"~","writable":false},{"location":"/w","writable":false}]"#])
+            == [#".mounts = [{"location":"~"},{"location":"/w","writable":false}]"#])
+        c.mounts[0].location = "/other"
+        #expect(c.mounts[0].json["writable"] == .bool(false), "nothing is known of another folder")
     }
 
     @Test func longBase60ScriptsAreText() throws {

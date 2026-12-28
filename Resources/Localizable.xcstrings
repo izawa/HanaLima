@@ -17016,18 +17016,18 @@
         }
       }
     },
-    "パスに「:」「,」「\"」、バックスラッシュ、制御文字を含むフォルダは選べません。": {
+    "パスに「:」「,」「\"」「{{」、バックスラッシュ、制御文字を含むフォルダは選べません。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A folder whose path contains “:”, “,”, a double quotation mark, a backslash or a control character can’t be chosen."
+            "value": "A folder whose path contains “:”, “,”, “{{”, a double quotation mark, a backslash or a control character can’t be chosen."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "パスに「:」「,」「\"」、バックスラッシュ、制御文字を含むフォルダは選べません。"
+            "value": "パスに「:」「,」「\"」「{{」、バックスラッシュ、制御文字を含むフォルダは選べません。"
           }
         }
       }

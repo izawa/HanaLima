@@ -424,7 +424,7 @@ struct CreateInstanceSheet: View {
     /// Why the folder can't be passed to Lima, or nil.
     private var workFolderError: String? {
         guard let workFolder, !CreateOptions.canMountOnly(workFolder.path) else { return nil }
-        return String(localized: "パスに「:」「,」「\"」、バックスラッシュ、制御文字を含むフォルダは選べません。")
+        return String(localized: "パスに「:」「,」「\"」「{{」、バックスラッシュ、制御文字を含むフォルダは選べません。")
     }
 
     private func chooseWorkFolder() {

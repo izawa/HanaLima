@@ -84,7 +84,7 @@ public struct InstanceConfig: Hashable, Sendable {
             if entry["writable"] == nil {
                 let path = NSString(string: mount.location).expandingTildeInPath
                 let merged = effective?["mounts"]?.arrayValue?.first { $0["location"]?.stringValue == path }
-                mount.setInherited(writable: merged?["writable"]?.boolValue)
+                mount.inherit(writable: merged?["writable"]?.boolValue ?? false)
             }
             return mount
         }
@@ -211,8 +211,9 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
     public var mountPoint: String
     public var writable: Bool
     var extra: [String: JSONValue]
-    /// lima.yaml doesn't say, and which mount of the effective config this is wasn't found out.
-    private var writableIsUnknown = false
+    /// lima.yaml doesn't say whether `location` is writable; Lima uses this. Left unsaid until changed.
+    private var inherited: Inherited?
+    private struct Inherited: Hashable, Sendable { var location: String, writable: Bool }
 
     public init(location: String, mountPoint: String = "", writable: Bool = false) {
         self.location = location
@@ -238,13 +239,13 @@ public struct MountConfig: Hashable, Sendable, Identifiable {
         o["location"] = .string(location)
         if !mountPoint.isEmpty { o["mountPoint"] = .string(mountPoint) }
         // Also when false: Lima takes a missing key from default.yaml's mount of the same folder.
-        if writable || !writableIsUnknown { o["writable"] = .bool(writable) }
+        if inherited != Inherited(location: location, writable: writable) { o["writable"] = .bool(writable) }
         return .object(o)
     }
 
-    mutating func setInherited(writable: Bool?) {
-        self.writable = writable ?? false
-        writableIsUnknown = writable == nil
+    mutating func inherit(writable: Bool) {
+        self.writable = writable
+        inherited = Inherited(location: location, writable: writable)
     }
 
     public static func == (a: Self, b: Self) -> Bool { a.json == b.json }

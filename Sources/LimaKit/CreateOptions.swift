@@ -86,9 +86,10 @@ public struct CreateOptions: Sendable, Hashable {
     }
 
     /// Whether `--mount-only` passes `path` on as it is. Lima ends the path at a colon, splits the
-    /// value as CSV (a comma would share other folders too) and puts it in a yq string.
+    /// value as CSV (a comma would share other folders too), puts it in a yq string and expands
+    /// `{{…}}` in it.
     public static func canMountOnly(_ path: String) -> Bool {
-        !path.unicodeScalars.contains { ":,\"\\".unicodeScalars.contains($0) || $0.properties.generalCategory == .control }
+        !path.utf8.contains("{{".utf8) && !path.unicodeScalars.contains { ":,\"\\".unicodeScalars.contains($0) || $0.properties.generalCategory == .control }
     }
 
     /// Mirrors Lima's `dirnames.ValidateInstName`: alphanumeric runs joined by single
