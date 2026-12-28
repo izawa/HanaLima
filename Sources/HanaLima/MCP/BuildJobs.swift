@@ -3,6 +3,7 @@ import Foundation
 import LimaKit
 import MCPKit
 import NetworkKit
+import WirelessKit
 
 /// The `plan`, `apply` and `delete` tools (docs/14 §2, §4, stage 2): builds new guest-only
 /// networks and VMs from a declaration, and deletes what MCP made. Plans live in memory for
@@ -25,7 +26,7 @@ final class BuildJobs {
         enum Kind {
             /// The record id each VM had when the person was asked: a VM made again under the
             /// same name since is not the one approved.
-            case delete(vms: [String], vmIDs: [String: UUID], networks: [String])
+            case delete(vms: [String], vmIDs: [String: UUID], networks: [String], wireless: [WirelessNetwork])
             case build(spec: TopologySpec, plan: TopologyPlan)
         }
         let jobID: String
@@ -83,7 +84,6 @@ final class BuildJobs {
     }
 
     private func facts() -> PlannerFacts {
-        let macOS27 = if #available(macOS 27, *) { true } else { false }
         return PlannerFacts(
             vms: model.instances.map { inst in
                 let id = model.metadata[inst.name]?.id
@@ -101,7 +101,7 @@ final class BuildJobs {
                              made: .init(fingerprint: entry.fingerprint, madeSettings: entry.settings,
                                          settings: PlannerFacts.Made.settings(of: inst), usernet: inst.usesUsernet,
                                          group: model.metadata[inst.name]?.group, bootstrapPending: entry.bootstrapped != true,
-                                         hasNoShares: inst.hasNoShares),
+                                         hasNoShares: inst.hasNoShares, wireless: RadioSetting(inst.wirelessOption)?.network),
                              hostPorts: ports, nics: nics)
             },
             networks: model.virtualNetworks,
@@ -109,7 +109,11 @@ final class BuildJobs {
             templates: model.templates,
             physicalMemory: Int64(ProcessInfo.processInfo.physicalMemory),
             runningMemory: model.instances.filter(\.isRunning).reduce(0) { $0 + ($1.memory ?? 0) },
-            hasDriver: AppModel.hasDriver, canUseFaultDisks: macOS27 && AppModel.hasDriver)
+            hasDriver: AppModel.hasDriver, canUseCustomDevices: AppModel.hasWireless,
+            // From the disk: `hanalima-wireless` changes them too.
+            wireless: ((try? WirelessNetwork.all().networks) ?? []).map {
+                .init(id: $0.id, name: $0.name, ownedByMCP: state.ownsWireless($0.id), vms: Radios(of: $0.id, among: model.instances).radios.map(\.vm.name))
+            })
     }
 
     // MARK: - apply
@@ -158,6 +162,22 @@ final class BuildJobs {
             record(net.network.name, error)
             if error != nil { return finish(id) }
         }
+        var air = Dictionary(uniqueKeysWithValues: plan.wireless.compactMap { net in net.id.map { (net.name, $0) } })
+        for net in plan.wireless where net.action == .create {
+            if jobs.job(id)?.cancelRequested == true { return finish(id) }
+            jobs.setCurrent(id, net.name)
+            do {
+                guard let tool = AppModel.wirelessTool else { throw Failure.invalid("this build has no helper for Wi-Fi networks") }
+                let made = try await Task.detached { try await tool.create(net.name) }.value
+                state.recordWireless(made.id, job: id)
+                air[net.name] = made.id
+                await model.refreshWirelessNetworks()
+                record(net.name, nil)
+            } catch {
+                record(net.name, DeviceJobs.wirelessMessage(error))
+                return finish(id)
+            }
+        }
         // 2. VMs, stopped. A group that didn't exist is the build's, so a delete can remove it
         //    once it's empty.
         let groupIsNew = plan.group.map { model.groupLayout.index(ofGroup: $0) == nil } ?? false
@@ -170,8 +190,8 @@ final class BuildJobs {
             }
             jobs.setCurrent(id, vm.name)
             if let error = await model.createNow(vm.options, template: vm.template, group: plan.group) {
-                // A limactl error can quote the --set expression, including the script.
-                record(vm.name, vm.bootScriptBytes == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript)")
+                // A limactl error can quote the --set expression, including the script or the passphrase.
+                record(vm.name, vm.bootScriptBytes == nil && vm.wifi == nil ? "create: \(error)" : "create failed (details withheld to protect bootScript and passphrases)")
                 failed.insert(vm.name)
             } else if model.instance(named: vm.name)?.hasNoShares != true {
                 // Never started, nor put in the ledger, which would exempt it from approval.
@@ -181,12 +201,21 @@ final class BuildJobs {
                 func recordMade(settings: String?) {
                     state.recordVM(recordID, name: vm.name, job: id, fingerprint: vm.fingerprint, settings: settings)
                 }
-                // Without its settings until the fault disk is on: a build that ends in between
+                // Without its settings until the fault disk and the radio are on: a build that ends in between
                 // leaves a VM the next plan refuses to call unchanged.
+                if vm.faultDiskGiB != nil || vm.wifi != nil { recordMade(settings: nil) }
                 if let size = vm.faultDiskGiB {
-                    recordMade(settings: nil)
                     do { try await model.changeFaultDiskNow(vm.name, .create(Int64(size) << 30)) } catch {
                         record(vm.name, "add the fault disk: \(DeviceJobs.english(error))")
+                        failed.insert(vm.name)
+                    }
+                }
+                if let wifi = vm.wifi, !failed.contains(vm.name) {
+                    do {
+                        guard let network = air[wifi.network] else { throw WirelessRefusal.noNetwork(wifi.network) }
+                        try await model.changeRadio(of: vm.name, to: network)
+                    } catch {
+                        record(vm.name, "add the radio: \(DeviceJobs.wirelessMessage(error))")
                         failed.insert(vm.name)
                     }
                 }
@@ -195,9 +224,9 @@ final class BuildJobs {
                 if groupIsNew, let group = plan.group, !state.ownsGroup(group), model.groupLayout.index(ofGroup: group) != nil {
                     state.recordGroup(group, job: id)
                 }
-            } else if vm.faultDiskGiB != nil {
-                // Never started without the disk it was declared with.
-                record(vm.name, "add the fault disk: the new VM's record can't be read")
+            } else if vm.faultDiskGiB != nil || vm.wifi != nil {
+                // Never started without what it was declared with.
+                record(vm.name, "add the fault disk or the radio: the new VM's record can't be read")
                 failed.insert(vm.name)
             }
         }
@@ -211,6 +240,10 @@ final class BuildJobs {
             if jobs.job(id)?.cancelRequested == true { return finish(id) }
             if routerFailed && !routers.contains(vm.name) {
                 jobs.record(id, JobTargetResult(target: vm.name, outcome: "skipped", message: "a router failed; not started"))
+                continue
+            }
+            if vm.wifi?.role == .station, plan.vms.contains(where: { failed.contains($0.name) && $0.wifi?.role == .ap && $0.wifi?.network == vm.wifi?.network }) {
+                jobs.record(id, JobTargetResult(target: vm.name, outcome: "skipped", message: "its access point failed; not started"))
                 continue
             }
             jobs.setCurrent(id, vm.name)
@@ -252,6 +285,21 @@ final class BuildJobs {
             jobs.record(id, JobTargetResult(target: "\(vm) l2:\(nic.network)", outcome: "unverified",
                                             message: "no frame from the NIC seen on the switch; a guest that sends nothing looks the same"))
         }
+        // Who is on the air, by what the helper hears.
+        for net in plan.wireless {
+            guard let network = air[net.name] else { continue }
+            let members = plan.vms.filter { passed.contains($0.name) && $0.wifi?.network == net.name }
+            var waiting: [String: String] = [:]
+            for attempt in 0..<60 {
+                if jobs.job(id)?.cancelRequested == true { return finish(id) }
+                waiting = await Self.waiting(members, on: network, among: model.instances)
+                if waiting.isEmpty || attempt == 59 { break }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            for vm in members {
+                jobs.record(id, JobTargetResult(target: "\(vm.name) radio:\(net.name)", outcome: waiting[vm.name] == nil ? "done" : "unverified", message: waiting[vm.name]))
+            }
+        }
         // 5. Traffic, from inside the guests (docs/14 §2.3). A check that didn't pass is
         //    "unverified", not "can't reach": ICMP may be filtered, the site may be down.
         let checkScripts = TopologyVerification.scripts(for: plan)
@@ -279,13 +327,21 @@ final class BuildJobs {
         let checks = jobs.job(id)?.results.filter { $0.target.contains(" ") && !$0.target.contains(" l2:") } ?? []
         let verified = checks.filter { $0.outcome == "done" }.count
         let attached = plan.networks.filter { $0.action == .existing }.count
-        jobs.setNote(id, "built \(plan.networks.count - attached) network(s)" + (attached > 0 ? " and attached to \(attached) existing" : "")
+        jobs.setNote(id, "built \(plan.networks.count + plan.wireless.count - attached) network(s)" + (attached > 0 ? " and attached to \(attached) existing" : "")
             + ", \(plan.vms.count) VM(s); traffic checks verified \(verified) of \(checks.count)"
             + (plan.verifyOutside.map { " (outside: \($0))" } ?? "")
             + (plan.networks.contains { $0.network.mode == .guestOnlyL2 }
                ? "; guestOnlyL2 NICs checked by a frame on the switch only (their addresses are set in the guests)"
                  + (silent.isEmpty ? "" : ", \(silent.count) silent") : ""))
         finish(id)
+    }
+
+    @concurrent private nonisolated static func waiting(_ members: [TopologyPlan.PlannedVM], on network: UUID, among vms: [LimaInstance]) async -> [String: String] {
+        guard let definition = try? WirelessNetwork.load(network), let now = try? WirelessControl.send(.init(), to: network, timeout: 3),
+              let board = try? WirelessBoard(definition, Radios(of: network, among: vms), now: now) else {
+            return Dictionary(uniqueKeysWithValues: members.map { ($0.name, "no answer from the network's helper") })
+        }
+        return DeclaredWiFi.waiting(members, on: board)
     }
 
     private func finish(_ id: String) {
@@ -351,7 +407,7 @@ final class BuildJobs {
 
     func delete(_ arguments: MCPKit.JSONValue) throws -> String {
         guard let object = arguments.objectValue else { throw Failure.invalid("arguments must be an object") }
-        if let unknown = object.keys.first(where: { !["key", "vms", "networks"].contains($0) }) { throw Failure.invalid("unknown argument: \(unknown)") }
+        if let unknown = object.keys.first(where: { !["key", "vms", "networks", "wireless"].contains($0) }) { throw Failure.invalid("unknown argument: \(unknown)") }
         guard let key = object["key"]?.stringValue, !key.isEmpty else { throw Failure.invalid("key is required") }
         if let job = try existing(key: key, tool: "delete", input: arguments) { return JobStore.text(job, detail: false) }
         func names(_ field: String) throws -> [String] {
@@ -362,7 +418,10 @@ final class BuildJobs {
             return list
         }
         let vms = try names("vms"), networks = try names("networks")
-        guard !vms.isEmpty || !networks.isEmpty else { throw Failure.invalid("give vms and/or networks") }
+        let air = try names("wireless").map { name in
+            do { return try WirelessInspection.find(name, among: WirelessNetwork.all().networks) } catch { throw Failure.invalid(DeviceJobs.wirelessMessage(error)) }
+        }
+        guard !vms.isEmpty || !networks.isEmpty || !air.isEmpty else { throw Failure.invalid("give vms, networks and/or wireless") }
         var vmIDs: [String: UUID] = [:]
         for name in vms {
             guard let id = model.metadata[name]?.id, state.ownsVM(id) else { throw Failure.invalid("\(name) was not made through MCP; delete it in the app") }
@@ -373,9 +432,12 @@ final class BuildJobs {
         for name in networks where !state.ownsNetwork(name) {
             throw Failure.invalid("\(name) was not made through MCP; delete it in the app")
         }
-        let summary = "delete " + (vms + networks).joined(separator: " ")
+        for network in air where !state.ownsWireless(network.id) {
+            throw Failure.invalid("\(network.name) was not made through MCP; delete it in the app")
+        }
+        let summary = "delete " + (vms + networks + air.map(\.name)).joined(separator: " ")
         let (job, _) = try state.jobs.submit(key: key, tool: "delete", input: arguments, summary: summary, needsApproval: true)
-        enqueue(ApprovalRequest(jobID: job.id, kind: .delete(vms: vms, vmIDs: vmIDs, networks: networks)))
+        enqueue(ApprovalRequest(jobID: job.id, kind: .delete(vms: vms, vmIDs: vmIDs, networks: networks, wireless: air)))
         return JobStore.text(job, detail: false)
     }
 
@@ -392,8 +454,8 @@ final class BuildJobs {
         awaitingApproval.removeAll { $0.jobID == request.jobID }
         guard (try? state.jobs.approve(request.jobID)) != nil else { return }
         switch request.kind {
-        case .delete(let vms, let vmIDs, let networks):
-            Task { await runDelete(jobID: request.jobID, vms: vms, vmIDs: vmIDs, networks: networks) }
+        case .delete(let vms, let vmIDs, let networks, let wireless):
+            Task { await runDelete(jobID: request.jobID, vms: vms, vmIDs: vmIDs, networks: networks, wireless: wireless) }
         case .build(let spec, let plan):
             // The Mac may have changed while the person decided.
             let now = TopologyPlanner.plan(spec, facts: facts())
@@ -427,7 +489,7 @@ final class BuildJobs {
         }
     }
 
-    private func runDelete(jobID id: String, vms: [String], vmIDs: [String: UUID], networks: [String]) async {
+    private func runDelete(jobID id: String, vms: [String], vmIDs: [String: UUID], networks: [String], wireless: [WirelessNetwork]) async {
         func stopped() -> Bool { state.jobs.job(id)?.cancelRequested == true }
         for name in vms {
             if stopped() { return finish(id) }
@@ -457,6 +519,18 @@ final class BuildJobs {
             }
             state.jobs.record(id, JobTargetResult(target: name, outcome: error == nil ? "done" : "failed", message: error))
         }
+        for network in wireless {
+            if stopped() { return finish(id) }
+            state.jobs.setCurrent(id, network.name)
+            var error: String?
+            do {
+                guard let tool = AppModel.wirelessTool, let client = model.client else { throw Failure.invalid("this build has no helper for Wi-Fi networks") }
+                try await Task.detached { try await tool.delete(network.id) { try await client.list() } }.value
+                state.forgetWireless(network.id)
+            } catch let failure { error = DeviceJobs.wirelessMessage(failure) }
+            state.jobs.record(id, JobTargetResult(target: network.name, outcome: error == nil ? "done" : "failed", message: error))
+        }
+        if !wireless.isEmpty { await model.refreshWirelessNetworks() }
         finish(id)
     }
 }

@@ -151,6 +151,8 @@ public enum ToolCatalog {
             + "A VM's \"bootScript\":\"<sh>\" runs as root at every boot (keep it idempotent and free of secrets). "
             + "A VM's \"provision\":[\"basicTools\",...] adds bundled examples (inspect topic examples); "
             + "\"portForwards\":[{\"guestPort\":80,\"hostPort\":18080}] makes a guest TCP port reachable at the Mac's 127.0.0.1:18080. "
+            + "\"wireless\":[{\"ref\":\"air\",\"ssid\":\"Lab\",\"passphrase\":\"only-for-the-lab\"}] makes a simulated Wi-Fi network; a VM (ubuntu-26.04) joins with "
+            + "\"wifi\":{\"network\":\"air\",\"role\":\"ap\"} (one VM) or \"role\":\"station\". "
             + "\"faultDiskGiB\":2 adds an empty disk that tool fault can make fail. "
             + "A network {\"ref\":\"lab\",\"existing\":\"<name>\"} attaches new VMs to a guest-only network that exists (DHCP only; the user's asks for approval). "
             + "A guestOnly network can narrow DHCP (dhcpStart, dhcpEnd) and name declared VMs in DNS "
@@ -254,7 +256,7 @@ public enum ToolCatalog {
         name: "wireless",
         title: "Change simulated Wi-Fi",
         description: "Change the losses between the VMs of a simulated Wi-Fi network, or run a scenario in which they change over time (a walk between two "
-            + "access points, say), as a job that the user approves in the app. Read `inspect` help wireless first.",
+            + "access points, say), as a job. The user approves it in the app unless the network and all its VMs were made through MCP. Read `inspect` help wireless first.",
         inputSchema: [
             "type": "object",
             "properties": [
@@ -286,6 +288,7 @@ public enum ToolCatalog {
                 "key": ["type": "string"],
                 "vms": ["type": "array", "items": ["type": "string"]],
                 "networks": ["type": "array", "items": ["type": "string"]],
+                "wireless": ["type": "array", "items": ["type": "string"], "description": "Simulated Wi-Fi networks: names or IDs; give their VMs too"],
             ],
             "required": ["key"],
             "additionalProperties": false,

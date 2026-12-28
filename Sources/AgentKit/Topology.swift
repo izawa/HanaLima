@@ -3,6 +3,7 @@ import Foundation
 import LimaKit
 import MCPKit
 import NetworkKit
+import WirelessKit
 
 // The interface between the planner (written to this spec) and the app's `apply` runner.
 // docs/14 §2.2, stage 2: guest-only networks and new VMs only.
@@ -75,14 +76,16 @@ public struct TopologySpec: Equatable, Sendable {
         public var portForwards: [PortForward]
         /// A fault disk of this size from the first boot on (docs/27 chapter 15).
         public var faultDiskGiB: Int?
+        /// Its part in a simulated Wi-Fi network.
+        public var wifi: WiFi?
         public init(ref: String, template: String? = nil, cpus: Int? = nil, memoryGiB: Double? = nil, diskGiB: Double? = nil,
                     usernet: Bool? = nil, bootstrapUsernet: Bool = false, nics: [NIC] = [], gatewayAllow: [String]? = nil,
                     provision: [ProvisionExample.ID] = [], bootScript: String? = nil, portForwards: [PortForward] = [],
-                    faultDiskGiB: Int? = nil) {
+                    faultDiskGiB: Int? = nil, wifi: WiFi? = nil) {
             self.ref = ref; self.template = template; self.cpus = cpus; self.memoryGiB = memoryGiB; self.diskGiB = diskGiB
             self.usernet = usernet; self.bootstrapUsernet = bootstrapUsernet; self.nics = nics; self.gatewayAllow = gatewayAllow
             self.provision = provision; self.bootScript = bootScript; self.portForwards = portForwards
-            self.faultDiskGiB = faultDiskGiB
+            self.faultDiskGiB = faultDiskGiB; self.wifi = wifi
         }
     }
     /// A guest TCP port reachable at the Mac's 127.0.0.1:hostPort.
@@ -101,11 +104,13 @@ public struct TopologySpec: Equatable, Sendable {
     public var verifyOutside: String?
     public var defaults: Defaults
     public var networks: [Network]
+    public var wireless: [Wireless]
     public var vms: [VM]
     public var assumptions: [Assumption]
 
-    public init(group: String? = nil, verifyOutside: String? = nil, defaults: Defaults = .init(), networks: [Network] = [], vms: [VM] = [], assumptions: [Assumption] = []) {
-        self.group = group; self.verifyOutside = verifyOutside; self.defaults = defaults; self.networks = networks; self.vms = vms; self.assumptions = assumptions
+    public init(group: String? = nil, verifyOutside: String? = nil, defaults: Defaults = .init(), networks: [Network] = [], wireless: [Wireless] = [], vms: [VM] = [],
+                assumptions: [Assumption] = []) {
+        self.group = group; self.verifyOutside = verifyOutside; self.defaults = defaults; self.networks = networks; self.wireless = wireless; self.vms = vms; self.assumptions = assumptions
     }
 }
 
@@ -163,10 +168,12 @@ public struct PlannerFacts: Sendable {
         public var bootstrapPending = false
         /// `LimaInstance.hasNoShares`: a VM recorded by an earlier version may share folders.
         public var hasNoShares: Bool
-        public init(fingerprint: String?, madeSettings: String?, settings: String?, usernet: Bool, group: String?, bootstrapPending: Bool, hasNoShares: Bool = true) {
+        /// The simulated Wi-Fi network its radio is in.
+        public var wireless: UUID?
+        public init(fingerprint: String?, madeSettings: String?, settings: String?, usernet: Bool, group: String?, bootstrapPending: Bool, hasNoShares: Bool = true, wireless: UUID? = nil) {
             self.fingerprint = fingerprint; self.madeSettings = madeSettings; self.settings = settings
             self.usernet = usernet; self.group = group; self.bootstrapPending = bootstrapPending
-            self.hasNoShares = hasNoShares
+            self.hasNoShares = hasNoShares; self.wireless = wireless
         }
 
         /// What a person could change on a VM that matters to a build, as Lima reports it: CPUs,
@@ -181,12 +188,23 @@ public struct PlannerFacts: Sendable {
                          config["additionalDisks"]?.jsonText ?? "[]"]
             // Only when there is one, so the hashes recorded before fault disks stay valid.
             if let disk = inst.faultDiskID { parts.append(disk.uuidString) }
+            if let radio = inst.wirelessOption { parts.append("wireless=\(radio.jsonText)") }
             if let board = inst.boardID { parts.append("board=\(board.uuidString)") }
             return SHA256.hash(data: Data(parts.joined(separator: "\u{1}").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         }
     }
+    /// A simulated Wi-Fi network.
+    public struct ExistingWireless: Sendable, Equatable {
+        public var id: UUID
+        public var name: String
+        public var ownedByMCP: Bool
+        /// The VMs with a radio in it.
+        public var vms: [String]
+        public init(id: UUID, name: String, ownedByMCP: Bool, vms: [String]) { self.id = id; self.name = name; self.ownedByMCP = ownedByMCP; self.vms = vms }
+    }
     public var vms: [ExistingVM]
     public var networks: [VirtualNetwork]
+    public var wireless: [ExistingWireless]
     /// Names of networks in the MCP ledger.
     public var ownedNetworks: Set<String>
     public var templates: [LimaTemplate]
@@ -194,13 +212,13 @@ public struct PlannerFacts: Sendable {
     /// Memory of the VMs running now.
     public var runningMemory: Int64
     public var hasDriver: Bool
-    /// macOS 27 and HanaLima's driver.
-    public var canUseFaultDisks: Bool
+    /// macOS 27 and HanaLima's driver: fault disks and simulated Wi-Fi.
+    public var canUseCustomDevices: Bool
     public init(vms: [ExistingVM], networks: [VirtualNetwork], ownedNetworks: Set<String>, templates: [LimaTemplate],
-                physicalMemory: Int64, runningMemory: Int64, hasDriver: Bool, canUseFaultDisks: Bool = false) {
+                physicalMemory: Int64, runningMemory: Int64, hasDriver: Bool, canUseCustomDevices: Bool = false, wireless: [ExistingWireless] = []) {
         self.vms = vms; self.networks = networks; self.ownedNetworks = ownedNetworks; self.templates = templates
         self.physicalMemory = physicalMemory; self.runningMemory = runningMemory; self.hasDriver = hasDriver
-        self.canUseFaultDisks = canUseFaultDisks
+        self.canUseCustomDevices = canUseCustomDevices; self.wireless = wireless
     }
 }
 
@@ -215,6 +233,13 @@ public struct TopologyPlan: Equatable, Sendable {
         public var network: VirtualNetwork
         /// An existing network the user made (attaching to it needs their approval).
         public var theUsers = false
+    }
+    public struct PlannedWireless: Equatable, Sendable {
+        public var action: Action
+        public var name: String
+        public var ssid: String
+        /// Nil until it is made.
+        public var id: UUID?
     }
     /// Whether `network` is planned as guestOnlyL2 (nothing leased; checked by its switch).
     public func isL2(_ network: String) -> Bool {
@@ -238,7 +263,9 @@ public struct TopologyPlan: Equatable, Sendable {
         public var portForwards: [TopologySpec.PortForward] = []
         /// Added between create and the first start.
         public var faultDiskGiB: Int?
-        /// What the VM is made from (template, sizes, every set expression, the bootstrap, the fault disk): the
+        /// Its radio is added between create and the first start.
+        public var wifi: TopologySpec.WiFi?
+        /// What the VM is made from (template, sizes, every set expression, the bootstrap, the fault disk, the Wi-Fi network): the
         /// ledger keeps it, and an existing VM is reused only for the same fingerprint.
         public var fingerprint: String
     }
@@ -249,7 +276,8 @@ public struct TopologyPlan: Equatable, Sendable {
     }
 
     public var networks: [PlannedNetwork]
-    /// In start order: routers first, then the rest in declaration order.
+    public var wireless: [PlannedWireless] = []
+    /// In start order: routers first, then access points, then the rest in declaration order.
     public var vms: [PlannedVM]
     public var group: String?
     public var verifyOutside: String?

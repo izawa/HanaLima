@@ -59,7 +59,7 @@ import WirelessKit
     }
 
     @Test func showsWhoIsOnTheAir() throws {
-        #expect(WirelessInspection(network, try radios()).row == "cafe\t\(network.id.uuidString.lowercased())\t50\tap,off,phone")
+        #expect(WirelessInspection(network, try radios()).row(isMCPs: true) == "cafe\t\(network.id.uuidString.lowercased())\tmcp\t50\tap,off,phone")
         let rows = try text(.state, now: answer())
         #expect(rows.contains("helper\tanswers") && rows.contains("scenario\tnone running"))
         #expect(rows.contains("ap\tup\tap\t-\t2412\t802.11n\t20\t-") && rows.contains("ap\tup\tap\t-\t5180\t802.11ax\t80\t-"))

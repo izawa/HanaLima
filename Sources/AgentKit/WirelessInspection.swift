@@ -47,10 +47,10 @@ public struct WirelessInspection: Sendable {
 
     // MARK: - The list, without `ids`
 
-    public static let header = "network\tid\tdefault_dB\tvms"
-    public var row: String {
+    public static let header = "network\tid\tmadeBy\tdefault_dB\tvms"
+    public func row(isMCPs: Bool) -> String {
         let vms = radios.radios.map(\.vm.name)
-        return [network.name, Self.id(network.id), Self.number(network.defaultLoss), vms.isEmpty ? "-" : vms.joined(separator: ",")].joined(separator: "\t")
+        return [network.name, Self.id(network.id), isMCPs ? "mcp" : "user", Self.number(network.defaultLoss), vms.isEmpty ? "-" : vms.joined(separator: ",")].joined(separator: "\t")
     }
 
     // MARK: - One network

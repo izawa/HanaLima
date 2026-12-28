@@ -76,6 +76,12 @@ public enum TopologyVerification {
                 }
             }
         }
+        // Bound to the radio: a VM may have wires too. DHCP can come a moment after the connection.
+        for vm in plan.vms where vm.wifi?.role == .station {
+            let address = DeclaredWiFi.accessPointAddress
+            probe(vm.name, "wifi", "\(vm.name) → access point \(address)",
+                  command: "sh -c \(ShellWord.quoted("n=0; until ping -c 1 -W 1 -I wlan0 \(address); do n=$((n+1)); [ $n -lt 20 ] || exit 1; sleep 1; done"))", reason: "no reply")
+        }
         return scripts
     }
 

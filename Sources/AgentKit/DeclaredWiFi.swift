@@ -1,0 +1,144 @@
+import Foundation
+import LimaKit
+import MCPKit
+import NetworkKit
+import WirelessKit
+
+// Simulated Wi-Fi (docs/35) in a declaration (docs/14 §12): a network with one access point and its
+// stations, set up in the guests by the two bundled examples.
+
+extension TopologySpec {
+    /// A new simulated Wi-Fi network. What both ends must agree on belongs to it, not to its VMs.
+    public struct Wireless: Equatable, Sendable {
+        public var ref: String
+        public var ssid: String
+        /// Never in a plan's text, a job or a message.
+        public var passphrase: String
+        public init(ref: String, ssid: String, passphrase: String) { self.ref = ref; self.ssid = ssid; self.passphrase = passphrase }
+    }
+
+    /// A VM's part in one. What isn't given stays as the example has it.
+    public struct WiFi: Equatable, Sendable {
+        public enum Role: String, Sendable { case ap, station }
+        public var network: String
+        public var role: Role
+        /// By the declaration's keys; only `Setting.all` of the role.
+        public var settings: [String: String]
+        public init(network: String, role: Role, settings: [String: String] = [:]) { self.network = network; self.role = role; self.settings = settings }
+
+        /// A key of `wifi` and the shell variable of the example that it sets.
+        struct Setting {
+            var key: String, variable: String, role: Role
+            var kind: Kind
+            enum Kind { case choice([String]), number(ClosedRange<Int>), onOff }
+
+            static let all: [Setting] = [
+                .init(key: "band24", variable: "BAND24", role: .ap, kind: .choice(["off", "b", "g", "n", "ax"])),
+                .init(key: "band5", variable: "BAND5", role: .ap, kind: .choice(["off", "a", "n", "ac", "ax"])),
+                .init(key: "channel24", variable: "CHANNEL24", role: .ap, kind: .number(1...13)),
+                .init(key: "bands", variable: "BANDS", role: .station, kind: .choice(["both", "2.4", "5"])),
+                .init(key: "maxStandard", variable: "MAX_STANDARD", role: .station, kind: .choice(["g", "n", "ax"])),
+                .init(key: "roaming", variable: "ROAMING", role: .station, kind: .onOff),
+                .init(key: "scanInterval", variable: "SCAN_INTERVAL", role: .station, kind: .number(1...300)),
+            ]
+
+            /// The variable's value, or what was expected.
+            func value(_ json: MCPKit.JSONValue) -> (value: String?, expected: String) {
+                switch kind {
+                case .choice(let choices): (json.stringValue.flatMap { choices.contains($0) ? $0 : nil }, "one of the strings " + choices.joined(separator: ", "))
+                case .number(let range): (json.intValue.flatMap { range.contains($0) ? "\($0)" : nil }, "an integer from \(range.lowerBound) to \(range.upperBound)")
+                case .onOff: (json.boolValue.map { $0 ? "on" : "off" }, "a boolean")
+                }
+            }
+        }
+
+        /// The bands an access point is on the air in.
+        public var bandCount: Int { ["band24", "band5"].filter { settings[$0] != "off" }.count }
+    }
+}
+
+public enum DeclaredWiFi {
+    static let keys = Set(["network", "role"] + TopologySpec.WiFi.Setting.all.map(\.key))
+    /// The example's, whose access point hands out addresses in it.
+    static let accessPointAddress = "10.77.0.1"
+    static let subnet = IPv4Subnet(containing: IPv4(accessPointAddress)!, prefixLength: 24)
+    /// What the examples are written for: `TemplateCatalog.distribution` knows no versions.
+    static let template = "ubuntu-26.04"
+
+    /// `problem` gets a key and what was expected there.
+    static func decode(_ object: [String: MCPKit.JSONValue], problem: (String, String) -> Void) -> TopologySpec.WiFi {
+        guard let role = object["role"]?.stringValue.flatMap(TopologySpec.WiFi.Role.init(rawValue:)) else {
+            problem("role", "Expected ap or station")
+            return .init(network: "", role: .station)
+        }
+        var wifi = TopologySpec.WiFi(network: object["network"]?.stringValue ?? "", role: role)
+        if wifi.network.isEmpty { problem("network", "Expected the ref of an entry in wireless") }
+        for setting in TopologySpec.WiFi.Setting.all {
+            guard let json = object[setting.key] else { continue }
+            guard setting.role == role else { problem(setting.key, "Only for role \(setting.role.rawValue)"); continue }
+            let (value, expected) = setting.value(json)
+            if let value { wifi.settings[setting.key] = value } else { problem(setting.key, "Expected \(expected)") }
+        }
+        return wifi
+    }
+
+    /// What is wrong with the declaration by itself.
+    static func problems(_ spec: TopologySpec) -> [PlanProblem] {
+        var problems: [PlanProblem] = []
+        func problem(_ path: String, _ message: String, _ alternative: String? = nil, code: String = "INVALID") {
+            problems.append(.init(code: code, path: path, message: message, alternative: alternative))
+        }
+        if spec.wireless.count > 4 { problem("/wireless", "At most 4 wireless networks are supported") }
+        for (i, network) in spec.wireless.enumerated() {
+            let path = "/wireless/\(i)"
+            // Read by a shell, hostapd and wpa_supplicant, which each quote in their own way.
+            if network.ssid.wholeMatch(of: /[A-Za-z0-9._-]{1,32}/) == nil { problem(path + "/ssid", "Expected 1–32 ASCII letters, digits, dots, underscores or hyphens") }
+            if network.passphrase.wholeMatch(of: /[A-Za-z0-9._-]{8,63}/) == nil { problem(path + "/passphrase", "Expected 8–63 ASCII letters, digits, dots, underscores or hyphens") }
+            if spec.wireless.prefix(i).contains(where: { $0.ref == network.ref }) { problem(path + "/ref", "Duplicate wireless ref") }
+            let accessPoints = spec.vms.filter { $0.wifi?.network == network.ref && $0.wifi?.role == .ap }
+            if accessPoints.isEmpty { problem(path, "No VM is its access point", "give one VM wifi {network: \(network.ref), role: ap}") }
+            if accessPoints.count > 1 { problem(path, "Only one access point per wireless network can be declared for now", "one ap; the user can add others in the app", code: "UNSUPPORTED") }
+        }
+        for (i, vm) in spec.vms.enumerated() {
+            guard let wifi = vm.wifi else { continue }
+            let path = "/vms/\(i)"
+            if !spec.wireless.contains(where: { $0.ref == wifi.network }) { problem(path + "/wifi/network", "Unknown wireless ref: \(wifi.network)") }
+            if wifi.role == .ap && wifi.bandCount == 0 { problem(path + "/wifi", "band24 and band5 are both off") }
+            if vm.gatewayAllow != nil {
+                problem(path + "/gateway", "The gateway example would serve the Wi-Fi interface too", "another VM as the gateway", code: "UNSUPPORTED")
+            }
+        }
+        return problems
+    }
+
+    /// The example's entries with the declared settings in its file.
+    static func entries(_ wifi: TopologySpec.WiFi, in network: TopologySpec.Wireless) -> [ProvisionConfig] {
+        var values = ["SSID": network.ssid, "PASSWORD": network.passphrase]
+        for setting in TopologySpec.WiFi.Setting.all { values[setting.variable] = wifi.settings[setting.key] }
+        return ProvisionExamples.example(wifi.role == .ap ? .wifiAccessPoint : .wifiStation).entries.map { original in
+            guard original.mode == .data else { return original }
+            var entry = original
+            entry.content = original.content.components(separatedBy: "\n").map { line in
+                line.firstIndex(of: "=").flatMap { values[String(line[..<$0])] }.map { "\(line.prefix { $0 != "=" })=\"\($0)\"" } ?? line
+            }.joined(separator: "\n")
+            return entry
+        }
+    }
+
+    /// Why the VMs of a plan aren't on the air as declared yet, by name.
+    public static func waiting(_ vms: [TopologyPlan.PlannedVM], on board: WirelessBoard) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: vms.compactMap { vm in
+            guard let wifi = vm.wifi else { return nil }
+            switch wifi.role {
+            case .ap:
+                let bands = board.accessPoints.filter { $0.name == vm.name }.count
+                return bands >= wifi.bandCount ? nil : (vm.name, "access point on the air in \(bands) of \(wifi.bandCount) bands")
+            case .station:
+                let joined = board.clients.contains { client in
+                    client.name == vm.name && client.state == .connected && board.accessPoints.contains { $0.address == client.accessPoint }
+                }
+                return joined ? nil : (vm.name, "not connected to the access point")
+            }
+        })
+    }
+}

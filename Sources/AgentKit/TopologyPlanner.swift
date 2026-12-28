@@ -14,6 +14,22 @@ public enum TopologyPlanner {
         if let group = spec.group, !validName(group, limit: 40) {
             problem("INVALID", "/group", "Group must start with a lowercase letter and contain 1–40 lowercase letters, digits or hyphens, with no trailing hyphen")
         }
+        for (i, declared) in spec.wireless.enumerated() {
+            let path = "/wireless/\(i)/ref"
+            if !validName(declared.ref, limit: 24) {
+                problem("INVALID", path, "Wireless name must start with a lowercase letter and contain 1–24 lowercase letters, digits or hyphens, with no trailing hyphen")
+            }
+            let existing = facts.wireless.first { $0.name == declared.ref }
+            if let existing, !existing.ownedByMCP {
+                problem("CONFLICT", path, "name taken", freeName(declared.ref, avoiding: Set(facts.wireless.map(\.name) + spec.wireless.map(\.ref)), limit: 24))
+            }
+            // Another VM in it might be a second access point.
+            let others = existing.map { $0.vms.filter { name in !spec.vms.contains { $0.ref == name && $0.wifi?.network == declared.ref } } } ?? []
+            if existing?.ownedByMCP == true, !others.isEmpty {
+                problem("CONFLICT", path, "\(declared.ref) exists with other VMs (\(others.joined(separator: ", "))); MCP doesn't change existing networks", "another ref")
+            }
+            result.wireless.append(.init(action: existing == nil ? .create : .unchanged, name: declared.ref, ssid: declared.ssid, id: existing?.id))
+        }
         var vmNames = Set<String>(), networkNames = Set<String>()
         for (i, network) in spec.networks.enumerated() {
             if !validName(network.ref, limit: 24) {
@@ -52,7 +68,7 @@ public enum TopologyPlanner {
             result.filled.append("template[\(vm.ref)]=\(pinned)")
             let usernet = vm.usernet ?? spec.defaults.usernet ?? true
             // An existing VM's too: the driver would refuse to start it.
-            if vm.faultDiskGiB != nil && !facts.canUseFaultDisks {
+            if vm.faultDiskGiB != nil && !facts.canUseCustomDevices {
                 problem("UNSUPPORTED", path + "/faultDiskGiB", "Fault disks need macOS 27 and the HanaLima driver", "leave faultDiskGiB out")
             }
             if action == .create {
@@ -67,6 +83,12 @@ public enum TopologyPlanner {
                 if vm.gatewayAllow != nil && !usernet {
                     problem("UNSUPPORTED", path + "/gateway", "A gateway requires usernet for its way out in stage 2", "set usernet: true")
                 }
+            }
+            if vm.wifi != nil && !facts.canUseCustomDevices {
+                problem("UNSUPPORTED", path + "/wifi", "Simulated Wi-Fi needs macOS 27 and the HanaLima driver", "leave wifi out")
+            }
+            if vm.wifi != nil && pinned != DeclaredWiFi.template {
+                problem("UNSUPPORTED", path + "/template", "wifi is set up by examples written for \(DeclaredWiFi.template), not \(pinned)", DeclaredWiFi.template)
             }
             if usernet && vm.bootstrapUsernet { problem("INVALID", path + "/bootstrapUsernet", "bootstrapUsernet requires usernet: false") }
             var attached = Set<String>()
@@ -109,6 +131,10 @@ public enum TopologyPlanner {
                     result.approvals.append("\(id.rawValue) on \(vm.ref): \(approval)")
                 }
             }
+            if vm.wifi != nil, action == .create, !usernet, !vm.bootstrapUsernet, !routedOut {
+                problem("UNSUPPORTED", path + "/bootstrapUsernet", "wifi downloads packages on the first boot, and this VM has no NIC 0 or gateway router",
+                        "set bootstrapUsernet: true (first boot with NIC 0, then removed)")
+            }
             // Before the template's rules and Lima's automatic ones: the first rule that matches applies.
             if !vm.portForwards.isEmpty {
                 let rules = vm.portForwards.map {
@@ -121,7 +147,9 @@ public enum TopologyPlanner {
                     problem("CONFLICT", path + "/portForwards/\(j)/hostPort", "Host port \(forward.hostPort) is forwarded for \(other.name) already")
                 }
             }
-            let entries = DeclaredProvisioning.entries(vm.provision, gatewayAllow: vm.gatewayAllow, bootScript: vm.bootScript)
+            let air = vm.wifi.flatMap { wifi in spec.wireless.first { $0.ref == wifi.network } }
+            let wifiEntries = vm.wifi.flatMap { wifi in air.map { DeclaredWiFi.entries(wifi, in: $0) } } ?? []
+            let entries = DeclaredProvisioning.entries(vm.provision, gatewayAllow: vm.gatewayAllow, wifi: wifiEntries, bootScript: vm.bootScript)
             // The fingerprint hashes the JSON text, as it did before yqText, so ledgers stay valid;
             // not for text yq altered then, whose VM must not pass for the one declared now.
             var hashed = expressions
@@ -131,6 +159,8 @@ public enum TopologyPlanner {
                 let altered = ((vm.gatewayAllow ?? []) + [vm.bootScript].compactMap { $0 }).contains(where: Self.wasAlteredByYq)
                 hashed.append(".provision += " + (altered ? provision.yqText : provision.jsonText))
             }
+            // Only when there is one, so the hashes in ledgers from before stay valid.
+            if let air { hashed.append("wireless=\(air.ref)") }
             let memory = vm.memoryGiB ?? spec.defaults.memoryGiB
             let bytes = (memory ?? 4) * 1_073_741_824
             let memoryBytes = bytes.isFinite && bytes >= 0 && bytes < Double(Int64.max) ? Int64(bytes) : 0
@@ -149,10 +179,14 @@ public enum TopologyPlanner {
                         : "\(vm.ref) exists (made through MCP) but \(difference); MCP doesn't change existing VMs",
                         "delete \(vm.ref) with the delete tool and plan again, or declare it as it was made")
             }
+            // The same settings, but its network was deleted by hand, say.
+            else if let existing, existing.ownedByMCP, let air, existing.made?.wireless != facts.wireless.first(where: { $0.name == air.ref && $0.ownedByMCP })?.id {
+                problem("CONFLICT", path + "/wifi", "\(vm.ref) exists, but its radio isn't in \(air.ref) (deleted, renamed or made again?)", "delete \(vm.ref) with the delete tool and plan again")
+            }
             result.vms.append(.init(action: action, name: vm.ref, options: options, template: pinned,
                                     bootstrapUsernet: vm.bootstrapUsernet, nics: nics, memoryBytes: memoryBytes,
                                     hasGateway: vm.gatewayAllow != nil, provision: vm.provision, bootScriptBytes: vm.bootScript?.utf8.count,
-                                    portForwards: vm.portForwards, faultDiskGiB: vm.faultDiskGiB, fingerprint: fingerprint))
+                                    portForwards: vm.portForwards, faultDiskGiB: vm.faultDiskGiB, wifi: vm.wifi, fingerprint: fingerprint))
         }
         let declaredSubnets = spec.networks.compactMap { IPv4Subnet(cidr: $0.cidr) }
         for (i, declaration) in spec.networks.enumerated() {
@@ -312,6 +346,12 @@ public enum TopologyPlanner {
             }
             result.networks.append(.init(action: owned ? .unchanged : .create, network: network))
         }
+        for (i, vm) in spec.vms.enumerated() where vm.wifi != nil {
+            let nics = Set(result.vms[i].nics.map(\.network))
+            if let net = result.networks.first(where: { nics.contains($0.network.name) && $0.network.subnet?.overlaps(DeclaredWiFi.subnet) == true }) {
+                problem("CONFLICT", "/vms/\(i)/nics", "\(net.network.name) overlaps \(DeclaredWiFi.subnet), which the access point hands out", "a network with another cidr")
+            }
+        }
         // verifyOutside answered by an alias (declared, or on a network attached to) on a network
         // of a VM that checks it would reach a VM and pass without ever leaving.
         let routed = Set(result.networks.filter { $0.network.routerAddress != nil }.map(\.network.name))
@@ -322,7 +362,8 @@ public enum TopologyPlanner {
                     "a host outside")
         }
         let routers = Set(spec.networks.compactMap(\.router))
-        result.vms = result.vms.filter { routers.contains($0.name) } + result.vms.filter { !routers.contains($0.name) }
+        let order = { (vm: TopologyPlan.PlannedVM) in routers.contains(vm.name) ? 0 : vm.wifi?.role == .ap ? 1 : 2 }
+        result.vms = (0...2).flatMap { place in result.vms.filter { order($0) == place } }
         let memory = result.vms.filter { $0.action == .create }.reduce(Double(facts.runningMemory)) { $0 + Double($1.memoryBytes) }
         if memory > Double(facts.physicalMemory) {
             result.approvals.append("memory: \(memory / 1_073_741_824) GiB exceeds the Mac's \(Double(facts.physicalMemory) / 1_073_741_824) GiB")
@@ -383,10 +424,10 @@ public enum TopologyPlanner {
                                    bootstrapUsernet: Bool, group: String?) -> String? {
         guard let made else { return "its settings can't be read" }
         guard let recorded = made.fingerprint else { return "has no record of a declaration it was made from (a copy, or made before that was recorded)" }
-        guard recorded == fingerprint else { return "was made from a different declaration (template, sizes, NICs, NIC 0, provisioning or fault disk)" }
+        guard recorded == fingerprint else { return "was made from a different declaration (template, sizes, NICs, NIC 0, provisioning, fault disk or Wi-Fi)" }
         // The same declaration: has anyone changed the VM since?
         guard let before = made.madeSettings, let now = made.settings else { return "its settings can't be compared with how it was made" }
-        if before != now { return "was changed since it was made (CPUs, memory, disks, driver, NICs, shares or provisioning)" }
+        if before != now { return "was changed since it was made (CPUs, memory, disks, driver, NICs, radio, shares or provisioning)" }
         guard made.hasNoShares else { return "shares Mac folders" }
         if made.group?.lowercased() != group?.lowercased() { return "is in group \(made.group ?? "none"), declared \(group ?? "none")" }
         // A bootstrap VM keeps NIC 0 until its first boot is done (apply finishes that).

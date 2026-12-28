@@ -25,6 +25,9 @@ extension TopologyPlan {
             }
             lines.append(row(entry.action.rawValue, n.name, detail))
         }
+        for entry in wireless {
+            lines.append(row(entry.action.rawValue, entry.name, "wireless ssid=\(entry.ssid) addresses=\(DeclaredWiFi.subnet) from the access point"))
+        }
         let l2 = Set(networks.filter { $0.network.mode == .guestOnlyL2 }.map(\.network.name))
         for vm in vms {
             var detail = vm.template
@@ -40,6 +43,9 @@ extension TopologyPlan {
             if !vm.provision.isEmpty { detail += " provision=" + vm.provision.map(\.rawValue).joined(separator: ",") }
             if let bytes = vm.bootScriptBytes { detail += " bootScript=\(bytes)B" }
             if let size = vm.faultDiskGiB { detail += " faultDisk=\(size)GiB" }
+            if let wifi = vm.wifi {
+                detail += " wifi=" + ([wifi.network, wifi.role.rawValue] + wifi.settings.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }).joined(separator: ":")
+            }
             lines.append(row(vm.action.rawValue, vm.name, detail))
         }
         lines.append(row("order", vms.map(\.name).joined(separator: " → ")))
@@ -58,6 +64,7 @@ extension TopologyPlan {
             lines.append(row("verify", "config, boot, DHCP lease, traffic (outside: \(verifyOutside ?? "not checked; give verifyOutside"))"
                              + (l2.isEmpty ? "" : "; guestOnlyL2: connection only")))
         }
+        if !wireless.isEmpty { lines.append(row("verify", "Wi-Fi: access point on the air, stations connected, ping over wlan0")) }
         return lines.joined(separator: "\n")
     }
 
@@ -93,9 +100,14 @@ extension TopologyPlan {
                 ])
             ]
             if let size = vm.faultDiskGiB { value["faultDiskGiB"] = .int(size) }
+            // Its settings are in the set expressions.
+            if let wifi = vm.wifi { value["wifi"] = .string("\(wifi.network) \(wifi.role.rawValue)") }
             return .object(value)
         }
-        let value = LimaKit.JSONValue.object(["group": group.map(LimaKit.JSONValue.string) ?? .null,
+        let wirelessValues: [LimaKit.JSONValue] = wireless.map {
+            .object(["action": .string($0.action.rawValue), "name": .string($0.name), "id": $0.id.map { .string($0.uuidString) } ?? .null])
+        }
+        let value = LimaKit.JSONValue.object(["wireless": .array(wirelessValues), "group": group.map(LimaKit.JSONValue.string) ?? .null,
                                               "verifyOutside": verifyOutside.map(LimaKit.JSONValue.string) ?? .null,
                                               "networks": .array(networkValues), "vms": .array(vmValues)])
         return SHA256.hash(data: Data(value.jsonText.utf8)).map { String(format: "%02x", $0) }.joined()

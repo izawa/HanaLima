@@ -27,12 +27,15 @@ public final class AgentState {
         var networks: [String: LedgerNetwork]
         /// Groups a build made (optional: files written before groups were recorded).
         var groups: [String: LedgerNetwork]?
+        /// Simulated Wi-Fi networks, by ID: their names can change (optional likewise).
+        var wireless: [UUID: LedgerNetwork]?
     }
 
     public let jobs: JobStore
     private var vms: [UUID: LedgerVM]
     private var networks: [String: LedgerNetwork]
     private var groups: [String: LedgerNetwork]
+    private var wireless: [UUID: LedgerNetwork]
     private let url: URL?
     private var observers: [@MainActor () -> Void] = []
     /// The last error writing the file; the tools refuse to change anything while it is set.
@@ -46,6 +49,7 @@ public final class AgentState {
         vms = file?.vms ?? [:]
         networks = file?.networks ?? [:]
         groups = file?.groups ?? [:]
+        wireless = file?.wireless ?? [:]
         jobs.onChange = { [weak self] in self?.changed() }
     }
 
@@ -70,6 +74,11 @@ public final class AgentState {
     public func recordGroup(_ name: String, job: String) { groups[name] = LedgerNetwork(job: job); changed() }
     public func forgetGroup(_ name: String) { groups[name] = nil; changed() }
 
+    public func ownsWireless(_ id: UUID) -> Bool { wireless[id] != nil }
+    public var ownedWireless: Set<UUID> { Set(wireless.keys) }
+    public func recordWireless(_ id: UUID, job: String) { wireless[id] = LedgerNetwork(job: job); changed() }
+    public func forgetWireless(_ id: UUID) { wireless[id] = nil; changed() }
+
     private func changed() {
         save()
         for observer in observers { observer() }
@@ -77,7 +86,7 @@ public final class AgentState {
 
     private func save() {
         guard let url else { return }
-        let file = File(nextJobID: jobs.nextID, jobs: jobs.jobs, vms: vms, networks: networks, groups: groups)
+        let file = File(nextJobID: jobs.nextID, jobs: jobs.jobs, vms: vms, networks: networks, groups: groups, wireless: wireless)
         do {
             let data = try JSONEncoder.iso.encode(file)
             let temp = url.appendingPathExtension("tmp")

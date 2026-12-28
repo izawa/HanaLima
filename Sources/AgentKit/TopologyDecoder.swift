@@ -6,7 +6,7 @@ import NetworkKit
 extension TopologySpec {
     public static func decode(_ json: MCPKit.JSONValue) -> (spec: TopologySpec?, problems: [PlanProblem]) {
         let reader = DeclarationReader()
-        let root = reader.object(json, at: "", keys: ["group", "verifyOutside", "defaults", "networks", "vms", "assumptions"])
+        let root = reader.object(json, at: "", keys: ["group", "verifyOutside", "defaults", "networks", "wireless", "vms", "assumptions"])
         let d = root["defaults"].map {
             reader.object($0, at: "/defaults", keys: ["template", "cpus", "memoryGiB", "diskGiB", "usernet"])
         } ?? [:]
@@ -33,10 +33,16 @@ extension TopologySpec {
                            dhcpStart: reader.string(o, "dhcpStart", at: path), dhcpEnd: reader.string(o, "dhcpEnd", at: path),
                            dnsAliases: aliases)
         }
+        let wireless: [Wireless] = reader.array(root, "wireless", at: "").enumerated().map { i, value in
+            let path = "/wireless/\(i)"
+            let o = reader.object(value, at: path, keys: ["ref", "ssid", "passphrase"])
+            return Wireless(ref: reader.string(o, "ref", at: path, required: true) ?? "", ssid: reader.string(o, "ssid", at: path, required: true) ?? "",
+                            passphrase: reader.string(o, "passphrase", at: path, required: true) ?? "")
+        }
         let vms: [VM] = reader.array(root, "vms", at: "").enumerated().map { i, value in
             let path = "/vms/\(i)"
             let o = reader.object(value, at: path, keys: ["ref", "template", "cpus", "memoryGiB", "diskGiB",
-                                                         "usernet", "bootstrapUsernet", "nics", "gateway", "provision", "bootScript", "portForwards", "faultDiskGiB"])
+                                                         "usernet", "bootstrapUsernet", "nics", "gateway", "provision", "bootScript", "portForwards", "faultDiskGiB", "wifi"])
             let nics: [NIC] = reader.array(o, "nics", at: path).enumerated().map { j, value in
                 let p = path + "/nics/\(j)"
                 let nic = reader.object(value, at: p, keys: ["network", "ip"])
@@ -73,6 +79,10 @@ extension TopologySpec {
                 }
                 return PortForward(guestPort: guest, hostPort: host)
             }
+            let wifi = o["wifi"].map { value in
+                let p = path + "/wifi"
+                return DeclaredWiFi.decode(reader.object(value, at: p, keys: DeclaredWiFi.keys)) { reader.invalid(p + "/" + $0, $1) }
+            }
             return VM(ref: reader.string(o, "ref", at: path, required: true) ?? "",
                       template: reader.string(o, "template", at: path), cpus: reader.integer(o, "cpus", at: path),
                       memoryGiB: reader.number(o, "memoryGiB", at: path), diskGiB: reader.number(o, "diskGiB", at: path),
@@ -80,7 +90,7 @@ extension TopologySpec {
                       bootstrapUsernet: reader.boolean(o, "bootstrapUsernet", at: path) ?? false,
                       nics: nics, gatewayAllow: allow, provision: provision,
                       bootScript: reader.string(o, "bootScript", at: path), portForwards: forwards,
-                      faultDiskGiB: reader.integer(o, "faultDiskGiB", at: path))
+                      faultDiskGiB: reader.integer(o, "faultDiskGiB", at: path), wifi: wifi)
         }
         let assumptions: [Assumption] = reader.array(root, "assumptions", at: "").enumerated().map { i, value in
             let path = "/assumptions/\(i)"
@@ -89,7 +99,7 @@ extension TopologySpec {
                               reason: reader.string(o, "reason", at: path, required: true) ?? "")
         }
         let spec = TopologySpec(group: reader.string(root, "group", at: ""), verifyOutside: reader.string(root, "verifyOutside", at: ""), defaults: defaults,
-                                networks: networks, vms: vms, assumptions: assumptions)
+                                networks: networks, wireless: wireless, vms: vms, assumptions: assumptions)
         let problems = reader.problems + declarationProblems(spec)
         return (problems.isEmpty ? spec : nil, problems)
     }
@@ -162,8 +172,8 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
     for (i, vm) in spec.vms.enumerated() {
         let path = "/vms/\(i)"
         resources(vm.cpus, vm.memoryGiB, vm.diskGiB, at: path)
-        if vm.nics.isEmpty && !(vm.usernet ?? spec.defaults.usernet ?? true) {
-            invalid(path + "/nics", "At least one NIC is required when usernet is false")
+        if vm.nics.isEmpty && vm.wifi == nil && !(vm.usernet ?? spec.defaults.usernet ?? true) {
+            invalid(path + "/nics", "At least one NIC (or wifi) is required when usernet is false")
         }
         if Set(vm.provision).count != vm.provision.count { invalid(path + "/provision", "Duplicate example") }
         if let script = vm.bootScript {
@@ -200,7 +210,7 @@ func declarationProblems(_ spec: TopologySpec) -> [PlanProblem] {
         }
     }
     if bootScriptBytes > 256 * 1024 { invalid("/vms", "Combined bootScript size exceeds 256 KiB in UTF-8") }
-    return problems
+    return problems + DeclaredWiFi.problems(spec)
 }
 
 private final class DeclarationReader {

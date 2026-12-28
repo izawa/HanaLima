@@ -1,0 +1,107 @@
+import Foundation
+import LimaKit
+import MCPKit
+import NetworkKit
+import Testing
+import WirelessKit
+@testable import AgentKit
+
+@Suite struct TopologyWiFiTests {
+    private let ubuntu = "ubuntu-26.04"
+    private func facts(_ change: (inout PlannerFacts) -> Void = { _ in }) -> PlannerFacts {
+        var facts = PlannerFacts(vms: [], networks: [], ownedNetworks: [], templates: [.init(name: ubuntu), .init(name: "alpine-3.24")],
+                                 physicalMemory: 16 << 30, runningMemory: 0, hasDriver: true, canUseCustomDevices: true)
+        change(&facts)
+        return facts
+    }
+
+    private func declaration(ap: String = "", station: String = "", vm: String = "", more: String = "") -> String {
+        """
+        {"defaults":{"template":"ubuntu-26.04","cpus":2,"memoryGiB":2,"diskGiB":10},"wireless":[{"ref":"air","ssid":"Lab.1","passphrase":"made-up_4.tests"}],
+         "vms":[{"ref":"phone","wifi":{"network":"air","role":"station"\(station)}\(vm)},{"ref":"ap1","wifi":{"network":"air","role":"ap"\(ap)}}\(more)]}
+        """
+    }
+    private func decode(_ json: String) throws -> (spec: TopologySpec?, problems: [PlanProblem]) { TopologySpec.decode(try MCPKit.JSONValue.parse(json)) }
+    private func plan(_ json: String, _ facts: PlannerFacts? = nil) throws -> TopologyPlan {
+        let decoded = try decode(json)
+        return TopologyPlanner.plan(try #require(decoded.spec, "\(decoded.problems)"), facts: facts ?? self.facts())
+    }
+    private func paths(_ problems: [PlanProblem]) -> [String] { problems.map { "\($0.code) \($0.path)" } }
+
+    @Test func plansTheAccessPointFirstAndHidesThePassphrase() throws {
+        let plan = try plan(declaration(ap: #","band5":"off","channel24":6"#, station: #","bands":"2.4","roaming":false"#, vm: #","usernet":false,"bootstrapUsernet":true"#))
+        #expect(plan.problems.isEmpty && plan.approvals.isEmpty)
+        #expect(plan.vms.map(\.name) == ["ap1", "phone"])
+        #expect(plan.wireless == [.init(action: .create, name: "air", ssid: "Lab.1", id: nil)])
+        let text = plan.text(planID: "p", expires: .now)
+        #expect(text.contains("create\tair\twireless ssid=Lab.1 addresses=10.77.0.0/24") && text.contains(" wifi=air:ap:band5=off:channel24=6")
+            && text.contains(" wifi=air:station:bands=2.4:roaming=off"))
+        #expect(!text.contains("made-up"))
+        // The examples' files with the declared settings; what wasn't declared stays.
+        let files = DeclaredWiFi.entries(try #require(plan.vms[0].wifi), in: .init(ref: "air", ssid: "Lab.1", passphrase: "made-up_4.tests"))[0].content.components(separatedBy: "\n")
+        for line in ["SSID=\"Lab.1\"", "PASSWORD=\"made-up_4.tests\"", "BAND5=\"off\"", "CHANNEL24=\"6\"", "BAND24=ax", "FAST_ROAMING=off"] { #expect(files.contains(line), "\(line)") }
+        #expect(TopologyVerification.scripts(for: plan)["phone"]?.script.contains("-I wlan0 10.77.0.1") == true)
+        #expect(TopologyVerification.scripts(for: plan)["ap1"] == nil)
+    }
+
+    /// Every key names a variable that the example has.
+    @Test func settingsAreTheExamples() {
+        for setting in TopologySpec.WiFi.Setting.all {
+            let file = ProvisionExamples.example(setting.role == .ap ? .wifiAccessPoint : .wifiStation).entries[0].content
+            #expect(file.contains("\n\(setting.variable)="), "\(setting.key)")
+        }
+        #expect(DeclaredWiFi.subnet.description == "10.77.0.0/24")
+        #expect(ProvisionExamples.example(.wifiAccessPoint).entries[0].content.contains("\nADDRESS=\(DeclaredWiFi.accessPointAddress)\n"))
+    }
+
+    @Test func refusesWhatCannotBeDeclared() throws {
+        func refused(_ json: String) throws -> [String] { paths(try decode(json).problems) }
+        #expect(try refused(declaration(ap: #","band24":"ac""#)) == ["INVALID /vms/1/wifi/band24"])
+        #expect(try refused(declaration(ap: #","bands":"5""#)) == ["INVALID /vms/1/wifi/bands"])
+        #expect(try refused(declaration(ap: #","channel24":14"#)) == ["INVALID /vms/1/wifi/channel24"])
+        #expect(try refused(declaration(ap: #","band24":"off","band5":"off""#)) == ["INVALID /vms/1/wifi"])
+        #expect(try refused(declaration(station: #","scanInterval":0"#)) == ["INVALID /vms/0/wifi/scanInterval"])
+        #expect(try refused(declaration(station: #","uplink":"x""#)) == ["INVALID /vms/0/wifi/uplink"])
+        #expect(try refused(declaration(more: #",{"ref":"ap2","wifi":{"network":"air","role":"ap"}}"#)) == ["UNSUPPORTED /wireless/0"])
+        #expect(try refused(declaration(more: #",{"ref":"x","wifi":{"network":"sea","role":"station"}}"#)) == ["INVALID /vms/2/wifi/network"])
+        #expect(try refused(declaration().replacingOccurrences(of: "\"role\":\"ap\"", with: "\"role\":\"station\"")) == ["INVALID /wireless/0"])
+        for wrong in ["short", "has space in", "quote\\\"inside", "$(reboot)x"] {
+            let problems = try decode(declaration().replacingOccurrences(of: "made-up_4.tests", with: wrong)).problems
+            #expect(paths(problems) == ["INVALID /wireless/0/passphrase"] && !problems[0].message.contains(wrong))
+        }
+    }
+
+    @Test func refusesWhatThisMacCannotDo() throws {
+        #expect(paths(try plan(declaration(), facts { $0.canUseCustomDevices = false }).problems) == ["UNSUPPORTED /vms/0/wifi", "UNSUPPORTED /vms/1/wifi"])
+        #expect(paths(try plan(declaration(vm: #","template":"alpine-3.24""#)).problems) == ["UNSUPPORTED /vms/0/template"])
+        #expect(paths(try plan(declaration(vm: #","usernet":false"#)).problems) == ["UNSUPPORTED /vms/0/bootstrapUsernet"])
+        #expect(try plan(declaration(vm: #","provision":["wifiStation"]"#)).problems.map(\.alternative) == ["use the wifi field with an entry in wireless (help spec)"])
+        #expect(paths(try plan(declaration(), facts { $0.wireless = [.init(id: UUID(), name: "air", ownedByMCP: false, vms: [])] }).problems) == ["CONFLICT /wireless/0/ref"])
+        let wired = declaration(vm: #","nics":[{"network":"lan"}]"#).replacingOccurrences(of: #""wireless":"#, with: #""networks":[{"ref":"lan","mode":"guestOnly","cidr":"10.77.0.0/16"}],"wireless":"#)
+        #expect(paths(try plan(wired).problems) == ["CONFLICT /vms/0/nics"])
+    }
+
+    @Test func reusesOnlyWhatItMadeInTheSameNetwork() throws {
+        let first = try plan(declaration()), id = UUID()
+        func again(_ json: String, wireless: UUID?, vms: [String] = ["ap1", "phone"], owned: Bool = true) throws -> TopologyPlan {
+            try plan(json, facts { facts in
+                facts.vms = first.vms.map { .init(name: $0.name, id: UUID(), ownedByMCP: true, made: .init(fingerprint: $0.fingerprint, madeSettings: "s", settings: "s", usernet: true, group: nil, bootstrapPending: true, wireless: wireless)) }
+                if owned { facts.wireless = [.init(id: id, name: "air", ownedByMCP: true, vms: vms)] }
+            })
+        }
+        let same = try again(declaration(), wireless: id)
+        #expect(same.problems.isEmpty && same.wireless[0].action == .unchanged && same.wireless[0].id == id && same.vms.allSatisfy { $0.action == .unchanged })
+        #expect(same.fingerprint != first.fingerprint)
+        #expect(paths(try again(declaration(), wireless: UUID()).problems) == ["CONFLICT /vms/0/wifi", "CONFLICT /vms/1/wifi"])
+        #expect(paths(try again(declaration(), wireless: id, owned: false).problems) == ["CONFLICT /vms/0/wifi", "CONFLICT /vms/1/wifi"])
+        #expect(paths(try again(declaration(), wireless: id, vms: ["ap1", "phone", "tv"]).problems) == ["CONFLICT /wireless/0/ref"])
+        let other = try again(declaration().replacingOccurrences(of: "made-up_4", with: "made-up_5"), wireless: id)
+        #expect(paths(other.problems) == ["CONFLICT /vms/0", "CONFLICT /vms/1"])
+    }
+
+    /// Ledgers from before stay valid: without Wi-Fi, nothing new is hashed.
+    @Test func otherVMsKeepTheirFingerprint() throws {
+        let plain = try plan(#"{"vms":[{"ref":"a","template":"ubuntu-26.04","cpus":1}]}"#).vms[0]
+        #expect(plain.fingerprint == TopologyPlanner.fingerprint(plain.options, expressions: [], bootstrapUsernet: false, faultDiskGiB: nil))
+    }
+}

@@ -14,7 +14,7 @@ enum WirelessWork {
 
 /// The `wireless` tool (docs/14 §12): the losses of a simulated Wi-Fi network, and its scenarios.
 /// A `run` job lasts as long as its scenario; the call returns once the helper took it.
-/// Every change needs the person's approval: MCP doesn't make these networks yet.
+/// A change needs the person's approval unless MCP made the network and every VM in it: others share its air.
 extension DeviceJobs {
     private static let acceptTime: Duration = .seconds(15)
 
@@ -24,23 +24,25 @@ extension DeviceJobs {
             let command = try await Task.detached { try WirelessCommand(args) }.value
             do {
                 let network = try WirelessInspection.find(command.network, among: try WirelessNetwork.all().networks)
-                let (work, summary) = try await plan(command.action, network)
-                return (.wireless(network, work), "wireless \(summary) in \(network.name)", true)
-            } catch { throw Failure.invalid(Self.message(error)) }
+                let radios = try await radios(network.id)
+                let (work, summary) = try await plan(command.action, network, radios)
+                let isMCPs = state.ownsWireless(network.id) && radios.radios.allSatisfy { model.metadata[$0.vm.name].map { state.ownsVM($0.id) } == true }
+                return (.wireless(network, work), "wireless \(summary) in \(network.name)", !isMCPs)
+            } catch { throw Failure.invalid(Self.wirelessMessage(error)) }
         }
     }
 
-    private func plan(_ action: WirelessCommand.Action, _ network: WirelessNetwork) async throws -> (WirelessWork, String) {
+    private func plan(_ action: WirelessCommand.Action, _ network: WirelessNetwork, _ radios: Radios) async throws -> (WirelessWork, String) {
         // Only asked: nothing is registered or started anew before the approval. Without an answer the job finds out.
         let running = await Self.answer(of: network.id)?.scenario?.id
         switch action {
         case .loss(let from, let to, let dB, let oneWay):
-            let changes = try await radios(network.id).changes(from: from, to: to, dB: dB, oneWay: oneWay)
+            let changes = try radios.changes(from: from, to: to, dB: dB, oneWay: oneWay)
             guard running == nil else { throw WirelessRefusal.scenarioRunning }
             let value = WirelessInspection.number(dB ?? network.defaultLoss)
             return (.loss(from: from, to: to, dB: dB, oneWay: oneWay, changes: changes), "loss \(from) \(oneWay ? "->" : "<->") \(to) \(value) dB")
         case .run(let draft):
-            let scenario = try draft.resolved(try await radios(network.id))
+            let scenario = try draft.resolved(radios)
             guard running == nil else { throw WirelessRefusal.scenarioRunning }
             return (.run(draft, scenario: scenario), "run \(WirelessInspection.number(scenario.duration)) s")
         case .stop(let run):
@@ -56,8 +58,9 @@ extension DeviceJobs {
     }
 
     /// In English, and without a path of the Mac.
-    private static func message(_ error: Error) -> String {
+    static func wirelessMessage(_ error: Error) -> String {
         if case Failure.invalid(let message) = error { return message }
+        if case BuildJobs.Failure.invalid(let message) = error { return message }
         let text = error.localizedDescription
         guard error is WirelessRefusal || error is LossScenario.Problem || (error is NetdControl.Failure && !text.contains("/")) else {
             return "the network's helper can't be started or reached; the user can look at the network in HanaLima (Networks)"
@@ -115,7 +118,7 @@ extension DeviceJobs {
                 record("done", "stopped, or already over; the losses are what they were before")
             }
         } catch {
-            fail(jobID, network.name, Self.message(error))
+            fail(jobID, network.name, Self.wirelessMessage(error))
         }
     }
 

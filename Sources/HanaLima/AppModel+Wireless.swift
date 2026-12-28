@@ -86,23 +86,26 @@ extension AppModel {
 
     /// Connects a stopped VM to a network, or to none, at once.
     func setRadio(of name: String, to network: UUID?) async {
-        guard radioChangeBlocker(name) == nil, let vm = instance(named: name), let client, let tool = Self.wirelessTool,
+        guard radioChangeBlocker(name) == nil, let vm = instance(named: name),
               network != RadioSetting(vm.wirelessOption)?.network || network == nil && vm.wirelessOption != nil else { return }
+        do { try await changeRadio(of: name, to: network) } catch { operations[name]?.error = Self.wirelessMessage(error) }
+    }
+
+    /// The change itself, with the VM busy meanwhile. The caller has checked `radioChangeBlocker`.
+    func changeRadio(of name: String, to network: UUID?) async throws {
+        guard let client, let tool = Self.wirelessTool else { return }
         operations[name] = Operation(kind: .edit)
         let log: @Sendable (LogEntry) async -> Void = { entry in await MainActor.run { self.appendLog(entry, to: name) } }
-        let failure: String? = await Task.detached {
-            do {
-                if let network {
-                    try await tool.attach(name, to: network, replacing: true, client: client, log: log)
-                } else {
-                    try await tool.detach(name, client: client, log: log)
-                }
-                return nil
-            } catch { return Self.wirelessMessage(error) }
-        }.value
+        let change = await Task.detached {
+            if let network {
+                try await tool.attach(name, to: network, replacing: true, client: client, log: log)
+            } else {
+                try await tool.detach(name, client: client, log: log)
+            }
+        }.result
         await refresh()
-        operations[name]?.error = failure
         operations[name]?.isRunning = false
+        try change.get()
     }
 
     nonisolated static func wirelessMessage(_ error: any Error) -> String {

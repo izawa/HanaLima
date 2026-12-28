@@ -498,7 +498,7 @@ struct InspectTool {
             move (station to network, network to station); it includes the time in which nothing was sent, so keep traffic \
             flowing (ping -i 0.02); - = not measured. query <run ID>: its events. A station that hears nothing any more \
             counts as connected until it tries anew. \
-            Tool wireless changes the losses; the user approves each change. A loss runs from 0 to 200 dB. \
+            Tool wireless changes the losses; the user approves each change, unless the network and all VMs in it were made through MCP (madeBy). A loss runs from 0 to 200 dB. \
             What arrives is 20 - loss dBm at 2.4 GHz (at 5 GHz about 7 dB less), and the noise is at -95 dBm: 50 dB = near, 98 = weak and slow, 120 = out of reach. \
             While a scenario runs, loss is refused. Scenario (YAML):
             tracks:
@@ -507,9 +507,9 @@ struct InspectTool {
                 variation: 3   # optional: strays up to 3 dB at random
                 interval: 0.5  # with a new value every 0.5 s
             seed: 1   # optional: the same seed, the same variation
-            It starts at 0 s and lasts as long as the longest track; then the losses go back to what they were. Start it with run, which needs \
-            the approval, and exec the traffic as soon as run or job answers "accepted". The job's result has the moves and gaps. job cancel ends the job's own run. \
-            Making these networks, joining VMs to them and saving losses is up to the user: HanaLima (Networks), or the command hanalima-wireless.
+            It starts at 0 s and lasts as long as the longest track; then the losses go back to what they were. Start it with run and exec the traffic as soon as run or job answers "accepted". The job's result has the moves and gaps. job cancel ends the job's own run. \
+            A plan makes a network with one access point and its stations (wireless and wifi, help spec), delete deletes it after its VMs. \
+            Anything else (a VM that exists, several access points, saving losses) is up to the user: HanaLima (Networks), or the command hanalima-wireless.
             """,
             "capture": """
             Start or stop recording all traffic on a guestOnly or guestOnlyL2 network. Starting always needs \
@@ -522,7 +522,7 @@ struct InspectTool {
             """,
             "spec": """
             The keys plan accepts (others are refused) and their limits. Names (group, refs) are lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen (a VM ref also has no "--"). Top: group (up to 40 characters), \
-            verifyOutside (a host name), defaults, networks (at most 4), vms (at most 16), assumptions \
+            verifyOutside (a host name), defaults, networks (at most 4), wireless (at most 4), vms (at most 16), assumptions \
             [{path, reason}]. defaults: template, cpus (at least 1), memoryGiB (at least 1), diskGiB (10-4096), \
             usernet; VMs always run on HanaLima's driver, with no shared folders. network: ref (up to 24 \
             characters), mode (guestOnly), cidr (private, /16-/28), router (a VM ref with an ip on it), dhcpStart and \
@@ -532,7 +532,12 @@ struct InspectTool {
             ref and existing alone. vm: ref (the VM's name, up to 76 characters), template, cpus, memoryGiB, diskGiB, \
             usernet, bootstrapUsernet (with usernet false), nics [{network, ip (optional; not on an existing network)}], gateway {allow: [hosts, CIDRs or \
             *]}, provision [example ids], bootScript (shell script), portForwards [{guestPort (1-65535, not 22), hostPort (1024-65535), \
-            proto: tcp}] (at most 32), faultDiskGiB (1-4096; an empty disk that takes faults, there from the first boot: help faults). A template alias (alpine) is pinned to a versioned template when the catalog \
+            proto: tcp}] (at most 32), faultDiskGiB (1-4096; an empty disk that takes faults, there from the first boot: help faults), wifi. \
+            wireless (macOS 27; simulated, nothing leaves the Mac): ref (as for a network), ssid (1-32) and passphrase (8-63; letters, digits and ._-; it stays readable in the VMs' settings: make one up, never a real one). \
+            wifi (VMs on ubuntu-26.04): network (a wireless ref) and role. One VM per network is the ap: band24 (off, b, g, n, ax), band5 (off, a, n, ac, ax; both default ax), \
+            channel24 (1-13, default 1). The others are stations: bands ("both", "2.4", "5"), maxStandard (g, n, ax: the newest), roaming (true: \
+            looks for a better signal), scanInterval (1-300 s, default 30: how often while the signal is weak). \
+            The ap is 10.77.0.1 and gives the stations addresses over wlan0, without a route or DNS: NIC 0 stays their way out. A station needs no nics, also with usernet false. A template alias (alpine) is pinned to a versioned template when the catalog \
             has one: the plan's filled template[<vm>] shows what will be used.
             bootScript runs as root after the gateway and bundled examples on every boot; start it with #!/bin/sh. Skip work already done. \
             Use a nonempty string (UTF-8, up to 64 KiB per VM and 256 KiB per spec). Omit NUL and "{{" (Lima \
@@ -658,7 +663,9 @@ struct InspectTool {
             A check that doesn't pass is unverified, not proof of no connectivity (ICMP may be filtered). \
             On a guestOnlyL2 network no lease is awaited and nothing is pinged, since the guests set the addresses: \
             the build checks that the switch heard a frame from each NIC. A NIC it heard nothing from, within 30 s, \
-            gets an unverified row "<vm> l2:<network>" (a guest that sends nothing until configured looks the same).
+            gets an unverified row "<vm> l2:<network>" (a guest that sends nothing until configured looks the same). \
+            In a wireless network the build checks for up to 60 s that the ap is on the air in its bands and the stations are connected (rows "<vm> radio:<network>"), \
+            then that each station reaches the ap by ping over wlan0 (rows "<vm> wifi").
             """,
             "gateway": """
             The gateway example makes a router VM do NAT and DNS for a guestOnly network and pass only hosts \

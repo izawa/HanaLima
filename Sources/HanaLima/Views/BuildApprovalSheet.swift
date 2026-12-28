@@ -10,10 +10,11 @@ struct BuildApprovalSheet: View {
         VStack(spacing: 0) {
             Form {
                 switch request.kind {
-                case .delete(let vms, _, let networks):
+                case .delete(let vms, _, let networks, let wireless):
                     Section {
                         ForEach(vms, id: \.self) { Label($0, systemImage: "desktopcomputer") }
                         ForEach(networks, id: \.self) { Label($0, systemImage: "network") }
+                        ForEach(wireless) { Label($0.name, systemImage: "wifi") }
                     } header: {
                         Text("AI が削除を求めています")
                     } footer: {
@@ -23,6 +24,7 @@ struct BuildApprovalSheet: View {
                 case .build(_, let plan):
                     Section {
                         ForEach(plan.networks.map(\.network.name), id: \.self) { Label($0, systemImage: "network") }
+                        ForEach(plan.wireless.map(\.name), id: \.self) { Label($0, systemImage: "wifi") }
                         ForEach(plan.vms.map(\.name), id: \.self) { Label($0, systemImage: "desktopcomputer") }
                     } header: {
                         Text("AI が構築を求めています")
@@ -62,8 +64,8 @@ struct BuildApprovalSheet: View {
 
     private var rows: Int {
         switch request.kind {
-        case .delete(let vms, _, let networks): vms.count + networks.count
-        case .build(_, let plan): plan.networks.count + plan.vms.count + plan.approvals.count
+        case .delete(let vms, _, let networks, let wireless): vms.count + networks.count + wireless.count
+        case .build(_, let plan): plan.networks.count + plan.wireless.count + plan.vms.count + plan.approvals.count
         }
     }
 }

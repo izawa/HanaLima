@@ -3,9 +3,9 @@ import Testing
 @testable import AgentKit
 import MCPKit
 
-private func facts(_ canUseFaultDisks: Bool = true) -> PlannerFacts {
+private func facts(_ canUseCustomDevices: Bool = true) -> PlannerFacts {
     .init(vms: [], networks: [], ownedNetworks: [], templates: [.init(name: "default")],
-          physicalMemory: 16 * 1_073_741_824, runningMemory: 0, hasDriver: true, canUseFaultDisks: canUseFaultDisks)
+          physicalMemory: 16 * 1_073_741_824, runningMemory: 0, hasDriver: true, canUseCustomDevices: canUseCustomDevices)
 }
 
 private func spec(_ size: Int?) -> TopologySpec { .init(vms: [.init(ref: "db", faultDiskGiB: size)]) }
@@ -50,8 +50,8 @@ func badFaultDiskSizesAreRefused(size: MCPKit.JSONValue) {
 
 @Test func anExistingVMIsReusedOnlyWithItsFaultDisk() throws {
     let made = try #require(TopologyPlanner.plan(spec(2), facts: facts()).vms.first)
-    func problems(_ size: Int?, settings: String?, canUseFaultDisks: Bool = true) -> [String] {
-        var facts = facts(canUseFaultDisks)
+    func problems(_ size: Int?, settings: String?, canUseCustomDevices: Bool = true) -> [String] {
+        var facts = facts(canUseCustomDevices)
         facts.vms = [.init(name: "db", id: .init(), ownedByMCP: true,
                            made: .init(fingerprint: made.fingerprint, madeSettings: settings, settings: "s1", usernet: true,
                                        group: nil, bootstrapPending: false))]
@@ -61,7 +61,7 @@ func badFaultDiskSizesAreRefused(size: MCPKit.JSONValue) {
     #expect(problems(3, settings: "s1") == ["CONFLICT"])
     #expect(problems(nil, settings: "s1") == ["CONFLICT"])
     // Moved to a Mac where the driver would refuse to start it.
-    #expect(problems(2, settings: "s1", canUseFaultDisks: false) == ["UNSUPPORTED"])
+    #expect(problems(2, settings: "s1", canUseCustomDevices: false) == ["UNSUPPORTED"])
     // The build ended before the disk was attached.
     #expect(problems(2, settings: nil) == ["CONFLICT"])
 }

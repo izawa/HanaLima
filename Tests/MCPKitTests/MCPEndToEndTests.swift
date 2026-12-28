@@ -352,6 +352,75 @@ struct MCPEndToEndTests {
 }
 
 extension MCPEndToEndTests {
+    /// From nothing to a Wi-Fi network with an access point and an isolated station, and back. About 5 minutes; needs the Internet.
+    @Test(.timeLimit(.minutes(20)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
+    func buildsAWirelessNetwork() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let home = root.appending(path: "build/mcp-e2e"), app = root.appending(path: "build/HanaLima.app"), files = FileManager.default
+        let helpers = app.appending(path: "Contents/Helpers")
+        try require(try run(URL(filePath: "/usr/bin/pgrep"), ["-x", "HanaLima"]).status == 1, "quit HanaLima first")
+        let limactl = try locateLima(), vms = ["hanalima-e2e-wap", "hanalima-e2e-wphone"], air = "hanalima-e2e-wair"
+        try require(try Set(existingVMs(limactl)).isDisjoint(with: vms), "delete \(vms) first")
+        func networks() throws -> String { try run(helpers.appending(path: "hanalima-wireless"), ["list"], timeout: 60).text }
+        try require(try !networks().contains(air), "delete \(air) first")
+        try? files.removeItem(at: home)
+        try files.createDirectory(at: home, withIntermediateDirectories: true)
+        files.createFile(atPath: home.appending(path: "app.log").path, contents: nil)
+        let log = try FileHandle(forWritingTo: home.appending(path: "app.log"))
+        let process = Process()
+        process.executableURL = app.appending(path: "Contents/MacOS/HanaLima")
+        process.environment = ProcessInfo.processInfo.environment.merging(
+            ["HANALIMA_MCP_HOME": home.path, "HANALIMA_MCP_ACCEPT": "1", "HANALIMA_MCP_AUTO_APPROVE": "1", "HANALIMA_MCP_LAUNCH": "1"]) { _, new in new }
+        process.standardOutput = log
+        process.standardError = log
+        try process.run()
+        defer {
+            stop(process)
+            for vm in vms { _ = try? run(limactl, ["delete", "--force", vm], timeout: 60) }
+            _ = try? run(helpers.appending(path: "hanalima-wireless"), ["delete", air], timeout: 60)
+        }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !files.fileExists(atPath: home.appending(path: "agent.sock").path), ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        let client = Client(helper: helpers.appending(path: "hanalima-mcp"), home: home, log: log)
+
+        let passphrase = "e2e-made-up-phrase"
+        let spec: [String: Any] = ["group": air, "defaults": ["template": "ubuntu-26.04", "cpus": 2, "memoryGiB": 2, "diskGiB": 10],
+            "wireless": [["ref": air, "ssid": "E2E.Lab", "passphrase": passphrase]],
+            "vms": [["ref": vms[1], "usernet": false, "bootstrapUsernet": true, "wifi": ["network": air, "role": "station", "bands": "5", "maxStandard": "n"]],
+                    ["ref": vms[0], "wifi": ["network": air, "role": "ap", "band24": "off"]]]]
+        let plan = try client.call("plan", arguments: ["spec": spec]).text
+        try require(plan.contains("\tready") && plan.contains("approval\tnone") && !plan.contains(passphrase), plan)
+        let id = String(plan.dropFirst("plan ".count).prefix { $0 != "\t" })
+        let applied = try client.call("apply", arguments: ["plan": id, "key": UUID().uuidString]).text
+        let built = try client.wait(applied, seconds: 15 * 60)
+        try require(try jobHeader(built).state == .succeeded && built.contains("verified 3 of 3"), built)
+        print(built)
+
+        // What was declared is on the air: 5 GHz, and no newer than 802.11n for the station.
+        let state = try client.call("inspect", arguments: ["topics": ["wireless"], "ids": [air]]).text
+        try require(state.contains("\(vms[1])\tup\tconnected\t\(vms[0])\t5180\t802.11n\t"), state)
+        try require(try client.call("inspect", arguments: ["topics": ["wireless"]]).text.contains("\tmcp\t50\t\(vms[0]),\(vms[1])"), "madeBy")
+        // Nothing but the radio, once built.
+        let seen = try client.call("exec", arguments: ["key": UUID().uuidString, "targets": [vms[1]], "wait": 60,
+            "script": "ip -4 -br address show scope global; ping -c 1 -W 1 192.168.5.2 >/dev/null 2>&1 || echo no-nic0"]).text
+        try require(seen.contains("wlan0") && seen.contains("10.77.0.1") && !seen.contains("eth0") && seen.contains("no-nic0"), seen)
+        let again = try client.call("plan", arguments: ["spec": spec]).text
+        try require(again.contains("\tready") && again.contains("unchanged\t\(air)\t") && vms.allSatisfy { again.contains("unchanged\t\($0)\t") }, again)
+
+        func delete(_ arguments: [String: Any]) throws -> String {
+            try client.wait(client.call("delete", arguments: arguments.merging(["key": UUID().uuidString]) { a, _ in a }).text, seconds: 180)
+        }
+        let used = try delete(["wireless": [air]])
+        try require(try jobHeader(used).state == .failed && used.contains("still used by"), used)
+        let deleted = try delete(["vms": vms, "wireless": [air]])
+        try require(try jobHeader(deleted).state == .succeeded, deleted)
+        try require(try !networks().contains(air) && Set(existingVMs(limactl)).isDisjoint(with: vms), "left behind")
+        for file in ["agent-state.json", "calls.jsonl", "app.log"] {
+            let text = (try? String(contentsOf: home.appending(path: file), encoding: .utf8)) ?? ""
+            try require(!text.contains(passphrase), "\(file) has the passphrase")
+        }
+    }
+
     /// The losses and scenarios of a simulated Wi-Fi network, whose VMs needn't run for it. About 20 seconds.
     @Test(.timeLimit(.minutes(5)), .enabled(if: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(majorVersion: 27, minorVersion: 0, patchVersion: 0))))
     func changesTheLossesOfAWirelessNetwork() throws {
