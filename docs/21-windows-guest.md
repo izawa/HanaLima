@@ -91,7 +91,7 @@ Lima の応答ファイルは、virtio-win の CD が `E:` にあると決め打
 
 ### HanaLima の「起動に失敗しました」
 
-デスクトップが出たあとで、HanaLima は `did not receive an event with the running status` を出した。Lima は SSH が通ったら準備完了とするが、この時点では Windows に sshd が入っていない（次の節）。VM と QEMU は動いたままで、`limactl list` でも Running だった。止めずに次の節へ進めばよい。
+デスクトップが出たあとで、HanaLima は `did not receive an event with the running status` を出した。Lima は SSH が通ったら準備完了とするが、この時点では Windows に sshd が入っていない（次の節）。VM と QEMU は動いたままで、`limactl list` でも Running だった。止めずに次の節へ進めばよい。2026-12-29 からは、このとき「起動に失敗しました」とは出さず、VM が動いていることを帯で知らせる（docs/04）。
 
 ## 5. インストールのあとで直すこと
 
@@ -176,7 +176,7 @@ QEMU のメニューの View › Zoom To Fit をオンにすると、ウイン�
 
 Lima は Windows のゲストを 2.2 から試験的な機能として扱っている（[Lima の文書](https://lima-vm.io/docs/usage/guests/windows/)）。文書には「Windows 11 の起動はときどき失敗するので、そのときは VM を消して最初から作り直す」とある。今回つまずいた点も、この範囲に入る。そこで HanaLima では、Windows のための仕組みを足さず、次の小さな手当てにとどめる。
 
-- **起動の結果の表示**: VM が動いたまま準備完了に至らないとき、「起動に失敗しました」とだけ出る。VM が動いていること、画面とログを見る先、止めるかどうかを示したい。これは Linux のゲストでも起こりうるので、Windows に限らない改善として扱う。
+- **起動の結果の表示**（2026-12-29 に済み）: VM が動いたまま準備完了に至らないとき、「起動に失敗しました」とだけ出ていた。いまは、VM が動いていることと、確かめている項目を帯で示し、ログと停止のボタンを置く。Linux のゲストでも同じ表示になる（docs/04）。Windows のゲストではまだ確かめていない。
 - **作成画面**: Windows のテンプレートを選んだら仮想化方式を QEMU に切り替え、Lima の試験的な機能であることを 1 行示す。ISO の名前や言語の注意は、Lima のテンプレートと文書に任せる。
 - **`sh -s` を使う機能**: OS の表示（docs/20）と今すぐ実行は、Windows では動かない。Windows の VM ではこれらを出さない。
 

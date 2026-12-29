@@ -240,7 +240,13 @@ public struct LimaClient: Sendable {
     }
 
     public func start(_ name: String) -> AsyncThrowingStream<LogEntry, Error> {
-        logStream(["start", name])
+        #if DEBUG
+        // To see a start that gives up while the VM goes on booting, without waiting 10 minutes.
+        if let timeout = ProcessInfo.processInfo.environment["HANALIMA_START_TIMEOUT"] {
+            return logStream(["start", "--timeout=\(timeout)", name])
+        }
+        #endif
+        return logStream(["start", name])
     }
 
     public func stop(_ name: String, force: Bool = false) -> AsyncThrowingStream<LogEntry, Error> {

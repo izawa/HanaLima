@@ -229,7 +229,7 @@ struct GroupRunPanel: View {
         case .done?: nil
         case .skipped(let why)?: String(localized: "飛ばしました: \(why)")
         case .notConfirmed?: String(localized: "確認にチェックが無いので飛ばしました。")
-        case .failed(let why)?: why
+        case .failed(let why)?: [run.action == .start ? model.bootSummary(step.name) : nil, why].compactMap { $0 }.joined(separator: "\n")
         case .notRun?: String(localized: "行いませんでした。")
         case nil: nil
         }

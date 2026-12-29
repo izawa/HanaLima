@@ -1,0 +1,50 @@
+import Foundation
+
+/// How far a VM's last start got, read from the events its host agent writes to `ha.stdout.log`.
+/// `limactl start` waits only so long (10 minutes for Linux) and then fails while the VM and the
+/// host agent go on, so its error doesn't say whether the VM is up. Lima recreates the file
+/// before it starts the host agent: while the VM is listed as running, the file is that boot's.
+public struct BootRecord: Equatable, Sendable {
+    public enum Phase: Equatable, Sendable {
+        /// Lima hasn't said "running" yet. With the requirement it is checking, if it wrote one.
+        case booting(WatchEvent.RequirementProgress?)
+        case running
+        /// Lima is done waiting, and some requirement was never met (SSH, a mount, a boot script).
+        case degraded([String])
+    }
+
+    /// When Lima made the log: tells one boot from another.
+    public let startedAt: Date
+    public let phase: Phase
+
+    /// Nil if the VM was never started.
+    public init?(instanceDir: URL) {
+        guard let (handle, info) = BootLogs.openLog(instanceDir.appending(path: "ha.stdout.log")) else { return nil }
+        startedAt = Date(timeIntervalSince1970: Double(info.st_birthtimespec.tv_sec) + Double(info.st_birthtimespec.tv_nsec) / 1e9)
+        phase = Self.phase { (try? handle.read(upToCount: 64 * 1024)) ?? nil }
+    }
+
+    /// Reads up to the "running" event, however far down it is: missing it would leave NIC 0 on a
+    /// VM that is to be isolated. What follows it (port forwards) isn't read.
+    static func phase(chunk: () -> Data?) -> Phase {
+        var requirement: WatchEvent.RequirementProgress?
+        var rest = Data()
+        var isAtEnd = false
+        while true {
+            guard let end = rest.firstIndex(of: 0x0A) else {
+                if isAtEnd { break }
+                if let more = chunk(), !more.isEmpty { rest.append(more) } else { isAtEnd = true }
+                continue
+            }
+            let line = rest[..<end]
+            rest = rest[(end + 1)...]
+            guard let status = try? JSONDecoder().decode(WatchEvent.Event.self, from: line).status else { continue }
+            if status.running == true {
+                return status.degraded == true ? .degraded((status.errors ?? []).map(BootLogs.flatten)) : .running
+            }
+            if let progress = status.requirementProgress { requirement = progress }
+        }
+        let isOver = requirement?.done == true || requirement?.failed == true
+        return .booting(isOver ? nil : requirement)
+    }
+}

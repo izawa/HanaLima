@@ -113,6 +113,12 @@ public struct LimaInstance: Codable, Sendable, Hashable, Identifiable {
     /// Lima's vz driver or HanaLima's own (`hanalima`, docs/09): both run on Virtualization.framework,
     /// share `disk`/`vz-efi`/`vz-identifier` and the MAC derivation, so VZ-only features apply to both.
     public var usesVirtualization: Bool { Self.usesVirtualization(vmType: vmType) }
+    /// Whether its video output is on.
+    public var hasDisplay: Bool {
+        guard let display = config?["video"]?["display"]?.stringValue else { return false }
+        return display != "none"
+    }
+
     public var usesHanaLimaDriver: Bool { vmType?.lowercased() == "hanalima" }
     /// Whether `vmType` leaves HanaLima's driver, also when it was there and is gone: Lima's default is another.
     public static func leavesHanaLimaDriver(_ vmType: String?, replacing current: String?) -> Bool {

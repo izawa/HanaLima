@@ -117,16 +117,10 @@ struct MenuBarContent: View {
     }
 
     private func statusText(_ instance: LimaInstance) -> String {
-        if let op = model.operations[instance.name], op.isRunning {
-            if let percent = op.download?.percent {
-                return String(localized: "\(op.kind.progressLabel) · ダウンロード \(percent)%")
-            }
-            return op.kind.progressLabel
+        if let op = model.operations[instance.name], op.isRunning, let percent = op.download?.percent {
+            return String(localized: "\(op.kind.progressLabel) · ダウンロード \(percent)%")
         }
-        if model.isPaused(instance.name) { return String(localized: "一時停止中") }
-        if model.isHibernated(instance.name) { return String(localized: "休止中") }
-        if instance.isRunning && !model.isReady(instance.name) { return String(localized: "起動処理中") }
-        return instance.status.label
+        return model.statusText(of: instance.name)
     }
 
     /// The socket_vmnet + virtual network confirmation is an alert in the main window.

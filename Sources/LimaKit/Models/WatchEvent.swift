@@ -25,6 +25,7 @@ public struct WatchEvent: Decodable, Sendable, Hashable {
         public var errors: [String]?
         public var sshLocalPort: Int?
         public var cloudInitProgress: CloudInitProgress?
+        public var requirementProgress: RequirementProgress?
         public var portForward: PortForward?
         public var vsock: Vsock?
 
@@ -35,6 +36,15 @@ public struct WatchEvent: Decodable, Sendable, Hashable {
         public var logLine: String?
         public var completed: Bool?
         public var active: Bool?
+    }
+
+    /// One of the things a boot waits for (SSH, the boot scripts…).
+    public struct RequirementProgress: Decodable, Sendable, Hashable {
+        public var step: Int?
+        public var total: Int?
+        public var description: String?
+        public var done: Bool?
+        public var failed: Bool?
     }
 
     public struct PortForward: Decodable, Sendable, Hashable {
@@ -100,12 +110,12 @@ public struct WatchEvent: Decodable, Sendable, Hashable {
 
 extension WatchEvent {
     /// Whether the VM's last start finished booting (Lima's "running", which comes after the
-    /// boot scripts). The host agent writes a start's events to `ha.stdout.log`, emptied by
-    /// each start and left after the stop, so this holds after the app was closed too.
+    /// boot scripts, whether or not they succeeded). The log is left after the stop, so this
+    /// holds after the app was closed too.
     public static func lastStartFinishedBooting(instanceDir: URL) -> Bool {
-        guard let text = try? String(contentsOf: instanceDir.appending(path: "ha.stdout.log"), encoding: .utf8) else { return false }
-        return text.split(whereSeparator: \.isNewline).contains {
-            (try? JSONDecoder().decode(Event.self, from: Data($0.utf8)))?.status.running == true
+        switch BootRecord(instanceDir: instanceDir)?.phase {
+        case .running, .degraded: true
+        case .booting, nil: false
         }
     }
 }

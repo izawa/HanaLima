@@ -73,8 +73,7 @@ struct OverviewTab: View {
 
             OriginSection(instance: instance)
 
-            if instance.usesVirtualization,
-               let display = instance.config?["video"]?["display"]?.stringValue, display != "none" {
+            if instance.usesVirtualization, instance.hasDisplay {
                 Section("画面") {
                     if instance.isRunning {
                         ScreenThumbnail(instance: instance)

@@ -512,6 +512,8 @@ final class VMJobs {
             progress: { result in
                 await MainActor.run {
                     var row = Self.targetResult(result)
+                    if case .failed(let why) = result.outcome, plan.action == .start || plan.action == .restart,
+                       let note = self.model.bootNoteForAgent(result.name) { row.message = "\(note); limactl: \(why)" }
                     // A check that ran: how many probes got replies; one without is unverified (docs/14 §2.3).
                     if case .done = result.outcome, let (reached, total, outside) = self.checkCounts.removeValue(forKey: "\(id)/\(result.name)") {
                         let skippedOutside = plan.outside != nil && !outside

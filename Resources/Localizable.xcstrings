@@ -14606,16 +14606,16 @@
     },
     "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The destination changed during the copy. Check that the destination folder is a real folder on the same drive, not a symbolic link."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしているあいだに、保存先が変わりました。保存先のフォルダが、同じドライブの上の本物のフォルダ（シンボリックリンクでないもの）であることを確かめてください。"
           }
         }
       }
@@ -19940,6 +19940,22 @@
         }
       }
     },
+    "ログを見る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Log"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログを見る"
+          }
+        }
+      }
+    },
     "ログイン時に自動で起動": {
       "localizations": {
         "en": {
@@ -21780,6 +21796,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "仮想マシンは停止しています。"
+          }
+        }
+      }
+    },
+    "仮想マシンは動いています。準備完了をまだ確かめられません。処理が続いていれば、止めずに待てます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine is running. HanaLima can’t confirm yet that it is ready. If it is still working, you can wait without stopping it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンは動いています。準備完了をまだ確かめられません。処理が続いていれば、止めずに待てます。"
+          }
+        }
+      }
+    },
+    "仮想マシンは動いています。準備完了をまだ確かめられません。処理が続いていれば、止めずに待てます。\nいま確かめていること: %@（%lld/%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine is running. HanaLima can’t confirm yet that it is ready. If it is still working, you can wait without stopping it.\nBeing checked now: %1$@ (%2$lld/%3$lld)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "仮想マシンは動いています。準備完了をまだ確かめられません。処理が続いていれば、止めずに待てます。\nいま確かめていること: %1$@（%2$lld/%3$lld）"
+          }
+        }
+      }
+    },
+    "仮想マシンは動いていますが、準備完了をまだ確かめられません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine is running, but HanaLima can’t confirm yet that it is ready."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンは動いていますが、準備完了をまだ確かめられません。"
+          }
+        }
+      }
+    },
+    "仮想マシンは起動しましたが、一部を確かめられませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine started, but some checks failed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想マシンは起動しましたが、一部を確かめられませんでした。"
           }
         }
       }
@@ -32783,16 +32863,16 @@
     },
     "登録できるのは、「disk」という名前のファイルだけです（%@）。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登録できるのは、「disk」という名前のファイルだけです（%@）。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Only a file named “disk” can be registered (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録できるのは、「disk」という名前のファイルだけです（%@）。"
           }
         }
       }
@@ -35849,6 +35929,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "起動して準備ができると実行できます。"
+          }
+        }
+      }
+    },
+    "起動しましたが、一部を確かめられませんでした。使えない機能があるかもしれません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine started, but some checks failed. Some features may not work."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動しましたが、一部を確かめられませんでした。使えない機能があるかもしれません。"
           }
         }
       }

@@ -36,6 +36,7 @@ struct InstanceDetailView: View {
         #endif
         return .overview
     }
+    @State private var logSource = LogTab.initialSource
     @State private var confirmDelete = false
     @State private var dropTargeted = false
 
@@ -57,8 +58,12 @@ struct InstanceDetailView: View {
         let selection = Binding(get: { tabs.contains(tab) ? tab : .overview }, set: { tab = $0 })
         VStack(spacing: 0) {
             if let op = model.operations[name], op.isRunning || op.error != nil {
-                OperationBanner(name: name, operation: op)
-            } else if let instance {
+                OperationBanner(name: name, operation: op) { showLog(.operation) }
+            }
+            if let instance, !model.isBusy(name) {
+                if let phase = model.bootNotice(name) {
+                    BootNoticeBanner(instance: instance, phase: phase) { showLog(.hostAgent) }
+                }
                 InstanceNoticeBanner(instance: instance)
             }
             Group {
@@ -70,11 +75,11 @@ struct InstanceDetailView: View {
                     case .snapshots: SnapshotTab(instance: instance)
                     case .fault: FaultTab(instance: instance)
                     case .board: BoardTab(instance: instance).id(name)
-                    case .log: LogTab(name: name)
+                    case .log: LogTab(name: name, source: $logSource)
                     }
                 } else {
                     // Still being created: only the log is meaningful.
-                    LogTab(name: name)
+                    LogTab(name: name, source: $logSource)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -129,6 +134,11 @@ struct InstanceDetailView: View {
             }
             }
         }
+    }
+
+    private func showLog(_ source: LogTab.Source) {
+        logSource = source
+        tab = .log
     }
 
     @ViewBuilder
@@ -196,6 +206,7 @@ private struct OperationBanner: View {
     @Environment(AppModel.self) private var model
     let name: String
     let operation: Operation
+    let showLog: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -229,6 +240,7 @@ private struct OperationBanner: View {
                     .lineLimit(2)
                     .textSelection(.enabled)
                 Spacer()
+                Button("ログを見る", action: showLog)
                 Button("閉じる") { model.clearOperation(name) }
                     .buttonStyle(.borderless)
             }
@@ -242,6 +254,43 @@ private struct OperationBanner: View {
     }
 }
 
+/// The VM is up, but Lima hasn't found it ready, or found some of it not working (BootRecord).
+private struct BootNoticeBanner: View {
+    @Environment(AppModel.self) private var model
+    let instance: LimaInstance
+    let phase: BootRecord.Phase
+    let showLog: () -> Void
+
+    var body: some View {
+        switch phase {
+        case .booting(let requirement):
+            NoticeBanner(icon: "hourglass", color: .orange, text: bootingText(requirement)) {
+                Button("ログを見る", action: showLog)
+                if instance.usesHanaLimaDriver, instance.hasDisplay {
+                    Button("画面を開く") { model.openScreen(instance) }
+                }
+                Button("停止") { model.stop(instance.name) }
+            }
+        case .degraded(let errors):
+            NoticeBanner(icon: "exclamationmark.triangle.fill", color: .orange,
+                         text: [String(localized: "起動しましたが、一部を確かめられませんでした。使えない機能があるかもしれません。"), errors.first]
+                            .compactMap { $0 }.joined(separator: "\n")) {
+                Button("ログを見る", action: showLog)
+                Button("閉じる") { model.closeBootNotice(instance.name) }
+            }
+        case .running:
+            EmptyView()
+        }
+    }
+
+    private func bootingText(_ requirement: WatchEvent.RequirementProgress?) -> String {
+        guard let what = requirement?.description, let step = requirement?.step, let total = requirement?.total else {
+            return String(localized: "仮想マシンは動いています。準備完了をまだ確かめられません。処理が続いていれば、止めずに待てます。")
+        }
+        return String(localized: "仮想マシンは動いています。準備完了をまだ確かめられません。処理が続いていれば、止めずに待てます。\nいま確かめていること: \(what)（\(step)/\(total)）")
+    }
+}
+
 /// What the VM needs now (a missing disk drive, a changed or deleted network), with the fix.
 private struct InstanceNoticeBanner: View {
     @Environment(AppModel.self) private var model
@@ -251,40 +300,40 @@ private struct InstanceNoticeBanner: View {
         let deleted = model.deletedNetworkSockets(of: instance).map(AppModel.networkName(ofSocket:))
         let changed = (model.restartNeeded[instance.name] ?? []).subtracting(deleted).sorted()
         if model.isHibernated(instance.name) {
-            banner(icon: "moon.zzz.fill", color: .indigo,
+            NoticeBanner(icon: "moon.zzz.fill", color: .indigo,
                    text: String(localized: "休止中です。起動すると、休止したときの状態から再開します。")) {
                 Button("保存した状態を捨てる…") { model.confirmDiscardSavedState(instance.name) }
                     .disabled(model.isBusy(instance.name))
             }
         } else if let pending = model.pendingInstall(instance.name) {
-            banner(icon: "opticaldisc", color: .orange,
+            NoticeBanner(icon: "opticaldisc", color: .orange,
                    text: String(localized: "まだ OS が入っていません。インストーラーの ISO（\(pending.isoURL.lastPathComponent)）から OS を入れると、仮想マシンとして使えるようになります。")) {
                 Button("インストーラーを開く") { model.installRequest = InstallRequest(name: instance.name) }
                     .disabled(model.isBusy(instance.name) && model.installSession?.name != instance.name)
             }
         } else if model.metadata[instance.name]?.pendingIsolation == true {
-            banner(icon: "lock.shield", color: .orange,
+            NoticeBanner(icon: "lock.shield", color: .orange,
                    text: String(localized: "隔離の準備中: 最初の起動だけ NIC 0（Lima のユーザーモード NAT）を付けます。最初の起動が終わったあとに停止すると自動で外れ、次の起動から隔離されます。")) {
                 EmptyView()
             }
         } else if let owner = model.sharedDiskOwners[instance.name] {
-            banner(icon: "externaldrive.badge.exclamationmark", color: .red,
+            NoticeBanner(icon: "externaldrive.badge.exclamationmark", color: .red,
                    text: String(localized: "この仮想マシンのディスクは「\(owner)」と同じファイルです（limactl clone でコピーした仮想マシンなど）。起動すると「\(owner)」のディスクを書き換えるため、起動できません。")) {
                 Button("ディスクを独立させる") { model.separateDisk(instance.name) }
                     .disabled(instance.isRunning || model.isBusy(instance.name))
             }
         } else if case .missing(let url) = model.diskPlacement(of: instance) {
-            banner(icon: "externaldrive.badge.xmark", color: .red,
+            NoticeBanner(icon: "externaldrive.badge.xmark", color: .red,
                    text: String(localized: "ディスクの保存先 \(url.deletingLastPathComponent().path) が見つかりません。外付けドライブを接続してください。")) {
                 EmptyView()
             }
         } else if case .unrecognized(let url) = model.diskPlacement(of: instance) {
-            banner(icon: "externaldrive.badge.questionmark", color: .red,
+            NoticeBanner(icon: "externaldrive.badge.questionmark", color: .red,
                    text: String(localized: "\(url.deletingLastPathComponent().path) にあるディスクは、この仮想マシンのものとして登録したディスクと違います。確かめるまで起動できません。「設定」タブの「ディスクの保存場所」を見てください。")) {
                 EmptyView()
             }
         } else if !deleted.isEmpty {
-            banner(icon: "exclamationmark.triangle.fill", color: .red,
+            NoticeBanner(icon: "exclamationmark.triangle.fill", color: .red,
                    text: String(localized: "NIC が、削除したネットワーク \(quoted(deleted)) を指しています。このままでは起動できません。")) {
                 Button(instance.isRunning ? "NIC を外して再起動" : "NIC を外す") {
                     // A running disposable VM asks first (its run's changes go), then about the NICs.
@@ -294,7 +343,7 @@ private struct InstanceNoticeBanner: View {
             }
         } else if instance.isRunning, !changed.isEmpty {
             let stale = changed.filter { model.staleHelpers.contains($0) }
-            banner(icon: "arrow.triangle.2.circlepath", color: .orange,
+            NoticeBanner(icon: "arrow.triangle.2.circlepath", color: .orange,
                    text: stale.count == changed.count
                    ? String(localized: "ネットワーク \(quoted(stale)) のヘルパーが古いバージョンのまま動いています（仮想マシンが接続している間は入れ替えられません）。再起動すると新しいバージョンに切り替わり、保存した設定を読めるようになります。")
                    : String(localized: "ネットワーク \(quoted(changed)) の設定を変更しました。再起動すると新しい設定で通信します。")) {
@@ -304,14 +353,21 @@ private struct InstanceNoticeBanner: View {
     }
 
     private func quoted(_ names: [String]) -> String { AppModel.quotedNames(names) }
+}
 
-    private func banner(icon: String, color: Color, text: String,
-                        @ViewBuilder action: () -> some View) -> some View {
+/// One notice above the tabs, with its fix.
+private struct NoticeBanner<Action: View>: View {
+    let icon: String
+    let color: Color
+    let text: String
+    @ViewBuilder let action: Action
+
+    var body: some View {
         HStack(spacing: 10) {
             Image(systemName: icon).foregroundStyle(color)
-            Text(text).lineLimit(2)
+            Text(verbatim: text).lineLimit(3).help(text).textSelection(.enabled)
             Spacer(minLength: 8)
-            action()
+            action
         }
         .font(.callout)
         .padding(.horizontal, 16)

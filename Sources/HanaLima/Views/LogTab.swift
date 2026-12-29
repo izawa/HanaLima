@@ -7,8 +7,10 @@ import SwiftUI
 struct LogTab: View {
     @Environment(AppModel.self) private var model
     let name: String
+    /// Kept by the VM's page, so a notice there can open the log it is about.
+    @Binding var source: Source
 
-    private enum Source: String, CaseIterable, Identifiable {
+    enum Source: String, CaseIterable, Identifiable {
         case operation = "コマンド出力"
         case events = "イベント"
         case hostAgent = "ホストエージェント"
@@ -26,9 +28,7 @@ struct LogTab: View {
         }
     }
 
-    @State private var source: Source = Self.initialSource
-
-    private static var initialSource: Source {
+    static var initialSource: Source {
         #if DEBUG
         if let raw = DebugSnapshot.env["HANALIMA_SNAPSHOT_LOG"], let s = Source(rawValue: raw) { return s }
         #endif

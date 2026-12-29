@@ -231,6 +231,7 @@ struct InspectTool {
                     lines.append("nic\t\(attachment.kindDescription)\tmac=\(attachment.macAddress ?? "-")")
                 }
             }
+            if let note = model.bootNoteForAgent(name) { lines.append("boot\t\(note)") }
             if inst.faultDiskID != nil { lines.append("fault_disk\tyes (topic faults)") }
             lines.append("protected\t\(inst.protected == true)")
             if inst.usesHanaLimaDriver { lines.append("disposable\t\(model.isDisposable(name))") }
@@ -549,7 +550,7 @@ struct InspectTool {
             expands templates). Never include secrets. Use exec to try a script on a running VM.
             """,
             "vms": """
-            Name VMs in ids for details. os_created: the versioned image HanaLima made it from (never changes); \
+            Name VMs in ids for details. boot (only while it applies): the VM runs but isn't ready yet, or a boot check failed. os_created: the versioned image HanaLima made it from (never changes); \
             os_observed: the OS the last successful read in the guest found, and when (read when the VM becomes \
             ready, or when the user checks it in the app; a failed read keeps the last value). protected: Lima \
             refuses to delete it (only the user turns it off). disposable (HanaLima's driver only): every stop \

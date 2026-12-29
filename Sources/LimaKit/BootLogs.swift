@@ -33,11 +33,11 @@ public enum BootLogs {
             var out: [String] = []
             var lastRequirement: String?
             for line in lines {
-                guard let event = try? JSONDecoder().decode(Event.self, from: Data(line.utf8)) else { continue }
+                guard let event = try? JSONDecoder().decode(WatchEvent.Event.self, from: Data(line.utf8)) else { continue }
                 out += (event.status.errors ?? []).map { "error: \($0)" }
                 if let log = event.status.cloudInitProgress?.logLine { out.append("cloud-init: \(log)") }
                 if let r = event.status.requirementProgress {
-                    lastRequirement = "requirement \(r.step ?? 0)/\(r.total ?? 0): \(r.description ?? "-")\(r.done == true ? " (done)" : "")"
+                    lastRequirement = "requirement \(r.step ?? 0)/\(r.total ?? 0): \(r.description ?? "-")\(r.done == true ? " (done)" : r.failed == true ? " (failed)" : "")"
                 }
             }
             return out.suffix(events) + (lastRequirement.map { [$0] } ?? [])
@@ -53,16 +53,6 @@ public enum BootLogs {
     }
 
     // MARK: - Reading
-
-    private struct Event: Decodable {
-        struct Requirement: Decodable { var step: Int?; var total: Int?; var description: String?; var done: Bool? }
-        struct Status: Decodable {
-            var errors: [String]?
-            var cloudInitProgress: WatchEvent.CloudInitProgress?
-            var requirementProgress: Requirement?
-        }
-        var status: Status
-    }
 
     /// A source's header and its newest entries that fit `sourceBytes`.
     private static func section(_ dir: URL, _ file: String, what: String, pick: ([String]) -> [String]) -> [String] {
@@ -80,13 +70,9 @@ public enum BootLogs {
     }
 
     /// The complete lines in the last `fileBytes` of a regular file and when it was modified, or
-    /// nil (missing, a link, not a regular file). Checked on the descriptor it is read from.
+    /// nil (as `openLog`).
     static func tail(_ url: URL) -> (lines: [String], modified: Date)? {
-        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
-        guard fd >= 0 else { return nil }
-        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        var info = stat()
-        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        guard let (handle, info) = openLog(url) else { return nil }
         let size = UInt64(info.st_size)
         let modified = Date(timeIntervalSince1970: TimeInterval(info.st_mtimespec.tv_sec))
         // One byte before the window says whether its first line is whole.
@@ -101,6 +87,17 @@ public enum BootLogs {
         }
         let lines = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)
         return (lines, modified)
+    }
+
+    /// A regular file, open for reading, or nil (missing, a link, not a regular file).
+    static func openLog(_ url: URL) -> (FileHandle, stat)? {
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { return nil }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        // Checked on the descriptor it is read from.
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return (handle, info)
     }
 
     /// One line: control characters (tabs, carriage returns, escapes) become spaces, cut to `lineBytes`.

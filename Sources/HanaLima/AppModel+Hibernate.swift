@@ -93,7 +93,7 @@ extension AppModel {
     /// After a start of a hibernated VM failed with its state still there: the driver refused to
     /// restore it (the VM changed) or VZ couldn't. Asks whether to boot afresh instead.
     func offerDiscardAfterFailedResume(_ name: String) {
-        guard let instance = instance(named: name), SavedState.exists(instanceDir: instance.instanceDir) else { return }
+        guard let instance = instance(named: name), !instance.isRunning, SavedState.exists(instanceDir: instance.instanceDir) else { return }
         // From the group page a while later: don't end an operation that has started since.
         // (After a failed start, called from its completion, the VM is no longer busy.)
         if isBusy(name) { return }

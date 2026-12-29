@@ -613,8 +613,7 @@ struct SidebarRow: View {
             return op.kind.progressLabel + "…"
         }
         guard let instance else { return String(localized: "作成中…") }
-        var parts = [model.isPaused(name) ? String(localized: "一時停止中")
-                     : model.isHibernated(name) ? String(localized: "休止中") : instance.status.label]
+        var parts = [model.statusText(of: name)]
         if model.pendingInstall(instance.name) != nil {
             parts.append(String(localized: "インストール待ち"))
         } else if model.sharedDiskOwners[instance.name] != nil {

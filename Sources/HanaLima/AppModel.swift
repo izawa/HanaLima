@@ -80,6 +80,7 @@ struct Operation: Sendable {
 
     var kind: Kind
     var log: [LogEntry] = []
+    let startedAt = Date.now
     var isRunning = true
     var error: String?
     /// Set while limactl is downloading an image or archive.
@@ -164,6 +165,10 @@ final class AppModel {
     private(set) var readyInstances: Set<String> = [] {
         didSet { osTriedSinceReady.formIntersection(readyInstances) }
     }
+    /// How far each running VM's boot got, by Lima's own log; read again at every refresh.
+    var boots: [String: BootRecord] = [:]
+    /// The boots (by their start) whose "some checks failed" notice was closed.
+    var closedBootNotices: [String: Date] = [:]
     /// Ready VMs whose OS has been read, or tried on a sure ready signal, since they became
     /// ready (docs/20). Lima's later `running` events (one per port forward) then don't try
     /// again; a VM only assumed ready at launch may still be booting, so its try doesn't count.
@@ -493,6 +498,7 @@ final class AppModel {
         if let op = operations[name], op.isRunning { return op.kind.progressLabel }
         if isPaused(name) { return String(localized: "一時停止中") }
         if isHibernated(name) { return String(localized: "休止中") }
+        if isBooting(name) { return String(localized: "起動処理中") }
         return instance(named: name)?.status.label ?? String(localized: "作成中")
     }
 
@@ -531,14 +537,22 @@ final class AppModel {
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
             guard generation == renameGeneration, renameTask == nil else { return nil }
             fresh = list
+            updateBoots(list)
             for inst in list {
                 if !inst.isRunning {
                     readyInstances.remove(inst.name)
                     restartNeeded[inst.name] = nil
-                } else if !hasListedOnce && !isBusy(inst.name) {
-                    // Already running when the app launched: assume it finished booting.
-                    // (The console retries if it turns out it hasn't.)
-                    markReady(inst.name, assumed: true)
+                } else if case .booting? = boots[inst.name]?.phase {
+                    // Ready from the boot before: its end and this start went by unseen.
+                    readyInstances.remove(inst.name)
+                } else if !isBusy(inst.name), !isReady(inst.name) {
+                    // Running before the app was, or its "running" event was missed, or a restart
+                    // failed and left it as it was: Lima's log knows. Without a log, a VM that ran
+                    // when the app launched is assumed to have booted (the console retries).
+                    switch boots[inst.name]?.phase {
+                    case .running, .degraded: markReady(inst.name, assumed: !hasListedOnce)
+                    case .booting, nil: if !hasListedOnce { markReady(inst.name, assumed: true) }
+                    }
                 }
             }
             readyInstances.formIntersection(list.map(\.name))
@@ -1029,11 +1043,16 @@ final class AppModel {
                 if kind != .delete { scheduleRefresh() }
             }
         } catch {
-            failure = error.localizedDescription
-            operations[name]?.error = error.localizedDescription
-            if !quiet {
-                alert = AlertMessage(title: String(localized: "\(name) の\(kind.label)に失敗しました"),
-                                     message: error.localizedDescription)
+            let message = error.localizedDescription
+            failure = message
+            if await cameUp(after: kind, on: name) {
+                // The page says how far the boot got (BootNoticeBanner).
+                restartNeeded[name] = nil
+            } else {
+                operations[name]?.error = message
+                if !quiet {
+                    alert = AlertMessage(title: String(localized: "\(name) の\(kind.label)に失敗しました"), message: message)
+                }
             }
         }
         monitor?.cancel()

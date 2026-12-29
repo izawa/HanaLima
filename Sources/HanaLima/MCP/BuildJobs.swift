@@ -403,7 +403,7 @@ final class BuildJobs {
         let isolate = vm.bootstrapUsernet && inst.usesUsernet
         // NIC 0 already off: an earlier build removed it, even if it ended before recording that.
         if vm.bootstrapUsernet && !inst.usesUsernet { state.markBootstrapped(id) }
-        if !inst.isRunning, let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start: \(error)" }
+        if !inst.isRunning, let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return startFailure("start", vm.name, error) }
         guard isolate else { return nil }
         guard model.holds(vm.name, id) else { return Self.replaced }
         if let error = await model.perform(.stop, on: vm.name, client.stop(vm.name)) { return "stop after the first boot: \(error)" }
@@ -418,8 +418,12 @@ final class BuildJobs {
         guard model.holds(vm.name, id) else { return Self.replaced }
         guard isAsDeclared(isolated, vm, booted: true) else { return "it got a share or a NIC that wasn't declared during the first boot; not started again" }
         state.markBootstrapped(id)
-        if let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return "start without NIC 0: \(error)" }
+        if let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return startFailure("start without NIC 0", vm.name, error) }
         return nil
+    }
+
+    private func startFailure(_ what: String, _ name: String, _ error: String) -> String {
+        "\(what): " + [model.bootNoteForAgent(name), error].compactMap { $0 }.joined(separator: "; limactl: ")
     }
 
     /// Ready, NIC 0 as planned, and each NIC with a planned address holds a DHCP lease for it
