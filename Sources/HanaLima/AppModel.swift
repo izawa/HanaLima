@@ -538,13 +538,15 @@ final class AppModel {
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
             guard generation == renameGeneration, renameTask == nil else { return nil }
             fresh = list
+            // A new boot since the last listing: what was ready was the one before. (The same boot's
+            // "running" event can come while the logs are being read.)
+            let rebooted = Set(freshBoots.filter { name, boot in boots[name].map { $0.startedAt != boot.startedAt } ?? false }.keys)
             if freshBoots != boots { boots = freshBoots }
             for inst in list {
                 if !inst.isRunning {
                     readyInstances.remove(inst.name)
                     restartNeeded[inst.name] = nil
-                } else if case .booting? = boots[inst.name]?.phase {
-                    // Ready from the boot before: its end and this start went by unseen.
+                } else if rebooted.contains(inst.name), case .booting? = boots[inst.name]?.phase {
                     readyInstances.remove(inst.name)
                 } else if !isBusy(inst.name), !isReady(inst.name) {
                     // Running before the app was, or its "running" event was missed, or a restart
@@ -552,7 +554,8 @@ final class AppModel {
                     // when the app launched is assumed to have booted (the console retries).
                     switch boots[inst.name]?.phase {
                     case .running, .degraded: markReady(inst.name, assumed: !hasListedOnce)
-                    case .booting, nil: if !hasListedOnce { markReady(inst.name, assumed: true) }
+                    case .booting: break
+                    case nil: if !hasListedOnce { markReady(inst.name, assumed: true) }
                     }
                 }
             }

@@ -514,7 +514,7 @@ final class VMJobs {
                     var row = Self.targetResult(result)
                     if case .failed(let why) = result.outcome, plan.action == .start || plan.action == .restart,
                        let name = plan.steps.first(where: { $0.name == result.name }).flatMap(self.model.currentName(of:)),
-                       let note = self.model.bootNoteForAgent(name) { row.message = "\(note); limactl: \(why)" }
+                       let note = self.model.bootNoteForAgent(name) { row.message = "\(note); error: \(why)" }
                     // A check that ran: how many probes got replies; one without is unverified (docs/14 §2.3).
                     if case .done = result.outcome, let (reached, total, outside) = self.checkCounts.removeValue(forKey: "\(id)/\(result.name)") {
                         let skippedOutside = plan.outside != nil && !outside

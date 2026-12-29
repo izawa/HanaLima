@@ -423,7 +423,7 @@ final class BuildJobs {
     }
 
     private func startFailure(_ what: String, _ name: String, _ error: String) -> String {
-        "\(what): " + [model.bootNoteForAgent(name), error].compactMap { $0 }.joined(separator: "; limactl: ")
+        "\(what): " + [model.bootNoteForAgent(name), error].compactMap { $0 }.joined(separator: "; error: ")
     }
 
     /// Ready, NIC 0 as planned, and each NIC with a planned address holds a DHCP lease for it
