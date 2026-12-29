@@ -216,7 +216,7 @@ extension I2CPartDefinition.Problem {
         case .unknownKey: String(localized: "この項目はありません。")
         case .notHexadecimal: String(localized: "0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。")
         case .notANumber: String(localized: "数を書いてください。")
-        case .version: String(localized: "この HanaLima で使えるのは 1 だけです。")
+        case .version: String(localized: "この HanaLima で使えるのは 1（レジスター）と 2（命令）です。")
         case .badText: String(localized: "空か、長すぎるか、使えない文字を含んでいます。")
         case .badAddress: String(localized: "アドレスは 0x08〜0x77 です。")
         case .badCount: String(localized: "数が合いません。")
@@ -225,6 +225,7 @@ extension I2CPartDefinition.Problem {
         case .noSuchRegister: String(localized: "レジスターの定義がありません。")
         case .writableRegister: String(localized: "書き込めるレジスターには置けません。")
         case .badMeasure: String(localized: "測定の命令の条件に合いません。")
+        case .badCommand: String(localized: "この命令には使えないか、必要な値がありません。")
         }
         return "\(place): \(reason)"
     }

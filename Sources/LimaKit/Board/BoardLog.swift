@@ -118,8 +118,7 @@ public struct BoardLog: Sendable {
             }
             // What a replay does to the register pointers isn't done to the sensors.
             if case .replay(let begins) = event.kind {
-                decoder.loseTrack()
-                decoder.isReplaying = begins
+                decoder.replay(begins)
             }
             (last, lastTime) = (event.sequence, event.time)
             if case .i2c(let transfer) = event.kind {

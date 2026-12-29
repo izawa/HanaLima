@@ -129,14 +129,15 @@ public final class BoardTape {
 
     // MARK: - What passes
 
-    public func transfer(_ messages: [I2CMessage], simulate: ([I2CMessage]) -> [I2CAnswer]) -> [I2CAnswer] {
+    /// `time`: when the simulation is asked, by the clock of the tape.
+    public func transfer(_ messages: [I2CMessage], time: UInt64, simulate: ([I2CMessage]) -> [I2CAnswer]) -> [I2CAnswer] {
         if case .replaying(var replay) = mode {
             mode = .idle  // Not a second copy of it while it changes.
             defer { mode = .replaying(replay) }
             return replay.transfer(messages)
         }
         let answers = simulate(messages)
-        add(messages, answers: answers)
+        add(.i2c(messages, answers), time: time)
         return answers
     }
 
@@ -154,10 +155,10 @@ public final class BoardTape {
     public func add(_ request: GPIORequest, answer: UInt8?) { add(.gpio(request, answer: answer)) }
     public func addOutside(line: Int, high: Bool) { add(.outside(line: line, high: high)) }
 
-    private func add(_ item: BoardRecording.Item) {
+    private func add(_ item: BoardRecording.Item, time: UInt64? = nil) {
         guard case .recording(var recording, let start, var payload) = mode else { return }
         mode = .idle
-        recording.entries.append(.init(time: now() - start, item: item))
+        recording.entries.append(.init(time: (time ?? now()) - start, item: item))
         payload += item.payload
         mode = .recording(recording, start: start, payload: payload)
         if recording.entries.count > BoardRecording.maxEntries || payload > BoardRecording.maxPayload { end(.tooLong) }

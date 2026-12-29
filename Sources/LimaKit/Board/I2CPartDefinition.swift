@@ -1,7 +1,7 @@
 import Foundation
 
-/// An I2C part that a person describes (docs/33): a table of one-byte registers and the values it
-/// measures. People write it as YAML; a board definition keeps it as JSON.
+/// An I2C part that a person describes (docs/33): a table of one-byte registers, or of commands,
+/// and the values it measures. People write it as YAML; a board definition keeps it as JSON.
 public struct I2CPartDefinition: Codable, Equatable, Sendable {
     public struct Register: Codable, Equatable, Sendable {
         /// The number of the first byte. The others follow it.
@@ -40,7 +40,7 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
 
         public var name: String
         public var unit: String
-        /// The register of its first byte.
+        /// The register of its first byte, or its place in the response to a read.
         public var at: UInt8
         public var format: Format
         /// To the left, after scale and offset.
@@ -53,26 +53,26 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
         public var enabledBy: Enable?
 
         /// What the part counts for a value, before the shift.
-        private func count(_ value: Double) -> Double { (value * scale + offset).rounded() }
+        private func count(_ value: Double, _ factor: Factor) -> Double { (factor.applied(to: value * scale) + offset).rounded() }
 
         /// Nil when it doesn't fit.
-        func bytes(_ value: Double) -> [UInt8]? {
+        func bytes(_ value: Double, factor: Factor = Factor()) -> [UInt8]? {
             let size = format.size, bits = size * 8
-            let raw = count(value) * Double(1 << (shift ?? 0))
+            let raw = count(value, factor) * Double(1 << (shift ?? 0))
             guard raw >= (format.isSigned ? -Double(1 << (bits - 1)) : 0), raw < Double(1 << (format.isSigned ? bits - 1 : bits)) else { return nil }
             let bigEndian = (0..<size).reversed().map { UInt8(truncatingIfNeeded: Int(raw) >> ($0 * 8)) }
             return format.isLittleEndian ? bigEndian.reversed() : bigEndian
         }
 
         /// What the bytes say. Nil when the part can't have measured it: a fault changed them, or there is no value there yet.
-        func value(_ bytes: [UInt8]) -> Double? {
+        func value(_ bytes: [UInt8], factor: Factor = Factor()) -> Double? {
             guard bytes.count == format.size else { return nil }
             let raw = (format.isLittleEndian ? bytes.reversed() : bytes).reduce(0) { $0 << 8 | Int($1) }
             let signed = format.isSigned && raw >> (bytes.count * 8 - 1) == 1 ? raw - (1 << (bytes.count * 8)) : raw
             guard signed & ((1 << (shift ?? 0)) - 1) == 0 else { return nil }
-            let counted = Double(signed >> (shift ?? 0)), ends = [count(min), count(max)].sorted()
+            let counted = Double(signed >> (shift ?? 0)), ends = [count(min, factor), count(max, factor)].sorted()
             guard (ends[0]...ends[1]).contains(counted) else { return nil }
-            return Swift.min(Swift.max((counted - offset) / scale, min), max)
+            return Swift.min(Swift.max((counted - offset) / factor.applied(to: scale), min), max)
         }
     }
 
@@ -81,11 +81,17 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
     public var address: UInt8
     /// What the simulation doesn't do, for people.
     public var notes: String?
+    /// Empty for a part with commands.
     public var registers: [Register]
     public var values: [Value]?
+    public var commandSet: CommandSet?
 
     func register(at number: UInt8) -> Register? {
         registers.first { $0.at <= number && Int(number) < Int($0.at) + $0.bytes.count }
+    }
+
+    func value(at number: UInt8) -> Value? {
+        values?.first { $0.at <= number && Int(number) < Int($0.at) + $0.format.size }
     }
 
     /// What is wrong, and where: `registers[2].bytes`.
@@ -95,7 +101,7 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
             /// Bytes and register numbers are written 0x20: a bare 20 could be meant either way.
             case notHexadecimal, notANumber
             case version, badText, badAddress, badCount, outOfRange, duplicate
-            case noSuchRegister, writableRegister, badMeasure
+            case noSuchRegister, writableRegister, badMeasure, badCommand
         }
         public let place: String
         public let reason: Reason
@@ -106,23 +112,26 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
     static let addresses: ClosedRange<UInt8> = 0x08...0x77
     static let maxValues = 16
 
+    private static func isText(_ text: String, _ length: ClosedRange<Int>) -> Bool {
+        length.contains(text.count) && !text.unicodeScalars.contains { $0.properties.generalCategory == .control && $0 != "\n" }
+    }
+    static func isName(_ text: String) -> Bool { isText(text, 1...64) && !text.contains("\n") }
+
     func validate() throws(Problem) {
         func check(_ isRight: Bool, _ place: String, _ reason: Problem.Reason) throws(Problem) {
             guard isRight else { throw Problem(place: place, reason: reason) }
         }
-        func isText(_ text: String, _ length: ClosedRange<Int>) -> Bool {
-            length.contains(text.count) && !text.unicodeScalars.contains { $0.properties.generalCategory == .control && $0 != "\n" }
-        }
-        try check(isText(name, 1...64) && !name.contains("\n"), "name", .badText)
+        try check(Self.isName(name), "name", .badText)
         try check(Self.addresses.contains(address), "address", .badAddress)
-        try check(isText(notes ?? "", 0...2000), "notes", .badText)
-        try check(!registers.isEmpty, "registers", .badCount)
+        try check(Self.isText(notes ?? "", 0...2000), "notes", .badText)
+        try check(registers.isEmpty == (commandSet != nil), "registers", .badCount)
+        try commandSet?.validate()
 
         /// The bits the guest can change.
         var defined: [UInt8: UInt8] = [:]
         for (index, register) in registers.enumerated() {
             let place = "registers[\(index)]"
-            try check(isText(register.name, 1...64) && !register.name.contains("\n"), "\(place).name", .badText)
+            try check(Self.isName(register.name), "\(place).name", .badText)
             try check(!register.bytes.isEmpty && Int(register.at) + register.bytes.count <= 0x100, "\(place).bytes", .badCount)
             try check(register.writable.map { $0.count == register.bytes.count } ?? true, "\(place).writable", .badCount)
             for offset in register.bytes.indices {
@@ -139,12 +148,15 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
         }
 
         try check((values ?? []).count <= Self.maxValues, "values", .badCount)
+        if let commandSet { defined = Dictionary(uniqueKeysWithValues: commandSet.response.indices.map { (UInt8($0), 0) }) }
+        let factors = commandSet?.factors ?? [Factor()]
+        try check(values?.isEmpty != false || !factors.isEmpty, "commands", .badMeasure)
         var used: Set<UInt8> = [], names: Set<String> = []
         for (index, value) in (values ?? []).enumerated() {
             let place = "values[\(index)]"
-            try check(isText(value.name, 1...64) && !value.name.contains("\n"), "\(place).name", .badText)
+            try check(Self.isName(value.name), "\(place).name", .badText)
             try check(names.insert(value.name).inserted, "\(place).name", .duplicate)
-            try check(isText(value.unit, 0...16) && !value.unit.contains("\n"), "\(place).unit", .badText)
+            try check(Self.isText(value.unit, 0...16) && !value.unit.contains("\n"), "\(place).unit", .badText)
             try check((0..<value.format.size * 8).contains(value.shift ?? 0), "\(place).shift", .outOfRange)
             try check([value.min, value.max, value.initial, value.scale, value.offset].allSatisfy(\.isFinite) && value.scale != 0, place, .notANumber)
             try check(value.min < value.max && (value.min...value.max).contains(value.initial), "\(place).initial", .outOfRange)
@@ -152,7 +164,7 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
                 try check(registers.contains { $0.measure != nil } && enable.mask != 0 && enable.mask & ~(defined[enable.at] ?? 0) == 0, "\(place).enabledBy", .badMeasure)
             }
             // It is a straight line, so what lies between the two fits too.
-            try check(value.bytes(value.min) != nil && value.bytes(value.max) != nil, "\(place).format", .outOfRange)
+            try check(factors.allSatisfy { value.bytes(value.min, factor: $0) != nil && value.bytes(value.max, factor: $0) != nil }, "\(place).format", .outOfRange)
             for offset in 0..<value.format.size {
                 let number = UInt8(exactly: Int(value.at) + offset)
                 try check(number.map { defined[$0] != nil } ?? false, "\(place).at", .noSuchRegister)
@@ -160,6 +172,24 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
                 try check(used.insert(number!).inserted, "\(place).at", .duplicate)
             }
         }
+    }
+}
+
+// What the simulated parts of both kinds do with `measured`, in the order of `values`.
+extension I2CPartDefinition {
+    func status(_ measured: [Double]) -> BoardStatus.Part {
+        .init(address: address, name: name, values: zip(values ?? [], measured).map {
+            .init(name: $0.name, unit: $0.unit, min: $0.min, max: $0.max, value: $1)
+        })
+    }
+
+    func set(_ value: Double, of name: String, in measured: inout [Double]) throws {
+        guard let index = values?.firstIndex(where: { $0.name == name }) else {
+            throw BoardDefinition.Failure("\(self.name) has no value \(name.debugDescription)")
+        }
+        let range = values![index].min...values![index].max
+        guard range.contains(value) else { throw BoardDefinition.Failure("\(value) is outside the range of \(name.debugDescription), \(range)") }
+        measured[index] = value
     }
 }
 

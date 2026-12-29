@@ -64,6 +64,8 @@ public struct VirtioI2CTransfer<Element> {
     public private(set) var isExecuting = false
     /// When the first request came.
     private var started: UInt64 = 0
+    /// When `execute` got it.
+    private var executed: UInt64 = 0
     private let record: (BoardEvent.Kind) -> Void
 
     public init(record: @escaping (BoardEvent.Kind) -> Void = { _ in }) { self.record = record }
@@ -72,10 +74,10 @@ public struct VirtioI2CTransfer<Element> {
     public var isWaiting: Bool { !requests.isEmpty && !isExecuting }
 
     /// The replies to send, in this order; none while the transfer isn't complete. `execute` gets
-    /// a complete transfer in which every request was understood, and returns one answer for each,
+    /// a complete transfer in which every request was understood, and when it was, and returns one answer for each,
     /// or nil to give them to `finish` later.
     public mutating func receive(_ request: VirtioI2CRequest, element: Element,
-                                 execute: ([I2CMessage]) -> [I2CAnswer]?) -> [VirtioReply<Element>] {
+                                 execute: ([I2CMessage], _ time: UInt64) -> [I2CAnswer]?) -> [VirtioReply<Element>] {
         precondition(!isExecuting)
         if requests.isEmpty { started = DispatchTime.now().uptimeNanoseconds }
         requests.append((request, element))
@@ -88,7 +90,8 @@ public struct VirtioI2CTransfer<Element> {
         guard !discarding else { return finish([], instead: .unfinished) }
         let messages = requests.compactMap(\.request.message)
         guard messages.count == requests.count else { return finish([], instead: .skipped) }
-        guard let answers = execute(messages) else {
+        executed = DispatchTime.now().uptimeNanoseconds
+        guard let answers = execute(messages, executed) else {
             isExecuting = true
             return []
         }
@@ -122,7 +125,7 @@ public struct VirtioI2CTransfer<Element> {
         defer { requests = [] }
         record(.i2c(I2CRecord(requests.enumerated().map { index, entry in
             (entry.request.message, answers.indices.contains(index) ? answers[index] : nil)
-        }, instead: instead, duration: DispatchTime.now().uptimeNanoseconds - started)))
+        }, instead: instead, duration: DispatchTime.now().uptimeNanoseconds - started, uptime: answers.isEmpty ? nil : executed)))
         return requests.enumerated().reversed().map { index, entry in
             VirtioReply(element: entry.element, data: entry.request.reply(answers.indices.contains(index) ? answers[index].bytes : nil))
         }

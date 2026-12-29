@@ -48,7 +48,7 @@ struct BoardComparisonSheet: View {
                 LabeledContent {
                     Text(difference(item.row))
                 } label: {
-                    Text(request(item.row))
+                    Text(part.hasCommands ? command(item.row) : request(item.row))
                     Text("\(item.row.count) 回。最初は記録の \(item.row.first.entry) 件目")
                 }
             }
@@ -78,6 +78,18 @@ struct BoardComparisonSheet: View {
         // The first byte is the number of the register.
         case (.outcome, .write(let bytes)) where bytes.count == 1: String(localized: "\(BoardRowText.hex(row.first.start) + name) を読み書きの位置にする")
         case (.outcome, .write(let bytes)): String(localized: "\(BoardRowText.hex(row.first.start) + name) に \(bytes.count - 1) バイト書く")
+        }
+    }
+
+    /// Of a part without registers.
+    private func command(_ row: I2CPartComparison.Row) -> String {
+        let name = row.register.map { " \($0)" } ?? ""
+        return switch (row.first.kind, row.request.direction) {
+        case (.byte(let place, _, _, _), _): String(localized: "応答の \(Int(place) + 1) バイト目\(name)")
+        case (.outcome, .read(let count)): String(localized: "\(count) バイト読む")
+        case (.outcome, .write(let bytes)) where bytes.isEmpty: String(localized: "データを送らずに、アドレスへの応答を確かめる")
+        case (.outcome, .write(let bytes)) where bytes.count == 1: String(localized: "命令 \(BoardRowText.hex(row.first.start) + name) を送る")
+        case (.outcome, .write(let bytes)): String(localized: "\(bytes.count) バイトをまとめて書く")
         }
     }
 

@@ -1,0 +1,17 @@
+{"format":"hanalima-board-recording","i2c":true,"outside":[],"version":1}
+{"i2c":[{"address":35,"result":"ok","write":"AA=="}],"ns":533125}
+{"i2c":[{"address":35,"data":"AFf/","read":3,"result":"ok"}],"ns":1334375}
+{"i2c":[{"address":35,"data":"AA==","read":1,"result":"ok"}],"ns":1860500}
+{"i2c":[{"address":35,"refusedByte":2,"result":"refused","write":"ASA="}],"ns":2512375}
+{"i2c":[{"address":35,"result":"ok","write":"Ag=="}],"ns":3031625}
+{"i2c":[{"address":35,"result":"ok","write":"Eg=="}],"ns":3534208}
+{"i2c":[{"address":35,"result":"ok","write":"MA=="}],"ns":4033375}
+{"i2c":[{"address":35,"result":"ok","write":"gA=="}],"ns":4534250}
+{"i2c":[{"address":35,"result":"ok","write":"/w=="}],"ns":5055750}
+{"i2c":[{"address":35,"result":"ok","write":"QA=="}],"ns":5618458}
+{"i2c":[{"address":35,"result":"ok","write":"fg=="}],"ns":6106625}
+{"i2c":[{"address":35,"result":"ok","write":"IA=="}],"ns":6619458}
+{"i2c":[{"address":35,"result":"ok","write":"Qg=="}],"ns":207549875}
+{"i2c":[{"address":35,"result":"ok","write":"ZQ=="}],"ns":208091833}
+{"i2c":[{"address":35,"result":"ok","write":"AA=="}],"ns":208635416}
+{"end":15}

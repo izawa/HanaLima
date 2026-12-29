@@ -1,0 +1,26 @@
+version: 2
+name: BH1750
+address: 0x23
+notes: >-
+  測定時間は、実物 1 つの実測に近い値にした。測定が終わる前に読むと、実物と同じく前の値を返す。 /
+  Measures about as long as one real part did. Read too early, it returns the values from before, as the real part does.
+
+response: [0x00, 0x00]
+integration: { initial: 69, min: 31, max: 254 }
+
+commands:
+  - { write: [0x00], name: power down,          action: powerDown }
+  - { write: [0x01], name: power on,            action: powerOn }
+  - { write: [0x07], name: reset,               action: reset }
+  - { write: [0x10], name: continuous high,     action: always, timeMs: 122 }
+  - { write: [0x11], name: continuous high 2,   action: always, timeMs: 122, gain: 2 }
+  - { write: [0x13], name: continuous low,      action: always, timeMs: 17 }
+  - { write: [0x20], name: one-time high,       action: once, timeMs: 122 }
+  - { write: [0x21], name: one-time high 2,     action: once, timeMs: 122, gain: 2 }
+  - { write: [0x23], name: one-time low,        action: once, timeMs: 17 }
+  - { write: [0x40], mask: [0xF8], name: integration high, action: setIntegration, shift: 5 }
+  - { write: [0x60], mask: [0xE0], name: integration low,  action: setIntegration }
+
+values:
+  - { name: illuminance, unit: lx, at: 0x00, format: u16be,
+      min: 0, max: 7000, initial: 100, scale: 1.2, offset: 0 }

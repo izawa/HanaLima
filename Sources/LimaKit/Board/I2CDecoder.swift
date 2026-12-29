@@ -11,6 +11,14 @@ public struct I2CDecoder: Sendable {
         /// Why such a part refused: a register that the definition doesn't have, or a write of
         /// more than one byte.
         case undefinedRegister(UInt8), severalBytes
+        /// The name of a command, and the setting it makes if it is for that.
+        case command(String, setting: UInt8?)
+        /// Why a part with commands refused: no such command, a setting to measure with that is
+        /// out of range, or a read of another length than the response's.
+        case undefinedCommand(UInt8), integration(UInt8), readLength(expected: Int)
+        /// What was read of such a part; no values before it has measured. `isEarly`: what the last
+        /// command asked for wasn't measured yet.
+        case reading([Value], isEarly: Bool)
         /// Bytes of a register whose number was written before the decoder was there.
         case unknownRegister
     }
@@ -26,6 +34,8 @@ public struct I2CDecoder: Sendable {
     /// Nil for a part whose pointer isn't known.
     private var sensors: [UInt8: TMP117.Register?]
     private var parts: [UInt8: (definition: I2CPartDefinition, pointer: UInt8?)]
+    /// Of the parts with commands. No state: some of what the part got isn't known.
+    private var commandParts: [UInt8: (definition: I2CPartDefinition, set: I2CPartDefinition.CommandSet, state: I2CCommandState?)]
 
     /// The answers are a recording's: a refusal is about that, not about the part.
     var isReplaying = false
@@ -33,11 +43,28 @@ public struct I2CDecoder: Sendable {
     /// `fromStart`: every event since the VM started will come.
     public init(_ board: BoardDefinition, fromStart: Bool) {
         sensors = Dictionary(uniqueKeysWithValues: board.simulatedSensors.map { ($0.address, fromStart ? .temperature : nil) })
-        parts = Dictionary(uniqueKeysWithValues: board.simulatedParts.map { ($0.address, ($0, fromStart ? 0 : nil)) })
+        parts = Dictionary(uniqueKeysWithValues: board.simulatedParts.filter { $0.commandSet == nil }.map { ($0.address, ($0, fromStart ? 0 : nil)) })
+        commandParts = Dictionary(uniqueKeysWithValues: board.simulatedParts.compactMap { part in
+            part.commandSet.map { (part.address, (part, $0, fromStart ? I2CCommandState($0) : nil)) }
+        })
     }
 
     /// Some events are missing.
     mutating func loseTrack() {
+        losePointers()
+        for address in commandParts.keys { commandParts[address]?.state = nil }
+    }
+
+    /// What a recording answers isn't about the parts, which don't get what the guest asks meanwhile.
+    mutating func replay(_ begins: Bool) {
+        losePointers()
+        isReplaying = begins
+    }
+
+    /// A record without some of its messages. While replaying, the parts didn't get them either.
+    private mutating func loseMessages() { isReplaying ? losePointers() : loseTrack() }
+
+    private mutating func losePointers() {
         sensors = sensors.mapValues { _ in nil }
         for address in parts.keys { parts[address]?.pointer = nil }
     }
@@ -50,22 +77,23 @@ public struct I2CDecoder: Sendable {
         let isCut = transfer.messageCount > transfer.messages.count
         let meanings = transfer.messages.enumerated().map { index, message in
             // The one that failed is kept as the last; what was before it is left out.
-            if isCut, index == transfer.messages.count - 1, message.outcome == .failed { loseTrack() }
+            if isCut, index == transfer.messages.count - 1, message.outcome == .failed { loseMessages() }
             var original: Meaning?
             if case .bytes(let bytes) = message.injected {
                 var unaltered = self
-                original = unaltered.decode(message, Array(bytes))
+                original = unaltered.decode(message, Array(bytes), time: transfer.uptime)
             }
-            return (meaning: decode(message, Array(message.data)), original: original)
+            return (meaning: decode(message, Array(message.data), time: transfer.uptime), original: original)
         }
         // What the messages that were left out did to the pointers isn't known.
-        if isCut { loseTrack() }
+        if isCut { loseMessages() }
         return meanings
     }
 
-    private mutating func decode(_ message: I2CRecord.Message, _ bytes: [UInt8]) -> Meaning? {
+    private mutating func decode(_ message: I2CRecord.Message, _ bytes: [UInt8], time: UInt64?) -> Meaning? {
         if let pointer = sensors[message.address] { return decode(message, bytes, sensor: pointer) }
         if let part = parts[message.address] { return decode(message, bytes, part: part.definition, pointer: part.pointer) }
+        if let part = commandParts[message.address] { return decode(message, bytes, part: part.definition, part.set, state: part.state, time: time) }
         return nil
     }
 
@@ -142,5 +170,42 @@ public struct I2CDecoder: Sendable {
         }
         let names = numbers.prefix(bytes.count).filter { !inValues.contains($0) }.compactMap { part.register(at: $0)?.name }
         return .registers(names.reduce(into: []) { if $0.last != $1 { $0.append($1) } }, values)
+    }
+
+    // MARK: - A part with commands
+
+    /// Whatever it is that isn't known, the bytes are shown as they are, and the commands by name.
+    private mutating func decode(_ message: I2CRecord.Message, _ bytes: [UInt8], part: I2CPartDefinition, _ set: I2CPartDefinition.CommandSet,
+                                 state known: I2CCommandState?, time: UInt64?) -> Meaning? {
+        guard message.outcome == .ok || message.outcome == .failed, message.injected != .failure, message.failure == nil, message.length > 0 || message.isRead else { return nil }
+        let isRefused = message.outcome == .failed
+        if isRefused, isReplaying { return nil }
+        var state = isReplaying ? nil : known
+        if let time { _ = state?.advance(to: time) } else { state = nil }
+        defer { if !isReplaying { commandParts[message.address]?.state = state } }
+
+        guard message.isRead else {
+            guard message.length == 1 else { return isRefused ? .severalBytes : nil }
+            guard let byte = bytes.first, let command = set.command(byte) else {
+                if !isRefused { state = nil }  // It isn't in the record.
+                return isRefused ? bytes.first.map(Meaning.undefinedCommand) : nil
+            }
+            var after = state
+            let refusal = after?.perform(command, byte: byte, at: time ?? 0)
+            // A transfer can also be refused as a whole: then the part didn't get the command.
+            if isRefused { return if case .integration(let setting) = refusal { .integration(setting) } else { nil } }
+            state = after
+            return .command(command.name, setting: command.action == .setIntegration ? state?.integration : nil)
+        }
+        if isRefused { return message.length == set.response.count ? nil : .readLength(expected: set.response.count) }
+        guard let state else { return nil }
+        guard let factor = state.factor else { return .reading([], isEarly: state.isEarly) }
+        let values: [Value] = (part.values ?? []).compactMap { value in
+            let place = Int(value.at)..<Int(value.at) + value.format.size
+            guard place.upperBound <= bytes.count, let number = value.value(Array(bytes[place]), factor: factor) else { return nil }
+            return Value(name: value.name, value: number, unit: value.unit, fractionDigits: Self.fractionDigits(value.min...value.max))
+        }
+        // Without values, a fault put other bytes there, or the definition has none.
+        return values.isEmpty && !state.isEarly ? nil : .reading(values, isEarly: state.isEarly)
     }
 }

@@ -24,11 +24,13 @@ extension I2CPartDefinition {
         do { root = try Yams.compose(yaml: yaml) } catch { throw syntax("\(error)") }
         guard let root else { throw syntax("it is empty") }
 
-        let map = try YAMLMap(root, "", ["version", "name", "address", "notes", "registers", "values"])
-        guard try map.text("version") == "1" else { throw Problem(place: "version", reason: .version) }
+        let common: Set = ["version", "name", "address", "notes", "values"], kinds: [String: Set] = ["1": ["registers"], "2": ["response", "integration", "commands"]]
+        let version = try YAMLMap(root, "", kinds.values.reduce(common) { $0.union($1) }).text("version")
+        guard let keys = kinds[version] else { throw Problem(place: "version", reason: .version) }
+        let map = try YAMLMap(root, "", common.union(keys))
         let part = I2CPartDefinition(
             name: try map.text("name"), address: try map.byte("address"), notes: try map.optional("notes", map.text),
-            registers: try map.maps("registers", ["at", "name", "bytes", "writable", "resetOn", "measure", "varies"]).map { item throws(Problem) in
+            registers: version == "2" ? [] : try map.maps("registers", ["at", "name", "bytes", "writable", "resetOn", "measure", "varies"]).map { item throws(Problem) in
                 Register(at: try item.byte("at"), name: try item.text("name"), bytes: try item.bytes("bytes"),
                          writable: try item.optional("writable", item.bytes), resetOn: try item.optional("resetOn", item.byte),
                          measure: try item.optional("measure") { key throws(Problem) in
@@ -49,9 +51,29 @@ extension I2CPartDefinition {
                                      return Value.Enable(at: try enable.byte("at"), mask: try enable.byte("mask"))
                                  })
                 }
-            })
+            },
+            commandSet: version == "2" ? try commandSet(map) : nil)
         try part.validate()
         return part
+    }
+
+    private static func commandSet(_ map: YAMLMap) throws(Problem) -> CommandSet {
+        CommandSet(
+            response: try map.bytes("response"),
+            integration: try map.optional("integration") { key throws(Problem) in
+                let item = try map.map(key, ["initial", "min", "max"])
+                func setting(_ key: String) throws(Problem) -> UInt8 {
+                    guard let setting = UInt8(exactly: try item.integer(key)) else { throw item.problem(key, .outOfRange) }
+                    return setting
+                }
+                return Integration(initial: try setting("initial"), min: try setting("min"), max: try setting("max"))
+            },
+            commands: try map.maps("commands", ["write", "mask", "name", "action", "timeMs", "gain", "shift"]).map { item throws(Problem) in
+                guard let action = Command.Action(rawValue: try item.text("action")) else { throw item.problem("action", .outOfRange) }
+                return Command(write: try item.bytes("write"), mask: try item.optional("mask", item.bytes), name: try item.text("name"), action: action,
+                               timeMs: try item.optional("timeMs", item.number), gain: try item.optional("gain", item.number),
+                               shift: try item.optional("shift", item.integer))
+            })
     }
 }
 
@@ -59,9 +81,24 @@ extension I2CPartDefinition {
     /// A file that `parse` makes the same definition of. Throws when there is none: a definition
     /// written into a board by hand can be longer than a file may be.
     public func yaml() throws(Problem) -> String {
-        var lines = ["version: 1", "name: \(quoted(name))", "address: \(hex(address))"]
+        var lines = ["version: \(commandSet == nil ? 1 : 2)", "name: \(quoted(name))", "address: \(hex(address))"]
         if let notes { lines.append("notes: \(quoted(notes))") }
-        lines += ["", "registers:"]
+        if let commandSet {
+            lines += ["", "response: \(list(commandSet.response))"]
+            if let integration = commandSet.integration { lines.append("integration: { initial: \(integration.initial), min: \(integration.min), max: \(integration.max) }") }
+            lines += ["", "commands:"]
+            for command in commandSet.commands {
+                var keys = ["write: \(list(command.write))"]
+                if let mask = command.mask { keys.append("mask: \(list(mask))") }
+                keys += ["name: \(quoted(command.name))", "action: \(command.action.rawValue)"]
+                if let time = command.timeMs { keys.append("timeMs: \(BoardDraft.text(time))") }
+                if let gain = command.gain { keys.append("gain: \(BoardDraft.text(gain))") }
+                if let shift = command.shift { keys.append("shift: \(shift)") }
+                lines += item(keys)
+            }
+        } else {
+            lines += ["", "registers:"]
+        }
         for register in registers {
             var keys = ["at: \(hex(register.at))", "name: \(quoted(register.name))", "bytes: \(list(register.bytes))"]
             if let writable = register.writable { keys.append("writable: \(list(writable))") }
@@ -185,7 +222,7 @@ private struct YAMLMap {
 
     func integer(_ key: String) throws(Problem) -> Int {
         let text = try text(key)
-        guard text.wholeMatch(of: /[0-9]{1,2}/) != nil, let number = Int(text) else { throw problem(key, .notANumber) }
+        guard text.wholeMatch(of: /[0-9]{1,3}/) != nil, let number = Int(text) else { throw problem(key, .notANumber) }
         return number
     }
 

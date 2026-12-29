@@ -60,8 +60,26 @@ public enum I2CAnswer: Equatable, Sendable {
 enum SimulatedI2CPart: Sendable {
     case tmp117(TMP117)
     case defined(DefinedI2CPart)
+    case command(CommandI2CPart)
 
-    mutating func perform(_ direction: I2CMessage.Direction) -> I2CAnswer {
+    init(_ definition: I2CPartDefinition) {
+        self = definition.commandSet.map { .command(CommandI2CPart(definition, $0)) } ?? .defined(DefinedI2CPart(definition))
+    }
+
+    /// The register that the next read begins with, if the part has registers a person defined.
+    var pointer: UInt8? { if case .defined(let part) = self { part.pointer } else { nil } }
+
+    /// Whether two parts of the kind can return different bytes there now. What a measurement
+    /// under way will give, and when exactly, is each part's own.
+    func canDiffer(_ number: UInt8) -> Bool {
+        switch self {
+        case .tmp117: true
+        case .defined(let part): part.isResult(number)
+        case .command(let part): !part.state.isBlank && part.definition.value(at: number) != nil
+        }
+    }
+
+    mutating func perform(_ direction: I2CMessage.Direction, time: UInt64) -> I2CAnswer {
         switch self {
         case .tmp117(var sensor):
             defer { self = .tmp117(sensor) }
@@ -75,12 +93,18 @@ enum SimulatedI2CPart: Sendable {
             case .write(let bytes): part.write(bytes)
             case .read(let count): part.read(count)
             }
+        case .command(var part):
+            defer { self = .command(part) }
+            return switch direction {
+            case .write(let bytes): part.write(bytes, time: time)
+            case .read(let count): part.read(count, time: time)
+            }
         }
     }
 }
 
 /// The simulated parts of a board definition. They keep their registers when the guest restarts, as parts
-/// with their own power would.
+/// with their own power would. The times are in nanoseconds of one clock, which never goes back.
 public struct SimulatedI2CBus: Sendable {
     private var all: [UInt8: SimulatedI2CPart]
     /// Parts that aren't simulated: they are on the USB board, and nothing gets here with one.
@@ -89,7 +113,7 @@ public struct SimulatedI2CBus: Sendable {
     /// From a validated definition (`BoardDefinition.load`).
     public init(_ sensors: [BoardDefinition.Sensor], parts: [I2CPartDefinition] = []) {
         all = Dictionary(uniqueKeysWithValues: sensors.map { ($0.address, .tmp117(TMP117(celsius: $0.celsius))) }
-                         + parts.map { ($0.address, .defined(DefinedI2CPart($0))) })
+                         + parts.map { ($0.address, SimulatedI2CPart($0)) })
     }
 
     public init(_ board: BoardDefinition) {
@@ -105,7 +129,13 @@ public struct SimulatedI2CBus: Sendable {
     }
 
     public var parts: [BoardStatus.Part] {
-        addresses.compactMap { if case .defined(let part) = all[$0] { part.status() } else { nil } }
+        addresses.compactMap {
+            switch all[$0] {
+            case .defined(let part): part.definition.status(part.measured)
+            case .command(let part): part.definition.status(part.measured)
+            case .tmp117, nil: nil
+            }
+        }
     }
 
     public mutating func setTemperature(_ celsius: Double, at address: UInt8) throws {
@@ -115,10 +145,16 @@ public struct SimulatedI2CBus: Sendable {
         all[address] = .tmp117(sensor)
     }
 
-    public mutating func setValue(_ value: Double, of name: String, at address: UInt8) throws {
-        guard case .defined(var part) = all[address] else { throw BoardDefinition.Failure("there is no defined part at address \(address)") }
-        try part.set(value, of: name)
-        all[address] = .defined(part)
+    public mutating func setValue(_ value: Double, of name: String, at address: UInt8, time: UInt64) throws {
+        switch all[address] {
+        case .defined(var part):
+            try part.set(value, of: name)
+            all[address] = .defined(part)
+        case .command(var part):
+            try part.set(value, of: name, time: time)
+            all[address] = .command(part)
+        case .tmp117, nil: throw BoardDefinition.Failure("there is no defined part at address \(address)")
+        }
     }
 
     /// Why nothing of a transfer to a real part can be carried out here. As with a USB board, a
@@ -129,17 +165,17 @@ public struct SimulatedI2CBus: Sendable {
     }
 
     /// One answer per message. What the messages before a refused one changed stays.
-    public mutating func transfer(_ messages: [I2CMessage]) -> [I2CAnswer] {
+    public mutating func transfer(_ messages: [I2CMessage], time: UInt64) -> [I2CAnswer] {
         if let reason = refusal(of: messages) { return messages.indices.map { $0 == 0 ? .failed(reason) : .skipped } }
         var failed = false
         return messages.map { message in
-            let answer = failed ? .skipped : perform(message)
+            let answer = failed ? .skipped : perform(message, time: time)
             failed = answer.bytes == nil
             return answer
         }
     }
 
-    private mutating func perform(_ message: I2CMessage) -> I2CAnswer {
-        all[message.address]?.perform(message.direction) ?? .refused(byte: 0)
+    private mutating func perform(_ message: I2CMessage, time: UInt64) -> I2CAnswer {
+        all[message.address]?.perform(message.direction, time: time) ?? .refused(byte: 0)
     }
 }

@@ -101,7 +101,7 @@ struct VirtioI2CTests {
 
     /// Every message succeeds, except at address 0x10.
     private mutating func receive(_ request: VirtioI2CRequest, _ element: Int) -> [[UInt8]] {
-        transfer.receive(request, element: element) { messages in
+        transfer.receive(request, element: element) { messages, _ in
             executed.append(messages)
             return messages.map { message in
                 guard message.address != 0x10 else { return .refused(byte: 0) }
@@ -206,7 +206,7 @@ struct VirtioI2CTests {
     }
 
     private mutating func later(_ request: VirtioI2CRequest, _ element: Int) -> [VirtioReply<Int>] {
-        transfer.receive(request, element: element) { _ in nil }
+        transfer.receive(request, element: element) { _, _ in nil }
     }
 
     /// The parts are at the end of a cable: the requests stay with the transfer until the answers come.

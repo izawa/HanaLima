@@ -26,7 +26,7 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     var sensors: [BoardStatus.Sensor] { bus.sensors }
     var parts: [BoardStatus.Part] { bus.parts }
     func setTemperature(_ celsius: Double, at address: UInt8) throws { try bus.setTemperature(celsius, at: address) }
-    func setValue(_ value: Double, of name: String, at address: UInt8) throws { try bus.setValue(value, of: name, at: address) }
+    func setValue(_ value: Double, of name: String, at address: UInt8) throws { try bus.setValue(value, of: name, at: address, time: DispatchTime.now().uptimeNanoseconds) }
 
     override func configuration() -> VZCustomVirtioDeviceConfiguration {
         let config = makeConfiguration(deviceID: 34, queues: 1)
@@ -72,12 +72,12 @@ final class VirtioI2CDevice: BoardDevice, @unchecked Sendable {
     }
 
     /// Nil when the answers come from the USB board, later.
-    private func execute(_ messages: [I2CMessage]) -> [I2CAnswer]? {
+    private func execute(_ messages: [I2CMessage], time: UInt64) -> [I2CAnswer]? {
         clearLostFault()
         // Before a fault can let a part of it through.
         if board == nil, !tape.isReplaying, let reason = bus.refusal(of: messages) { return refuse(messages, reason) }
         guard let board, !tape.isReplaying, !messages.allSatisfy({ bus.hasPart(at: $0.address) }) else {
-            return tape.transfer(messages) { faults.transfer($0) { bus.transfer($0) } }
+            return tape.transfer(messages, time: time) { faults.transfer($0) { bus.transfer($0, time: time) } }
         }
         // No bus has both kinds of parts, so nothing can carry it out as one transfer.
         guard !messages.contains(where: { bus.hasPart(at: $0.address) }) else { return refuse(messages, .unsupported) }

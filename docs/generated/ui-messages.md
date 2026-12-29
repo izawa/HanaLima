@@ -116,7 +116,7 @@
 - 216　文字列　この項目はありません。 ／ there is no such key.
 - 217　文字列　0x を付けた 16 進の 1 バイト（0x20 など）で書いてください。 ／ write one byte in hexadecimal with 0x, such as 0x20.
 - 218　文字列　数を書いてください。 ／ write a number.
-- 219　文字列　この HanaLima で使えるのは 1 だけです。 ／ this version of HanaLima supports only 1.
+- 219　文字列　この HanaLima で使えるのは 1（レジスター）と 2（命令）です。 ／ This HanaLima only takes 1 (registers) and 2 (commands).
 - 220　文字列　空か、長すぎるか、使えない文字を含んでいます。 ／ this is empty, too long, or has characters that can’t be used.
 - 221　文字列　アドレスは 0x08〜0x77 です。 ／ the address must be 0x08 to 0x77.
 - 222　文字列　数が合いません。 ／ the number of entries is wrong.
@@ -125,6 +125,7 @@
 - 225　文字列　レジスターの定義がありません。 ／ no register is defined there.
 - 226　文字列　書き込めるレジスターには置けません。 ／ this can’t be in a writable register.
 - 227　文字列　測定の命令の条件に合いません。 ／ this doesn’t fit the rules for the command to measure.
+- 228　文字列　この命令には使えないか、必要な値がありません。 ／ It can’t be used with this command, or a value the command needs is missing or not allowed.
 
 ## AppModel（Sources/HanaLima/AppModel+Boot.swift:7）
 

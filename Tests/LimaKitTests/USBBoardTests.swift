@@ -368,7 +368,7 @@ import Testing
         tape.saved(true)
         try tape.replay(recording, hasBus: true, gpio: nil)
         for answers in failures {
-            #expect(tape.transfer(messages) { _ in Issue.record("not from the recording"); return [] }.map(\.bytes) == answers.map(\.bytes))
+            #expect(tape.transfer(messages, time: DispatchTime.now().uptimeNanoseconds) { _ in Issue.record("not from the recording"); return [] }.map(\.bytes) == answers.map(\.bytes))
             #expect(recording.entries.contains { $0.item == .i2c(messages, answers) })
         }
         #expect(tape.status.mismatch == nil)

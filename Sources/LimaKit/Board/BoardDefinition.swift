@@ -105,7 +105,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         }
     }
 
-    /// 2 with parts or `real`, so that a driver that doesn't know of them refuses the board: it
+    /// 2 with parts or `real`, and 3 with a part that has commands, so that a driver that doesn't know of them refuses the board: it
     /// would mix up what is for a simulated part and what is for a real one.
     public let version: Int
     /// Without sensors, parts and an empty list of sensors, the guest gets no bus.
@@ -126,7 +126,9 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         self.gpio = gpio
     }
 
-    private static func version(_ parts: [I2CPartDefinition]?, _ real: [UInt8]?) -> Int { parts == nil && real == nil ? 1 : 2 }
+    private static func version(_ parts: [I2CPartDefinition]?, _ real: [UInt8]?) -> Int {
+        parts?.contains { $0.commandSet != nil } == true ? 3 : parts == nil && real == nil ? 1 : 2
+    }
 
     public var hasBus: Bool { i2c != nil || parts != nil }
     public var simulatedSensors: [Sensor] { (i2c ?? []).filter { real?.contains($0.address) != true } }

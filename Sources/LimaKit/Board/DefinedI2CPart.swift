@@ -26,20 +26,9 @@ struct DefinedI2CPart: Sendable {
         reset()
     }
 
-    func status() -> BoardStatus.Part {
-        .init(address: definition.address, name: definition.name, values: zip(definition.values ?? [], measured).map {
-            .init(name: $0.name, unit: $0.unit, min: $0.min, max: $0.max, value: $1)
-        })
-    }
-
     /// What the guest wrote stays.
     mutating func set(_ value: Double, of name: String) throws {
-        guard let index = definition.values?.firstIndex(where: { $0.name == name }) else {
-            throw BoardDefinition.Failure("\(definition.name) has no value \(name.debugDescription)")
-        }
-        let range = definition.values![index].min...definition.values![index].max
-        guard range.contains(value) else { throw BoardDefinition.Failure("\(value) is outside the range of \(name.debugDescription), \(range)") }
-        measured[index] = value
+        try definition.set(value, of: name, in: &measured)
         if isMeasuring { measure() }
     }
 
@@ -113,14 +102,15 @@ public struct I2CPartDifference: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         /// One of the two refused the message.
         case outcome(realSucceeded: Bool)
-        /// `isExpected`: a value, or a register that isn't the same in all parts of the kind.
+        /// `isExpected`: a value, or a register that isn't the same in all parts of the kind. Of a
+        /// part with commands, `register` is the place in the response.
         case byte(register: UInt8, real: UInt8, simulated: UInt8, isExpected: Bool)
     }
 
     /// Of the recording, counted from 1, and the message in it, from 0.
     public let entry: Int
     public let message: Int
-    /// The register that the message is about, or the first one that it reads.
+    /// The register that the message is about, or the first one that it reads; or the command.
     public let start: UInt8
     public let kind: Kind
 }
@@ -137,7 +127,7 @@ extension BoardRecording {
     /// and that the simulation was asked too. One at a time: there can be millions of differences.
     func compare(with definition: I2CPartDefinition, report: (I2CPartDifference) -> Void) throws -> (messages: Int, compared: Int) {
         try definition.validate()
-        var part = DefinedI2CPart(definition), compared = 0
+        var part = SimulatedI2CPart(definition), compared = 0
         let varies = (0...UInt8.max).map { definition.register(at: $0)?.varies == true }
         let count = entries.reduce(0) { sum, entry in
             if case .i2c(let messages, _) = entry.item { sum + messages.count { $0.address == definition.address } } else { sum }
@@ -150,12 +140,9 @@ extension BoardRecording {
                 case .ok, .altered, .refused, .struck: break
                 }
                 compared += 1
-                var start = part.pointer
+                var start = part.pointer ?? 0
                 if case .write(let bytes) = request.direction, let number = bytes.first { start = number }
-                let simulated = switch request.direction {
-                case .write(let bytes): part.write(bytes)
-                case .read(let count): part.read(count)
-                }
+                let simulated = part.perform(request.direction, time: entry.time)
                 guard let expected = real.bytes, let got = simulated.bytes else {
                     if (real.bytes == nil) != (simulated.bytes == nil) {
                         report(.init(entry: index + 1, message: message, start: start, kind: .outcome(realSucceeded: real.bytes != nil)))
@@ -164,7 +151,7 @@ extension BoardRecording {
                 }
                 for (offset, pair) in zip(expected, got).enumerated() where pair.0 != pair.1 {
                     let number = start &+ UInt8(truncatingIfNeeded: offset)
-                    let isExpected = part.isResult(number) || varies[Int(number)]
+                    let isExpected = part.canDiffer(number) || varies[Int(number)]
                     report(.init(entry: index + 1, message: message, start: start, kind: .byte(register: number, real: pair.0, simulated: pair.1, isExpected: isExpected)))
                 }
             }

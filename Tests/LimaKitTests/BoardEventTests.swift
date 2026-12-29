@@ -80,7 +80,7 @@ struct BoardRecordingTests {
     @Test func transfersAndWhyTheyFailed() {
         var bus = SimulatedI2CBus([.init(address: 0x48, celsius: 25)])
         var transfer = VirtioI2CTransfer<Int>(record: { [log] in log.kinds.append($0) })
-        func send(_ requests: VirtioI2CRequest...) { for request in requests { _ = transfer.receive(request, element: 0) { bus.transfer($0) } } }
+        func send(_ requests: VirtioI2CRequest...) { for request in requests { _ = transfer.receive(request, element: 0) { bus.transfer($0, time: $1) } } }
 
         send(request(0x48, write: [0], more: true), request(0x48, read: 2))
         #expect(last == ["72 w 1 [0] ok", "72 r 2 [12, 128] ok"])

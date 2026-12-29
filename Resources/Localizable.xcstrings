@@ -1257,6 +1257,22 @@
         }
       }
     },
+    "%@、測定時間の設定 %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@、測定時間の設定 %2$lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, integration time set to %2$lld"
+          }
+        }
+      }
+    },
     "%@で更新された部分だけを破棄します。ほかの更新は書き戻します。更新のないブロックが 1 つでもあれば、電源断を見送ります。": {
       "localizations": {
         "en": {
@@ -2032,6 +2048,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld バイト"
+          }
+        }
+      }
+    },
+    "%lld バイトをまとめて書く": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld バイトをまとめて書く"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write %lld bytes at once"
+          }
+        }
+      }
+    },
+    "%lld バイト読む": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld バイト読む"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read %lld bytes"
           }
         }
       }
@@ -9970,6 +10018,7 @@
       }
     },
     "この HanaLima で使えるのは 1 だけです。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9981,6 +10030,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この HanaLima で使えるのは 1 だけです。"
+          }
+        }
+      }
+    },
+    "この HanaLima で使えるのは 1（レジスター）と 2（命令）です。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この HanaLima で使えるのは 1（レジスター）と 2（命令）です。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This HanaLima only takes 1 (registers) and 2 (commands)."
           }
         }
       }
@@ -10895,6 +10960,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "この名前は使えません。空白だけの名前、「-」で始まる名前、UUID の形の名前は付けられません。"
+          }
+        }
+      }
+    },
+    "この命令には使えないか、必要な値がありません。": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この命令には使えないか、必要な値がありません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can’t be used with this command, or a value the command needs is missing or not allowed."
           }
         }
       }
@@ -12484,6 +12565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "まだ作成中です。"
+          }
+        }
+      }
+    },
+    "まだ測定していません": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ測定していません"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing measured yet"
           }
         }
       }
@@ -19876,6 +19973,22 @@
         }
       }
     },
+    "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。"
+          }
+        }
+      }
+    },
     "レジスターの定義がありません。": {
       "localizations": {
         "en": {
@@ -26755,6 +26868,22 @@
         }
       }
     },
+    "命令 %@ を送る": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命令 %@ を送る"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the command %@"
+          }
+        }
+      }
+    },
     "嘘をついたフラッシュ": {
       "localizations": {
         "en": {
@@ -27959,6 +28088,22 @@
         }
       }
     },
+    "定義に無い命令 %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義に無い命令 %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undefined command %@"
+          }
+        }
+      }
+    },
     "定義のない無線 LAN": {
       "localizations": {
         "en": {
@@ -28659,6 +28804,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "応答しないドライバーがあり、同じシリアル番号の機器をすべて確かめられません。しばらくしてからもう一度選んでください。"
+          }
+        }
+      }
+    },
+    "応答の %lld バイト目%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "応答の %1$lld バイト目%2$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byte %1$lld of the response%2$@"
           }
         }
       }
@@ -31977,6 +32138,38 @@
         }
       }
     },
+    "測定が終わる前に読みました": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定が終わる前に読みました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read before the measurement was finished"
+          }
+        }
+      }
+    },
+    "測定が終わる前に読みました（前の値 %@）": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定が終わる前に読みました（前の値 %@）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read before the measurement was finished (earlier value: %@)"
+          }
+        }
+      }
+    },
     "測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。": {
       "localizations": {
         "en": {
@@ -32005,6 +32198,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "測定の命令の条件に合いません。"
+          }
+        }
+      }
+    },
+    "測定時間の設定 %lld は範囲の外です": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定時間の設定 %lld は範囲の外です"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The integration time setting %lld is out of range"
           }
         }
       }
@@ -35817,6 +36026,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "読めない"
+          }
+        }
+      }
+    },
+    "読めるのは %lld バイトだけです": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読めるのは %lld バイトだけです"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %lld bytes can be read"
           }
         }
       }

@@ -26,7 +26,7 @@ struct BoardTapeTests {
     }
 
     private func transfer(_ messages: [I2CMessage]) -> [I2CAnswer] {
-        tape.transfer(messages) { _ in Issue.record("the simulation was asked"); return [] }
+        tape.transfer(messages, time: clock.now) { _ in Issue.record("the simulation was asked"); return [] }
     }
 
     @Test func i2cAnswersComeFromTheRecording() throws {
@@ -37,7 +37,7 @@ struct BoardTapeTests {
             ([.init(address: 0x20, .read(0))], [.refused(byte: 0)]),
             ([.init(address: 0x48, .write(long)), .init(address: 0x48, .write([]))], [.refused(byte: nil), .skipped]),
         ]
-        try replay { for (messages, answers) in transfers { #expect(tape.transfer(messages) { _ in answers } == answers) } }
+        try replay { for (messages, answers) in transfers { #expect(tape.transfer(messages, time: clock.now) { _ in answers } == answers) } }
         for (messages, answers) in transfers { #expect(transfer(messages) == answers) }
         #expect(tape.status == .init(state: .replaying, done: 4, total: 4))
 
@@ -45,15 +45,15 @@ struct BoardTapeTests {
         #expect(transfer(Self.read) == [.refused(byte: nil), .skipped])
         #expect(tape.status.mismatch == .init(entry: nil, request: .i2c(message: 0, expected: nil, got: .init(address: 0x48, isRead: false, length: 1, differs: nil, bytes: Data([0]), offset: 0))))
         try tape.endReplay()
-        #expect(tape.transfer(Self.read) { _ in [.ok([]), .ok([1, 2])] } == [.ok([]), .ok([1, 2])])
+        #expect(tape.transfer(Self.read, time: clock.now) { _ in [.ok([]), .ok([1, 2])] } == [.ok([]), .ok([1, 2])])
     }
 
     @Test func oneByteStopsTheReplay() throws {
         var bytes = [UInt8](repeating: 7, count: 40)
         let write = I2CMessage(address: 0x48, .write(bytes))
         try replay {
-            _ = tape.transfer(Self.read) { _ in [.ok([]), .ok([0, 0])] }
-            _ = tape.transfer([Self.read[0], write]) { _ in [.ok([]), .ok([])] }
+            _ = tape.transfer(Self.read, time: clock.now) { _ in [.ok([]), .ok([0, 0])] }
+            _ = tape.transfer([Self.read[0], write], time: clock.now) { _ in [.ok([]), .ok([])] }
             tape.add(gpio(2, 0), answer: 0)
         }
         _ = transfer(Self.read)
@@ -73,7 +73,7 @@ struct BoardTapeTests {
     @Test func anotherShapeIsAMismatch() throws {
         for other in [[Self.read[0]], Self.read + [Self.read[1]], [Self.read[0], .init(address: 0x49, .read(2))], [Self.read[0], .init(address: 0x48, .read(1))],
                       [.init(address: 0x48, .write([0, 0])), Self.read[1]]] {
-            try replay { _ = tape.transfer(Self.read) { _ in [.ok([]), .ok([0, 0])] } }
+            try replay { _ = tape.transfer(Self.read, time: clock.now) { _ in [.ok([]), .ok([0, 0])] } }
             #expect(transfer(other).allSatisfy { $0.bytes == nil })
             #expect(tape.status.mismatch?.entry == 1)
             try tape.endReplay()
@@ -159,7 +159,7 @@ struct BoardTapeTests {
         tape.guestRestarted()
         #expect(tape.status == .init(state: .idle, lastEnd: .guestRestarted))
         try tape.record(hasBus: true, gpio: nil, outside: [])
-        _ = tape.transfer(Self.read) { _ in [.ok([]), .ok([0, 0])] }
+        _ = tape.transfer(Self.read, time: clock.now) { _ in [.ok([]), .ok([0, 0])] }
         let recording = try tape.finishRecording()
         tape.guestRestarted()  // It is being written.
         #expect(tape.status.state == .saving)
@@ -183,13 +183,13 @@ struct BoardTapeTests {
         #expect(output.fits(hasBus: true, gpio: gpio))
 
         try tape.record(hasBus: true, gpio: nil, outside: [])
-        for _ in 0...BoardRecording.maxEntries { _ = tape.transfer([Self.read[0]]) { _ in [.ok([])] } }
+        for _ in 0...BoardRecording.maxEntries { _ = tape.transfer([Self.read[0]], time: clock.now) { _ in [.ok([])] } }
         #expect(tape.status.lastEnd == .tooLong)
     }
 
     @Test func aDamagedFileIsRefused() throws {
         try tape.record(hasBus: true, gpio: Self.lines, outside: [false, false, false])
-        _ = tape.transfer(Self.read) { _ in [.ok([]), .ok([0x0C, 0x80])] }
+        _ = tape.transfer(Self.read, time: clock.now) { _ in [.ok([]), .ok([0x0C, 0x80])] }
         tape.add(gpio(4, 1), answer: 1)
         let text = String(decoding: try tape.finishRecording().encoded(), as: UTF8.self)
         #expect(try BoardRecording(Data(text.utf8)).entries.count == 2)

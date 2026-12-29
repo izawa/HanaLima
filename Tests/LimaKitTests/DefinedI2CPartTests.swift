@@ -214,7 +214,7 @@ struct DefinedI2CPartTests {
 
     @Test(arguments: [
         ("address: 0x76", "address: 118", "address: notHexadecimal"), ("address: 0x76", "address: 0x78", "address: badAddress"),
-        ("version: 1", "version: 2", "version: version"), ("name: BME280", "nane: BME280", "nane: unknownKey"),
+        ("version: 1", "version: 3", "version: version"), ("name: BME280", "nane: BME280", "nane: unknownKey"),
         ("name: BME280", "", "name: missing"), ("bytes: [0x60]", "bytes: [60]", "registers[1].bytes: notHexadecimal"),
         ("bytes: [0x60]", "bytes: []", "registers[1].bytes: badCount"), ("at: 0xD0", "at: 0x89", "registers[1].at: duplicate"),
         ("resetOn: 0xB6", "resteOn: 0xB6", "registers[2].resteOn: unknownKey"), ("writable: [0x07]", "writable: [0x07, 0x07]", "registers[4].writable: badCount"),

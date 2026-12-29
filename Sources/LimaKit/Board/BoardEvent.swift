@@ -111,8 +111,11 @@ public struct I2CRecord: Codable, Equatable, Sendable {
     public let duration: UInt64
     /// A fault struck, perhaps in a message that isn't in `messages`.
     public let isInjected: Bool
+    /// When the parts were asked, by the Mac's uptime: the simulated ones go by it. Nil when none were.
+    public let uptime: UInt64?
 
-    public init(messages: [Message], messageCount: Int, duration: UInt64) {
+    public init(messages: [Message], messageCount: Int, duration: UInt64, uptime: UInt64? = nil) {
+        self.uptime = uptime
         self.messages = messages
         self.messageCount = messageCount
         self.duration = duration
@@ -123,7 +126,7 @@ public struct I2CRecord: Codable, Equatable, Sendable {
     public var succeeded: Bool { messages.allSatisfy { $0.outcome == .ok } }
 
     /// `instead`: why a message has no answer, if it was understood.
-    init(_ all: [(message: I2CMessage?, answer: I2CAnswer?)], instead: Outcome = .skipped, duration: UInt64) {
+    init(_ all: [(message: I2CMessage?, answer: I2CAnswer?)], instead: Outcome = .skipped, duration: UInt64, uptime: UInt64? = nil) {
         func outcome(_ entry: (message: I2CMessage?, answer: I2CAnswer?)) -> Outcome {
             guard entry.message != nil else { return .malformed }
             return switch entry.answer {
@@ -165,6 +168,7 @@ public struct I2CRecord: Codable, Equatable, Sendable {
                            refusedByte: refusedByte, injected: injected, failure: failure)
         }
         messageCount = all.count
+        self.uptime = uptime
         self.duration = duration
     }
 }

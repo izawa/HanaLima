@@ -830,36 +830,43 @@
 - 240　文字列　定義に無いレジスター … ／ Register … isn’t in the definition
 - 241　文字列　2 バイト以上の書き込みには対応していません ／ Writing more than one byte isn’t supported
 - 242　文字列　レジスター不明 ／ Unknown register
+- 243　文字列　…、測定時間の設定 … ／ …, integration time set to …
+- 244　文字列　定義に無い命令 … ／ Undefined command …
+- 245　文字列　測定時間の設定 … は範囲の外です ／ The integration time setting … is out of range
+- 246　文字列　読めるのは … バイトだけです ／ Only … bytes can be read
+- 248　文字列　測定が終わる前に読みました ／ Read before the measurement was finished
+- 248　文字列　測定が終わる前に読みました（前の値 …） ／ Read before the measurement was finished (earlier value: …)
+- 250　文字列　まだ測定していません ／ Nothing measured yet
 
-## I2CAnswer（Sources/HanaLima/Views/BoardEventTable.swift:252）
+## I2CAnswer（Sources/HanaLima/Views/BoardEventTable.swift:264）
 
-- 255　文字列　（基板が未接続） ／  (board not connected)
-- 256　文字列　（基板で扱えない通信） ／  (not possible on the board)
-- 257　文字列　（部品がクロックを止めたまま） ／  (the part held the clock)
-- 258　文字列　（信号線が 0 のまま） ／  (a line stayed at 0)
-- 259　文字列　（結果は不明） ／  (result unknown)
+- 267　文字列　（基板が未接続） ／  (board not connected)
+- 268　文字列　（基板で扱えない通信） ／  (not possible on the board)
+- 269　文字列　（部品がクロックを止めたまま） ／  (the part held the clock)
+- 270　文字列　（信号線が 0 のまま） ／  (a line stayed at 0)
+- 271　文字列　（結果は不明） ／  (result unknown)
 
-## BoardEvent（Sources/HanaLima/Views/BoardEventTable.swift:264）
+## BoardEvent（Sources/HanaLima/Views/BoardEventTable.swift:276）
 
-- 267　文字列　ゲストの操作 ／ Guest
-- 268　文字列　配線の相手の変化 ／ Wire
-- 269　文字列　外からの値 ／ From Outside
-- 270　文字列　障害による変化 ／ Fault
+- 279　文字列　ゲストの操作 ／ Guest
+- 280　文字列　配線の相手の変化 ／ Wire
+- 281　文字列　外からの値 ／ From Outside
+- 282　文字列　障害による変化 ／ Fault
 
-## GPIODirection（Sources/HanaLima/Views/BoardEventTable.swift:275）
+## GPIODirection（Sources/HanaLima/Views/BoardEventTable.swift:287）
 
-- 278　文字列　未使用 ／ Unused
-- 279　文字列　出力 ／ Output
-- 280　文字列　入力 ／ Input
+- 290　文字列　未使用 ／ Unused
+- 291　文字列　出力 ／ Output
+- 292　文字列　入力 ／ Input
 
-## GPIOTrigger（Sources/HanaLima/Views/BoardEventTable.swift:285）
+## GPIOTrigger（Sources/HanaLima/Views/BoardEventTable.swift:297）
 
-- 288　文字列　なし ／ None
-- 289　文字列　0 → 1
-- 290　文字列　1 → 0
-- 291　文字列　両方の変化 ／ Both edges
-- 292　文字列　1 のあいだ ／ While 1
-- 293　文字列　0 のあいだ ／ While 0
+- 300　文字列　なし ／ None
+- 301　文字列　0 → 1
+- 302　文字列　1 → 0
+- 303　文字列　両方の変化 ／ Both edges
+- 304　文字列　1 のあいだ ／ While 1
+- 305　文字列　0 のあいだ ／ While 0
 
 ## BoardFaultSection（Sources/HanaLima/Views/BoardFaultSection.swift:51）
 中: BoardFaultSheet ／ 元: BoardTab
@@ -1053,9 +1060,14 @@
 - 77　文字列　データを送らずに、アドレスへの応答を確かめる ／ Check for an answer at the address, without data
 - 79　文字列　… を読み書きの位置にする ／ Set the position to …
 - 80　文字列　… に … バイト書く ／ Write to … (length …)
-- 86　文字列　記録は …、模擬は … ／ Recorded: …, simulated: …
-- 87　文字列　記録は成功、模擬は失敗 ／ Succeeded in the recording, failed in the simulation
-- 88　文字列　記録は失敗、模擬は成功 ／ Failed in the recording, succeeded in the simulation
+- 88　文字列　応答の … バイト目… ／ Byte … of the response…
+- 89　文字列　… バイト読む ／ Read … bytes
+- 90　文字列　データを送らずに、アドレスへの応答を確かめる ／ Check for an answer at the address, without data
+- 91　文字列　命令 … を送る ／ Send the command …
+- 92　文字列　… バイトをまとめて書く ／ Write … bytes at once
+- 98　文字列　記録は …、模擬は … ／ Recorded: …, simulated: …
+- 99　文字列　記録は成功、模擬は失敗 ／ Succeeded in the recording, failed in the simulation
+- 100　文字列　記録は失敗、模擬は成功 ／ Failed in the recording, succeeded in the simulation
 
 ## BoardMismatchView（Sources/HanaLima/Views/BoardTapeSection.swift:83）
 元: BoardTapeSection
@@ -1210,7 +1222,7 @@
   - 188　メニュー　部品を追加 ／ Add Part
   - 193　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
   - 197　区画　定義した部品 ／ Defined Parts
-  - 199　文　レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。 ／ Parts whose registers and values are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board.
+  - 199　文　レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。 ／ Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board.
   - 203　ボタン　線を追加 ／ Add Line
   - 206　区画　GPIO の線 ／ GPIO Lines
   - 208　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.

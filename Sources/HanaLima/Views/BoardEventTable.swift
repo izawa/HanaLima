@@ -236,11 +236,23 @@ struct BoardRowText {
         case .configuration(let value): String(localized: "設定 \(String(format: "%04X", value))")
         case .deviceID(let value): String(localized: "部品の ID \(String(format: "%04X", value))")
         case .registers(let names, let values):
-            (names + values.map { "\($0.name) \($0.value.formatted(.number.precision(.fractionLength(0...$0.fractionDigits)))) \($0.unit)" }).joined(separator: ", ")
+            (names + values.map(text)).joined(separator: ", ")
         case .undefinedRegister(let number): String(localized: "定義に無いレジスター \(hex(number))")
         case .severalBytes: String(localized: "2 バイト以上の書き込みには対応していません")
         case .unknownRegister: String(localized: "レジスター不明")
+        case .command(let name, let setting): setting.map { String(localized: "\(name)、測定時間の設定 \(Int($0))") } ?? name
+        case .undefinedCommand(let byte): String(localized: "定義に無い命令 \(hex(byte))")
+        case .integration(let setting): String(localized: "測定時間の設定 \(Int(setting)) は範囲の外です")
+        case .readLength(let expected): String(localized: "読めるのは \(expected) バイトだけです")
+        case .reading(let values, isEarly: true):
+            values.isEmpty ? String(localized: "測定が終わる前に読みました") : String(localized: "測定が終わる前に読みました（前の値 \(values.map(text).joined(separator: ", "))）")
+        case .reading(let values, isEarly: false):
+            values.isEmpty ? String(localized: "まだ測定していません") : values.map(text).joined(separator: ", ")
         }
+    }
+
+    private static func text(_ value: I2CDecoder.Value) -> String {
+        "\(value.name) \(value.value.formatted(.number.precision(.fractionLength(0...value.fractionDigits)))) \(value.unit)"
     }
 }
 
