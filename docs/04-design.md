@@ -130,6 +130,7 @@ HanaLima は、ドキュメントに約束されていない macOS の振る舞�
 | launchd が登録時のプログラムの cdhash を覚えている | ヘルパーの更新で `spawn failed`、または回避が不要に | アプリの更新後に `launchctl print gui/$(id -u)/org.izawa.HanaLima.net.<名前>` の終了コード |
 | `NSWorkspace` のマウント・取り外しの通知 | ドライブの抜き差しで表示が古いまま残る | 外付けを抜き差しして、VM の画面の表示が切り替わるか |
 | Lima の CLI（`limactl info`/`list`/`watch` の JSON、`prune`、`autostart`） | Lima の更新でも同じ。一覧・テンプレート・使用量が崩れる | 単体テストと `EndToEndTests` |
+| Lima が起動のたびに `ha.stdout.log` を消して作り直し、確かめた項目と準備完了をそこに書く（Lima の更新でも同じ） | 起動の途中の VM を準備完了とみなす、起動のエラーの表示が「失敗」に戻る、隔離する VM の NIC 0 が外れない | `BootRecordEndToEndTests` |
 | `CGWindowListCreateImage`（非推奨。ドライバーが `dlsym` で呼び、自分のウインドウを写す） | 関数が消えると hanalima の VM のサムネイルと `screenshot` が撮れなくなる（ScreenCaptureKit は画面収録の許可が要る） | hanalima の VM で画面を開き、概要タブのサムネイルが出るか。`DriverEndToEndTests` |
 | Lima の外部ドライバーの gRPC 定義（`pkg/driver/external/driver.proto`）。`Driver/driver.proto` はその写し | Lima の更新で RPC やメッセージが変わると、ドライバーの応答が読まれなくなる（2.3 ではスナップショットの一覧が空になった） | `git diff v<旧>..v<新> -- pkg/driver/external/driver.proto`。変わっていれば写し直して、`protoc` と依存パッケージからビルドした `protoc-gen-swift`・`protoc-gen-grpc-swift-2` で `Generated/` を作り直す。`DriverEndToEndTests` と `DriverSnapshotEndToEndTests` |
 | Lima の `usrlocal.LibexecLima` が `<prefix>/lib/lima/` も探す（`DriverInstaller` がリンクを置く場所。Lima の更新でも同じ） | ターミナルの `limactl` が `hanalima` を知らなくなる（`list` に「not a registered driver」） | アプリを起動したあと、ターミナルで `limactl info` の `vmTypes` に `hanalima` が出るか |
