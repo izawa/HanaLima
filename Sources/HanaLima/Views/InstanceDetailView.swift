@@ -57,11 +57,14 @@ struct InstanceDetailView: View {
         // Keep the picker selection valid even before onChange runs.
         let selection = Binding(get: { tabs.contains(tab) ? tab : .overview }, set: { tab = $0 })
         VStack(spacing: 0) {
-            if let op = model.operations[name], op.isRunning || op.error != nil {
+            if let trouble = model.bootTrouble(name) {
+                // In place of the start's progress, which would only show that Lima waits.
+                BootTroubleBanner(name: name, trouble: trouble) { showLog(.boot) }
+            } else if let op = model.operations[name], op.isRunning || op.error != nil {
                 OperationBanner(name: name, operation: op) { showLog(.operation) }
             }
             if let instance, !model.isBusy(name) {
-                if let phase = model.bootNotice(name) {
+                if model.bootTrouble(name) == nil, let phase = model.bootNotice(name) {
                     BootNoticeBanner(instance: instance, phase: phase) { showLog(.boot) }
                 }
                 InstanceNoticeBanner(instance: instance)
@@ -240,6 +243,10 @@ private struct OperationBanner: View {
                     .lineLimit(2)
                     .textSelection(.enabled)
                 Spacer()
+                if [.start, .restart].contains(operation.kind), model.instance(named: name)?.status == .stopped, !model.isHibernated(name),
+                   !model.isLeftToBuild(name) {
+                    Button("起動し直す") { model.start(name, allowPending: model.pendingInstall(name) != nil) }
+                }
                 if !operation.log.isEmpty { Button("ログを見る", action: showLog) }
                 Button("閉じる") { model.clearOperation(name) }
                     .buttonStyle(.borderless)
@@ -251,6 +258,44 @@ private struct OperationBanner: View {
         .padding(.vertical, 8)
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
+/// The VM's boot died or seems stuck, while Lima still waits for it (BootTrouble).
+private struct BootTroubleBanner: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+    let trouble: BootTrouble
+    let showLog: () -> Void
+
+    var body: some View {
+        NoticeBanner(icon: trouble == .died ? "exclamationmark.triangle.fill" : "hourglass",
+                     color: trouble == .died ? .red : .orange, text: text) {
+            if model.isLeftToBuild(name) {
+                Button("停止") { model.endBoot(name, startAgain: false) }
+            } else {
+                Button("起動し直す") { model.endBoot(name, startAgain: true) }
+            }
+            if trouble == .stalled, let instance = model.instance(named: name), instance.usesHanaLimaDriver, instance.hasDisplay {
+                Button("画面を開く") { model.openScreen(instance) }
+            }
+            // Of a boot that died, the log doesn't say more.
+            if trouble == .stalled { Button("ログを見る", action: showLog) }
+        }
+    }
+
+    private var text: String {
+        var text = switch trouble {
+        case .died: String(localized: "起動の途中で仮想マシンが止まりました。")
+        case .stalled: String(localized: "起動が進んでいないようです。1 つ目の CPU だけが動き続け、ディスクを読んでいません。そのまま待つこともできます。")
+        }
+        if trouble == .stalled, model.instance(named: name)?.usesHanaLimaDriver == false {
+            text += "\n" + String(localized: "起動メニューで選択を待っているときも、この表示になります。")
+        }
+        if model.isLeftToBuild(name) {
+            text += "\n" + String(localized: "AI による構築の途中です。停止したあと、構築をやり直してもらってください。")
+        }
+        return text
     }
 }
 

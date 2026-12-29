@@ -3471,6 +3471,22 @@
         }
       }
     },
+    "AI による構築の途中です。停止したあと、構築をやり直してもらってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An AI is building this setup. After stopping the virtual machine, ask it to run the build again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI による構築の途中です。停止したあと、構築をやり直してもらってください。"
+          }
+        }
+      }
+    },
     "AI のジョブが実行中です": {
       "localizations": {
         "en": {
@@ -9342,6 +9358,22 @@
         }
       }
     },
+    "「%@」を停止できませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Stop “%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を停止できませんでした"
+          }
+        }
+      }
+    },
     "「%@」を再起動しますか？": {
       "localizations": {
         "en": {
@@ -9422,6 +9454,38 @@
         }
       }
     },
+    "「%@」を強制停止して起動し直しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force Stop “%@” and Start Over?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を強制停止して起動し直しますか？"
+          }
+        }
+      }
+    },
+    "「%@」を強制停止しますか？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force Stop “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を強制停止しますか？"
+          }
+        }
+      }
+    },
     "「%@」を救出起動できません": {
       "localizations": {
         "en": {
@@ -9482,6 +9546,22 @@
           "stringUnit": {
             "state": "new",
             "value": "「%1$@」を書き出せません。%2$@"
+          }
+        }
+      }
+    },
+    "「%@」を止めませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” Was Not Stopped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を止めませんでした"
           }
         }
       }
@@ -22890,6 +22970,22 @@
         }
       }
     },
+    "使い捨ての仮想マシンなので、この起動でゲストに加えた変更は消えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is a disposable virtual machine, so the changes made in the guest since this start are discarded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使い捨ての仮想マシンなので、この起動でゲストに加えた変更は消えます。"
+          }
+        }
+      }
+    },
     "使い捨ての仮想マシンのディスクは移動できません（使い捨て用の複製をディスクの隣に作るため）。": {
       "localizations": {
         "en": {
@@ -23928,6 +24024,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止"
+          }
+        }
+      }
+    },
+    "停止したことを確かめられなかったので、起動し直していません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It couldn’t be confirmed as stopped, so it wasn’t started again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止したことを確かめられなかったので、起動し直していません。"
           }
         }
       }
@@ -25416,6 +25528,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "利用マニュアル…"
+          }
+        }
+      }
+    },
+    "利用者が起動を中止しました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The start was ended by the user."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用者が起動を中止しました。"
           }
         }
       }
@@ -28644,6 +28772,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "強制停止して削除"
+          }
+        }
+      }
+    },
+    "強制停止して起動し直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force Stop and Start Over"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強制停止して起動し直す"
           }
         }
       }
@@ -36110,6 +36254,54 @@
         }
       }
     },
+    "起動が続いている場合は、強制停止すると、保存していない変更が失われたり、ディスク上のファイルが壊れたりすることがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If it is still starting, a force stop can lose unsaved changes or damage files on its disk."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動が続いている場合は、強制停止すると、保存していない変更が失われたり、ディスク上のファイルが壊れたりすることがあります。"
+          }
+        }
+      }
+    },
+    "起動が進んだか、状態を確かめられませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It got on with starting, or its state couldn’t be checked."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動が進んだか、状態を確かめられませんでした。"
+          }
+        }
+      }
+    },
+    "起動が進んでいないようです。1 つ目の CPU だけが動き続け、ディスクを読んでいません。そのまま待つこともできます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The start doesn’t seem to get on: only the first CPU keeps running, and nothing is read from the disk. You can also keep waiting."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動が進んでいないようです。1 つ目の CPU だけが動き続け、ディスクを読んでいません。そのまま待つこともできます。"
+          }
+        }
+      }
+    },
     "起動しています…": {
       "localizations": {
         "en": {
@@ -36181,6 +36373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "起動します"
+          }
+        }
+      }
+    },
+    "起動し直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Over"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動し直す"
           }
         }
       }
@@ -36425,6 +36633,22 @@
         }
       }
     },
+    "起動の途中で仮想マシンが止まりました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The virtual machine stopped while it was starting."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動の途中で仮想マシンが止まりました。"
+          }
+        }
+      }
+    },
     "起動ディスクが、このスナップショットを作成した時点の内容に戻ります。それ以降の変更は失われます。": {
       "localizations": {
         "en": {
@@ -36485,6 +36709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "起動ディスクの状態を保存します。追加ディスクは対象外です。"
+          }
+        }
+      }
+    },
+    "起動メニューで選択を待っているときも、この表示になります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This also appears while a boot menu waits for a choice."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動メニューで選択を待っているときも、この表示になります。"
           }
         }
       }

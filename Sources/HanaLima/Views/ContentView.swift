@@ -118,6 +118,17 @@ struct ContentView: View {
                     } message: { prompt in
                         Text(prompt.message)
                     }
+                    Color.clear.alert(Text(verbatim: model.pendingBootEnd.map {
+                                          $0.startAgain ? String(localized: "「\($0.name)」を強制停止して起動し直しますか？") : String(localized: "「\($0.name)」を強制停止しますか？")
+                                      } ?? ""),
+                                      isPresented: Binding(get: { model.pendingBootEnd != nil },
+                                                           set: { if !$0 { model.pendingBootEnd = nil } }),
+                                      presenting: model.pendingBootEnd) { prompt in
+                        Button(prompt.startAgain ? "強制停止して起動し直す" : "強制停止", role: .destructive) { model.confirmBootEnd(prompt) }
+                        Button("キャンセル", role: .cancel) {}
+                    } message: { prompt in
+                        Text(prompt.message)
+                    }
                     Color.clear.alert(faultArmTitle,
                                       isPresented: Binding(get: { model.pendingFaultArm != nil },
                                                            set: { if !$0 { model.pendingFaultArm = nil } }),

@@ -401,6 +401,8 @@ final class BuildJobs {
         guard let id, model.holds(vm.name, id), let made = state.ownedVMs[id] else { return Self.replaced }
         guard isAsDeclared(inst, vm, booted: made.bootstrapped == true) else { return "it shares Mac folders, has a NIC that wasn't declared, or its config can't be read; not started" }
         let isolate = vm.bootstrapUsernet && inst.usesUsernet
+        model.agentBuildBoots.insert(id)
+        defer { model.agentBuildBoots.remove(id) }
         // NIC 0 already off: an earlier build removed it, even if it ended before recording that.
         if vm.bootstrapUsernet && !inst.usesUsernet { state.markBootstrapped(id) }
         if !inst.isRunning, let error = await model.perform(.start, on: vm.name, client.start(vm.name)) { return startFailure("start", vm.name, error) }

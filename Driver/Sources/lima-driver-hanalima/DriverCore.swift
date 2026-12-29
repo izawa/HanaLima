@@ -371,8 +371,13 @@ actor DriverCore {
         let task = Task { try await self.setUpSSH(spec: spec, vm: vm, generation: gen) }
         run?.sshWait = task
         defer { if run?.generation == gen { run?.sshWait = nil } }
-        try await task.value
-        guard run?.generation == gen else { return }
+        do {
+            try await task.value
+        } catch {
+            guard run?.generation == gen else { throw DriverError(BootTrouble.guestStopped) }
+            throw error
+        }
+        guard run?.generation == gen else { throw DriverError(BootTrouble.guestStopped) }
         run?.sshSetUp = true
         if run?.restored == true {
             Task.detached { await Self.handOverInstanceID(spec: spec) }
@@ -595,6 +600,8 @@ actor DriverCore {
 
     private func guestStopped(generation: Int, error: Error?) async {
         guard let current = run, current.generation == generation else { return }
+        // Lima's host agent hears that the guest is gone only once its SSH setup has returned.
+        current.sshWait?.cancel()
         current.faultDisk?.finish()
         run = nil
         busy = true

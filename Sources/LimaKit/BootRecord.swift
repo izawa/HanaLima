@@ -26,19 +26,10 @@ public struct BootRecord: Equatable, Sendable {
 
     /// Reads up to the "running" event, however far down it is: missing it would leave NIC 0 on a
     /// VM that is to be isolated. What follows it (port forwards) isn't read.
-    static func phase(chunk: () -> Data?) -> Phase {
+    static func phase(chunk: @escaping () -> Data?) -> Phase {
         var requirement: WatchEvent.RequirementProgress?
-        var rest = Data()
-        var isAtEnd = false
-        while true {
-            guard let end = rest.firstIndex(of: 0x0A) else {
-                if isAtEnd { break }
-                // At the end, a last line without its newline is read too (half of one isn't JSON).
-                if let more = chunk(), !more.isEmpty { rest.append(more) } else { isAtEnd = true; rest.append(0x0A) }
-                continue
-            }
-            let line = rest[..<end]
-            rest = rest[(end + 1)...]
+        var lines = LogLines(chunk: chunk)
+        while let line = lines.next() {
             guard let status = try? JSONDecoder().decode(WatchEvent.Event.self, from: line).status else { continue }
             if status.running == true {
                 return status.degraded == true ? .degraded((status.errors ?? []).map(BootLogs.flatten)) : .running
@@ -47,5 +38,28 @@ public struct BootRecord: Equatable, Sendable {
         }
         let isOver = requirement?.done == true || requirement?.failed == true
         return .booting(isOver ? nil : requirement)
+    }
+}
+
+/// The lines of a log that may be long, read a chunk at a time.
+struct LogLines: Sequence, IteratorProtocol {
+    let chunk: () -> Data?
+    private var rest = Data()
+    private var isAtEnd = false
+
+    init(chunk: @escaping () -> Data?) { self.chunk = chunk }
+
+    init(_ handle: FileHandle) { self.init { (try? handle.read(upToCount: 64 * 1024)) ?? nil } }
+
+    mutating func next() -> Data? {
+        while true {
+            if let end = rest.firstIndex(of: 0x0A) {
+                defer { rest = rest[(end + 1)...] }
+                return rest[..<end]
+            }
+            if isAtEnd { return nil }
+            // At the end, a last line without its newline is read too (half of one isn't JSON).
+            if let more = chunk(), !more.isEmpty { rest.append(more) } else { isAtEnd = true; rest.append(0x0A) }
+        }
     }
 }

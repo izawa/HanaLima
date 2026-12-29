@@ -87,6 +87,9 @@ struct Operation: Sendable {
     var download: DownloadProgress?
     /// 0...1 for operations HanaLima measures itself (moving a disk).
     var fraction: Double?
+
+    /// HanaLima's driver ended the start because the guest had stopped.
+    var guestStopped: Bool { log.contains { $0.displayText.contains(BootTrouble.guestStopped) } }
 }
 
 /// What the sidebar can select.
@@ -170,6 +173,16 @@ final class AppModel {
     @ObservationIgnored private var listingApplied = 0
     /// How far each running VM's boot got, by Lima's own log; read again at every refresh.
     var boots: [String: BootRecord] = [:]
+    /// Running VMs whose boot died or seems stuck while Lima waits on (`BootTrouble`).
+    var bootTroubles: [String: BootTrouble] = [:]
+    @ObservationIgnored var stallWatches: [String: BootWatch] = [:]
+    /// VMs being force-stopped by the notice's buttons: the start they end is no failure to report.
+    var endingBoots: Set<String> = []
+    /// Those whose boot is being checked before that, too.
+    var bootEndRequests: Set<String> = []
+    /// VMs an MCP build is starting, by record ID.
+    var agentBuildBoots: Set<UUID> = []
+    var pendingBootEnd: BootEndPrompt?
     /// The boots (by their start) whose "some checks failed" notice was closed.
     var closedBootNotices: [String: Date] = [:]
     /// Ready VMs whose OS has been read, or tried on a sure ready signal, since they became
@@ -520,6 +533,8 @@ final class AppModel {
     /// `assumed`: the app found it running at launch). Its OS is read once per boot (docs/20).
     func markReady(_ name: String, assumed: Bool = false) {
         readyInstances.insert(name)
+        // Started again since, by launchd or in a terminal.
+        if let op = operations[name], !op.isRunning, op.guestStopped { operations[name]?.error = nil }
         guard !osTriedSinceReady.contains(name) else { return }
         if !assumed { osTriedSinceReady.insert(name) }
         Task { await observeOS(name) }
@@ -540,6 +555,7 @@ final class AppModel {
         do {
             let list = try await client.list()
             let freshBoots = await Self.readBoots(list)
+            let vitals = await Self.readVitals(list, boots: freshBoots, dead: deadBoots)
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
             guard generation == renameGeneration, renameTask == nil else { return nil }
             fresh = list
@@ -550,6 +566,7 @@ final class AppModel {
             // "running" event can come while the logs are being read.)
             let rebooted = Set(freshBoots.filter { name, boot in boots[name].map { $0.startedAt != boot.startedAt } ?? false }.keys)
             if freshBoots != boots { boots = freshBoots }
+            updateBootTroubles(vitals, of: list)
             for inst in list {
                 if !inst.isRunning {
                     readyInstances.remove(inst.name)
@@ -1057,9 +1074,13 @@ final class AppModel {
                 if kind != .delete { scheduleRefresh() }
             }
         } catch {
-            let message = error.localizedDescription
+            let died = [.start, .restart].contains(kind)
+                && operations[name]?.guestStopped == true
+            let message = died ? String(localized: "起動の途中で仮想マシンが止まりました。") : error.localizedDescription
             failure = message
-            if await cameUp(after: kind, on: name, error: message) {
+            if endingBoots.contains(name), [.start, .restart].contains(kind) {
+                failure = String(localized: "利用者が起動を中止しました。")
+            } else if !died, await cameUp(after: kind, on: name, error: message) {
                 // The page says how far the boot got (BootNoticeBanner).
                 restartNeeded[name]?.subtract(changedBefore)
             } else {
