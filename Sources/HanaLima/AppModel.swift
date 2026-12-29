@@ -534,10 +534,11 @@ final class AppModel {
         let generation = renameGeneration
         do {
             let list = try await client.list()
+            let freshBoots = await Self.readBoots(list)
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
             guard generation == renameGeneration, renameTask == nil else { return nil }
             fresh = list
-            updateBoots(list)
+            if freshBoots != boots { boots = freshBoots }
             for inst in list {
                 if !inst.isRunning {
                     readyInstances.remove(inst.name)
@@ -1026,6 +1027,8 @@ final class AppModel {
     private func follow(_ kind: Operation.Kind, on name: String, _ stream: AsyncThrowingStream<LogEntry, Error>,
                         keepBusy: Bool, quiet: Bool) async -> String? {
         var failure: String?
+        // What this boot takes up; a network changed while it boots needs another restart.
+        let changedBefore = restartNeeded[name] ?? []
         var monitor: Task<Void, Never>?
         defer { monitor?.cancel() }
         do {
@@ -1047,7 +1050,7 @@ final class AppModel {
             failure = message
             if await cameUp(after: kind, on: name) {
                 // The page says how far the boot got (BootNoticeBanner).
-                restartNeeded[name] = nil
+                restartNeeded[name]?.subtract(changedBefore)
             } else {
                 operations[name]?.error = message
                 if !quiet {
@@ -1062,7 +1065,7 @@ final class AppModel {
         // `limactl start` only returns after the instance reports READY.
         if failure == nil && (kind == .start || kind == .restart) {
             markReady(name)
-            restartNeeded[name] = nil
+            restartNeeded[name]?.subtract(changedBefore)
         }
         await refresh()
         return failure

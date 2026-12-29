@@ -33,7 +33,8 @@ public struct BootRecord: Equatable, Sendable {
         while true {
             guard let end = rest.firstIndex(of: 0x0A) else {
                 if isAtEnd { break }
-                if let more = chunk(), !more.isEmpty { rest.append(more) } else { isAtEnd = true }
+                // At the end, a last line without its newline is read too (half of one isn't JSON).
+                if let more = chunk(), !more.isEmpty { rest.append(more) } else { isAtEnd = true; rest.append(0x0A) }
                 continue
             }
             let line = rest[..<end]

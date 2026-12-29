@@ -36,6 +36,7 @@ struct BootRecordTests {
         #expect(phase(ready) == .running)
         #expect(phase(ready + event(#""running":true,"portForward":{"type":"forwarding"}"#)) == .running)
         #expect(phase(event(#""running":true,"degraded":true,"errors":["failed to\nmount","second"]"#)) == .degraded(["failed to mount", "second"]))
+        #expect(phase(String(ready.dropLast())) == .running)
         // Far down the log, after megabytes of cloud-init's output.
         let long = String(repeating: event(#""cloudInitProgress":{"logLine":"\#(String(repeating: "x", count: 4000))"}"#), count: 500)
         #expect(phase(long + ready, chunk: 64 * 1024) == .running)

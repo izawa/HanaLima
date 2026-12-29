@@ -5,11 +5,13 @@ import LimaKit
 /// though the VM goes on booting, and when some check failed for good (`BootRecord`). Nothing is
 /// kept but what Lima's log says now, so a VM that gets ready later needs no correction.
 extension AppModel {
-    func updateBoots(_ list: [LimaInstance]) {
-        let fresh = Dictionary(uniqueKeysWithValues: list.filter(\.isRunning).compactMap { vm in
-            BootRecord(instanceDir: vm.instanceDir).map { (vm.name, $0) }
-        })
-        if fresh != boots { boots = fresh }
+    /// Off the main actor: a boot that logs a lot is read through at every refresh until it is over.
+    nonisolated static func readBoots(_ list: [LimaInstance]) async -> [String: BootRecord] {
+        await Task.detached {
+            Dictionary(uniqueKeysWithValues: list.filter(\.isRunning).compactMap { vm in
+                BootRecord(instanceDir: vm.instanceDir).map { (vm.name, $0) }
+            })
+        }.value
     }
 
     /// How the boot of a running VM went, or nil if there is nothing to say about it.
@@ -46,9 +48,10 @@ extension AppModel {
         return boot.phase != .running
     }
 
-    /// For a group run's row: the VM whose start "failed" is up. By what is true now.
-    func bootSummary(_ name: String) -> String? {
-        switch bootIssue(name) {
+    /// For a group run's row: the VM whose start "failed" is up. By what is true now, and for the
+    /// VM the step was for, under whatever name it has.
+    func bootSummary(of step: GroupPlan.Step) -> String? {
+        switch metadata.first(where: { $0.value.id == step.id }).flatMap({ bootIssue($0.key) }) {
         case .booting: String(localized: "仮想マシンは動いていますが、準備完了をまだ確かめられません。")
         case .degraded: String(localized: "仮想マシンは起動しましたが、一部を確かめられませんでした。")
         case .running, nil: nil

@@ -128,8 +128,8 @@
 
 ## AppModel（Sources/HanaLima/AppModel+Boot.swift:7）
 
-- 52　文字列　仮想マシンは動いていますが、準備完了をまだ確かめられません。 ／ The virtual machine is running, but HanaLima can’t confirm yet that it is ready.
-- 53　文字列　仮想マシンは起動しましたが、一部を確かめられませんでした。 ／ The virtual machine started, but some checks failed.
+- 55　文字列　仮想マシンは動いていますが、準備完了をまだ確かめられません。 ／ The virtual machine is running, but HanaLima can’t confirm yet that it is ready.
+- 56　文字列　仮想マシンは起動しましたが、一部を確かめられませんでした。 ／ The virtual machine started, but some checks failed.
 
 ## AppModel（Sources/HanaLima/AppModel+Copies.swift:6）
 
@@ -523,34 +523,34 @@
 - 500　文字列　休止中 ／ Hibernated
 - 501　文字列　起動処理中 ／ Booting
 - 502　文字列　作成中 ／ Creating
-- 658　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 694　文字列　共有フォルダ: … ／ Shared folder: …
-- 695　文字列　NIC: …
-- 696　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
-- 697　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
-- 700　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
-- 701　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
-- 740　文字列　「…」を再起動できません ／ Can’t Restart “…”
-- 784　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 785　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 809　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 815　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 825　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 826　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 836　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 847　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 848　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 919　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 925　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 930　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 935　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 939　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 947　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 952　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 957　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 968　文字列　…に失敗しました ／ … failed
-- 1010　文字列　処理中です。 ／ Busy.
-- 1054　文字列　… の…に失敗しました ／ …: … failed
+- 659　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 695　文字列　共有フォルダ: … ／ Shared folder: …
+- 696　文字列　NIC: …
+- 697　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
+- 698　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
+- 701　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
+- 702　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
+- 741　文字列　「…」を再起動できません ／ Can’t Restart “…”
+- 785　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 786　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 810　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 816　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 826　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 827　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 837　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 848　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 849　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 920　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 926　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 931　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 936　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 940　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 948　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 953　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 958　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 969　文字列　…に失敗しました ／ … failed
+- 1011　文字列　処理中です。 ／ Busy.
+- 1057　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
