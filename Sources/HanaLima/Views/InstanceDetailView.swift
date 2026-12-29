@@ -240,7 +240,7 @@ private struct OperationBanner: View {
                     .lineLimit(2)
                     .textSelection(.enabled)
                 Spacer()
-                Button("ログを見る", action: showLog)
+                if !operation.log.isEmpty { Button("ログを見る", action: showLog) }
                 Button("閉じる") { model.clearOperation(name) }
                     .buttonStyle(.borderless)
             }

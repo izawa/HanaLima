@@ -165,6 +165,9 @@ final class AppModel {
     private(set) var readyInstances: Set<String> = [] {
         didSet { osTriedSinceReady.formIntersection(readyInstances) }
     }
+    /// Listings overlap; only one newer than the last applied counts.
+    @ObservationIgnored private var listingsBegun = 0
+    @ObservationIgnored private var listingApplied = 0
     /// How far each running VM's boot got, by Lima's own log; read again at every refresh.
     var boots: [String: BootRecord] = [:]
     /// The boots (by their start) whose "some checks failed" notice was closed.
@@ -532,12 +535,17 @@ final class AppModel {
         var fresh: [LimaInstance]?
         if let renameTask { await renameTask.value }
         let generation = renameGeneration
+        listingsBegun += 1
+        let listing = listingsBegun
         do {
             let list = try await client.list()
             let freshBoots = await Self.readBoots(list)
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
             guard generation == renameGeneration, renameTask == nil else { return nil }
             fresh = list
+            // One begun later has been applied: this one is older news.
+            guard listing > listingApplied else { return list }
+            listingApplied = listing
             // A new boot since the last listing: what was ready was the one before. (The same boot's
             // "running" event can come while the logs are being read.)
             let rebooted = Set(freshBoots.filter { name, boot in boots[name].map { $0.startedAt != boot.startedAt } ?? false }.keys)
