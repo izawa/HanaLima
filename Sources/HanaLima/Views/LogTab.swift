@@ -13,6 +13,7 @@ struct LogTab: View {
     enum Source: String, CaseIterable, Identifiable {
         case operation = "コマンド出力"
         case events = "イベント"
+        case boot = "起動の記録"
         case hostAgent = "ホストエージェント"
         case serial = "シリアルコンソール"
         var id: String { rawValue }
@@ -22,6 +23,7 @@ struct LogTab: View {
             switch self {
             case .operation: String(localized: "コマンド出力")
             case .events: String(localized: "イベント")
+            case .boot: String(localized: "起動の記録")
             case .hostAgent: String(localized: "ホストエージェント")
             case .serial: String(localized: "シリアルコンソール")
             }
@@ -53,6 +55,7 @@ struct LogTab: View {
     private var fileURL: URL? {
         guard let dir = instanceDir else { return nil }
         switch source {
+        case .boot: return dir.appending(path: "ha.stdout.log")
         case .hostAgent: return dir.appending(path: "ha.stderr.log")
         case .serial:
             let file = serialFiles.contains(serialFile) ? serialFile : serialFiles.first
@@ -72,7 +75,7 @@ struct LogTab: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task(id: fileURL) {
             guard let fileURL else { return }
-            await followed.follow(fileURL, parse: source == .hostAgent ? Self.hostAgentLine : Self.serialLine)
+            await followed.follow(fileURL, parse: source == .boot ? Self.bootLine : source == .hostAgent ? Self.hostAgentLine : Self.serialLine)
         }
     }
 
@@ -135,6 +138,8 @@ struct LogTab: View {
             }
         case .hostAgent:
             followed.lines.filter { showDebug || ($0.level ?? .info) > .debug }
+        case .boot:
+            followed.lines.filter { !$0.text.isEmpty }
         case .serial:
             followed.lines
         }
@@ -151,6 +156,7 @@ struct LogTab: View {
         switch source {
         case .operation: return String(localized: "このセッションで実行したコマンドはまだありません。")
         case .events: return String(localized: "イベントはまだありません。")
+        case .boot: return String(localized: "起動の記録はまだありません。")
         case .hostAgent: return String(localized: "ホストエージェントのログはまだありません。")
         case .serial:
             guard let file = fileURL?.lastPathComponent else { return String(localized: "シリアルコンソールのログはありません。") }
@@ -161,6 +167,17 @@ struct LogTab: View {
     private static func hostAgentLine(_ raw: String) -> LogLine {
         let e = LogEntry.parse(raw)
         return LogLine(id: e.id, date: e.date, text: e.displayText, color: e.level.color, level: e.level)
+    }
+
+    /// An event of the last boot: what Lima checked, and why a check failed. The SSH port
+    /// is in every event, so it is left out.
+    private static func bootLine(_ raw: String) -> LogLine {
+        guard let event = try? JSONDecoder().decode(WatchEvent.Event.self, from: Data(raw.utf8)) else {
+            return LogLine(id: UUID(), date: nil, text: raw, color: .primary)
+        }
+        return LogLine(id: UUID(), date: event.time,
+                       text: WatchEvent(instance: "", event: event).summary(previousSSHPort: event.status.sshLocalPort),
+                       color: (event.status.errors ?? []).isEmpty && event.status.requirementProgress?.failed != true ? .primary : .red)
     }
 
     private static func serialLine(_ raw: String) -> LogLine {

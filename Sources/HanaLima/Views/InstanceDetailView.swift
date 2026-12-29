@@ -62,7 +62,7 @@ struct InstanceDetailView: View {
             }
             if let instance, !model.isBusy(name) {
                 if let phase = model.bootNotice(name) {
-                    BootNoticeBanner(instance: instance, phase: phase) { showLog(.hostAgent) }
+                    BootNoticeBanner(instance: instance, phase: phase) { showLog(.boot) }
                 }
                 InstanceNoticeBanner(instance: instance)
             }

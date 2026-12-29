@@ -110,6 +110,16 @@ import Testing
         #expect(ev.summary == "forwarding tcp 0.0.0.0:80 to 127.0.0.1:8080")
     }
 
+    @Test func requirementsAreSummarized() throws {
+        func summary(_ state: String) throws -> String {
+            let json = #"{"time":"2026-12-29T08:54:10+09:00","status":{"sshLocalPort":1,"requirementProgress":{"step":2,"total":5,"description":"SSH connection"\#(state)}}}"#
+            return WatchEvent(instance: "vm", event: try JSONDecoder().decode(WatchEvent.Event.self, from: Data(json.utf8))).summary(previousSSHPort: 1)
+        }
+        #expect(try summary("") == "checking (2/5): SSH connection")
+        #expect(try summary(#","done":true"#) == "done (2/5): SSH connection")
+        #expect(try summary(#","failed":true"#) == "failed (2/5): SSH connection")
+    }
+
     /// The isolation preset removes usernet only after a start that finished booting.
     @Test func lastStartFinishedBooting() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "hanalima-ha-\(UUID())", directoryHint: .isDirectory)

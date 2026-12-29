@@ -36168,6 +36168,38 @@
         }
       }
     },
+    "起動の記録": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boot Record"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動の記録"
+          }
+        }
+      }
+    },
+    "起動の記録はまだありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No boot record yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動の記録はまだありません。"
+          }
+        }
+      }
+    },
     "起動ディスクが、このスナップショットを作成した時点の内容に戻ります。それ以降の変更は失われます。": {
       "localizations": {
         "en": {

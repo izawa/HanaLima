@@ -2125,26 +2125,28 @@
 中: FollowedLog、LogLinesView ／ 元: InstanceDetailView
 
 - `controls`
-  - 87　スイッチ　デバッグ ／ Debug
-  - 89　ヘルプ　debug レベルのメッセージも表示します ／ Also show debug-level messages
-  - 99　入力欄　検索 ／ Search
-  - 104　ボタン　Finder で表示 ／ Show in Finder
-  - 105　ボタン　コンソールで開く ／ Open in Console
-  - 117　文字列　最後のコマンド: …（実行中） ／ Last command: … (running)
-  - 117　文字列　最後のコマンド: … ／ Last command: …
-- 150　文字列　「…」を含む行はありません。 ／ No lines contain “…”.
-- 152　文字列　このセッションで実行したコマンドはまだありません。 ／ No commands have run in this session yet.
-- 153　文字列　イベントはまだありません。 ／ No events yet.
-- 154　文字列　ホストエージェントのログはまだありません。 ／ No host agent log yet.
-- 156　文字列　シリアルコンソールのログはありません。 ／ There is no serial console log.
-- 157　文字列　… は空です。ゲストによっては、このコンソールに何も出力しません。 ／ … is empty. Some guests don't write anything to this console.
+  - 90　スイッチ　デバッグ ／ Debug
+  - 92　ヘルプ　debug レベルのメッセージも表示します ／ Also show debug-level messages
+  - 102　入力欄　検索 ／ Search
+  - 107　ボタン　Finder で表示 ／ Show in Finder
+  - 108　ボタン　コンソールで開く ／ Open in Console
+  - 120　文字列　最後のコマンド: …（実行中） ／ Last command: … (running)
+  - 120　文字列　最後のコマンド: … ／ Last command: …
+- 155　文字列　「…」を含む行はありません。 ／ No lines contain “…”.
+- 157　文字列　このセッションで実行したコマンドはまだありません。 ／ No commands have run in this session yet.
+- 158　文字列　イベントはまだありません。 ／ No events yet.
+- 159　文字列　起動の記録はまだありません。 ／ No boot record yet.
+- 160　文字列　ホストエージェントのログはまだありません。 ／ No host agent log yet.
+- 162　文字列　シリアルコンソールのログはありません。 ／ There is no serial console log.
+- 163　文字列　… は空です。ゲストによっては、このコンソールに何も出力しません。 ／ … is empty. Some guests don't write anything to this console.
 
 ## Source（Sources/HanaLima/Views/LogTab.swift:13）
 
-- 23　文字列　コマンド出力 ／ Command Output
-- 24　文字列　イベント ／ Events
-- 25　文字列　ホストエージェント ／ Host Agent
-- 26　文字列　シリアルコンソール ／ Serial Console
+- 24　文字列　コマンド出力 ／ Command Output
+- 25　文字列　イベント ／ Events
+- 26　文字列　起動の記録 ／ Boot Record
+- 27　文字列　ホストエージェント ／ Host Agent
+- 28　文字列　シリアルコンソール ／ Serial Console
 
 ## OverviewTab（Sources/HanaLima/Views/OverviewTab.swift:6）
 中: AutostartToggle、CopyableText、FileTransferSection、OriginSection、PerformanceSection、ProtectionToggle、ScreenThumbnail、StatusDot、USBSection、WirelessReceptionSection ／ 元: InstanceDetailView

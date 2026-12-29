@@ -62,6 +62,11 @@ public struct WatchEvent: Decodable, Sendable, Hashable {
         public var reason: String?
     }
 
+    public init(instance: String, event: Event) {
+        self.instance = instance
+        self.event = event
+    }
+
     /// Human-readable summary, matching `limactl watch` text output where possible.
     public var summary: String { summary(previousSSHPort: nil) }
 
@@ -76,6 +81,10 @@ public struct WatchEvent: Decodable, Sendable, Hashable {
             parts.append("ssh available on port \(port)")
         }
         for e in s.errors ?? [] { parts.append("error: \(e)") }
+        if let r = s.requirementProgress, let what = r.description {
+            let state = r.done == true ? "done" : r.failed == true ? "failed" : "checking"
+            parts.append("\(state) (\(r.step ?? 0)/\(r.total ?? 0)): \(what)")
+        }
         if let ci = s.cloudInitProgress {
             if ci.completed == true { parts.append("cloud-init completed") }
             else if let line = ci.logLine, !line.isEmpty { parts.append("cloud-init: \(line)") }
