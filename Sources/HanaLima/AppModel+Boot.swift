@@ -40,12 +40,13 @@ extension AppModel {
 
     /// Whether the VM is up all the same after `kind` ended with an error: its boot is the one
     /// `kind` began (a failed restart can leave the previous one running), and it is still going
-    /// or some check failed. An error after a good boot (its Ansible step) is shown as an error.
-    func cameUp(after kind: Operation.Kind, on name: String) async -> Bool {
+    /// or some check failed. An error after a good boot (its Ansible step) is shown as an error,
+    /// unless it is Lima's own wait that ended just before the VM got ready.
+    func cameUp(after kind: Operation.Kind, on name: String, error: String) async -> Bool {
         guard [.start, .restart].contains(kind), let began = operations[name]?.startedAt,
               await refreshAndReadList()?.first(where: { $0.name == name })?.isRunning == true,
               let boot = boots[name], boot.startedAt >= began else { return false }
-        return boot.phase != .running
+        return boot.phase != .running || error.contains("did not receive an event with the `running` status")
     }
 
     /// For a group run's row: the VM whose start "failed" is up. By what is true now, and for the

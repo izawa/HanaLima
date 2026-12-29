@@ -1051,7 +1051,7 @@ final class AppModel {
         } catch {
             let message = error.localizedDescription
             failure = message
-            if await cameUp(after: kind, on: name) {
+            if await cameUp(after: kind, on: name, error: message) {
                 // The page says how far the boot got (BootNoticeBanner).
                 restartNeeded[name]?.subtract(changedBefore)
             } else {
