@@ -64,7 +64,7 @@
   <div class="wrap hero-grid">
     <div>
       <img class="hero-icon" src="assets/img/icon-512.png" width="96" height="96" alt="HanaLima icon">
-      <span class="eyebrow">● v0.32.1 · macOS 26+ · Lima 2.3+ · MIT</span>
+      <span class="eyebrow">● v0.33.0 · macOS 26+ · Lima 2.3+ · MIT</span>
       <h1>
         <span class="en">VMs and networks,<br>point and click.<br><span class="grad">Bridges without sudo.</span></span>
         <span class="ja"><span class="nb">VM と</span><span class="nb">ネットワークを</span><br><span class="nb">GUI で</span><span class="nb">管理できます。</span><br><span class="grad"><span class="nb">ブリッジにも</span><span class="nb">sudo は要りません。</span></span></span>
@@ -720,17 +720,17 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">Ask AI for a Wi-Fi lab, no radio needed</span><span class="ja">無線の機器なしで、無線 LAN の実験環境を AI に頼む</span></h3>
         <p><span class="en">Ask your AI: "Does my program's connection survive a phone moving between two access points?" Through MCP it builds a simulated Wi-Fi network with its access points and clients, checks that they connect, and runs a scenario in which the signal changes. Then it reads when the client moved and for how long data stopped, and cleans up once you allow it. On your own Wi-Fi networks and VMs, every change waits for you in HanaLima, with the scenario's chart on the sheet. Needs macOS 27. The VMs run Ubuntu 26.04 on HanaLima's driver.</span><span class="ja">「スマートフォンが 2 台のアクセスポイントのあいだを移っても、このプログラムの通信が続くかを試して」と AI に頼めます。AI は MCP で、模擬の無線 LAN をアクセスポイントと端末ごと作り、つながることを確かめ、電波の強さが変わるシナリオを流します。そのあと、端末が移った時刻とデータが途切れた長さを読み、あなたが許可すると片付けます。あなたの無線 LAN や VM が関わる変更は、毎回 HanaLima で許可してから実行します。シートにはシナリオのグラフも出ます。macOS 27 が必要です。VM は HanaLima のドライバーで動く Ubuntu 26.04 です。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.33</span>
+      <div class="card reveal wide"><span class="status done">v0.33</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div>
         <h3><span class="en">Slow a guest's clock</span><span class="ja">ゲストの時計を遅くする</span></h3>
         <p><span class="en">How would your program behave on a machine ten times faster? Run a guest's clock at 0.5, 0.25, 0.2 or 0.1 times the Mac's speed. The CPU, disk and network keep their real speed, so to the guest they look 2 to 10 times faster. When a request times out, this also helps you tell slow work from plain waiting. Pick the speed in the VM's settings while it is stopped, or let AI set it through MCP. The guest's date falls behind, starting and stopping take longer, and the VM can't hibernate. For Ubuntu and Fedora guests on HanaLima's driver.</span><span class="ja">10 倍速いマシンの上で、プログラムはどう動くでしょうか。ゲストの時計を、Mac の 0.5 倍、0.25 倍、0.2 倍、0.1 倍の速さで進められます。CPU、ディスク、ネットワークは元の速さで動くので、ゲストからは 2〜10 倍速く見えます。タイムアウトの原因が、処理の遅さなのか待ち時間なのかを調べるときにも使えます。速さは、止めた VM の設定で選びます。MCP で AI に変えてもらうこともできます。ゲストの日時は遅れていき、起動と停止には時間がかかり、休止は使えません。対象は、HanaLima のドライバーで動く Ubuntu と Fedora です。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.33</span>
+      <div class="card reveal wide"><span class="status done">v0.33</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M10 15h5M13 13l2 2-2 2"/></svg></div>
         <h3><span class="en">Start a guest in 2038</span><span class="ja">ゲストを 2038 年で起動する</span></h3>
         <p><span class="en">At 03:14:07 UTC on January 19, 2038, a signed 32-bit time runs out. Let a guest's clock begin four minutes before that and see what your software does, without changing the Mac's clock or your other VMs. Any later date works, up to about 15 years after the guest's OS was built. HanaLima keeps time sync in the guest off, and if the guest doesn't keep the date, the start fails, so you don't test at the wrong date by accident. Use it with a slower clock to take a closer look at the moment itself. Files written then keep the later date, so try it in disposable mode or in a copy. For Ubuntu and Fedora guests on HanaLima's driver.</span><span class="ja">符号付き 32 ビットの時刻は、2038 年 1 月 19 日 03:14:07（UTC）に上限に達します。その 4 分前からゲストの時計を始めて、ソフトウェアがどう動くかを調べられます。Mac の時計とほかの VM の時計は変わりません。ほかの日時も、ゲストの OS が作られてから約 15 年後まで指定できます。ゲストの時刻合わせは HanaLima が止めます。指定した日時になっていなければ起動が失敗するので、違う日時のまま試験することを防げます。時計を遅くする機能と併用すると、上限を超える前後をゆっくり調べられます。書いたファイルには先の日時が残るので、使い捨てモードか、複製した VM で試してください。対象は、HanaLima のドライバーで動く Ubuntu と Fedora です。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.33</span>
+      <div class="card reveal wide"><span class="status done">v0.33</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 3M17 3h4v4"/></svg></div>
         <h3><span class="en">See why a VM isn't ready</span><span class="ja">準備が終わらない VM の様子を知らせる</span></h3>
         <p><span class="en">When a VM stops while it boots, or its boot doesn't seem to move, HanaLima tells you and offers to start over, instead of leaving you to wait up to 10 minutes. When a VM just takes long, you see that it is still getting ready and what it is waiting for, not an error.</span><span class="ja">起動の途中で VM が止まったときや、起動が進んでいないように見えるときに、HanaLima が知らせます。最長 10 分待たなくても、「起動し直す」でやり直せます。時間がかかっているだけの VM では、エラーにせず、準備が続いていることと、いま待っている項目を表示します。</span></p>
@@ -995,7 +995,7 @@ scripts/make-app.sh --install --open</pre>
         <ul><li><span class="en">Simulated Wi-Fi with an adjustable signal</span><span class="ja">電波の強さを変えられる模擬の無線 LAN</span></li><li><span class="en">Signal scenarios and roaming</span><span class="ja">電波のシナリオとローミング</span></li><li><span class="en">I2C parts defined in YAML</span><span class="ja">YAML で定義する I2C の部品</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3>v0.32</h3>
         <ul><li><span class="en">MCP: simulated Wi-Fi labs, signal and roaming</span><span class="ja">MCP で模擬の無線 LAN の構築、電波の変更、ローミング</span></li></ul></div>
-      <div class="milestone next"><div class="bar"></div><h3>v0.33</h3>
+      <div class="milestone done"><div class="bar"></div><h3>v0.33</h3>
         <ul><li><span class="en">Slower clocks and later dates for guests, also through MCP</span><span class="ja">ゲストの時計を遅くする機能と、先の日時で起動する機能（MCP にも対応）</span></li><li><span class="en">Notices for boots that stop or don't move</span><span class="ja">止まった起動や進まない起動の通知</span></li><li><span class="en">I2C parts that take commands</span><span class="ja">命令で動く I2C の部品</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3><span class="en">Tried on hardware</span><span class="ja">実機で確認した構成</span></h3>
         <ul><li><span class="en">A USB Ethernet adapter straight into a VM</span><span class="ja">USB の有線 LAN アダプターを VM に直結</span></li><li><span class="en">A USB Wi-Fi adapter turning a VM into an access point</span><span class="ja">USB の Wi-Fi アダプターで VM を AP として動作</span></li><li><span class="en">A wired LAN bridged to a guest-only network</span><span class="ja">有線 LAN とゲスト専用ネットワークのブリッジ</span></li></ul></div>
