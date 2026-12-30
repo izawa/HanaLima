@@ -527,7 +527,9 @@ actor DriverCore {
     }
 
     /// Asks the guest to power off; pulls the plug after `deadline`. Returns once it's stopped.
+    /// A guest with a slow clock takes longer by it, but `limactl stop` waits no more than 190 s.
     func stop(deadline: TimeInterval = 90) async throws {
+        let deadline = min(deadline * Double(spec?.clockDivisor ?? 1), 180)
         // A start in progress: let it finish (or fail) first.
         let waited = Date()
         while busy, run == nil, Date().timeIntervalSince(waited) < 60 { try? await Task.sleep(for: .milliseconds(200)) }

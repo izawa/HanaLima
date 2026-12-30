@@ -138,7 +138,8 @@ static void startGuest(Handle me, const u8 *partition) {
         u64 length;
         int isGuests;
         u8 *volume = volumePath(volumes[v], partition, &length, &isGuests);
-        File *root = volume && isGuests ? openRoot(volumes[v]) : 0, *file;
+        if (!volume || !isGuests) continue;
+        File *root = openRoot(volumes[v]), *file;
         for (u64 l = 0; root && l < sizeof loaders / sizeof *loaders; l++) {
             if (root->open(root, &file, loaders[l], 1, 0)) continue;
             file->close(file);
@@ -146,6 +147,7 @@ static void startGuest(Handle me, const u8 *partition) {
             Handle image = 0;
             if (path && !BOOT(LoadImage, 0, me, path, 0, 0, &image)) BOOT(StartImage, image, 0, 0);
         }
+        return;  // a copy of this disk, attached after it, has the same partition
     }
 }
 

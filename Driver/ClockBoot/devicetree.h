@@ -113,6 +113,7 @@ static const u8 *checked(const u8 *table, const char *name, u32 needed) {
 
 static u8 buildTree(u8 *out, const u8 *rsdp, u32 divisor) {
     static Machine m;
+    if (rsdp[15] < 2 || !get64(rsdp + 24)) return MissingTable;
     const u8 *root = (const u8 *)get64(rsdp + 24), *interrupts = 0, *pci = 0, *timer = 0, *fixed = 0;
     for (const u8 *p = root + 36; p + 8 <= root + get32(root + 4); p += 8) {
         const u8 *table = (const u8 *)get64(p);

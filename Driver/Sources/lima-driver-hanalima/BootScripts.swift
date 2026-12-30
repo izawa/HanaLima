@@ -61,7 +61,11 @@ enum BootScripts {
     for service in chrony chronyd systemd-timesyncd ntpd ntpsec; do
       systemctl mask --runtime --now "$service.service" 2>/dev/null || true
     done
+    # systemd loads this before its generators only where ACPI puts the PCI bus. Without it there
+    # is no sshd on vsock, the only way into a VM without NIC 0; so run the generators again.
+    modprobe vmw_vsock_virtio_transport 2>/dev/null || true
     systemctl daemon-reload
+    if systemctl cat sshd-vsock.socket >/dev/null 2>&1; then systemctl start sshd-vsock.socket || true; fi
     systemctl try-restart lima-guestagent.service
     if systemctl is-active --quiet chrony chronyd systemd-timesyncd ntpd ntpsec; then
       echo "hanalima: a time service is still running" >&2; exit 1

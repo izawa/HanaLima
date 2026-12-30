@@ -7,7 +7,7 @@ import Testing
 /// button works, `vz-efi` isn't written, nothing is left behind, hibernation is refused, and a
 /// boot at the Mac's speed is a normal one again.
 ///
-/// Needs `scripts/build-app.sh` first. Four boots and a restart, about 4 minutes;
+/// Needs `scripts/build-app.sh` first. About 6 minutes;
 /// `HANALIMA_E2E_TEMPLATE=fedora` for the other guest it is for.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct DriverSlowClockEndToEndTests {
@@ -74,6 +74,22 @@ struct DriverSlowClockEndToEndTests {
         #expect(abs(now - Date().timeIntervalSince1970) < 5, "the time is right again")
     }
 
+    /// Without NIC 0 the only way in is sshd on vsock, which systemd doesn't set up by itself on
+    /// this boot. A minute and a half: cloud-init waits 30 s of the guest's time for the NIC.
+    @Test(.timeLimit(.minutes(10)))
+    func anIsolatedVMIsReachable() async throws {
+        let vm = vm + "-alone"
+        _ = try? await drain(client.delete(vm, force: true))
+        defer { E2ECleanup.deleteInstances([vm], environment: ["LIMA_DRIVERS_PATH": Self.drivers.path]) }
+        _ = try await drain(client.create(CreateOptions(name: vm, template: template, cpus: 2, memoryGiB: 2, diskGiB: 10,
+                                                        vmType: .hanalima, mountNone: true)))
+        _ = try await drain(client.start(vm))
+        _ = try await drain(client.stop(vm))
+        _ = try await drain(client.edit(vm, set: ["\(SlowClock.setExpression) = 2", ".vmOpts.hanalima.usernet = false"]))
+        _ = try await drain(client.start(vm))
+        #expect(try await sh("tr -d '\\0' </proc/device-tree/model; ip -4 -br a show eth0", in: vm) == SlowClock.model)
+    }
+
     /// The boot program gives up when the EFI partition is empty; Start fails with its reason. A
     /// speed that wasn't tried is refused.
     @Test(.timeLimit(.minutes(5)))
@@ -129,9 +145,9 @@ struct DriverSlowClockEndToEndTests {
         try await sh("for s in chrony chronyd systemd-timesyncd; do systemctl is-active $s; done; true").split(separator: "\n").map(String.init)
     }
 
-    private func sh(_ script: String) async throws -> String {
+    private func sh(_ script: String, in name: String? = nil) async throws -> String {
         var out: [String] = []
-        for try await line in client.runScript(in: vm, script: script, asRoot: false) {
+        for try await line in client.runScript(in: name ?? vm, script: script, asRoot: false) {
             if case .stdout(let text) = line { out.append(text) }
         }
         return out.joined(separator: "\n")

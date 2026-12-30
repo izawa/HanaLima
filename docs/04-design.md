@@ -141,6 +141,7 @@ HanaLima は、ドキュメントに約束されていない macOS の振る舞�
 | Lima が起動のたびに `ha.stdout.log` を消して作り直し、確かめた項目と準備完了をそこに書く（Lima の更新でも同じ） | 起動の途中の VM を準備完了とみなす、起動のエラーの表示が「失敗」に戻る、隔離する VM の NIC 0 が外れない | `BootRecordEndToEndTests` |
 | VZ の VM が落ちたとき、Lima の vz が `ha.stderr.log` に「vm state change: `VirtualMachineStateError`」と書く（Lima の更新でも同じ） | 起動の途中で止まった VM を知らせず、最長 10 分待ち続ける | `BootTroubleEndToEndTests` |
 | VZ の VM のプロセスの、仮想 CPU ごとのスレッドの名前（`com.apple.virtualization.thread.cpu-N`） | 起動が進んでいない VM を知らせなくなる | `BootTroubleEndToEndTests`（起動した VM で仮想 CPU の数だけ読めること） |
+| VZ が渡す ACPI の表の内容、EFI 変数ストアのファイルの形式、ゲストのカウンターの周波数（24 MHz）（docs/36） | 時計を遅くした VM が起動しない（理由は起動の失敗に出る） | `DriverSlowClockEndToEndTests` |
 | `CGWindowListCreateImage`（非推奨。ドライバーが `dlsym` で呼び、自分のウインドウを写す） | 関数が消えると hanalima の VM のサムネイルと `screenshot` が撮れなくなる（ScreenCaptureKit は画面収録の許可が要る） | hanalima の VM で画面を開き、概要タブのサムネイルが出るか。`DriverEndToEndTests` |
 | Lima の外部ドライバーの gRPC 定義（`pkg/driver/external/driver.proto`）。`Driver/driver.proto` はその写し | Lima の更新で RPC やメッセージが変わると、ドライバーの応答が読まれなくなる（2.3 ではスナップショットの一覧が空になった） | `git diff v<旧>..v<新> -- pkg/driver/external/driver.proto`。変わっていれば写し直して、`protoc` と依存パッケージからビルドした `protoc-gen-swift`・`protoc-gen-grpc-swift-2` で `Generated/` を作り直す。`DriverEndToEndTests` と `DriverSnapshotEndToEndTests` |
 | Lima の `usrlocal.LibexecLima` が `<prefix>/lib/lima/` も探す（`DriverInstaller` がリンクを置く場所。Lima の更新でも同じ） | ターミナルの `limactl` が `hanalima` を知らなくなる（`list` に「not a registered driver」） | アプリを起動したあと、ターミナルで `limactl info` の `vmTypes` に `hanalima` が出るか |
