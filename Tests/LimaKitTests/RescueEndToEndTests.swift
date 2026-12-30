@@ -27,7 +27,9 @@ struct RescueEndToEndTests {
         _ = try await drain(client.start(vm))
         let user = try await sh("id -un")
         #expect(!user.isEmpty)
-        #expect(try await sh("stat -c %U /dev/tty1") == user)  // agetty logged the user in on tty1
+        // agetty logs the user in on tty1, on a busy Mac a moment after Lima calls the VM ready.
+        for _ in 0..<15 where try await sh("stat -c %U /dev/tty1") != user { try await Task.sleep(for: .seconds(1)) }
+        #expect(try await sh("stat -c %U /dev/tty1") == user)
         _ = try await drain(client.stop(vm))
         let inst = try #require(try await client.list().first { $0.name == vm })
         let dir = URL(filePath: inst.dir, directoryHint: .isDirectory)

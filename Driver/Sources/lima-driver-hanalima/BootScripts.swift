@@ -87,6 +87,9 @@ enum BootScripts {
       fail 20 "a time service is still running"
     fi
     if [ -n "$start" ]; then
+      # systemd-timesyncd (Ubuntu before 25.10) keeps the last date here and never boots before it:
+      # the next start, or one without a date, would come up at this later date.
+      rm -f /var/lib/systemd/timesync/clock
       # In this order, so that a wait between them can't make a right date look wrong.
       up=$(cut -d. -f1 /proc/uptime)
       now=$(date +%s)

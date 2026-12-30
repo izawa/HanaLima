@@ -827,7 +827,7 @@ extension MCPEndToEndTests {
         try expectDone(operate("stop"))
         try expectDone(operate("set_clock", ["clockDivisor": 4]))
         try require(try detail().contains("clock_divisor\t4"), "set")
-        try require(try operate("set_clock", ["clockDivisor": 4]).contains("already set to 4"), "again")
+        try require(try operate("set_clock", ["clockDivisor": 4]).contains("already set to clock divisor 4"), "again")
         try expectDone(operate("start"))
         // 2 s of the guest's time are 8 s of the Mac's.
         let began = ContinuousClock.now

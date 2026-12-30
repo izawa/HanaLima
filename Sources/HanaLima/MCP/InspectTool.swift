@@ -608,7 +608,7 @@ struct InspectTool {
             The real speed of its CPU, disk and network stays, \
             so they look that much faster to it: use it to try faster hardware, to tell a timeout from slow work, or to watch short races. Starts and stops take longer \
             (at 10 up to a minute, 7 minutes without NIC 0), and the date falls behind. A stop cuts the power after 180 s of the Mac's time. \
-            clockStart, a UTC date later than now: each start of the VM begins at that date, and the clock goes on from there (a restart inside the guest too); "" = the Mac's date again. \
+            clockStart, a UTC date later than now: each start of the VM begins at that date, and the clock goes on from there (a restart inside the guest too; with a slow clock it jumps ahead to where the Mac's speed would have brought it); "" = the Mac's date again. \
             For year-2038 bugs use 2038-01-19T03:10:00Z and let the software run past 03:14:07, start it again after that, and also give it expiry dates beyond it. \
             Read `date` in the guest before you trust a result. 64-bit arm64 software only: it can't show what 32-bit systems do. \
             A start fails if the guest doesn't keep the date: systemd takes none more than 15 years after it was made (about September 2041 for Ubuntu 26.04). \
