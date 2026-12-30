@@ -40,20 +40,50 @@ extension AppModel {
     }
 
     /// Saves the clock of a stopped VM (from its next start on); returns what went wrong.
-    func setClockNow(_ name: String, _ clock: GuestClock.Setting) async -> String? {
+    func setClockNow(_ name: String, _ change: ClockChange) async -> String? {
         guard let client, let instance = instance(named: name) else { return "not found" }
         do {
             let original = InstanceConfig(raw: try JSONValue.parseYAML(client.configYAML(of: instance)), effective: instance.config)
             var changed = original
-            changed.clockDivisor = clock.divisor
-            changed.clockStart = GuestClock.text(clock.start)
+            change.apply(to: &changed)
             let expressions = changed.setExpressions(comparedTo: original)
             if let error = await perform(.edit, on: name, client.edit(name, set: expressions)) { return error }
         } catch {
             return error.localizedDescription
         }
         guard await refreshAndReadList() != nil else { return "saved, but Lima's list can't be read to check it" }
-        return self.instance(named: name).flatMap(Self.clockSetting) == clock ? nil : "the clock is saved in its lima.yaml, but Lima reports another one: _config/override.yaml overrides it"
+        return self.instance(named: name).map(change.isDone) == true ? nil : "the clock is saved in its lima.yaml, but Lima reports another one: _config/override.yaml overrides it"
+    }
+}
+
+/// What to change of a VM's clock; the rest stays as it is, also a value the driver refuses.
+struct ClockChange: Equatable {
+    var divisor: Int?
+    /// As in lima.yaml; "" for the Mac's date.
+    var start: String?
+
+    func apply(to config: inout InstanceConfig) {
+        if let divisor { config.clockDivisor = divisor }
+        if let start { config.clockStart = start }
+    }
+
+    func applied(to instance: LimaInstance) -> InstanceConfig {
+        var config = InstanceConfig(raw: .object([:]), effective: instance.config)
+        apply(to: &config)
+        return config
+    }
+
+    func isDone(_ instance: LimaInstance) -> Bool {
+        applied(to: instance).setExpressions(comparedTo: InstanceConfig(raw: .object([:]), effective: instance.config)).isEmpty
+    }
+
+    /// nil: as it is or the Mac's.
+    var startDate: Date? { try? GuestClock.start(start.map(JSONValue.string)) }
+    var hasPassed: Bool { startDate.map { $0 <= .now } ?? false }
+
+    var text: String {
+        [divisor.map { "clock divisor \($0)" }, start.map { $0.isEmpty ? "the Mac's date" : "from \($0)" }]
+            .compactMap(\.self).joined(separator: ", ")
     }
 }
 

@@ -5835,16 +5835,16 @@
     },
     "Mac の現地時刻では %@ です。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac の現地時刻では %@ です。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ in the Mac’s local time."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac の現地時刻では %@ です。"
           }
         }
       }
@@ -14526,32 +14526,32 @@
     },
     "ゲストの時計の変更": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ゲストの時計の変更"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Change the Guest’s Clock"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの時計の変更"
           }
         }
       }
     },
     "ゲストの時計を変えた仮想マシンは休止できません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ゲストの時計を変えた仮想マシンは休止できません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A virtual machine whose clock differs from the Mac’s can’t be hibernated."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの時計を変えた仮想マシンは休止できません。"
           }
         }
       }
@@ -22413,16 +22413,16 @@
     },
     "仮想化方式を変更するには、ゲストの時計の設定を Mac と同じに戻してください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仮想化方式を変更するには、ゲストの時計の設定を Mac と同じに戻してください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "To change the virtualization type, set the guest’s clock back to the same as the Mac’s."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想化方式を変更するには、ゲストの時計の設定を Mac と同じに戻してください。"
           }
         }
       }
@@ -30435,16 +30435,16 @@
     },
     "日時（UTC）": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "日時（UTC）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Date (UTC)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日時（UTC）"
           }
         }
       }
@@ -30515,16 +30515,16 @@
     },
     "時刻合わせは止まります。先の日時では、HTTPS の証明書が期限切れと判定されます。この起動で書いたファイルやログには先の日時が残るので、使い捨てモードか複製した仮想マシンで試してください。ゲストの OS が作られてから 15 年より先の日時では起動できません（Ubuntu 26.04 では 2041 年 9 月ごろまで）。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "時刻合わせは止まります。先の日時では、HTTPS の証明書が期限切れと判定されます。この起動で書いたファイルやログには先の日時が残るので、使い捨てモードか複製した仮想マシンで試してください。ゲストの OS が作られてから 15 年より先の日時では起動できません（Ubuntu 26.04 では 2041 年 9 月ごろまで）。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Time synchronization stops. At a later date, HTTPS certificates look expired. Files and logs written during such a boot keep the later date, so try this in disposable mode or in a copy of the virtual machine. The guest can’t start at a date more than 15 years after its OS was built (about September 2041 for Ubuntu 26.04)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻合わせは止まります。先の日時では、HTTPS の証明書が期限切れと判定されます。この起動で書いたファイルやログには先の日時が残るので、使い捨てモードか複製した仮想マシンで試してください。ゲストの OS が作られてから 15 年より先の日時では起動できません（Ubuntu 26.04 では 2041 年 9 月ごろまで）。"
           }
         }
       }
@@ -30564,16 +30564,16 @@
     },
     "時計を変えられるのは、Ubuntu と Fedora の仮想マシンだけです。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "時計を変えられるのは、Ubuntu と Fedora の仮想マシンだけです。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Only the clocks of Ubuntu and Fedora virtual machines can be changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計を変えられるのは、Ubuntu と Fedora の仮想マシンだけです。"
           }
         }
       }
@@ -31948,32 +31948,32 @@
     },
     "次の起動から、ゲストの日時を Mac と同じに戻します。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の起動から、ゲストの日時を Mac と同じに戻します。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "From the next start, the guest’s date is the same as the Mac’s again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の起動から、ゲストの日時を Mac と同じに戻します。"
           }
         }
       }
     },
     "次の起動から、ゲストの時計だけを %@に遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の起動から、ゲストの時計だけを %@に遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "From the next start, only the guest’s clock runs slower, at %@ speed. Time synchronization stops and the guest’s date falls behind the Mac’s. You can undo this with “Clock Speed” in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の起動から、ゲストの時計だけを %@に遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。"
           }
         }
       }
@@ -32013,16 +32013,16 @@
     },
     "次の起動から、起動するたびにゲストの時計を %@ から始めます。時刻合わせは止まり、書いたファイルやログには先の日時が残ります。設定タブの「起動時の日時を指定する」で元に戻せます。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の起動から、起動するたびにゲストの時計を %@ から始めます。時刻合わせは止まり、書いたファイルやログには先の日時が残ります。設定タブの「起動時の日時を指定する」で元に戻せます。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "From the next start, the guest’s clock begins at %@ each time the virtual machine starts. Time synchronization stops, and files and logs written then keep the later date. You can undo this with “Set the Date at Start” in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の起動から、起動するたびにゲストの時計を %@ から始めます。時刻合わせは止まり、書いたファイルやログには先の日時が残ります。設定タブの「起動時の日時を指定する」で元に戻せます。"
           }
         }
       }
@@ -36753,16 +36753,16 @@
     },
     "起動するたびに、ゲストの時計が指定した日時から進みます。2038 年問題の確認などに使えます。Mac の時計は変わりません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "起動するたびに、ゲストの時計が指定した日時から進みます。2038 年問題の確認などに使えます。Mac の時計は変わりません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Each time the virtual machine starts, the guest’s clock runs on from the date you choose. Use it to look for year 2038 problems, for example. The Mac’s clock doesn’t change."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動するたびに、ゲストの時計が指定した日時から進みます。2038 年問題の確認などに使えます。Mac の時計は変わりません。"
           }
         }
       }
@@ -37185,32 +37185,32 @@
     },
     "起動時の日時": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "起動時の日時"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Date at Start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動時の日時"
           }
         }
       }
     },
     "起動時の日時を指定する": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "起動時の日時を指定する"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Set the Date at Start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動時の日時を指定する"
           }
         }
       }
@@ -37665,16 +37665,16 @@
     },
     "過ぎた日時からは起動できません。これから先の日時を選んでください。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "過ぎた日時からは起動できません。これから先の日時を選んでください。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The guest can’t start at a date that has passed. Choose a later one."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過ぎた日時からは起動できません。これから先の日時を選んでください。"
           }
         }
       }

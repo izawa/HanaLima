@@ -203,6 +203,10 @@ struct ConfigTab: View {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
                 return
             }
+            if original?.clock?.isTheMacs == true, !model.clock(instance.name).isTheMacs, LimaInstance.leavesHanaLimaDriver(proposed.vmType, replacing: original?.vmType) {
+                model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: GuestClockLimit.switchDriver.reason)
+                return
+            }
             if model.refusesLeavingDriver(instance.name, vmType: proposed.vmType, replacing: original?.vmType, usernet: proposed.usernet) {
                 model.alert = AppModel.AlertMessage(title: String(localized: "\(instance.name) の設定を保存できません"), message: AppModel.isolatedDriverReason(pending: model.isIsolationPending(instance.name)))
                 return

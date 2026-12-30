@@ -350,10 +350,10 @@
 - 34　文字列　時計を変えられるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only the clocks of Ubuntu and Fedora virtual machines can be changed.
 - 37　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
 
-## GuestClockLimit（Sources/HanaLima/AppModel+GuestClock.swift:61）
+## GuestClockLimit（Sources/HanaLima/AppModel+GuestClock.swift:91）
 
-- 66　文字列　ゲストの時計を変えた仮想マシンは休止できません。 ／ A virtual machine whose clock differs from the Mac’s can’t be hibernated.
-- 67　文字列　仮想化方式を変更するには、ゲストの時計の設定を Mac と同じに戻してください。 ／ To change the virtualization type, set the guest’s clock back to the same as the Mac’s.
+- 96　文字列　ゲストの時計を変えた仮想マシンは休止できません。 ／ A virtual machine whose clock differs from the Mac’s can’t be hibernated.
+- 97　文字列　仮想化方式を変更するには、ゲストの時計の設定を Mac と同じに戻してください。 ／ To change the virtualization type, set the guest’s clock back to the same as the Mac’s.
 
 ## AppModel（Sources/HanaLima/AppModel+Hibernate.swift:5）
 
@@ -616,11 +616,11 @@
 
 ## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
 
-- 374　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 376　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
-- 378　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
-- 380　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 401　文字列　開始できませんでした。 ／ Couldn’t start.
+- 359　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 361　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
+- 363　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
+- 365　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 386　文字列　開始できませんでした。 ／ Couldn’t start.
 
 ## AppModel（Sources/HanaLima/Rescue/AppModel+Rescue.swift:4）
 

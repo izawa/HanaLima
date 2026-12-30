@@ -10,9 +10,9 @@ public enum BootTrouble: Equatable, Sendable {
     /// one CPU can look the same.
     case stalled
 
-    /// What HanaLima's driver answers Lima's wait for SSH with when the guest is gone; Lima hands
-    /// it on to `limactl start`, which then fails at once.
-    public static let guestStopped = "the guest stopped before SSH was ready"
+    /// What HanaLima's driver answers Lima's wait for SSH with when the guest is gone, or says of a
+    /// guest that gave up later; Lima hands it on to `limactl start`, which then fails at once.
+    public static let guestStopped = "the guest stopped before it was ready"
 
     /// What the driver said when it ended a start because the guest had stopped ("" if it knew no
     /// reason), or nil if `line` of `limactl start` isn't that. Matched from its beginning: other
@@ -20,7 +20,8 @@ public enum BootTrouble: Equatable, Sendable {
     public static func driverEndedStart(_ line: String) -> String? {
         guard line.contains(guestStopped) else { return nil }  // most lines: spares making the pattern
         let setup = #"time="[^"]*" level=error msg="Failed to perform additional setup for SSH" error=""#
-        let pattern = #"^\[hostagent\] (?:"# + setup + #")?rpc error: code = \w+ desc = "# + guestStopped + #"(?:: ([^"\\\n]*))?"#
+        let pattern = #"^\[hostagent\] (?:(?:"# + setup + #")?rpc error: code = \w+ desc = |Driver stopped due to error: `)"#
+            + guestStopped + #"(?:: ([^"`\\\n]*))?"#
         guard let match = try? Regex(pattern, as: (Substring, Substring?).self).firstMatch(in: line) else { return nil }
         return match.output.1.map(String.init) ?? ""
     }

@@ -123,6 +123,14 @@ struct DriverGuestClockEndToEndTests {
         #expect(files(dir).isEmpty)
         #expect(try Data(contentsOf: dir.appending(path: "vz-efi")) == store)
 
+        // A rescue boot runs the same boot scripts, with the Mac's date: they leave it alone.
+        let rescue = try HostedBoot(dir: dir, options: [])
+        #expect(await rescue.waitUntilRunning(), "\(rescue.logText.suffix(300))")
+        try await Task.sleep(for: .seconds(25))
+        #expect(rescue.isRunning, "not powered off by the boot script")
+        rescue.stop()
+        #expect(await rescue.waitForExit() == 0)
+
         // Each start of the VM begins at the date again; at half the speed too.
         try await set("2038-01-19T03:13:20Z", divisor: 2)
         _ = try await drain(client.start(vm))
@@ -135,12 +143,15 @@ struct DriverGuestClockEndToEndTests {
         let starting = Date()
         await #expect(throws: (any Error).self) { try await drain(client.start(vm)) }
         #expect(-starting.timeIntervalSinceNow < 90)
-        #expect(try String(contentsOf: dir.appending(path: "ha.stderr.log"), encoding: .utf8).contains("the guest set its date back"))
+        #expect(try String(contentsOf: dir.appending(path: "ha.stderr.log"), encoding: .utf8).contains("the guest changed its date"))
         for _ in 0..<50 where !files(dir).isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         #expect(files(dir).isEmpty)
         try await set("2020-01-01T00:00:00Z")
         await #expect(throws: (any Error).self, "has passed") { try await drain(client.start(vm)) }
         await #expect(throws: (any Error).self, "not a date") { try await set("2038") }
+        await #expect(throws: (any Error).self, "Lima runs no boot scripts for a plain VM") {
+            try await drain(client.edit(vm, set: ["\(GuestClock.startExpression) = \"2038-01-19T03:10:00Z\"", ".plain = true"]))
+        }
 
         try await set("")
         _ = try await drain(client.start(vm))

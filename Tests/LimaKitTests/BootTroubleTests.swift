@@ -83,11 +83,12 @@ import Testing
     }
 
     @Test func onlyTheDriversOwnErrorEndsAStart() {
-        let error = "rpc error: code = Internal desc = the guest stopped before SSH was ready"
+        let error = "rpc error: code = Internal desc = the guest stopped before it was ready"
         let setup = #"[hostagent] time="2026-12-30T10:43:50+09:00" level=error msg="Failed to perform additional setup for SSH" error=""#
         #expect(BootTrouble.driverEndedStart(setup + error + "\"") == "")
         #expect(BootTrouble.driverEndedStart("[hostagent] " + error) == "")
         #expect(BootTrouble.driverEndedStart(setup + error + ": the slow clock can't be used: x\"") == "the slow clock can't be used: x")
+        #expect(BootTrouble.driverEndedStart("[hostagent] Driver stopped due to error: `the guest stopped before it was ready: the guest's clock can't be set: x`") == "the guest's clock can't be set: x")
         // What the guest sends or prints, in Lima's lines.
         for quoted in ["[hostagent] received error from the guest: `\(error)`", "[cloud-init] [hostagent] \(error)",
                        "[hostagent] failed to execute script: stdout=\"\(error)\"", "\(error)"] {

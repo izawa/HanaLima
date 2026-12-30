@@ -44,21 +44,6 @@ final class VMJobs {
     }
 
     /// A submitted job's plan: what the approval sheet shows and the runner follows.
-    /// set_clock: what to change; the rest stays.
-    struct ClockChange: Equatable {
-        var divisor: Int?
-        /// .some(nil): back to the Mac's date.
-        var start: Date??
-
-        func applied(to clock: GuestClock.Setting) -> GuestClock.Setting {
-            GuestClock.Setting(divisor: divisor ?? clock.divisor, start: start ?? clock.start)
-        }
-        var text: String {
-            [divisor.map { "clock divisor \($0)" }, start.map { $0 == nil ? "the Mac's date" : "from \(GuestClock.text($0))" }]
-                .compactMap(\.self).joined(separator: ", ")
-        }
-    }
-
     struct Plan {
         var jobID: String
         let action: Action
@@ -485,9 +470,9 @@ final class VMJobs {
         }
         if let value = object["clockStart"] {
             guard let text = value.stringValue else { throw Failure.invalid("clockStart must be text") }
-            do { change.start = .some(try GuestClock.start(.string(text))) }
-            catch { throw Failure.invalid(error.localizedDescription) }
-            if let start = change.start ?? nil, start <= .now { throw Failure.invalid("clockStart must be later than the Mac's date") }
+            do { _ = try GuestClock.start(.string(text)) } catch { throw Failure.invalid(error.localizedDescription) }
+            change.start = text
+            if change.hasPassed { throw Failure.invalid("clockStart must be later than the Mac's date") }
         }
         guard change != ClockChange() else { throw Failure.invalid("set_clock needs clockDivisor, clockStart or both") }
         return change
@@ -625,9 +610,9 @@ final class VMJobs {
             if !inst.usesHanaLimaDriver { return "only VMs on HanaLima's driver (vmType hanalima)" }
             if inst.status != .stopped { return "not stopped (its clock can be set only while it is)" }
             guard let clock else { return "nothing to change" }
-            let changed = clock.applied(to: model.clock(name))
-            if changed == AppModel.clockSetting(inst) { return "already set to \(clock.text)" }
-            return changed.isTheMacs ? nil : model.guestClockBlocker(name)
+            if clock.hasPassed { return "clockStart has passed" }
+            if clock.isDone(inst) { return "already set to \(clock.text)" }
+            return clock.applied(to: inst).clock?.isTheMacs == true ? nil : model.guestClockBlocker(name)
         // Checked as the step runs, so a copy that can't be made fails rather than being skipped.
         case .start, .stop, .hibernate, .bootLogs, .copy: return nil
         }
@@ -701,7 +686,7 @@ final class VMJobs {
             guard model.currentName(of: step) == name else { return .failed("not found (deleted or made again)") }
             if let reason = await gainedSince(step, plan) { return .failed(reason) }
             if let reason = recheck(step, action: .setClock, tag: nil, clock: clock) { return .failed(reason) }
-            error = await model.setClockNow(name, clock.applied(to: model.clock(name)))
+            error = await model.setClockNow(name, clock)
         // Run by the transfer sheet (startFetch), never through the runner.
         case .start, .stop, .hibernate, .fetchFile: error = nil
         }

@@ -22,7 +22,7 @@ import Testing
         #expect(try GuestClock.start(nil) == nil && GuestClock.start(.string("")) == nil)
         #expect(try GuestClock.start(.string("2038-01-19T03:10:00Z")) == GuestClock.before2038)
         #expect(GuestClock.text(GuestClock.before2038) == "2038-01-19T03:10:00Z" && GuestClock.text(nil).isEmpty)
-        for value: JSONValue in [.string("2038"), .string("2100-01-01T00:00:00Z"), .string("1969-12-31T23:59:59Z"), .int(1), .null] {
+        for value: JSONValue in [.string("2038"), .string("2038-02-29T03:10:00Z"), .string("2038-01-19T03:14:07.999Z"), .string("2038-01-19T03:10:00Z x"), .string("2038-01-19T12:10:00+09:00"), .string("2100-01-01T00:00:00Z"), .string("1969-12-31T23:59:59Z"), .int(1), .null] {
             #expect(throws: (any Error).self) { try GuestClock.start(value) }
         }
         let both = JSONValue.object(["clockDivisor": .int(2), "clockStart": .string("2038-01-19T03:10:00Z")])

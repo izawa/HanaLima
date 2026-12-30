@@ -52,16 +52,20 @@ enum BootScripts {
     ///
     /// A guest whose clock isn't the one asked for would pass for one that is, so then the start
     /// fails: the script leaves the reason where the boot program does (`GuestClock.failure`) and
-    /// powers the VM off. The date is checked against the uptime, which is less than the time
-    /// since the date was set; an earlier one means that something has set it back.
+    /// powers the VM off. The date has been set back if it is before the asked one plus the uptime,
+    /// which is less than the time since it was set; and forward if it is ahead of the machine's
+    /// clock, which goes on by itself.
+    ///
+    /// A rescue boot has the Mac's clock but the same scripts, from the last start's cidata.
     static func guestClock(_ clock: GuestClock.Setting) -> String { #"""
     #!/bin/sh
     # HanaLima: keep the guest's own clock (docs/36).
     set -eu
+    grep -qx \#(GuestClock.diskID) /sys/block/*/serial 2>/dev/null || exit 0
     start=\#(clock.start.map { String(Int($0.timeIntervalSince1970)) } ?? "")
     fail() {
       echo "hanalima: $2" >&2
-      printf '\007\000\000\000'"\\0$1" > /sys/firmware/efi/efivars/\#(GuestClock.failureFile)
+      printf '\007\000\000\000'"\\0$1" > /sys/firmware/efi/efivars/\#(GuestClock.failureFile) || true
       systemctl poweroff --force
       exit 1
     }
@@ -82,8 +86,12 @@ enum BootScripts {
     if systemctl is-active --quiet chrony chronyd systemd-timesyncd ntpd ntpsec; then
       fail 20 "a time service is still running"
     fi
-    if [ -n "$start" ] && [ "$(date +%s)" -lt $((start + $(cut -d. -f1 /proc/uptime) - 5)) ]; then
-      fail 17 "the date is $(date -u), before $(date -u -d "@$start")"
+    if [ -n "$start" ]; then
+      now=$(date +%s)
+      machine=$(cat /sys/class/rtc/rtc0/since_epoch)
+      if [ "$now" -lt $((start + $(cut -d. -f1 /proc/uptime) - 5)) ] || [ "$now" -gt $((machine + 5)) ]; then
+        fail 17 "the date is $(date -u), not from $(date -u -d "@$start") on"
+      fi
     fi
     """# }
 

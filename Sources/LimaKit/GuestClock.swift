@@ -27,13 +27,14 @@ public enum GuestClock {
     /// 2038-01-19 03:10:00 UTC, four minutes before a signed 32-bit count of seconds overflows (after 03:14:07).
     public static let before2038 = Date(timeIntervalSince1970: 2_147_483_400)
     /// The machine's clock ends in 2106. The guest's systemd takes less: 15 years from when it was made.
-    public static let latestStart = Date(timeIntervalSince1970: 4_102_444_800)
+    public static let latestStart = Date(timeIntervalSince1970: 4_102_444_799)
 
     /// The setting's value: nil when absent or empty, an error for what isn't a date in range.
     public static func start(_ value: JSONValue?) throws -> Date? {
         guard let value, value != .string("") else { return nil }
-        guard let text = value.stringValue, let date = try? Date(text, strategy: .iso8601),
-              (0..<latestStart.timeIntervalSince1970).contains(date.timeIntervalSince1970) else {
+        // Foundation takes February 30, fractions and text after the date: hence the way back.
+        guard let text = value.stringValue, let date = try? Date(text, strategy: .iso8601), self.text(date) == text,
+              (0...latestStart.timeIntervalSince1970).contains(date.timeIntervalSince1970) else {
             throw ExternalDisk.Failure(message: "clockStart must be a UTC date before 2100, such as \(text(before2038))")
         }
         return date
@@ -117,6 +118,8 @@ public enum GuestClock {
         return "\(failurePrefix)\(reason(code: Int(code)))"
     }
 
+    /// What the guest sees as the serial number of the boot program's disk.
+    public static let diskID = "hanalima-clock"
     static let failureVariable = "HanaLimaClock"
     /// The same as the guest sees it, under /sys/firmware/efi/efivars.
     public static let failureFile = "\(failureVariable)-6f1c7a52-3d0e-4b8a-9c41-7e25d80b63f4"
@@ -132,7 +135,7 @@ public enum GuestClock {
             "no boot loader was found on the guest's disk, or it returned",
             "the firmware didn't take the date",
             // Told by the boot script (`BootScripts.guestClock`).
-            "the guest set its date back. Its systemd takes no date more than 15 years after it was made; otherwise something in the guest set the time",
+            "the guest changed its date. Its systemd takes no date more than 15 years after it was made; otherwise something else in the guest set it",
             "a time service in the guest is still running",
         ]
         return reasons.indices.contains(code - 1) ? reasons[code - 1] : "error \(code)"

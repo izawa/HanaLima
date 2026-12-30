@@ -227,6 +227,10 @@ struct InstanceSpec: Sendable {
             do { clock.start = try GuestClock.start((value as? String).map(JSONValue.string) ?? .null) }
             catch { throw DriverError("hanalima: vmOpts.hanalima.\(error.localizedDescription)") }
         }
+        if !clock.isTheMacs, config["plain"] as? Bool == true {
+            // Lima runs no boot scripts then, so nothing would keep the guest's clock.
+            throw DriverError("hanalima: vmOpts.hanalima.clockDivisor and clockStart can't be used with plain: true")
+        }
         if let value = hanalimaOpts?["faultDisk"] {
             faultDisk = try FaultDisk(value, dir: self.dir)
         }

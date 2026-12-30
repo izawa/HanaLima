@@ -229,8 +229,9 @@ actor DriverCore {
                 // Clones from a disposable boot that crashed before the mode was turned off.
                 Disposable.removeLeftovers(instanceDir: spec.dir)
             }
+            GuestClock.removeLeftovers(instanceDir: spec.dir)
             if !spec.clock.isTheMacs {
-                if let start = spec.clock.start, start < .now {
+                if let start = spec.clock.start, start <= .now {
                     throw DriverError("vmOpts.hanalima.clockStart (\(GuestClock.text(start))) has passed; only a later date than the Mac's can be set")
                 }
                 guard FileManager.default.fileExists(atPath: spec.guestEFIURL.path) else {
@@ -241,8 +242,6 @@ actor DriverCore {
                 }
                 current.guestClock = spec.guestClock
                 log("the guest's clock: \(spec.clock.divisor) times slower than the Mac's, from \(spec.clock.start.map { GuestClock.text($0) } ?? "the Mac's date")")
-            } else {
-                GuestClock.removeLeftovers(instanceDir: spec.dir)
             }
             try Data("\(ProcessInfo.processInfo.processIdentifier)".utf8).write(to: spec.pidURL)
             var handles: [FileHandle?] = [nil]
@@ -643,7 +642,8 @@ actor DriverCore {
         log(error.map { "guest stopped with error: \($0)" } ?? "guest stopped")
         await tearDown(current)
         busy = false
-        current.stopped?.yield(error)
+        // SSH can be up by the time the boot script gives up; `limactl start` then ends with this.
+        current.stopped?.yield(bootFailure == nil ? error : guestStoppedError())
         current.stopped?.finish()
     }
 

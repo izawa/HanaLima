@@ -82,8 +82,8 @@ struct AgentApprovalSheet: View {
                                  : "次の起動から、ゲストの時計だけを \(AppModel.clockSpeedText(divisor))に遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。")
                                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
-                        if let start = plan.clock?.start {
-                            Text(start.map { "次の起動から、起動するたびにゲストの時計を \(AppModel.clockStartText($0)) から始めます。時刻合わせは止まり、書いたファイルやログには先の日時が残ります。設定タブの「起動時の日時を指定する」で元に戻せます。" }
+                        if plan.clock?.start != nil {
+                            Text(plan.clock?.startDate.map { "次の起動から、起動するたびにゲストの時計を \(AppModel.clockStartText($0)) から始めます。時刻合わせは止まり、書いたファイルやログには先の日時が残ります。設定タブの「起動時の日時を指定する」で元に戻せます。" }
                                  ?? "次の起動から、ゲストの日時を Mac と同じに戻します。")
                                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
