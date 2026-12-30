@@ -416,15 +416,15 @@
 
 ## AppModel（Sources/HanaLima/AppModel+SlowClock.swift:5）
 
-- 13　文字列　… 倍 ／ …×
-- 20　文字列　一度起動して、最初の起動の準備が終わってから選んでください。 ／ Start the virtual machine once and let its first boot finish before you change this.
-- 23　文字列　時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only Ubuntu and Fedora virtual machines can have a slow clock.
-- 26　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
+- 18　文字列　… 倍 ／ …×
+- 25　文字列　一度起動して、最初の起動の準備が終わってから選んでください。 ／ Start the virtual machine once and let its first boot finish before you change this.
+- 28　文字列　時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only Ubuntu and Fedora virtual machines can have a slow clock.
+- 31　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
 
-## SlowClockLimit（Sources/HanaLima/AppModel+SlowClock.swift:33）
+## SlowClockLimit（Sources/HanaLima/AppModel+SlowClock.swift:56）
 
-- 38　文字列　時計を遅くした仮想マシンは休止できません。 ／ A virtual machine with a slow clock can’t hibernate.
-- 39　文字列　仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。 ／ To change the virtualization type, set Clock Speed back to “Same as the Mac”.
+- 61　文字列　時計を遅くした仮想マシンは休止できません。 ／ A virtual machine with a slow clock can’t hibernate.
+- 62　文字列　仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。 ／ To change the virtualization type, set Clock Speed back to “Same as the Mac”.
 
 ## AppModel（Sources/HanaLima/AppModel+Storage.swift:5）
 
@@ -616,11 +616,11 @@
 
 ## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
 
-- 347　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 349　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
-- 351　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
-- 353　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 374　文字列　開始できませんでした。 ／ Couldn’t start.
+- 362　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 364　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
+- 366　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
+- 368　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 389　文字列　開始できませんでした。 ／ Couldn’t start.
 
 ## AppModel（Sources/HanaLima/Rescue/AppModel+Rescue.swift:4）
 

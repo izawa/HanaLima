@@ -30448,6 +30448,22 @@
         }
       }
     },
+    "時計の速さを%@に変更": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Clock Speed to %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計の速さを%@に変更"
+          }
+        }
+      }
+    },
     "時計を遅くした仮想マシンは休止できません。": {
       "localizations": {
         "en": {
@@ -31810,6 +31826,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "次の仮想マシンがつながっています: %@。それぞれの設定で無線 LAN から外すと、削除できます。"
+          }
+        }
+      }
+    },
+    "次の起動から、ゲストの時計だけを遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the next start on, only the guest’s clock runs slower. Its time sync stays off, and its date and time fall behind the Mac’s. You can undo this with “Clock Speed” in the Settings tab."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の起動から、ゲストの時計だけを遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。"
+          }
+        }
+      }
+    },
+    "次の起動から、ゲストの時計を Mac と同じ速さに戻します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the next start on, the guest’s clock runs at the Mac’s speed again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の起動から、ゲストの時計を Mac と同じ速さに戻します。"
           }
         }
       }

@@ -2,12 +2,11 @@ import Foundation
 import Testing
 @testable import LimaKit
 
-/// A slow clock (docs/36, `SlowClock`): the guest's clocks run at a tenth and at half the Mac's
-/// speed, its time services stay stopped, a restart inside the guest keeps the speed, the power
+/// A slow clock (docs/36, `SlowClock`): the guest's clocks run at each speed there is, its time services stay stopped, a restart inside the guest keeps the speed, the power
 /// button works, `vz-efi` isn't written, nothing is left behind, hibernation is refused, and a
 /// boot at the Mac's speed is a normal one again.
 ///
-/// Needs `scripts/build-app.sh` first. About 6 minutes;
+/// Needs `scripts/build-app.sh` first. About 8 minutes;
 /// `HANALIMA_E2E_TEMPLATE=fedora` for the other guest it is for.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_E2E"] == "1"))
 struct DriverSlowClockEndToEndTests {
@@ -33,8 +32,8 @@ struct DriverSlowClockEndToEndTests {
         _ = try await drain(client.stop(vm))
         let store = try Data(contentsOf: dir.appending(path: "vz-efi"))
 
-        for divisor in [10, 2] {
-            // The second time in disposable mode as well, whose own variable store is another one.
+        for divisor in SlowClock.divisors.reversed() {
+            // The last time in disposable mode as well, whose own variable store is another one.
             _ = try await drain(client.edit(vm, set: ["\(SlowClock.setExpression) = \(divisor)", "\(Disposable.setExpression) = \(divisor == 2)"]))
             let starting = Date()
             _ = try await drain(client.start(vm))

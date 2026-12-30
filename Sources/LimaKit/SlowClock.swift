@@ -9,8 +9,9 @@ import Foundation
 public enum SlowClock {
     /// `vmOpts.hanalima.clockDivisor` in lima.yaml. Absent or 1: the Mac's speed.
     public static let setExpression = ".vmOpts.hanalima.clockDivisor"
-    /// Half and a tenth of the Mac's speed: the ones tried.
-    public static let divisors = [2, 10]
+    /// Half, a quarter, a fifth and a tenth of the Mac's speed: the ones tried. No slower ones: at a
+    /// tenth a VM without NIC 0 already takes most of the 10 minutes Lima waits for a start.
+    public static let divisors = [2, 4, 5, 10]
     /// What the guest sees as its machine model; the boot script looks for it.
     public static let model = "HanaLima slow clock"
 

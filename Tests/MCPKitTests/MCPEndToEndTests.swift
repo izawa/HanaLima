@@ -757,3 +757,71 @@ private func run(_ executable: URL, _ arguments: [String], input: Data? = nil,
     process.waitUntilExit()
     return (process.terminationStatus, try String(contentsOf: output, encoding: .utf8))
 }
+
+extension MCPEndToEndTests {
+    /// `vm set_clock` on an Ubuntu VM: refused while it runs, then a quarter of the Mac's speed and
+    /// back. The app gets a support folder of its own, so the user's networks stay out of it. About 2 minutes.
+    @Test(.timeLimit(.minutes(10)))
+    func changesAClock() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let home = root.appending(path: "build/mcp-e2e"), app = root.appending(path: "build/HanaLima.app"), files = FileManager.default
+        try require(try run(URL(filePath: "/usr/bin/pgrep"), ["-x", "HanaLima"]).status == 1, "quit HanaLima first")
+        let limactl = try locateLima(), vm = "hanalima-e2e-mclock"
+        let drivers = ["LIMA_DRIVERS_PATH": app.appending(path: "Contents/Helpers/HanaLimaDriver.app/Contents/MacOS").path]
+        let environment = ProcessInfo.processInfo.environment.merging(drivers) { $1 }
+        try require(try !existingVMs(limactl).contains(vm), "delete \(vm) first")
+        try? files.removeItem(at: home)
+        try files.createDirectory(at: home, withIntermediateDirectories: true)
+        files.createFile(atPath: home.appending(path: "app.log").path, contents: nil)
+        let log = try FileHandle(forWritingTo: home.appending(path: "app.log"))
+        let process = Process()
+        process.executableURL = app.appending(path: "Contents/MacOS/HanaLima")
+        process.environment = ProcessInfo.processInfo.environment.merging(
+            ["HANALIMA_MCP_HOME": home.path, "HANALIMA_MCP_ACCEPT": "1", "HANALIMA_MCP_AUTO_APPROVE": "1", "HANALIMA_MCP_LAUNCH": "1",
+             "HANALIMA_SUPPORT_DIR": home.appending(path: "support").path]) { _, new in new }
+        process.standardOutput = log
+        process.standardError = log
+        let created = try run(limactl, ["create", "--tty=false", "--name", vm, "--vm-type", "hanalima", "--mount-none", "--cpus", "2", "--memory", "2",
+                                        "--disk", "10", "template:ubuntu-lts"], environment: environment, timeout: 300)
+        defer { _ = try? run(limactl, ["delete", "--force", vm], environment: environment, timeout: 60) }
+        try require(created.status == 0, created.text)
+        try process.run()
+        defer { stop(process) }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !files.fileExists(atPath: home.appending(path: "agent.sock").path), ContinuousClock.now < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        let client = Client(helper: app.appending(path: "Contents/Helpers/hanalima-mcp"), home: home, log: log)
+        func operate(_ action: String, _ more: [String: Any] = [:]) throws -> String {
+            let text = try client.call("vm", arguments: ["key": UUID().uuidString, "action": action, "targets": [vm], "wait": 120].merging(more) { $1 }).text
+            return try jobHeader(text).state == .running ? client.wait(text, seconds: 300) : text
+        }
+        /// "succeeded" alone also ends a job that skipped its only VM.
+        func expectDone(_ text: String) throws { try require(try jobHeader(text).state == .succeeded && !text.contains("\tskipped\t"), text) }
+        func detail() throws -> String { try client.call("inspect", arguments: ["topics": ["vms"], "ids": [vm]]).text }
+
+        // The app writes a new VM's record, by which jobs find it, once its folder has been quiet for 3 s.
+        let record = files.homeDirectoryForCurrentUser.appending(path: ".lima/\(vm)/hanalima-vm.json")
+        let recorded = ContinuousClock.now + .seconds(20)
+        while !files.fileExists(atPath: record.path), ContinuousClock.now < recorded { Thread.sleep(forTimeInterval: 0.2) }
+        // Until the app knows the guest's OS, it can't be slowed.
+        let early = try operate("set_clock", ["clockDivisor": 4])
+        try require(early.contains("skipped"), early)
+        try expectDone(operate("start"))
+        let known = ContinuousClock.now + .seconds(30)
+        while try !detail().contains("os_observed\tUbuntu"), ContinuousClock.now < known { Thread.sleep(forTimeInterval: 1) }
+        let running = try operate("set_clock", ["clockDivisor": 4])
+        try require(running.contains("not stopped"), running)
+        try expectDone(operate("stop"))
+        try expectDone(operate("set_clock", ["clockDivisor": 4]))
+        try require(try detail().contains("clock_divisor\t4"), "set")
+        try require(try operate("set_clock", ["clockDivisor": 4]).contains("already set to 4"), "again")
+        try expectDone(operate("start"))
+        // 2 s of the guest's time are 8 s of the Mac's.
+        let began = ContinuousClock.now
+        try expectDone(client.call("exec", arguments: ["key": UUID().uuidString, "targets": [vm], "script": "sleep 2", "wait": 60]).text)
+        let took = ContinuousClock.now - began
+        try require(took > .seconds(8) && took < .seconds(14), "sleep 2 took \(took)")
+        try expectDone(operate("stop"))
+        try expectDone(operate("set_clock", ["clockDivisor": 1]))
+        try require(try !detail().contains("clock_divisor"), "back")
+    }
+}

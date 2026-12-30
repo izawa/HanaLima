@@ -222,23 +222,27 @@
   - 63　文　複製は止まったまま、元と同じグループに入ります。あなたの仮想マシンの複製なので、あなたのものとして扱い、AI がその後に操作するときも、そのたびに承認を求めます。 ／ The copy stays stopped, in the same group as the original. As a copy of your VM, it is treated as yours: each later operation on it by AI asks for your approval too.
   - 69　文　各仮想マシンの中で NIC のアドレスを読み、同じネットワークの相手とルーターへ ping を送ります（構成図の「疎通を確かめる」と同じです）。届いたかどうかと、ゲストのアドレスを AI に渡します。 ／ In each virtual machine, reads the NICs’ addresses and pings peers and routers on the same networks (the same as “Check Traffic” in the map). Whether each got a reply, and the guests’ addresses, are passed to the AI.
   - 72　文　外のアドレス … にも ping を送ります。 ／ Also pings the outside address ….
-  - 79　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
-  - 84　区画　対象にしない ／ Left Out
-  - 98　ボタン　許可しない ／ Don’t Allow
-  - 100　ボタン　許可する ／ Allow
-- 127　文字列　起動 ／ Start
-- 128　文字列　停止 ／ Stop
-- 129　文字列　再起動 ／ Restart
-- 130　文字列　一時停止 ／ Pause
-- 131　文字列　再開 ／ Resume
-- 132　文字列　休止 ／ Hibernate
-- 133　文字列　スナップショットの作成 ／ Create Snapshot
-- 134　文字列　スナップショットに戻す ／ Restore Snapshot
-- 135　文字列　スクリプトの実行 ／ Run a Script
-- 136　文字列　起動のログを読む ／ Read the Start Logs
-- 137　文字列　「…」として複製 ／ Copy as “…”
-- 138　文字列　疎通の検査 ／ Traffic Check
-- 139　文字列　ファイルの取り出し ／ Fetch a File
+  - 80　文字列　次の起動から、ゲストの時計を Mac と同じ速さに戻します。 ／ From the next start on, the guest’s clock runs at the Mac’s speed again.
+  - 81　文字列　次の起動から、ゲストの時計だけを遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。 ／ From the next start on, only the guest’s clock runs slower. Its time sync stays off, and its date and time fall behind the Mac’s. You can undo this with “Clock Speed” in the Settings tab.
+  - 87　文　最後の起動のログの末尾（ホストエージェントの警告とエラー、Lima のイベント、シリアルコンソールの最近の出力。合わせて約 4 KB まで）を AI に渡します。ログはゲストのホスト名や起動中の出力を含みます。シリアルコンソールで端末を使っていれば、その入出力も含まれることがあります。どれも MCP クライアントを通って Mac の外へ送られます。 ／ Gives the AI the end of the logs from the last start (the host agent's warnings and errors, Lima's events and the serial console's recent output; about 4 KB in all). The logs include the guest's host name and boot output, and, if someone used a terminal on the serial console, what was typed and shown there. All of it leaves the Mac through the MCP client.
+  - 92　区画　対象にしない ／ Left Out
+  - 106　ボタン　許可しない ／ Don’t Allow
+  - 108　ボタン　許可する ／ Allow
+- 135　文字列　起動 ／ Start
+- 136　文字列　停止 ／ Stop
+- 137　文字列　再起動 ／ Restart
+- 138　文字列　一時停止 ／ Pause
+- 139　文字列　再開 ／ Resume
+- 140　文字列　休止 ／ Hibernate
+- 141　文字列　スナップショットの作成 ／ Create Snapshot
+- 142　文字列　スナップショットに戻す ／ Restore Snapshot
+- 143　文字列　スクリプトの実行 ／ Run a Script
+- 144　文字列　起動のログを読む ／ Read the Start Logs
+- 145　文字列　「…」として複製 ／ Copy as “…”
+- 146　文字列　疎通の検査 ／ Traffic Check
+- 147　文字列　ファイルの取り出し ／ Fetch a File
+- 148　文字列　Mac と同じ ／ Same as the Mac
+- 148　文字列　時計の速さを…に変更 ／ Change Clock Speed to …
 
 ## ScriptReview（Sources/HanaLima/Views/ScriptReview.swift:6）
 元: AgentApprovalSheet、BuildApprovalSheet

@@ -556,7 +556,7 @@ struct InspectTool {
             ready, or when the user checks it in the app; a failed read keeps the last value). protected: Lima \
             refuses to delete it (only the user turns it off). disposable (HanaLima's driver only): every stop \
             discards what that boot wrote to the VM's disk and EFI store; writes to shared folders, USB devices \
-            or other machines stay. clock_divisor (only when not 1; HanaLima's driver only, set by the user in the app): the guest's clocks, timers \
+            or other machines stay. clock_divisor (only when not 1; HanaLima's driver only, set by vm set_clock or by the user in the app): the guest's clocks, timers \
             and sleeps run that many times slower than the Mac's, so its CPU, disk and network look faster to it. Its date falls behind. Commands \
             that wait take that much longer; the times of faults and captures are the Mac's.
             """,
@@ -595,6 +595,14 @@ struct InspectTool {
             copy stays stopped, in the source's group. A copy of a VM made through MCP is MCP's (no approval, unless the user has since given it a share or another network); \
             copying the user's VM needs their approval in the app, and the copy stays theirs (each later operation \
             on it asks again). A copy wasn't made from a declaration, so a plan won't reuse it as a declared VM.
+            """,
+            "clock": """
+            vm with action set_clock, stopped VMs in targets and clockDivisor 2, 4, 5 or 10: from its next start on, the guest's clocks, timers and \
+            sleeps run that many times slower than the Mac's; 1 = the Mac's speed again. The real speed of its CPU, disk and network stays, \
+            so they look that much faster to it: use it to try faster hardware, to tell a timeout from slow work, or to watch short races. \
+            Only Ubuntu and Fedora on HanaLima's driver, after their first boot. The action neither stops nor starts a VM: a running one is refused, and don't stop or start one the user didn't ask you to. Starts and stops take longer \
+            (at 10 up to a minute, 7 minutes without NIC 0). Such a VM can't hibernate, its time sync is off, and its date falls behind, so HTTPS \
+            can fail. A stop cuts the power after 180 s of the Mac's time. A slowed VM doesn't match its declaration (a new plan reports CONFLICT) until it is set to 1 again.
             """,
             "boot_logs": """
             When a start fails, read the job's failed row first: it has limactl's error. If that isn't enough, \
