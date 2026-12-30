@@ -835,7 +835,8 @@ extension MCPEndToEndTests {
         let took = ContinuousClock.now - began
         try require(took > .seconds(8) && took < .seconds(14), "sleep 2 took \(took)")
         try expectDone(operate("stop"))
-        let past = try client.call("vm", arguments: ["key": UUID().uuidString, "action": "set_clock", "targets": [vm], "clockStart": "2020-01-01T00:00:00Z"]).text
+        let past: String  // `call` throws what a tool refuses.
+        do { past = "accepted: " + (try operate("set_clock", ["clockStart": "2020-01-01T00:00:00Z"])) } catch { past = "\(error)" }
         try require(past.contains("later than the Mac's date"), past)
         // The speed left out stays, and the other way round.
         try expectDone(operate("set_clock", ["clockStart": "2038-01-19T03:10:00Z"]))
