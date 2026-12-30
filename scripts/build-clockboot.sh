@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the program that boots a guest with a slow clock (docs/36) and puts it, as base64, into
+# Builds the program that boots a guest with a clock of its own (docs/36) and puts it, as base64, into
 # Sources/LimaKit/ClockBootProgram.swift.
 #
 #   scripts/build-clockboot.sh           needs Xcode's clang and an LLD: rustup's, or `brew install lld`

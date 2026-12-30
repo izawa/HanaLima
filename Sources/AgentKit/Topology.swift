@@ -191,6 +191,7 @@ public struct PlannerFacts: Sendable {
             if let radio = inst.wirelessOption { parts.append("wireless=\(radio.jsonText)") }
             // As it is, so a value the driver refuses differs too.
             if let clock = inst.config?["vmOpts"]?["hanalima"]?["clockDivisor"], clock.intValue != 1 { parts.append("clock=\(clock.jsonText)") }
+            if let start = inst.config?["vmOpts"]?["hanalima"]?["clockStart"], start != .string("") { parts.append("clockStart=\(start.jsonText)") }
             if let board = inst.boardID { parts.append("board=\(board.uuidString)") }
             return SHA256.hash(data: Data(parts.joined(separator: "\u{1}").utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
         }

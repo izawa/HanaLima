@@ -121,7 +121,7 @@ import Testing
         #expect(history.currentMemory(at: t0 + 60) == nil)
     }
 
-    @Test func aSlowClockSleepsLess() {
+    @Test func aGuestClockSleepsLess() {
         #expect(GuestMemory.script(clockDivisor: 2).contains("sleep 1.0 ||") && GuestMemory.script(clockDivisor: 10).contains("sleep 0.2 ||"))
     }
 

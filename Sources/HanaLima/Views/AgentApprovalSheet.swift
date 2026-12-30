@@ -76,10 +76,17 @@ struct AgentApprovalSheet: View {
                 }
                 if plan.action == .setClock {
                     Section {
-                        Text(plan.clockDivisor == 1
-                             ? "次の起動から、ゲストの時計を Mac と同じ速さに戻します。"
-                             : "次の起動から、ゲストの時計だけを遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if let divisor = plan.clock?.divisor {
+                            Text(divisor == 1
+                                 ? "次の起動から、ゲストの時計を Mac と同じ速さに戻します。"
+                                 : "次の起動から、ゲストの時計だけを \(AppModel.clockSpeedText(divisor))に遅くします。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。設定タブの「時計の速さ」で元に戻せます。")
+                                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let start = plan.clock?.start {
+                            Text(start.map { "次の起動から、起動するたびにゲストの時計を \(AppModel.clockStartText($0)) から始めます。時刻合わせは止まり、書いたファイルやログには先の日時が残ります。設定タブの「起動時の日時を指定する」で元に戻せます。" }
+                                 ?? "次の起動から、ゲストの日時を Mac と同じに戻します。")
+                                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 if plan.action == .bootLogs {
@@ -145,7 +152,7 @@ struct AgentApprovalSheet: View {
         case .copy: String(localized: "「\(plan.newName ?? "")」として複製")
         case .check: String(localized: "疎通の検査")
         case .fetchFile: String(localized: "ファイルの取り出し")
-        case .setClock: String(localized: "時計の速さを\(plan.clockDivisor == 1 ? String(localized: "Mac と同じ") : AppModel.clockSpeedText(plan.clockDivisor ?? 1))に変更")
+        case .setClock: String(localized: "ゲストの時計の変更")
         }
     }
 

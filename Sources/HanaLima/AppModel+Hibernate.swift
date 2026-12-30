@@ -16,7 +16,7 @@ extension AppModel {
         if FaultDiskPolicy.hibernate.refused(with: instance.faultDiskID) { return FaultDiskPolicy.hibernate.reason }
         if instance.hasBoard { return BoardRefusal.hibernate.reason }
         if instance.wirelessOption != nil { return RadioLimit.hibernate.reason }
-        if clockDivisor(name) != 1 { return SlowClockLimit.hibernate.reason }
+        if !clock(name).isTheMacs { return GuestClockLimit.hibernate.reason }
         if isDisposable(name) { return String(localized: "使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。") }
         if !isReady(name) { return String(localized: "起動の完了を待っています。") }
         if isBusy(name) { return String(localized: "処理中は休止できません。") }

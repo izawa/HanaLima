@@ -23,7 +23,7 @@ import Testing
         #expect(watch([sample([3, 0], readMB: 23.5), sample([8, 0], readMB: 23.5), sample([13, 0], readMB: 23.5)]) == [false, false, true])
     }
 
-    @Test func aSlowClockTakesLonger() {
+    @Test func aGuestClockTakesLonger() {
         var watch = StallWatch(tellsBootMenu: true, clockDivisor: 10)
         let stalled = (0...20).map { i in
             watch.add(sample([Double(i) * 5, 0], readMB: 23.5), at: t0 + Double(i) * 5)

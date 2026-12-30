@@ -343,6 +343,18 @@
 - 169　文字列　グループへ移動できませんでした ／ Couldn’t Move to the Group
 - 211　文字列　「…」の名前を変更しています。終わってからやり直してください。 ／ “…” is being renamed. Try again when it’s done.
 
+## AppModel（Sources/HanaLima/AppModel+GuestClock.swift:5）
+
+- 18　文字列　… 倍 ／ …×
+- 31　文字列　一度起動して、最初の起動の準備が終わってから選んでください。 ／ Start the virtual machine once and let its first boot finish before you change this.
+- 34　文字列　時計を変えられるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only the clocks of Ubuntu and Fedora virtual machines can be changed.
+- 37　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
+
+## GuestClockLimit（Sources/HanaLima/AppModel+GuestClock.swift:61）
+
+- 66　文字列　ゲストの時計を変えた仮想マシンは休止できません。 ／ A virtual machine whose clock differs from the Mac’s can’t be hibernated.
+- 67　文字列　仮想化方式を変更するには、ゲストの時計の設定を Mac と同じに戻してください。 ／ To change the virtualization type, set the guest’s clock back to the same as the Mac’s.
+
 ## AppModel（Sources/HanaLima/AppModel+Hibernate.swift:5）
 
 - 14　文字列　実行中ではありません。 ／ Not running.
@@ -413,18 +425,6 @@
 - 55　文字列　名前が長すぎます。 ／ The name is too long.
 - 84　文字列　「…」を「…」に変更しましたが、残りの処理に失敗しました ／ Renamed “…” to “…”, but the rest failed
 - 90　文字列　「…」の名前を変更できませんでした ／ Couldn’t rename “…”
-
-## AppModel（Sources/HanaLima/AppModel+SlowClock.swift:5）
-
-- 18　文字列　… 倍 ／ …×
-- 25　文字列　一度起動して、最初の起動の準備が終わってから選んでください。 ／ Start the virtual machine once and let its first boot finish before you change this.
-- 28　文字列　時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only Ubuntu and Fedora virtual machines can have a slow clock.
-- 31　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
-
-## SlowClockLimit（Sources/HanaLima/AppModel+SlowClock.swift:54）
-
-- 59　文字列　時計を遅くした仮想マシンは休止できません。 ／ A virtual machine with a slow clock can’t hibernate.
-- 60　文字列　仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。 ／ To change the virtualization type, set Clock Speed back to “Same as the Mac”.
 
 ## AppModel（Sources/HanaLima/AppModel+Storage.swift:5）
 
@@ -537,43 +537,43 @@
 - 75　文字列　書き出し中 ／ Exporting
 - 76　文字列　読み込み中 ／ Importing
 
-## AppModel（Sources/HanaLima/AppModel.swift:128）
+## AppModel（Sources/HanaLima/AppModel.swift:125）
 
-- 522　文字列　一時停止中 ／ Paused
-- 523　文字列　休止中 ／ Hibernated
-- 524　文字列　起動処理中 ／ Booting
-- 525　文字列　作成中 ／ Creating
-- 694　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 730　文字列　共有フォルダ: … ／ Shared folder: …
-- 731　文字列　NIC: …
-- 732　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
-- 733　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
-- 736　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
-- 737　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
-- 776　文字列　「…」を再起動できません ／ Can’t Restart “…”
-- 820　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 821　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 845　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 851　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 861　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 862　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 872　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 883　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 884　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 955　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 961　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 966　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 971　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 976　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 980　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 988　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 993　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 998　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 1009　文字列　…に失敗しました ／ … failed
-- 1051　文字列　処理中です。 ／ Busy.
-- 1091　文字列　起動の途中で仮想マシンが止まりました。 ／ The virtual machine stopped while it was starting.
-- 1095　文字列　利用者が起動を中止しました。 ／ The start was ended by the user.
-- 1102　文字列　… の…に失敗しました ／ …: … failed
+- 519　文字列　一時停止中 ／ Paused
+- 520　文字列　休止中 ／ Hibernated
+- 521　文字列　起動処理中 ／ Booting
+- 522　文字列　作成中 ／ Creating
+- 691　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 727　文字列　共有フォルダ: … ／ Shared folder: …
+- 728　文字列　NIC: …
+- 729　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
+- 730　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
+- 733　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
+- 734　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
+- 773　文字列　「…」を再起動できません ／ Can’t Restart “…”
+- 817　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 818　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 842　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 848　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 858　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 859　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 869　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 880　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 881　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 952　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 958　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 963　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 968　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 973　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 977　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 985　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 990　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 995　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 1006　文字列　…に失敗しました ／ … failed
+- 1048　文字列　処理中です。 ／ Busy.
+- 1088　文字列　起動の途中で仮想マシンが止まりました。 ／ The virtual machine stopped while it was starting.
+- 1092　文字列　利用者が起動を中止しました。 ／ The start was ended by the user.
+- 1099　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
@@ -616,11 +616,11 @@
 
 ## VMJobs（Sources/HanaLima/MCP/VMJobs.swift:16）
 
-- 362　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 364　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
-- 366　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
-- 368　文字列　この依頼はもう終わっています。 ／ This request has already ended.
-- 389　文字列　開始できませんでした。 ／ Couldn’t start.
+- 374　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 376　文字列　前の取り出しが終わるまで待ってください。 ／ Wait until the previous fetch finishes.
+- 378　文字列　仮想マシンが依頼のときと変わりました。 ／ The virtual machine has changed since the request.
+- 380　文字列　この依頼はもう終わっています。 ／ This request has already ended.
+- 401　文字列　開始できませんでした。 ／ Couldn’t start.
 
 ## AppModel（Sources/HanaLima/Rescue/AppModel+Rescue.swift:4）
 
@@ -757,10 +757,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:352）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:362）
 
-- 426　文字列　（パス未設定） ／ (no path)
-- 431　文字列　（空のスクリプト） ／ (empty script)
+- 436　文字列　（パス未設定） ／ (no path)
+- 441　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 

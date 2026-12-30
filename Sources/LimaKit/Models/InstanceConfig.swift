@@ -25,8 +25,14 @@ public struct InstanceConfig: Hashable, Sendable {
     /// with the guest's spice-vdagent (needs a display); nil/false = off.
     public var clipboard: Bool?
     /// `vmOpts.hanalima.clockDivisor`: HanaLima's driver only. How many times slower than the
-    /// Mac's the guest's clock runs (`SlowClock`); nil/1 = as the Mac's.
+    /// Mac's the guest's clock runs (`GuestClock`); nil/1 = as the Mac's.
     public var clockDivisor: Int?
+    /// `vmOpts.hanalima.clockStart`: the date each start begins at (`GuestClock.start`); nil/"" = the Mac's.
+    public var clockStart: String?
+    /// Both as the driver takes them; nil for ones it refuses.
+    public var clock: GuestClock.Setting? {
+        GuestClock.setting(.object(["clockDivisor": .int(clockDivisor ?? 1), "clockStart": .string(clockStart ?? "")]))
+    }
     public var faultDiskID: UUID?
     /// `vmOpts.hanalima.board` as it is, also when it isn't a UUID (`BoardSetup`).
     public var board: JSONValue?
@@ -76,6 +82,7 @@ public struct InstanceConfig: Hashable, Sendable {
         clipboard = driverOpts?["clipboard"]?.boolValue
         // 0 for what isn't a number, so that setting 1 writes over it.
         clockDivisor = driverOpts?["clockDivisor"].map { $0.intValue ?? 0 }
+        clockStart = driverOpts?["clockStart"].map { $0.stringValue ?? $0.jsonText }
         faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)
         board = driverOpts?["board"]
         wireless = driverOpts?["wireless"]
@@ -121,7 +128,10 @@ public struct InstanceConfig: Hashable, Sendable {
             exprs.append(".vmOpts.hanalima.clipboard = \(clipboard == true)")
         }
         if (clockDivisor ?? 1) != (original.clockDivisor ?? 1) {
-            exprs.append("\(SlowClock.setExpression) = \(clockDivisor ?? 1)")
+            exprs.append("\(GuestClock.setExpression) = \(clockDivisor ?? 1)")
+        }
+        if (clockStart ?? "") != (original.clockStart ?? "") {
+            exprs.append("\(GuestClock.startExpression) = \(JSONValue.string(clockStart ?? "").yqText)")
         }
         if faultDiskID != original.faultDiskID {
             let key = ".vmOpts.hanalima.faultDisk"

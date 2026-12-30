@@ -44,6 +44,21 @@ final class VMJobs {
     }
 
     /// A submitted job's plan: what the approval sheet shows and the runner follows.
+    /// set_clock: what to change; the rest stays.
+    struct ClockChange: Equatable {
+        var divisor: Int?
+        /// .some(nil): back to the Mac's date.
+        var start: Date??
+
+        func applied(to clock: GuestClock.Setting) -> GuestClock.Setting {
+            GuestClock.Setting(divisor: divisor ?? clock.divisor, start: start ?? clock.start)
+        }
+        var text: String {
+            [divisor.map { "clock divisor \($0)" }, start.map { $0 == nil ? "the Mac's date" : "from \(GuestClock.text($0))" }]
+                .compactMap(\.self).joined(separator: ", ")
+        }
+    }
+
     struct Plan {
         var jobID: String
         let action: Action
@@ -62,8 +77,7 @@ final class VMJobs {
         var outside: String?
         /// fetch_file: the guest file.
         var fetchPath: String?
-        /// set_clock: the divisor.
-        var clockDivisor: Int?
+        var clock: ClockChange?
         /// check: the guests' addresses read just before the probes.
         var observed: [String: [String: [String]]] = [:]
         /// VMs MCP made that reach more now than it gave them, which is why this asks.
@@ -151,7 +165,7 @@ final class VMJobs {
     func submit(_ arguments: MCPKit.JSONValue) throws -> Job {
         store.expireStale()
         guard let object = arguments.objectValue else { throw Failure.invalid("arguments must be an object") }
-        let known: Set = ["key", "targets", "group", "action", "tag", "newName", "outside", "path", "clockDivisor"]
+        let known: Set = ["key", "targets", "group", "action", "tag", "newName", "outside", "path", "clockDivisor", "clockStart"]
         if let unknown = object.keys.first(where: { !known.contains($0) }) { throw Failure.invalid("unknown argument: \(unknown)") }
         guard let key = object["key"]?.stringValue, !key.isEmpty else { throw Failure.invalid("key is required (any string unique to this request)") }
         guard let raw = object["action"]?.stringValue, let action = Action(rawValue: raw) else {
@@ -206,14 +220,12 @@ final class VMJobs {
         } else if object["path"] != nil {
             throw Failure.invalid("path is only for fetch_file")
         }
-        let clockDivisor = object["clockDivisor"]?.intValue
+        var clock: ClockChange?
         if action == .setClock {
             if object["tag"] != nil { throw Failure.invalid("set_clock takes no tag") }
-            guard let clockDivisor, clockDivisor == 1 || SlowClock.divisors.contains(clockDivisor) else {
-                throw Failure.invalid("clockDivisor is required: 1 (the Mac's speed) or \(SlowClock.divisors.map(String.init).joined(separator: ", "))")
-            }
-        } else if object["clockDivisor"] != nil {
-            throw Failure.invalid("clockDivisor is only for set_clock")
+            clock = try Self.clockChange(object)
+        } else if object["clockDivisor"] != nil || object["clockStart"] != nil {
+            throw Failure.invalid("clockDivisor and clockStart are only for set_clock")
         }
         let tag = object["tag"]?.stringValue
         if [.snapshotCreate, .snapshotRestore].contains(action), (tag ?? "").isEmpty {
@@ -225,9 +237,9 @@ final class VMJobs {
         }
         let summary = "\(action.rawValue) \(names.joined(separator: ", "))" + (tag.map { " (\($0))" } ?? "")
             + (newName.map { " → \($0)" } ?? "") + (outside.map { " (outside: \($0))" } ?? "") + (path.map { " \($0)" } ?? "")
-            + (clockDivisor.map { " (clock divisor \($0))" } ?? "")
-        var plan = makePlan(action: action, names: names, tag: tag, clockDivisor: clockDivisor, summary: summary)
-        plan.clockDivisor = clockDivisor
+            + (clock.map { " (\($0.text))" } ?? "")
+        var plan = makePlan(action: action, names: names, tag: tag, clock: clock, summary: summary)
+        plan.clock = clock
         plan.newName = newName
         plan.outside = outside.flatMap(IPv4.init)?.description
         plan.fetchPath = path
@@ -463,8 +475,26 @@ final class VMJobs {
         return names
     }
 
+    private static func clockChange(_ object: [String: MCPKit.JSONValue]) throws -> ClockChange {
+        var change = ClockChange()
+        if let value = object["clockDivisor"] {
+            guard let divisor = value.intValue, divisor == 1 || GuestClock.divisors.contains(divisor) else {
+                throw Failure.invalid("clockDivisor must be 1 (the Mac's speed) or \(GuestClock.divisors.map(String.init).joined(separator: ", "))")
+            }
+            change.divisor = divisor
+        }
+        if let value = object["clockStart"] {
+            guard let text = value.stringValue else { throw Failure.invalid("clockStart must be text") }
+            do { change.start = .some(try GuestClock.start(.string(text))) }
+            catch { throw Failure.invalid(error.localizedDescription) }
+            if let start = change.start ?? nil, start <= .now { throw Failure.invalid("clockStart must be later than the Mac's date") }
+        }
+        guard change != ClockChange() else { throw Failure.invalid("set_clock needs clockDivisor, clockStart or both") }
+        return change
+    }
+
     /// The plan before it has a job (jobID is filled in once filed).
-    private func makePlan(action: Action, names: [String], tag: String?, clockDivisor: Int? = nil, summary: String) -> Plan {
+    private func makePlan(action: Action, names: [String], tag: String?, clock: ClockChange? = nil, summary: String) -> Plan {
         if let group = action.groupAction {
             let plan = GroupPlan.make(group, members: model.memberFacts(names, for: group))
             return Plan(jobID: "", action: action, summary: summary, steps: plan.steps, skipped: plan.skipped, tag: tag)
@@ -479,7 +509,7 @@ final class VMJobs {
                 continue
             }
             let step = GroupPlan.Step(name: name, id: id, memory: model.instance(named: name)?.memory ?? 0, confirmations: [:], resumes: false)
-            if let reason = recheck(step, action: action, tag: tag, clockDivisor: clockDivisor) {
+            if let reason = recheck(step, action: action, tag: tag, clock: clock) {
                 skipped.append(GroupPlan.Skip(name: name, reason: .refused(reason)))
             } else {
                 steps.append(step)
@@ -518,7 +548,7 @@ final class VMJobs {
             isCancelled: { await MainActor.run { self.store.job(id)?.cancelRequested ?? true } },
             recheck: { step in
                 if let reason = await self.gainedSince(step, plan) { return reason }
-                return await self.recheck(step, action: plan.action, tag: plan.tag, clockDivisor: plan.clockDivisor)
+                return await self.recheck(step, action: plan.action, tag: plan.tag, clock: plan.clock)
             },
             perform: { step, approvals in
                 await MainActor.run { self.store.setCurrent(id, step.name) }
@@ -555,7 +585,7 @@ final class VMJobs {
         return gains.isSubset(of: plan.gains[step.name] ?? []) ? nil : "STALE: it reaches more now (a share or a network was added); ask again for the user's approval"
     }
 
-    private func recheck(_ step: GroupPlan.Step, action: Action, tag: String?, clockDivisor: Int? = nil) -> String? {
+    private func recheck(_ step: GroupPlan.Step, action: Action, tag: String?, clock: ClockChange? = nil) -> String? {
         if let group = action.groupAction { return model.recheck(step, action: group) }
         guard let name = model.currentName(of: step), let inst = model.instance(named: name) else {
             return "not found (deleted or made again)"
@@ -594,8 +624,10 @@ final class VMJobs {
         case .setClock:
             if !inst.usesHanaLimaDriver { return "only VMs on HanaLima's driver (vmType hanalima)" }
             if inst.status != .stopped { return "not stopped (its clock can be set only while it is)" }
-            if let clockDivisor, clockDivisor == AppModel.clockSetting(inst) { return "already set to \(clockDivisor)" }
-            return clockDivisor == 1 ? nil : model.slowClockBlocker(name)
+            guard let clock else { return "nothing to change" }
+            let changed = clock.applied(to: model.clock(name))
+            if changed == AppModel.clockSetting(inst) { return "already set to \(clock.text)" }
+            return changed.isTheMacs ? nil : model.guestClockBlocker(name)
         // Checked as the step runs, so a copy that can't be made fails rather than being skipped.
         case .start, .stop, .hibernate, .bootLogs, .copy: return nil
         }
@@ -663,13 +695,13 @@ final class VMJobs {
             case .failed(let why): error = why
             }
         case .setClock:
-            guard let divisor = plan.clockDivisor else { return .failed("no divisor") }
+            guard let clock = plan.clock else { return .failed("nothing to change") }
             // What `_config` gives the VM is written along with the setting, so it must be today's.
             guard await model.refreshAndReadList() != nil else { return .failed("can't read its settings from Lima now") }
             guard model.currentName(of: step) == name else { return .failed("not found (deleted or made again)") }
             if let reason = await gainedSince(step, plan) { return .failed(reason) }
-            if let reason = recheck(step, action: .setClock, tag: nil, clockDivisor: divisor) { return .failed(reason) }
-            error = await model.setClockNow(name, divisor: divisor)
+            if let reason = recheck(step, action: .setClock, tag: nil, clock: clock) { return .failed(reason) }
+            error = await model.setClockNow(name, clock.applied(to: model.clock(name)))
         // Run by the transfer sheet (startFetch), never through the runner.
         case .start, .stop, .hibernate, .fetchFile: error = nil
         }

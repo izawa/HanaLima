@@ -235,8 +235,11 @@ struct InspectTool {
             if inst.faultDiskID != nil { lines.append("fault_disk\tyes (topic faults)") }
             lines.append("protected\t\(inst.protected == true)")
             if inst.usesHanaLimaDriver { lines.append("disposable\t\(model.isDisposable(name))") }
-            if inst.usesHanaLimaDriver, AppModel.clockSetting(inst) != 1 {
-                lines.append("clock_divisor\t\(AppModel.clockSetting(inst).map(String.init) ?? "invalid (it can't start)")")
+            if inst.usesHanaLimaDriver, AppModel.clockSetting(inst)?.isTheMacs != true {
+                let clock = AppModel.clockSetting(inst)
+                if clock == nil { lines.append("clock\tinvalid (it can't start)") }
+                if let clock, clock.divisor != 1 { lines.append("clock_divisor\t\(clock.divisor)") }
+                if let start = clock?.start { lines.append("clock_start\t\(GuestClock.text(start))") }
             }
             if let meta = model.metadata[name] {
                 lines.append("id\t\(meta.id.uuidString)")
@@ -560,7 +563,8 @@ struct InspectTool {
             discards what that boot wrote to the VM's disk and EFI store; writes to shared folders, USB devices \
             or other machines stay. clock_divisor (only when not 1; HanaLima's driver only, set by vm set_clock or by the user in the app): the guest's clocks, timers \
             and sleeps run that many times slower than the Mac's, so its CPU, disk and network look faster to it. Its date falls behind. Commands \
-            that wait take that much longer; the times of faults and captures are the Mac's.
+            that wait take that much longer; the times of faults and captures are the Mac's. \
+            clock_start (the same): the UTC date each start of the VM begins at.
             """,
             "isolation": """
             A VM without NIC 0 (usernet: false, vmType hanalima) reaches only the networks it is attached to; \
@@ -599,12 +603,19 @@ struct InspectTool {
             on it asks again). A copy wasn't made from a declaration, so a plan won't reuse it as a declared VM.
             """,
             "clock": """
-            vm with action set_clock, stopped VMs in targets and clockDivisor 2, 4, 5 or 10: from its next start on, the guest's clocks, timers and \
-            sleeps run that many times slower than the Mac's; 1 = the Mac's speed again. The real speed of its CPU, disk and network stays, \
-            so they look that much faster to it: use it to try faster hardware, to tell a timeout from slow work, or to watch short races. \
-            Only Ubuntu and Fedora on HanaLima's driver, after their first boot. The action neither stops nor starts a VM: a running one is refused, and don't stop or start one the user didn't ask you to. Starts and stops take longer \
-            (at 10 up to a minute, 7 minutes without NIC 0). Such a VM can't hibernate, its time sync is off, and its date falls behind, so HTTPS \
-            can fail. A stop cuts the power after 180 s of the Mac's time. A slowed VM doesn't match its declaration (a new plan reports CONFLICT) until it is set to 1 again.
+            vm with action set_clock and stopped VMs in targets gives the guests a clock of their own from the next start on; what you leave out stays. \
+            clockDivisor 2, 4, 5 or 10: the guest's clocks, timers and sleeps run that many times slower than the Mac's; 1 = the Mac's speed again. \
+            The real speed of its CPU, disk and network stays, \
+            so they look that much faster to it: use it to try faster hardware, to tell a timeout from slow work, or to watch short races. Starts and stops take longer \
+            (at 10 up to a minute, 7 minutes without NIC 0), and the date falls behind. A stop cuts the power after 180 s of the Mac's time. \
+            clockStart, a UTC date later than now: each start of the VM begins at that date, and the clock goes on from there (a restart inside the guest too); "" = the Mac's date again. \
+            For year-2038 bugs use 2038-01-19T03:10:00Z and let the software run past 03:14:07, start it again after that, and also give it expiry dates beyond it. \
+            Read `date` in the guest before you trust a result. 64-bit arm64 software only: it can't show what 32-bit systems do. \
+            A start fails if the guest doesn't keep the date: systemd takes none more than 15 years after it was made (about September 2041 for Ubuntu 26.04). \
+            Files and logs written then keep that date after you go back, so prefer a disposable VM or a copy. \
+            Either way: only Ubuntu and Fedora on HanaLima's driver, after their first boot. The action neither stops nor starts a VM: a running one is refused, and don't stop or start one the user didn't ask you to. \
+            Such a VM can't hibernate, its time sync is off, and HTTPS can fail because certificates look expired or not yet valid. \
+            It doesn't match its declaration (a new plan reports CONFLICT) until it has the Mac's clock again.
             """,
             "boot_logs": """
             When a start fails, read the job's failed row first: it has limactl's error. If that isn't enough, \

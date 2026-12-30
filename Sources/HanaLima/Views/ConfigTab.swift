@@ -129,7 +129,7 @@ struct ConfigTab: View {
             Button("保存") { save() }
                 .keyboardShortcut("s")
                 .buttonStyle(.borderedProminent)
-                .disabled(!isDirty || isLocked || disposableBlocked || slowClockBlocked)
+                .disabled(!isDirty || isLocked || disposableBlocked || guestClockBlocked)
         }
         .padding(12)
     }
@@ -168,10 +168,12 @@ struct ConfigTab: View {
         return model.disposableBlocker(instance.name, config: draft) != nil
     }
 
-    /// As above, for the slow clock.
-    private var slowClockBlocked: Bool {
-        guard mode == .form, let draft, (draft.clockDivisor ?? 1) != 1, !SlowClock.divisors.contains(original?.clockDivisor ?? 1) else { return false }
-        return model.slowClockBlocker(instance.name) != nil
+    /// As above, for the guest's clock.
+    private var guestClockBlocked: Bool {
+        guard mode == .form, let draft, draft.clock != original?.clock, let clock = draft.clock, !clock.isTheMacs else { return false }
+        if let start = clock.start, start <= .now { return true }
+        guard original?.clock?.isTheMacs != false else { return false }
+        return model.guestClockBlocker(instance.name) != nil
     }
 
     private func revert() {
@@ -256,7 +258,7 @@ private struct ConfigForm: View {
                     .disabled(isLocked)
                 ClipboardSection(config: $config, original: original, instance: instance)
                     .disabled(isLocked)
-                SlowClockSection(config: $config, wasSlow: SlowClock.divisors.contains(original.clockDivisor ?? 1), instance: instance)
+                GuestClockSection(config: $config, wasSet: original.clock?.isTheMacs == false, instance: instance)
                     .disabled(isLocked)
             }
             if #available(macOS 27, *), instance.usesHanaLimaDriver {
@@ -313,7 +315,7 @@ private struct HardwareSection: View {
                 let reasons = [FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID) ? FaultDiskPolicy.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.wireless != nil ? RadioLimit.switchDriver.reason : nil,
-                               (config.clockDivisor ?? 1) != 1 ? SlowClockLimit.switchDriver.reason : nil,
+                               config.clock?.isTheMacs != true ? GuestClockLimit.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && (original.usernet == false || config.usernet == false || isolationPending) ? AppModel.isolatedDriverReason(pending: isolationPending) : nil].compactMap(\.self)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
@@ -379,31 +381,55 @@ private struct DisposableSection: View {
     }
 }
 
-/// A guest whose clock runs slower than the Mac's (docs/36).
-private struct SlowClockSection: View {
+/// A guest with a clock of its own (docs/36).
+private struct GuestClockSection: View {
     @Environment(AppModel.self) private var model
     @Binding var config: InstanceConfig
-    /// Saved as slow: then nothing rules it out.
-    let wasSlow: Bool
+    /// Saved with a clock of its own: then nothing rules it out.
+    let wasSet: Bool
     let instance: LimaInstance
 
     var body: some View {
         let isSlow = (config.clockDivisor ?? 1) != 1
-        let blocker = wasSlow ? nil : model.slowClockBlocker(instance.name)
+        let hasStart = !(config.clockStart ?? "").isEmpty
+        let blocker = wasSet ? nil : model.guestClockBlocker(instance.name)
         Section {
             Picker(selection: Binding(get: { config.clockDivisor ?? 1 }, set: { config.clockDivisor = $0 })) {
                 Text("Mac と同じ").tag(1)
-                ForEach(SlowClock.divisors, id: \.self) { Text(AppModel.clockSpeedText($0)).tag($0) }
+                ForEach(GuestClock.divisors, id: \.self) { Text(AppModel.clockSpeedText($0)).tag($0) }
             } label: {
                 Text("時計の速さ")
                 Text("ゲストの時計だけを遅くします。計算やディスク、ネットワークの速さは変わらないので、ゲストからは速く見えます。")
             }
             .disabled(blocker != nil && !isSlow)
+            Toggle(isOn: Binding(get: { hasStart }, set: { config.clockStart = $0 ? GuestClock.text(GuestClock.before2038) : "" })) {
+                Text("起動時の日時を指定する")
+                Text("起動するたびに、ゲストの時計が指定した日時から進みます。2038 年問題の確認などに使えます。Mac の時計は変わりません。")
+            }
+            .disabled(blocker != nil && !hasStart)
+            if hasStart {
+                let start = config.clock?.start ?? GuestClock.before2038
+                DatePicker(selection: Binding(get: { start }, set: { config.clockStart = GuestClock.text($0) }),
+                           in: Date.now...GuestClock.latestStart) {
+                    Text("日時（UTC）")
+                    Text("Mac の現地時刻では \(start.formatted(date: .long, time: .shortened)) です。")
+                }
+                .environment(\.timeZone, .gmt)
+                if start <= .now {
+                    Text("過ぎた日時からは起動できません。これから先の日時を選んでください。").font(.caption).foregroundStyle(.red)
+                }
+            }
             if let blocker {
                 Text(blocker).font(.caption).foregroundStyle(.secondary)
-            } else if isSlow {
-                Label("起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。", systemImage: "info.circle")
-                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                if isSlow {
+                    Label("起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。", systemImage: "info.circle")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if hasStart {
+                    Label("時刻合わせは止まります。先の日時では、HTTPS の証明書が期限切れと判定されます。この起動で書いたファイルやログには先の日時が残るので、使い捨てモードか複製した仮想マシンで試してください。ゲストの OS が作られてから 15 年より先の日時では起動できません（Ubuntu 26.04 では 2041 年 9 月ごろまで）。", systemImage: "info.circle")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
     }

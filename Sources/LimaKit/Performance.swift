@@ -106,7 +106,7 @@ public enum GuestMemory {
 
     /// Prints a reading every `interval` seconds; exits when `/proc/meminfo` has no
     /// `MemAvailable` (not Linux) or when nobody reads the output any more.
-    /// `clockDivisor`: how many times slower the guest's clock runs (`SlowClock`).
+    /// `clockDivisor`: how many times slower the guest's clock runs (`GuestClock`).
     public static func script(clockDivisor: Int = 1) -> String { """
         i=0
         while [ $i -lt \(readingsPerRun) ]; do

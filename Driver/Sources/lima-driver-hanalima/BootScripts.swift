@@ -10,7 +10,7 @@ enum BootScripts {
             "boot.Linux/35-hanalima-vsock-ssh.sh": dedent(vsockSSH),
             "boot.Linux/05-rosetta-volume.sh": dedent(rosettaVolume),
         ]
-        if let spec, spec.clockDivisor != 1 { scripts["boot.Linux/24-hanalima-slow-clock.sh"] = dedent(slowClock) }
+        if let clock = spec?.clock, !clock.isTheMacs { scripts["boot.Linux/24-hanalima-clock.sh"] = dedent(guestClock(clock)) }
         if let mac = spec?.wireless?.mac { scripts["boot.Linux/34-hanalima-wireless.sh"] = dedent(wirelessAddress(mac)) }
         return scripts
     }
@@ -46,18 +46,30 @@ enum BootScripts {
     done
     """# }
 
-    /// With a slow clock nothing in the guest may set the time by the Mac's or a server's. Before
-    /// Lima's 25-guestagent; all of it is in /run, so a boot at the Mac's speed has its time
-    /// services back. Lima's agent goes on trying every 10 s, and its host side logs that.
-    static let slowClock = #"""
+    /// With a clock of its own nothing in the guest may set the time by the Mac's or a server's.
+    /// Before Lima's 25-guestagent; all of it is in /run, so a boot with the Mac's clock has its
+    /// time services back. Lima's agent goes on trying every 10 s, and its host side logs that.
+    ///
+    /// A guest whose clock isn't the one asked for would pass for one that is, so then the start
+    /// fails: the script leaves the reason where the boot program does (`GuestClock.failure`) and
+    /// powers the VM off. The date is checked against the uptime, which is less than the time
+    /// since the date was set; an earlier one means that something has set it back.
+    static func guestClock(_ clock: GuestClock.Setting) -> String { #"""
     #!/bin/sh
-    # HanaLima: keep the guest's clock slow (docs/36).
+    # HanaLima: keep the guest's own clock (docs/36).
     set -eu
-    [ "$(tr -d '\0' 2>/dev/null </proc/device-tree/model)" = "\#(SlowClock.model)" ] || { echo "hanalima: the clock isn't slow" >&2; exit 1; }
-    [ -d /run/systemd/system ] || { echo "hanalima: the slow clock needs a guest with systemd" >&2; exit 1; }
+    start=\#(clock.start.map { String(Int($0.timeIntervalSince1970)) } ?? "")
+    fail() {
+      echo "hanalima: $2" >&2
+      printf '\007\000\000\000'"\\0$1" > /sys/firmware/efi/efivars/\#(GuestClock.failureFile)
+      systemctl poweroff --force
+      exit 1
+    }
+    \#(clock.divisor == 1 ? ":" : #"[ "$(tr -d '\0' 2>/dev/null </proc/device-tree/model)" = "\#(GuestClock.model)" ] || { echo "hanalima: the clock isn't slow" >&2; exit 1; }"#)
+    [ -d /run/systemd/system ] || { echo "hanalima: a clock of its own needs a guest with systemd" >&2; exit 1; }
     dropin=/run/systemd/system/lima-guestagent.service.d
     mkdir -p "$dropin"
-    printf '[Service]\nCapabilityBoundingSet=~CAP_SYS_TIME\n' > "$dropin/50-hanalima-slow-clock.conf"
+    printf '[Service]\nCapabilityBoundingSet=~CAP_SYS_TIME\n' > "$dropin/50-hanalima-clock.conf"
     for service in chrony chronyd systemd-timesyncd ntpd ntpsec; do
       systemctl mask --runtime --now "$service.service" 2>/dev/null || true
     done
@@ -68,9 +80,12 @@ enum BootScripts {
     if systemctl cat sshd-vsock.socket >/dev/null 2>&1; then systemctl start sshd-vsock.socket || true; fi
     systemctl try-restart lima-guestagent.service
     if systemctl is-active --quiet chrony chronyd systemd-timesyncd ntpd ntpsec; then
-      echo "hanalima: a time service is still running" >&2; exit 1
+      fail 20 "a time service is still running"
     fi
-    """#
+    if [ -n "$start" ] && [ "$(date +%s)" -lt $((start + $(cut -d. -f1 /proc/uptime) - 5)) ]; then
+      fail 17 "the date is $(date -u), before $(date -u -d "@$start")"
+    fi
+    """# }
 
     /// The scripts are written indented inside this file; the guest gets them flush left.
     static func dedent(_ text: String) -> String {

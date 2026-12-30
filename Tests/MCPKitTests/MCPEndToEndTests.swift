@@ -772,8 +772,8 @@ private func run(_ executable: URL, _ arguments: [String], input: Data? = nil,
 }
 
 extension MCPEndToEndTests {
-    /// `vm set_clock` on an Ubuntu VM: refused while it runs, then a quarter of the Mac's speed and
-    /// back. The app gets a support folder of its own, so the user's networks stay out of it. About 2 minutes.
+    /// `vm set_clock` on an Ubuntu VM: refused while it runs, then a quarter of the Mac's speed, the
+    /// year 2038, and back. The app gets a support folder of its own, so the user's networks stay out of it. About 3 minutes.
     @Test(.timeLimit(.minutes(10)))
     func changesAClock() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -835,7 +835,18 @@ extension MCPEndToEndTests {
         let took = ContinuousClock.now - began
         try require(took > .seconds(8) && took < .seconds(14), "sleep 2 took \(took)")
         try expectDone(operate("stop"))
+        let past = try client.call("vm", arguments: ["key": UUID().uuidString, "action": "set_clock", "targets": [vm], "clockStart": "2020-01-01T00:00:00Z"]).text
+        try require(past.contains("later than the Mac's date"), past)
+        // The speed left out stays, and the other way round.
+        try expectDone(operate("set_clock", ["clockStart": "2038-01-19T03:10:00Z"]))
+        try require(try detail().contains("clock_divisor\t4") && detail().contains("clock_start\t2038-01-19T03:10:00Z"), "both")
         try expectDone(operate("set_clock", ["clockDivisor": 1]))
-        try require(try !detail().contains("clock_divisor"), "back")
+        try require(try !detail().contains("clock_divisor") && detail().contains("clock_start"), "the date only")
+        try expectDone(operate("start"))
+        let dated = try client.call("exec", arguments: ["key": UUID().uuidString, "targets": [vm], "script": "date +%Y-%m-%d", "wait": 60]).text
+        try require(dated.contains("2038-01-19"), dated)
+        try expectDone(operate("stop"))
+        try expectDone(operate("set_clock", ["clockStart": ""]))
+        try require(try !detail().contains("clock_start"), "back")
     }
 }

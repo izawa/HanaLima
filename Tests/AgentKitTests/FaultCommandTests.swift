@@ -133,7 +133,7 @@ import Testing
 
     /// A fault disk added since `apply` makes the VM another one than declared; without one the
     /// recorded hash is what it was before fault disks.
-    @Test func aFaultDiskOrASlowClockChangesTheRecordedSettings() throws {
+    @Test func aFaultDiskOrAGuestClockChangesTheRecordedSettings() throws {
         func settings(_ options: String) throws -> String? {
             let line = #"{"name":"a","status":"Stopped","dir":"/a","vmType":"hanalima","config":{"vmType":"hanalima","vmOpts":{"hanalima":{\#(options)}}}}"#
             return PlannerFacts.Made.settings(of: try JSONDecoder().decode(LimaInstance.self, from: Data(line.utf8)))

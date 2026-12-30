@@ -311,10 +311,10 @@ final class VZMachine: @unchecked Sendable {
             storage.append(VZVirtioBlockDeviceConfiguration(
                 attachment: try VZDiskImageStorageDeviceAttachment(url: seed, readOnly: true)))
         }
-        if let slowClock = spec.slowClock {
+        if let guestClock = spec.guestClock {
             // Last, so the guest's disks keep their names. The boot entry finds it by its signature.
             storage.append(VZVirtioBlockDeviceConfiguration(
-                attachment: try VZDiskImageStorageDeviceAttachment(url: slowClock.image, readOnly: true)))
+                attachment: try VZDiskImageStorageDeviceAttachment(url: guestClock.image, readOnly: true)))
         }
         config.storageDevices = storage
 

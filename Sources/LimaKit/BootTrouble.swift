@@ -82,7 +82,7 @@ public struct StallWatch: Sendable {
     private let tellsBootMenu: Bool
     private let clockDivisor: Int
 
-    /// `clockDivisor`: the guest's clock runs that many times slower (`SlowClock`), and so do the
+    /// `clockDivisor`: the guest's clock runs that many times slower (`GuestClock`), and so do the
     /// loops in which it only waits.
     public init(tellsBootMenu: Bool, clockDivisor: Int = 1) {
         self.tellsBootMenu = tellsBootMenu

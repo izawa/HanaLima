@@ -1,12 +1,52 @@
 import Foundation
 
-/// A guest whose clocks and timers run slower than the Mac's (docs/36): Linux is told that its
-/// timer ticks `divisor` times faster than it does. HanaLima's driver only.
+/// A guest with a clock of its own (docs/36), on HanaLima's driver only. Slower than the Mac's:
+/// Linux is told that its timer ticks `divisor` times faster than it does. At another date: the
+/// machine's clock, which Linux starts from, is set before the guest boots.
 ///
 /// The firmware first starts a small program (`Driver/ClockBoot`) from a disk image that the
 /// driver attaches, and that program starts the guest's own boot loader. The guest's disk and its
 /// `vz-efi` stay as they are: the boot runs on a variable store of its own.
-public enum SlowClock {
+public enum GuestClock {
+    public struct Setting: Equatable, Sendable {
+        /// How many times slower than the Mac's.
+        public var divisor: Int
+        /// The date each start of the VM begins at; nil: the Mac's.
+        public var start: Date?
+
+        public init(divisor: Int = 1, start: Date? = nil) {
+            self.divisor = divisor
+            self.start = start
+        }
+
+        public var isTheMacs: Bool { self == Setting() }
+    }
+
+    /// `vmOpts.hanalima.clockStart`: a UTC date such as "2038-01-19T03:10:00Z". Absent or empty: the Mac's.
+    public static let startExpression = ".vmOpts.hanalima.clockStart"
+    /// 2038-01-19 03:10:00 UTC, four minutes before a signed 32-bit count of seconds overflows (after 03:14:07).
+    public static let before2038 = Date(timeIntervalSince1970: 2_147_483_400)
+    /// The machine's clock ends in 2106. The guest's systemd takes less: 15 years from when it was made.
+    public static let latestStart = Date(timeIntervalSince1970: 4_102_444_800)
+
+    /// The setting's value: nil when absent or empty, an error for what isn't a date in range.
+    public static func start(_ value: JSONValue?) throws -> Date? {
+        guard let value, value != .string("") else { return nil }
+        guard let text = value.stringValue, let date = try? Date(text, strategy: .iso8601),
+              (0..<latestStart.timeIntervalSince1970).contains(date.timeIntervalSince1970) else {
+            throw ExternalDisk.Failure(message: "clockStart must be a UTC date before 2100, such as \(text(before2038))")
+        }
+        return date
+    }
+
+    /// The settings in lima.yaml's `vmOpts.hanalima`; nil for ones the driver refuses.
+    public static func setting(_ options: JSONValue?) -> Setting? {
+        guard let divisor = divisor(options?["clockDivisor"]) else { return nil }
+        do { return Setting(divisor: divisor, start: try start(options?["clockStart"])) } catch { return nil }
+    }
+
+    public static func text(_ start: Date?) -> String { start?.formatted(.iso8601) ?? "" }
+
     /// `vmOpts.hanalima.clockDivisor` in lima.yaml. Absent or 1: the Mac's speed.
     public static let setExpression = ".vmOpts.hanalima.clockDivisor"
     /// Half, a quarter, a fifth and a tenth of the Mac's speed: the ones tried. No slower ones: at a
@@ -34,24 +74,24 @@ public enum SlowClock {
     }
 
     /// `disk`: what the guest boots from. `createStore` makes an empty variable store at the URL (Virtualization's, so the driver's).
-    public static func prepare(instanceDir: URL, disk: URL, divisor: Int, createStore: (URL) throws -> Void) throws -> Files {
+    public static func prepare(instanceDir: URL, disk: URL, clock: Setting, createStore: (URL) throws -> Void) throws -> Files {
         removeLeftovers(instanceDir: instanceDir)
         let image = instanceDir.appending(path: imageName), store = instanceDir.appending(path: storeName)
         do {
             guard let program = Data(base64Encoded: ClockBootProgram.base64, options: .ignoreUnknownCharacters) else {
-                throw ExternalDisk.Failure(message: "the slow clock's boot program is damaged")
+                throw ExternalDisk.Failure(message: "the boot program for the guest's clock is damaged")
             }
             guard let partition = try ClockBootDisk.efiPartition(of: disk) else {
-                throw ExternalDisk.Failure(message: "the slow clock can't be used: no EFI partition was found on \(disk.path)")
+                throw ExternalDisk.Failure(message: "\(failurePrefix)no EFI partition was found on \(disk.path)")
             }
-            try ClockBootDisk.image(program: program, divisor: divisor, partition: partition.id).write(to: image)
+            try ClockBootDisk.image(program: program, clock: clock, partition: partition.id).write(to: image)
             try createStore(store)
             var variables = try EFIVariableStore(Data(contentsOf: store))
             try variables.append("Boot0000", ClockBootDisk.bootEntry)
             try variables.append("BootOrder", Data([0, 0]))
             try variables.data.write(to: store)
             return Files(image: image, store: store, inodes: try [image, store].map {
-                guard let inode = Disposable.inode($0) else { throw ExternalDisk.Failure(message: "the slow clock's \($0.lastPathComponent) vanished") }
+                guard let inode = Disposable.inode($0) else { throw ExternalDisk.Failure(message: "\($0.lastPathComponent) vanished") }
                 return inode
             })
         } catch {
@@ -73,11 +113,14 @@ public enum SlowClock {
     /// Why the boot program gave up and powered the VM off, or nil if it didn't.
     public static func failure(_ files: Files) -> String? {
         guard let data = try? Data(contentsOf: files.store), let store = try? EFIVariableStore(data),
-              let code = store.value("HanaLimaClock", vendor: EFIVariableStore.ownID)?.first else { return nil }
+              let code = store.value(failureVariable, vendor: EFIVariableStore.ownID)?.first else { return nil }
         return "\(failurePrefix)\(reason(code: Int(code)))"
     }
 
-    public static let failurePrefix = "the slow clock can't be used: "
+    static let failureVariable = "HanaLimaClock"
+    /// The same as the guest sees it, under /sys/firmware/efi/efivars.
+    public static let failureFile = "\(failureVariable)-6f1c7a52-3d0e-4b8a-9c41-7e25d80b63f4"
+    public static let failurePrefix = "the guest's clock can't be set: "
 
     /// The numbers are those in `Driver/ClockBoot/clockboot.c`.
     static func reason(code: Int) -> String {
@@ -87,6 +130,10 @@ public enum SlowClock {
             "the PCI windows weren't found", "the power button wasn't found", "the timer table is unlike the known ones",
             "the firmware has no PSCI", "the timer would be too fast", "no memory", "the firmware refused the device tree",
             "no boot loader was found on the guest's disk, or it returned",
+            "the firmware didn't take the date",
+            // Told by the boot script (`BootScripts.guestClock`).
+            "the guest set its date back. Its systemd takes no date more than 15 years after it was made; otherwise something in the guest set the time",
+            "a time service in the guest is still running",
         ]
         return reasons.indices.contains(code - 1) ? reasons[code - 1] : "error \(code)"
     }
@@ -119,7 +166,7 @@ enum ClockBootDisk {
     private static let signature = Array("HLCK".utf8)
     private static let loader = "\\EFI\\BOOT\\BOOTAA64.EFI"
 
-    static func image(program: Data, divisor: Int, partition: Data) -> Data {
+    static func image(program: Data, clock: GuestClock.Setting, partition: Data) -> Data {
         // Clusters are one sector long and numbered from 2.
         let dataStart = 1 + 2 * fatSectors + rootEntries * 32 / sector
         var volume = [UInt8](repeating: 0, count: sectors * sector)
@@ -137,7 +184,7 @@ enum ClockBootDisk {
         }
         let directory: UInt8 = 0x10, file: UInt8 = 0x20
         let efi = store([UInt8](repeating: 0, count: sector)), boot = store([UInt8](repeating: 0, count: sector))
-        let programAt = store(Array(program)), settings = le(UInt32(divisor)) + [UInt8](partition), settingsAt = store(settings)
+        let programAt = store(Array(program)), settings = le(UInt32(clock.divisor)) + [UInt8](partition) + le(UInt32(clock.start?.timeIntervalSince1970 ?? 0)), settingsAt = store(settings)
         put(entry(".          ", attributes: directory, cluster: efi) + entry("..         ", attributes: directory, cluster: 0)
             + entry("BOOT       ", attributes: directory, cluster: boot), at: (dataStart + efi - 2) * sector)
         put(entry(".          ", attributes: directory, cluster: boot) + entry("..         ", attributes: directory, cluster: efi)
@@ -189,7 +236,7 @@ struct EFIVariableStore {
     /// `ownID` in clockboot.c.
     static let ownID: [UInt8] = [0x52, 0x7A, 0x1C, 0x6F, 0x0E, 0x3D, 0x8A, 0x4B, 0x9C, 0x41, 0x7E, 0x25, 0xD8, 0x0B, 0x63, 0xF4]
     static let globalID: [UInt8] = [0x61, 0xDF, 0xE4, 0x8B, 0xCA, 0x93, 0xD2, 0x11, 0xAA, 0x0D, 0, 0xE0, 0x98, 3, 0x2B, 0x8C]
-    private static let unknown = ExternalDisk.Failure(message: "the slow clock can't be used: this version of macOS keeps its EFI variables in a format that HanaLima doesn't know")
+    private static let unknown = ExternalDisk.Failure(message: "\(GuestClock.failurePrefix)this version of macOS keeps its EFI variables in a format that HanaLima doesn't know")
 
     init(_ data: Data) throws {
         let bytes = [UInt8](data)

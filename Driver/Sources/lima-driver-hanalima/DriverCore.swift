@@ -54,8 +54,8 @@ actor DriverCore {
         var xhci = false
         /// Disposable mode's clones this boot runs on; deleted when it ends.
         var working: Disposable.WorkingFiles?
-        /// The files that boot this run with a slow clock; deleted when it ends.
-        var slowClock: SlowClock.Files?
+        /// The files that boot this run with a clock of its own; deleted when it ends.
+        var guestClock: GuestClock.Files?
     }
 
     private var run: Run?
@@ -209,8 +209,8 @@ actor DriverCore {
         if spec.disposable, savedState != nil {
             throw DriverError("disposable mode can't resume a hibernated state; discard it (delete \(SavedState.stateURL(instanceDir: spec.dir).path)) or turn disposable mode off")
         }
-        if spec.clockDivisor != 1, savedState != nil {
-            throw DriverError("a VM with a slow clock can't resume a hibernated state; discard it (delete \(SavedState.stateURL(instanceDir: spec.dir).path)) or set vmOpts.hanalima.clockDivisor to 1")
+        if !spec.clock.isTheMacs, savedState != nil {
+            throw DriverError("a VM with a clock of its own can't resume a hibernated state; discard it (delete \(SavedState.stateURL(instanceDir: spec.dir).path)) or give it the Mac's clock (vmOpts.hanalima.clockDivisor and clockStart)")
         }
         generation += 1
         bootFailure = nil
@@ -229,17 +229,20 @@ actor DriverCore {
                 // Clones from a disposable boot that crashed before the mode was turned off.
                 Disposable.removeLeftovers(instanceDir: spec.dir)
             }
-            if spec.clockDivisor != 1 {
-                guard FileManager.default.fileExists(atPath: spec.guestEFIURL.path) else {
-                    throw DriverError("a slow clock needs a VM that has booted once (\(spec.efiURL.path) is missing)")
+            if !spec.clock.isTheMacs {
+                if let start = spec.clock.start, start < .now {
+                    throw DriverError("vmOpts.hanalima.clockStart (\(GuestClock.text(start))) has passed; only a later date than the Mac's can be set")
                 }
-                spec.slowClock = try SlowClock.prepare(instanceDir: spec.dir, disk: spec.bootDiskURL, divisor: spec.clockDivisor) {
+                guard FileManager.default.fileExists(atPath: spec.guestEFIURL.path) else {
+                    throw DriverError("a clock of its own needs a VM that has booted once (\(spec.efiURL.path) is missing)")
+                }
+                spec.guestClock = try GuestClock.prepare(instanceDir: spec.dir, disk: spec.bootDiskURL, clock: spec.clock) {
                     _ = try VZEFIVariableStore(creatingVariableStoreAt: $0)
                 }
-                current.slowClock = spec.slowClock
-                log("slow clock: the guest's runs \(spec.clockDivisor) times slower than the Mac's")
+                current.guestClock = spec.guestClock
+                log("the guest's clock: \(spec.clock.divisor) times slower than the Mac's, from \(spec.clock.start.map { GuestClock.text($0) } ?? "the Mac's date")")
             } else {
-                SlowClock.removeLeftovers(instanceDir: spec.dir)
+                GuestClock.removeLeftovers(instanceDir: spec.dir)
             }
             try Data("\(ProcessInfo.processInfo.processIdentifier)".utf8).write(to: spec.pidURL)
             var handles: [FileHandle?] = [nil]
@@ -529,7 +532,7 @@ actor DriverCore {
     /// Asks the guest to power off; pulls the plug after `deadline`. Returns once it's stopped.
     /// A guest with a slow clock takes longer by it, but `limactl stop` waits no more than 190 s.
     func stop(deadline: TimeInterval = 90) async throws {
-        let deadline = min(deadline * Double(spec?.clockDivisor ?? 1), 180)
+        let deadline = min(deadline * Double(spec?.clock.divisor ?? 1), 180)
         // A start in progress: let it finish (or fail) first.
         let waited = Date()
         while busy, run == nil, Date().timeIntervalSince(waited) < 60 { try? await Task.sleep(for: .milliseconds(200)) }
@@ -629,7 +632,7 @@ actor DriverCore {
 
     private func guestStopped(generation: Int, error: Error?) async {
         guard let current = run, current.generation == generation else { return }
-        bootFailure = current.slowClock.flatMap(SlowClock.failure)
+        bootFailure = current.guestClock.flatMap(GuestClock.failure)
         // Lima's host agent hears that the guest is gone only once its SSH setup has returned.
         current.sshWait?.cancel()
         current.faultDisk?.finish()
@@ -659,7 +662,7 @@ actor DriverCore {
             for disk in run.lockedDisks { try? FileManager.default.removeItem(at: disk.lock) }
             if let usernet = run.usernet { Usernet.terminate(usernet) }
             if let working = run.working { Disposable.discard(working) }
-            if let slowClock = run.slowClock { SlowClock.discard(slowClock) }
+            if let guestClock = run.guestClock { GuestClock.discard(guestClock) }
             if let spec {
                 try? FileManager.default.removeItem(at: spec.pidURL)
                 try? FileManager.default.removeItem(at: spec.usernetPIDURL)
@@ -834,7 +837,7 @@ actor DriverCore {
         guard current.faultDisk == nil else { return .failure("a VM with a fault disk can't be hibernated") }
         guard current.board == nil else { return .failure("a VM with a virtual board can't be hibernated") }
         guard current.wireless == nil else { return .failure("a VM in a wireless network can't be hibernated") }
-        guard current.slowClock == nil else { return .failure("a VM with a slow clock can't be hibernated") }
+        guard current.guestClock == nil else { return .failure("a VM with a clock of its own can't be hibernated") }
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running || vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }

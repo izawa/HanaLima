@@ -98,7 +98,7 @@ public enum ToolCatalog {
             + "or run the map's reachability checks in running VMs (check: pings from inside; rows say k of n reached, "
             + "details in `inspect` checks), or copy one guest file to the Mac (fetch_file: the user picks the folder in the app "
             + "every time, also for VMs made through MCP; the Mac path isn't returned; no folders), "
-            + "or make the clock of stopped Ubuntu or Fedora VMs slower from their next start (set_clock; help topic clock), "
+            + "or give stopped Ubuntu or Fedora VMs a slower clock or a later date from their next start (set_clock; help topic clock), "
             + "as a job. For VMs not made through MCP the user must approve it in the HanaLima app first: tell them, then wait with `job`.",
         inputSchema: [
             "type": "object",
@@ -113,6 +113,7 @@ public enum ToolCatalog {
                 "outside": ["type": "string", "description": "check: an IPv4 address outside to ping too"],
                 "path": ["type": "string", "description": "fetch_file: the guest file, starting with / or ~/ (one VM in targets)"],
                 "clockDivisor": ["type": "integer", "enum": [1, 2, 4, 5, 10], "description": "set_clock: how many times slower than the Mac's; 1 = the same"],
+                "clockStart": ["type": "string", "description": "set_clock: a UTC date later than now that each start begins at, such as 2038-01-19T03:10:00Z; empty = the Mac's date"],
                 "wait": waitProperty,
             ],
             "required": ["key", "action"],

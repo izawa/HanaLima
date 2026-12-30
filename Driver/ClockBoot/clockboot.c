@@ -1,5 +1,5 @@
-// Boots a Linux guest with a slow clock (docs/36). The firmware starts this from a small disk
-// that the driver attaches. It builds a device tree from this boot's own ACPI tables, whose
+// Boots a Linux guest with a clock of its own (docs/36). The firmware starts this from a small disk
+// that the driver attaches. For a date, it sets the machine's clock. For a slow clock, it builds a device tree from this boot's own ACPI tables, whose
 // timer is said to run `divisor` times faster than it does, and starts the guest's boot loader.
 // Linux prefers the device tree to ACPI, and its timer frequency to the CPU's register.
 //
@@ -25,7 +25,7 @@ static Guid globalID = {0x8BE4DF61, 0x93CA, 0x11d2, {0xAA, 0x0D, 0, 0xE0, 0x98, 
 
 typedef struct { u64 header[3]; void *call[45]; } Services;
 enum { AllocatePool = 5, HandleProtocol = 16, InstallConfigurationTable = 21, LoadImage = 22, StartImage = 23, LocateHandleBuffer = 36 };
-enum { GetVariable = 6, SetVariable = 8, ResetSystem = 10 };
+enum { GetTime = 0, SetTime = 1, GetVariable = 6, SetVariable = 8, ResetSystem = 10 };
 typedef struct { Guid id; void *table; } Configuration;
 typedef struct {
     u64 header[3];
@@ -63,10 +63,10 @@ static int equal(const void *a, const void *b, u64 n) {
     return 1;
 }
 
-// Why it gave up; `SlowClock.reason(code:)` has the words.
+// Why it gave up; `GuestClock.reason(code:)` has the words.
 enum {
     NoSettings = 1, NoACPI, MissingTable, BadInterruptTable, IncompleteInterruptTable, NoPCIWindows, NoPowerButton,
-    BadTimer, NoPSCI, ClockTooFast, NoMemory, Refused, NoBootLoader,
+    BadTimer, NoPSCI, ClockTooFast, NoMemory, Refused, NoBootLoader, NoDate,
 };
 
 static void giveUp(u8 reason) {
@@ -85,7 +85,8 @@ static File *openRoot(Handle volume) {
 }
 
 // What the driver asks for: `ClockBootDisk.settings`.
-typedef struct { u32 divisor; u8 partition[16]; } Settings;
+// `start`: the date to begin at, in seconds since 1970, or 0.
+typedef struct { u32 divisor; u8 partition[16]; u32 start; } Settings;
 
 static int readSettings(Handle volume, Settings *settings) {
     File *root = openRoot(volume), *file;
@@ -151,20 +152,48 @@ static void startGuest(Handle me, const u8 *partition) {
     }
 }
 
+typedef struct { u16 year; u8 month, day, hour, minute, second, pad; u32 nanosecond; u16 zone; u8 daylight, pad2; } Time;
+
+// Days to a date by the usual arithmetic on 400-year eras, whose years begin in March.
+static void setDate(u32 start) {
+    static const u16 *const done = NAME("HanaLimaDate");
+    static Time time, now;
+    u8 one = 1;
+    u64 size = sizeof one;
+    // A guest that restarts goes on from where it was: the machine's clock has run on.
+    if (!RUNTIME(GetVariable, done, &ownID, 0, &size, &one)) return;
+    if (RUNTIME(GetTime, &time, 0)) giveUp(NoDate);  // for its time zone
+    u32 day = start / 86400 + 719468, era = day / 146097, inEra = day - era * 146097, second = start % 86400;
+    u32 year = (inEra - inEra / 1460 + inEra / 36524 - inEra / 146096) / 365;
+    u32 inYear = inEra - (365 * year + year / 4 - year / 100), month = (5 * inYear + 2) / 153;
+    time.day = inYear - (153 * month + 2) / 5 + 1;
+    time.month = month < 10 ? month + 3 : month - 9;
+    time.year = year + era * 400 + (time.month <= 2);
+    time.hour = second / 3600; time.minute = second / 60 % 60; time.second = second % 60;
+    time.nanosecond = 0;
+    if (RUNTIME(SetTime, &time) || RUNTIME(GetTime, &now, 0) || now.year != time.year || now.month != time.month
+        || RUNTIME(SetVariable, done, &ownID, 7, sizeof one, &one)) giveUp(NoDate);
+}
+
+static void slowDown(u32 divisor) {
+    u8 *rsdp = 0, *tree = 0;
+    for (u64 i = 0; i < efi->configurations; i++)
+        if (equal(&efi->configuration[i].id, &acpiID, 16)) rsdp = efi->configuration[i].table;
+    if (!rsdp) giveUp(NoACPI);
+    // ACPI reclaim memory: the kernel keeps it until it has read the tree.
+    if (BOOT(AllocatePool, 9, treeCapacity, &tree)) giveUp(NoMemory);
+    u8 reason = buildTree(tree, rsdp, divisor);
+    if (reason) giveUp(reason);
+    if (BOOT(InstallConfigurationTable, &deviceTreeID, tree)) giveUp(Refused);
+}
+
 u64 efi_main(Handle me, SystemTable *system) {
     efi = system;
     LoadedImage *own = 0;
     Settings settings;
     if (BOOT(HandleProtocol, me, &loadedImageID, &own) || !readSettings(own->device, &settings)) giveUp(NoSettings);
-    u8 *rsdp = 0, *tree = 0;
-    for (u64 i = 0; i < system->configurations; i++)
-        if (equal(&system->configuration[i].id, &acpiID, 16)) rsdp = system->configuration[i].table;
-    if (!rsdp) giveUp(NoACPI);
-    // ACPI reclaim memory: the kernel keeps it until it has read the tree.
-    if (BOOT(AllocatePool, 9, treeCapacity, &tree)) giveUp(NoMemory);
-    u8 reason = buildTree(tree, rsdp, settings.divisor);
-    if (reason) giveUp(reason);
-    if (BOOT(InstallConfigurationTable, &deviceTreeID, tree)) giveUp(Refused);
+    if (settings.start) setDate(settings.start);
+    if (settings.divisor > 1) slowDown(settings.divisor);
     // A guest that restarts comes back here, whatever its boot loader made of the boot order.
     u16 current;
     u64 size = sizeof current;

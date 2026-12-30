@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LimaKit
 
-@Suite struct SlowClockTests {
+@Suite struct GuestClockTests {
     /// An empty store as Virtualization makes it, up to what `EFIVariableStore` reads.
     private func emptyStore(size: Int = 0x4000) -> Data {
         var bytes = [UInt8](repeating: 0xFF, count: size + 0x48)
@@ -14,8 +14,21 @@ import Testing
     }
 
     @Test func onlyTheTriedDivisorsAreTaken() {
-        #expect(SlowClock.divisor(nil) == 1 && SlowClock.divisor(.int(1)) == 1 && SlowClock.divisor(.int(10)) == 10)
-        #expect(SlowClock.divisor(.int(3)) == nil && SlowClock.divisor(.int(0)) == nil && SlowClock.divisor(.string("2")) == nil)
+        #expect(GuestClock.divisor(nil) == 1 && GuestClock.divisor(.int(1)) == 1 && GuestClock.divisor(.int(10)) == 10)
+        #expect(GuestClock.divisor(.int(3)) == nil && GuestClock.divisor(.int(0)) == nil && GuestClock.divisor(.string("2")) == nil)
+    }
+
+    @Test func onlyDatesTheMachineCanHaveAreTaken() throws {
+        #expect(try GuestClock.start(nil) == nil && GuestClock.start(.string("")) == nil)
+        #expect(try GuestClock.start(.string("2038-01-19T03:10:00Z")) == GuestClock.before2038)
+        #expect(GuestClock.text(GuestClock.before2038) == "2038-01-19T03:10:00Z" && GuestClock.text(nil).isEmpty)
+        for value: JSONValue in [.string("2038"), .string("2100-01-01T00:00:00Z"), .string("1969-12-31T23:59:59Z"), .int(1), .null] {
+            #expect(throws: (any Error).self) { try GuestClock.start(value) }
+        }
+        let both = JSONValue.object(["clockDivisor": .int(2), "clockStart": .string("2038-01-19T03:10:00Z")])
+        #expect(GuestClock.setting(both) == .init(divisor: 2, start: GuestClock.before2038))
+        #expect(GuestClock.setting(nil)?.isTheMacs == true)
+        #expect(GuestClock.setting(.object(["clockStart": .int(0)])) == nil && GuestClock.setting(.object(["clockDivisor": .int(3)])) == nil)
     }
 
     @Test func variablesAreReadBack() throws {
@@ -60,7 +73,7 @@ import Testing
     }
 
     @Test func theBootEntryNamesThePartitionOnTheDisk() {
-        let image = [UInt8](ClockBootDisk.image(program: Data(count: 9), divisor: 2, partition: Data(count: 16)))
+        let image = [UInt8](ClockBootDisk.image(program: Data(count: 9), clock: .init(divisor: 2), partition: Data(count: 16)))
         let entry = [UInt8](ClockBootDisk.bootEntry), node = entry.firstRange(of: [4, 1, 42, 0])!.lowerBound
         #expect(entry[node + 24..<node + 28] == image[440..<444], "the disk's signature")
         #expect(entry[node + 8..<node + 12] == image[454..<458] && entry[node + 16..<node + 20] == image[458..<462], "start and size")
@@ -73,21 +86,21 @@ import Testing
         defer { try? FileManager.default.removeItem(at: dir) }
         let disk = dir.appending(path: "disk")
         try gptDisk().write(to: disk)
-        let old = try SlowClock.prepare(instanceDir: dir, disk: disk, divisor: 2) { try emptyStore().write(to: $0) }
-        #expect(SlowClock.failure(old) == nil)
-        let new = try SlowClock.prepare(instanceDir: dir, disk: disk, divisor: 10) { try emptyStore().write(to: $0) }
-        SlowClock.discard(old)
+        let old = try GuestClock.prepare(instanceDir: dir, disk: disk, clock: .init(divisor: 2)) { try emptyStore().write(to: $0) }
+        #expect(GuestClock.failure(old) == nil)
+        let new = try GuestClock.prepare(instanceDir: dir, disk: disk, clock: .init(divisor: 10)) { try emptyStore().write(to: $0) }
+        GuestClock.discard(old)
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).count == 3, "a later boot's files stay")
         var store = try EFIVariableStore(Data(contentsOf: new.store))
         try store.append("HanaLimaClock", vendor: EFIVariableStore.ownID, Data([7]))
         try store.data.write(to: new.store)
-        #expect(SlowClock.failure(new)?.contains("power button") == true)
-        SlowClock.removeLeftovers(instanceDir: dir)
+        #expect(GuestClock.failure(new)?.contains("power button") == true)
+        GuestClock.removeLeftovers(instanceDir: dir)
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == ["disk"])
         // A store of another format, a disk without a GPT: nothing is left behind.
-        #expect(throws: (any Error).self) { try SlowClock.prepare(instanceDir: dir, disk: disk, divisor: 2) { try Data(count: 9).write(to: $0) } }
+        #expect(throws: (any Error).self) { try GuestClock.prepare(instanceDir: dir, disk: disk, clock: .init(divisor: 2)) { try Data(count: 9).write(to: $0) } }
         try Data(count: 4096).write(to: disk)
-        #expect(throws: (any Error).self) { try SlowClock.prepare(instanceDir: dir, disk: disk, divisor: 2) { try emptyStore().write(to: $0) } }
+        #expect(throws: (any Error).self) { try GuestClock.prepare(instanceDir: dir, disk: disk, clock: .init(divisor: 2)) { try emptyStore().write(to: $0) } }
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == ["disk"])
     }
 
@@ -100,7 +113,7 @@ import Testing
         #expect(program.prefix(2) == Data("MZ".utf8))
         let image = dir.appending(path: "clock.img"), mount = dir.appending(path: "mnt")
         // Without its MBR: an EFI partition isn't mounted by itself.
-        try ClockBootDisk.image(program: program, divisor: 10, partition: Data(1...16)).dropFirst(64 * 512).write(to: image)
+        try ClockBootDisk.image(program: program, clock: .init(divisor: 10, start: GuestClock.before2038), partition: Data(1...16)).dropFirst(64 * 512).write(to: image)
         func hdiutil(_ arguments: [String]) throws -> Int32 {
             let process = Process()
             process.executableURL = URL(filePath: "/usr/bin/hdiutil")
@@ -113,7 +126,7 @@ import Testing
         try #require(try hdiutil(["attach", "-readonly", "-nobrowse", "-imagekey", "diskimage-class=CRawDiskImage", "-mountpoint", mount.path, image.path]) == 0)
         defer { _ = try? hdiutil(["detach", mount.path]) }
         #expect(try Data(contentsOf: mount.appending(path: "EFI/BOOT/BOOTAA64.EFI")) == program)
-        #expect(try Data(contentsOf: mount.appending(path: "CLOCK.BIN")) == Data([10, 0, 0, 0]) + Data(1...16))
+        #expect(try Data(contentsOf: mount.appending(path: "CLOCK.BIN")) == Data([10, 0, 0, 0]) + Data(1...16) + Data([0x08, 0xFF, 0xFF, 0x7F]))
     }
 
     @Test func theSettingIsWrittenAndTakenBack() throws {
@@ -127,6 +140,14 @@ import Testing
         var unset = slow
         unset.clockDivisor = nil
         #expect(normal.setExpressions(comparedTo: unset).isEmpty)
+
+        var later = unset
+        later.clockStart = GuestClock.text(GuestClock.before2038)
+        #expect(later.setExpressions(comparedTo: unset) == [".vmOpts.hanalima.clockStart = \"2038-01-19T03:10:00Z\""])
+        #expect(unset.setExpressions(comparedTo: later) == [".vmOpts.hanalima.clockStart = \"\""])
+        // Without quotes, as someone may write it by hand.
+        let yaml = try JSONValue.parseYAML("vmOpts:\n  hanalima:\n    clockStart: 2038-01-19T03:10:00Z\n")
+        #expect(InstanceConfig(raw: yaml, effective: yaml).clock?.start == GuestClock.before2038)
 
         // Not a number, and from `_config`: written over, with the rest of what is inherited kept.
         let inherited = InstanceConfig(raw: try JSONValue.parseYAML("vmType: hanalima\n"),

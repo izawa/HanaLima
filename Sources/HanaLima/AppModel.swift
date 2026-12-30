@@ -90,9 +90,9 @@ struct Operation: Sendable {
 
     /// HanaLima's driver ended the start because the guest had stopped.
     var guestStopped: Bool { log.contains { BootTrouble.driverEndedStart($0.displayText) != nil } }
-    /// Why the boot with a slow clock failed, in the driver's words.
-    var slowClockFailure: String? {
-        log.lazy.compactMap { BootTrouble.driverEndedStart($0.displayText) }.first { $0.hasPrefix(SlowClock.failurePrefix) }
+    /// Why the boot with a clock of its own failed, in the driver's words.
+    var guestClockFailure: String? {
+        log.lazy.compactMap { BootTrouble.driverEndedStart($0.displayText) }.first { $0.hasPrefix(GuestClock.failurePrefix) }
     }
 }
 
@@ -963,9 +963,9 @@ final class AppModel {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
                 return completion(false)
             }
-            if options?["clockDivisor"]?.intValue ?? 1 != 1,
+            if GuestClock.setting(options)?.isTheMacs != true,
                LimaInstance.leavesHanaLimaDriver(proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue) {
-                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: SlowClockLimit.switchDriver.reason)
+                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: GuestClockLimit.switchDriver.reason)
                 return completion(false)
             }
             if refusesLeavingDriver(name, vmType: proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue,
@@ -1085,7 +1085,7 @@ final class AppModel {
         } catch {
             let died = [.start, .restart].contains(kind)
                 && operations[name]?.guestStopped == true
-            let message = died ? [String(localized: "起動の途中で仮想マシンが止まりました。"), operations[name]?.slowClockFailure]
+            let message = died ? [String(localized: "起動の途中で仮想マシンが止まりました。"), operations[name]?.guestClockFailure]
                 .compactMap(\.self).joined(separator: "\n\n") : error.localizedDescription
             failure = message
             if endingBoots.contains(name), [.start, .restart].contains(kind) {
