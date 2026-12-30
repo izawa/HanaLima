@@ -127,5 +127,13 @@ import Testing
         var unset = slow
         unset.clockDivisor = nil
         #expect(normal.setExpressions(comparedTo: unset).isEmpty)
+
+        // Not a number, and from `_config`: written over, with the rest of what is inherited kept.
+        let inherited = InstanceConfig(raw: try JSONValue.parseYAML("vmType: hanalima\n"),
+                                       effective: try JSONValue.parseYAML("vmType: hanalima\nvmOpts:\n  hanalima:\n    usernet: false\n    clockDivisor: \"2\"\n"))
+        var repaired = inherited
+        repaired.clockDivisor = 1
+        let written = repaired.setExpressions(comparedTo: inherited)
+        #expect(written.count == 2 && written[0].contains("usernet") && written[1] == ".vmOpts.hanalima.clockDivisor = 1")
     }
 }

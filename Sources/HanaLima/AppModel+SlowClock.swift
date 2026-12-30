@@ -40,15 +40,13 @@ extension AppModel {
             let original = InstanceConfig(raw: try JSONValue.parseYAML(client.configYAML(of: instance)), effective: instance.config)
             var changed = original
             changed.clockDivisor = divisor
-            var expressions = changed.setExpressions(comparedTo: original)
-            // A value that isn't a number reads as none: no difference from 1, but it has to go.
-            if expressions.isEmpty { expressions = ["\(SlowClock.setExpression) = \(divisor)"] }
+            let expressions = changed.setExpressions(comparedTo: original)
             if let error = await perform(.edit, on: name, client.edit(name, set: expressions)) { return error }
         } catch {
             return error.localizedDescription
         }
         guard await refreshAndReadList() != nil else { return "saved, but Lima's list can't be read to check it" }
-        return self.instance(named: name).flatMap(Self.clockSetting) == divisor ? nil : "Lima still reports another speed; look at _config/override.yaml"
+        return self.instance(named: name).flatMap(Self.clockSetting) == divisor ? nil : "clockDivisor \(divisor) is saved in its lima.yaml, but Lima reports another speed: _config/override.yaml overrides it"
     }
 }
 

@@ -74,7 +74,8 @@ public struct InstanceConfig: Hashable, Sendable {
         usernet = driverOpts?["usernet"]?.boolValue
         disposable = driverOpts?["disposable"]?.boolValue
         clipboard = driverOpts?["clipboard"]?.boolValue
-        clockDivisor = driverOpts?["clockDivisor"]?.intValue
+        // 0 for what isn't a number, so that setting 1 writes over it.
+        clockDivisor = driverOpts?["clockDivisor"].map { $0.intValue ?? 0 }
         faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)
         board = driverOpts?["board"]
         wireless = driverOpts?["wireless"]

@@ -421,10 +421,10 @@
 - 28　文字列　時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only Ubuntu and Fedora virtual machines can have a slow clock.
 - 31　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
 
-## SlowClockLimit（Sources/HanaLima/AppModel+SlowClock.swift:56）
+## SlowClockLimit（Sources/HanaLima/AppModel+SlowClock.swift:54）
 
-- 61　文字列　時計を遅くした仮想マシンは休止できません。 ／ A virtual machine with a slow clock can’t hibernate.
-- 62　文字列　仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。 ／ To change the virtualization type, set Clock Speed back to “Same as the Mac”.
+- 59　文字列　時計を遅くした仮想マシンは休止できません。 ／ A virtual machine with a slow clock can’t hibernate.
+- 60　文字列　仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。 ／ To change the virtualization type, set Clock Speed back to “Same as the Mac”.
 
 ## AppModel（Sources/HanaLima/AppModel+Storage.swift:5）
 
@@ -757,10 +757,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:351）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:352）
 
-- 425　文字列　（パス未設定） ／ (no path)
-- 430　文字列　（空のスクリプト） ／ (empty script)
+- 426　文字列　（パス未設定） ／ (no path)
+- 431　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 

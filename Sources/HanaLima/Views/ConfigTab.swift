@@ -170,7 +170,7 @@ struct ConfigTab: View {
 
     /// As above, for the slow clock.
     private var slowClockBlocked: Bool {
-        guard mode == .form, let draft, (draft.clockDivisor ?? 1) != 1, (original?.clockDivisor ?? 1) == 1 else { return false }
+        guard mode == .form, let draft, (draft.clockDivisor ?? 1) != 1, !SlowClock.divisors.contains(original?.clockDivisor ?? 1) else { return false }
         return model.slowClockBlocker(instance.name) != nil
     }
 
@@ -256,7 +256,7 @@ private struct ConfigForm: View {
                     .disabled(isLocked)
                 ClipboardSection(config: $config, original: original, instance: instance)
                     .disabled(isLocked)
-                SlowClockSection(config: $config, wasSlow: (original.clockDivisor ?? 1) != 1, instance: instance)
+                SlowClockSection(config: $config, wasSlow: SlowClock.divisors.contains(original.clockDivisor ?? 1), instance: instance)
                     .disabled(isLocked)
             }
             if #available(macOS 27, *), instance.usesHanaLimaDriver {

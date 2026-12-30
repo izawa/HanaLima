@@ -235,7 +235,9 @@ struct InspectTool {
             if inst.faultDiskID != nil { lines.append("fault_disk\tyes (topic faults)") }
             lines.append("protected\t\(inst.protected == true)")
             if inst.usesHanaLimaDriver { lines.append("disposable\t\(model.isDisposable(name))") }
-            if model.clockDivisor(name) != 1 { lines.append("clock_divisor\t\(model.clockDivisor(name))") }
+            if inst.usesHanaLimaDriver, AppModel.clockSetting(inst) != 1 {
+                lines.append("clock_divisor\t\(AppModel.clockSetting(inst).map(String.init) ?? "invalid (it can't start)")")
+            }
             if let meta = model.metadata[name] {
                 lines.append("id\t\(meta.id.uuidString)")
                 if let template = meta.template { lines.append("template\t\(template)") }

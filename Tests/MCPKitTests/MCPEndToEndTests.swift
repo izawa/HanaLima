@@ -433,6 +433,19 @@ extension MCPEndToEndTests {
         try require(try run(limactl, ["delete", "--force", guest], timeout: 60).status == 0, "delete \(guest)")
         hasGuest = false
 
+        // The clock of a VM MCP made: it no longer fits its declaration while it is slow.
+        func operate(_ arguments: [String: Any]) throws {
+            let text = try client.wait(client.call("vm", arguments: arguments.merging(["key": UUID().uuidString, "targets": [vms[0]]]) { a, _ in a }).text, seconds: 180)
+            try require(try jobHeader(text).state == .succeeded && !text.contains("\tskipped\t"), text)
+        }
+        try operate(["action": "stop"])
+        try operate(["action": "set_clock", "clockDivisor": 2])
+        let slowed = try client.call("plan", arguments: ["spec": spec]).text
+        try require(slowed.contains("CONFLICT") && slowed.contains(vms[0]), slowed)
+        try operate(["action": "set_clock", "clockDivisor": 1])
+        let restored = try client.call("plan", arguments: ["spec": spec]).text
+        try require(restored.contains("\tready"), restored)
+
         func delete(_ arguments: [String: Any]) throws -> String {
             try client.wait(client.call("delete", arguments: arguments.merging(["key": UUID().uuidString]) { a, _ in a }).text, seconds: 180)
         }
@@ -803,6 +816,7 @@ extension MCPEndToEndTests {
         let recorded = ContinuousClock.now + .seconds(20)
         while !files.fileExists(atPath: record.path), ContinuousClock.now < recorded { Thread.sleep(forTimeInterval: 0.2) }
         // Until the app knows the guest's OS, it can't be slowed.
+        try require(try client.call("inspect", arguments: ["topics": ["help"], "query": "clock"]).text.contains("clockDivisor 2, 4, 5 or 10"), "help")
         let early = try operate("set_clock", ["clockDivisor": 4])
         try require(early.contains("skipped"), early)
         try expectDone(operate("start"))
