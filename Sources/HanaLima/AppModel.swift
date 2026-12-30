@@ -89,13 +89,10 @@ struct Operation: Sendable {
     var fraction: Double?
 
     /// HanaLima's driver ended the start because the guest had stopped.
-    var guestStopped: Bool { log.contains { $0.displayText.contains(BootTrouble.guestStopped) } }
+    var guestStopped: Bool { log.contains { BootTrouble.driverEndedStart($0.displayText) != nil } }
     /// Why the boot with a slow clock failed, in the driver's words.
     var slowClockFailure: String? {
-        for text in log.lazy.map(\.displayText) {
-            if let range = text.range(of: SlowClock.failurePrefix) { return String(text[range.lowerBound...].prefix { !"\"\\\n".contains($0) }) }
-        }
-        return nil
+        log.lazy.compactMap { BootTrouble.driverEndedStart($0.displayText) }.first { $0.hasPrefix(SlowClock.failurePrefix) }
     }
 }
 
@@ -561,7 +558,7 @@ final class AppModel {
         let listing = listingsBegun
         do {
             let list = try await client.list()
-            let freshBoots = await Self.readBoots(list)
+            let freshBoots = await Self.readBoots(list, last: boots)
             let vitals = await Self.readVitals(list, boots: freshBoots, dead: deadBoots)
             // A rename began meanwhile: this listing may have caught it halfway (it refreshes when done).
             guard generation == renameGeneration, renameTask == nil else { return nil }

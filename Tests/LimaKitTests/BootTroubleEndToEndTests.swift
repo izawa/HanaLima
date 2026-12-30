@@ -22,7 +22,7 @@ struct BootTroubleEndToEndTests {
             let killed = Date.now
             let text = try #require(await start)
             #expect(Date.now.timeIntervalSince(killed) < 15)
-            #expect(text.contains(BootTrouble.guestStopped))
+            #expect(text.split(separator: "\n").contains { BootTrouble.driverEndedStart(String($0)) != nil }, "\(text)")
         }
     }
 

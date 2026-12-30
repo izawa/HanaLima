@@ -17,12 +17,17 @@ public struct BootRecord: Equatable, Sendable {
     public let startedAt: Date
     public let phase: Phase
 
-    /// Nil if the VM was never started.
-    public init?(instanceDir: URL) {
+    /// Nil if the VM was never started. `last` is what was read before: a boot that is over isn't
+    /// read again, since a guest can make the log before "running" long.
+    public init?(instanceDir: URL, last: BootRecord? = nil) {
         guard let (handle, info) = BootLogs.openLog(instanceDir.appending(path: "ha.stdout.log")) else { return nil }
-        startedAt = Date(timeIntervalSince1970: Double(info.st_birthtimespec.tv_sec) + Double(info.st_birthtimespec.tv_nsec) / 1e9)
+        let startedAt = Date(timeIntervalSince1970: Double(info.st_birthtimespec.tv_sec) + Double(info.st_birthtimespec.tv_nsec) / 1e9)
+        if let last, last.startedAt == startedAt, last.isOver { self = last; return }
+        self.startedAt = startedAt
         phase = Self.phase { (try? handle.read(upToCount: 64 * 1024)) ?? nil }
     }
+
+    private var isOver: Bool { if case .booting = phase { false } else { true } }
 
     /// Reads up to the "running" event, however far down it is: missing it would leave NIC 0 on a
     /// VM that is to be isolated. What follows it (port forwards) isn't read.
@@ -59,7 +64,7 @@ struct LogLines: Sequence, IteratorProtocol {
             }
             if isAtEnd { return nil }
             // At the end, a last line without its newline is read too (half of one isn't JSON).
-            if let more = chunk(), !more.isEmpty { rest.append(more) } else { isAtEnd = true; rest.append(0x0A) }
+            if let more = chunk(), !more.isEmpty { rest = Data(rest) + more } else { isAtEnd = true; rest.append(0x0A) }
         }
     }
 }

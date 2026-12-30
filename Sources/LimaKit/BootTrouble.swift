@@ -14,6 +14,17 @@ public enum BootTrouble: Equatable, Sendable {
     /// it on to `limactl start`, which then fails at once.
     public static let guestStopped = "the guest stopped before SSH was ready"
 
+    /// What the driver said when it ended a start because the guest had stopped ("" if it knew no
+    /// reason), or nil if `line` of `limactl start` isn't that. Matched from its beginning: other
+    /// lines quote what the guest sent, which can be anything.
+    public static func driverEndedStart(_ line: String) -> String? {
+        guard line.contains(guestStopped) else { return nil }  // most lines: spares making the pattern
+        let setup = #"time="[^"]*" level=error msg="Failed to perform additional setup for SSH" error=""#
+        let pattern = #"^\[hostagent\] (?:"# + setup + #")?rpc error: code = \w+ desc = "# + guestStopped + #"(?:: ([^"\\\n]*))?"#
+        guard let match = try? Regex(pattern, as: (Substring, Substring?).self).firstMatch(in: line) else { return nil }
+        return match.output.1.map(String.init) ?? ""
+    }
+
     /// Whether Lima's vz logged that VZ ended the VM. The log is made anew at each start; the
     /// process is asked for too, so nothing is said to have ended that still runs.
     public static func vzDied(instanceDir: URL) -> Bool {

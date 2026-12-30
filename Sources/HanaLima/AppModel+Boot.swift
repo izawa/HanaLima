@@ -6,10 +6,10 @@ import LimaKit
 /// kept but what Lima's log says now, so a VM that gets ready later needs no correction.
 extension AppModel {
     /// Off the main actor: a boot that logs a lot is read through at every refresh until it is over.
-    nonisolated static func readBoots(_ list: [LimaInstance]) async -> [String: BootRecord] {
+    nonisolated static func readBoots(_ list: [LimaInstance], last: [String: BootRecord]) async -> [String: BootRecord] {
         await Task.detached {
             Dictionary(uniqueKeysWithValues: list.filter(\.isRunning).compactMap { vm in
-                BootRecord(instanceDir: vm.instanceDir).map { (vm.name, $0) }
+                BootRecord(instanceDir: vm.instanceDir, last: last[vm.name]).map { (vm.name, $0) }
             })
         }.value
     }

@@ -68,4 +68,29 @@ struct BootRecordTests {
         try FileManager.default.createSymbolicLink(at: log, withDestinationURL: dir.appending(path: "old"))
         #expect(BootRecord(instanceDir: dir) == nil)
     }
+
+    /// A guest can make the log before "running" long: it is read once.
+    @Test func aBootThatIsOverIsntReadAgain() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "bootrecord-\(UUID())")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let log = dir.appending(path: "ha.stdout.log")
+        func write(_ text: String) throws {  // into the same file
+            let handle = try FileHandle(forWritingTo: log)
+            try handle.truncate(atOffset: 0)
+            try handle.write(contentsOf: Data(text.utf8))
+        }
+        #expect(FileManager.default.createFile(atPath: log.path, contents: nil))
+        let booting = try #require(BootRecord(instanceDir: dir))
+        try write(event(#""running":true"#))
+        let over = try #require(BootRecord(instanceDir: dir, last: booting))
+        #expect(over.phase == .running)
+        try write("")
+        #expect(BootRecord(instanceDir: dir, last: over) == over)
+        #expect(BootRecord(instanceDir: dir)?.phase == .booting(nil))
+        // The next boot has a new file.
+        try FileManager.default.removeItem(at: log)
+        try Data().write(to: log)
+        #expect(BootRecord(instanceDir: dir, last: over)?.phase == .booting(nil))
+    }
 }
