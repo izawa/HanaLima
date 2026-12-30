@@ -137,6 +137,7 @@ public enum GuestClock {
             // Told by the boot script (`BootScripts.guestClock`).
             "the guest changed its date. Its systemd takes no date more than 15 years after it was made; otherwise something else in the guest set it",
             "a time service in the guest is still running",
+            "the guest started without the boot program",
         ]
         return reasons.indices.contains(code - 1) ? reasons[code - 1] : "error \(code)"
     }

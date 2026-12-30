@@ -69,7 +69,7 @@ enum BootScripts {
       systemctl poweroff --force
       exit 1
     }
-    \#(clock.divisor == 1 ? ":" : #"[ "$(tr -d '\0' 2>/dev/null </proc/device-tree/model)" = "\#(GuestClock.model)" ] || { echo "hanalima: the clock isn't slow" >&2; exit 1; }"#)
+    \#(clock.divisor == 1 ? ":" : #"[ "$(tr -d '\0' 2>/dev/null </proc/device-tree/model)" = "\#(GuestClock.model)" ] || fail 21 "the clock isn't slow""#)
     [ -d /run/systemd/system ] || { echo "hanalima: a clock of its own needs a guest with systemd" >&2; exit 1; }
     dropin=/run/systemd/system/lima-guestagent.service.d
     mkdir -p "$dropin"
@@ -87,9 +87,11 @@ enum BootScripts {
       fail 20 "a time service is still running"
     fi
     if [ -n "$start" ]; then
+      # In this order, so that a wait between them can't make a right date look wrong.
+      up=$(cut -d. -f1 /proc/uptime)
       now=$(date +%s)
-      machine=$(cat /sys/class/rtc/rtc0/since_epoch)
-      if [ "$now" -lt $((start + $(cut -d. -f1 /proc/uptime) - 5)) ] || [ "$now" -gt $((machine + 5)) ]; then
+      machine=$(cat /sys/class/rtc/rtc0/since_epoch || echo 0)
+      if [ "$now" -lt $((start + up - 5)) ] || [ "$now" -gt $((machine + 5)) ]; then
         fail 17 "the date is $(date -u), not from $(date -u -d "@$start") on"
       fi
     fi
