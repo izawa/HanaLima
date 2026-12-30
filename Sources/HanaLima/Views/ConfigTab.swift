@@ -427,7 +427,8 @@ private struct GuestClockSection: View {
                 Text(blocker).font(.caption).foregroundStyle(.secondary)
             } else {
                 if isSlow {
-                    Label("起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。", systemImage: "info.circle")
+                    Label(hasStart ? "起動と停止にも時間がかかります。"
+                          : "起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。", systemImage: "info.circle")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if hasStart {
