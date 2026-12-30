@@ -121,12 +121,16 @@ import Testing
         #expect(history.currentMemory(at: t0 + 60) == nil)
     }
 
+    @Test func aSlowClockSleepsLess() {
+        #expect(GuestMemory.script(clockDivisor: 2).contains("sleep 1.0 ||") && GuestMemory.script(clockDivisor: 10).contains("sleep 0.2 ||"))
+    }
+
     @Test func theScriptReadsThisMachinesKindOfFile() throws {
         // awk's part of the script, on a meminfo as Linux prints it.
         let file = FileManager.default.temporaryDirectory.appending(path: "hanalima-meminfo-\(UUID().uuidString)")
         try "MemTotal:         990404 kB\nMemFree:          700000 kB\nMemAvailable:     880120 kB\n".write(to: file, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: file) }
-        let script = GuestMemory.script.replacingOccurrences(of: "/proc/meminfo", with: file.path)
+        let script = GuestMemory.script().replacingOccurrences(of: "/proc/meminfo", with: file.path)
             .replacingOccurrences(of: "-lt \(GuestMemory.readingsPerRun)", with: "-lt 1")
             .replacingOccurrences(of: "sleep \(GuestMemory.interval)", with: "true")
         let process = Process()

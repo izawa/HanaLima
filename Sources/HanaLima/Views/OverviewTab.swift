@@ -63,6 +63,9 @@ struct OverviewTab: View {
                              : "次の起動は、今のディスクの複製で動きます。変更は停止で捨てます。")
                     }
                 }
+                if model.clockDivisor(instance.name) != 1 {
+                    LabeledContent("時計の速さ") { Text(AppModel.clockSpeedText(model.clockDivisor(instance.name))) }
+                }
                 AutostartToggle(name: instance.name, title: String(localized: "ログイン時に自動で起動"))
                 ProtectionToggle(name: instance.name, isOn: instance.protected == true)
             }

@@ -106,14 +106,15 @@ public enum GuestMemory {
 
     /// Prints a reading every `interval` seconds; exits when `/proc/meminfo` has no
     /// `MemAvailable` (not Linux) or when nobody reads the output any more.
-    public static let script = """
+    /// `clockDivisor`: how many times slower the guest's clock runs (`SlowClock`).
+    public static func script(clockDivisor: Int = 1) -> String { """
         i=0
         while [ $i -lt \(readingsPerRun) ]; do
           awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{ if (t == "" || a == "") exit 1; print "\(prefix)", t, a }' /proc/meminfo || exit 1
-          sleep \(interval) || exit 1
+          sleep \(clockDivisor == 1 ? "\(interval)" : "\(Double(interval) / Double(clockDivisor))") || exit 1
           i=$((i+1))
         done
-        """
+        """ }
 
     /// One line of the script's output (kB, as the kernel prints them).
     public static func reading(fromLine line: String) -> Reading? {

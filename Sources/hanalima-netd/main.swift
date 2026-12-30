@@ -1023,6 +1023,7 @@ if let guestSwitch {
             Thread.sleep(forTimeInterval: 1)
             guestSwitch.checkCaptureTime()
             guestSwitch.expireFaults()
+            guestSwitch.responder?.leases.changed()  // some may have run out
             registry.publish()
         }
     }

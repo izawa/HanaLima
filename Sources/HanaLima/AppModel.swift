@@ -90,6 +90,13 @@ struct Operation: Sendable {
 
     /// HanaLima's driver ended the start because the guest had stopped.
     var guestStopped: Bool { log.contains { $0.displayText.contains(BootTrouble.guestStopped) } }
+    /// Why the boot with a slow clock failed, in the driver's words.
+    var slowClockFailure: String? {
+        for text in log.lazy.map(\.displayText) {
+            if let range = text.range(of: SlowClock.failurePrefix) { return String(text[range.lowerBound...].prefix { !"\"\\\n".contains($0) }) }
+        }
+        return nil
+    }
 }
 
 /// What the sidebar can select.
@@ -959,6 +966,11 @@ final class AppModel {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: RadioLimit.switchDriver.reason)
                 return completion(false)
             }
+            if options?["clockDivisor"]?.intValue ?? 1 != 1,
+               LimaInstance.leavesHanaLimaDriver(proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue) {
+                alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: SlowClockLimit.switchDriver.reason)
+                return completion(false)
+            }
             if refusesLeavingDriver(name, vmType: proposed["vmType"]?.stringValue, replacing: current?["vmType"]?.stringValue,
                                     usernet: options?["usernet"]?.boolValue) {
                 alert = AlertMessage(title: String(localized: "\(name) の設定を保存できません"), message: Self.isolatedDriverReason(pending: isIsolationPending(name)))
@@ -1076,7 +1088,8 @@ final class AppModel {
         } catch {
             let died = [.start, .restart].contains(kind)
                 && operations[name]?.guestStopped == true
-            let message = died ? String(localized: "起動の途中で仮想マシンが止まりました。") : error.localizedDescription
+            let message = died ? [String(localized: "起動の途中で仮想マシンが止まりました。"), operations[name]?.slowClockFailure]
+                .compactMap(\.self).joined(separator: "\n\n") : error.localizedDescription
             failure = message
             if endingBoots.contains(name), [.start, .restart].contains(kind) {
                 failure = String(localized: "利用者が起動を中止しました。")

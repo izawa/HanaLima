@@ -317,15 +317,15 @@
 
 ## AppModel（Sources/HanaLima/AppModel+GroupRun.swift:46）
 
-- 149　文字列　見つかりません（削除されたか、作り直されました）。 ／ Not found (deleted, or made again).
-- 151　文字列　ほかの処理の最中です。 ／ Busy with another operation.
-- 154　文字列　すでに実行中です。 ／ Already running.
-- 157　文字列　すでに停止しています。 ／ Already stopped.
-- 160　文字列　計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。 ／ It became disposable after the plan was made. Check it, then stop this virtual machine on its own.
-- 170　文字列　見つかりません。 ／ Not found.
-- 178　文字列　計画のあとで、ほかのネットワークも削除されました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, another of its networks was deleted. Check, then start this virtual machine on its own.
-- 181　文字列　見つかりません（削除されたか、作り直されました）。 ／ Not found (deleted, or made again).
-- 185　文字列　計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, starting it would use socket_vmnet and HanaLima virtual networks together. Check, then start this virtual machine on its own.
+- 150　文字列　見つかりません（削除されたか、作り直されました）。 ／ Not found (deleted, or made again).
+- 152　文字列　ほかの処理の最中です。 ／ Busy with another operation.
+- 155　文字列　すでに実行中です。 ／ Already running.
+- 158　文字列　すでに停止しています。 ／ Already stopped.
+- 161　文字列　計画のあとで使い捨てになりました。確かめてから、この仮想マシンだけを停止してください。 ／ It became disposable after the plan was made. Check it, then stop this virtual machine on its own.
+- 171　文字列　見つかりません。 ／ Not found.
+- 179　文字列　計画のあとで、ほかのネットワークも削除されました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, another of its networks was deleted. Check, then start this virtual machine on its own.
+- 182　文字列　見つかりません（削除されたか、作り直されました）。 ／ Not found (deleted, or made again).
+- 186　文字列　計画のあとで、socket_vmnet と HanaLima の仮想ネットワークの同時使用になりました。確かめてから、この仮想マシンだけを起動してください。 ／ Since the plan was made, starting it would use socket_vmnet and HanaLima virtual networks together. Check, then start this virtual machine on its own.
 
 ## AppModel（Sources/HanaLima/AppModel+Groups.swift:8）
 
@@ -347,14 +347,14 @@
 
 - 14　文字列　実行中ではありません。 ／ Not running.
 - 15　文字列　休止できるのは、HanaLima のドライバーで動く仮想マシンだけです。 ／ Only virtual machines on HanaLima’s driver can hibernate.
-- 19　文字列　使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。 ／ A disposable virtual machine can’t hibernate (stopping it discards its changes).
-- 20　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
-- 21　文字列　処理中は休止できません。 ／ Can’t hibernate while an operation is in progress.
-- 55　文字列　… の休止に失敗しました ／ Couldn’t hibernate …
-- 67　文字列　保存を断られました。この Mac で初めて休止するときは、保存に使う鍵を作るため、Mac の画面のロックを解除しておく必要があります。ロックを解除してから、もう一度休止してください。 ／ Saving was refused. The first time you hibernate on this Mac, its screen must be unlocked so the key for the saved state can be made. Unlock the Mac and hibernate again.
-- 85　文字列　保存した状態を削除できませんでした ／ Couldn’t delete the saved state
-- 105　文字列　保存した状態から再開できませんでした。休止したあとに設定やディスクを変えた場合は、元に戻すと再開できることがあります。保存した状態を捨てて起動すると、休止したときのメモリの内容（動いていたプログラムなど）は失われます。 ／ The VM couldn’t resume from its saved state. If you changed its settings or disks after hibernating, changing them back may let it resume. If you discard the saved state and start, the memory at the time of hibernation (running programs and so on) is lost.
-- 113　文字列　休止したときのメモリの内容（動いていたプログラムなど）は失われます。ディスクはそのままで、次の起動は電源を切ったあとの起動と同じになります。 ／ The memory at the time of hibernation (running programs and so on) is lost. The disk stays as it is, and the next start is like a start after a power cut.
+- 20　文字列　使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。 ／ A disposable virtual machine can’t hibernate (stopping it discards its changes).
+- 21　文字列　起動の完了を待っています。 ／ Waiting for the start to finish.
+- 22　文字列　処理中は休止できません。 ／ Can’t hibernate while an operation is in progress.
+- 56　文字列　… の休止に失敗しました ／ Couldn’t hibernate …
+- 68　文字列　保存を断られました。この Mac で初めて休止するときは、保存に使う鍵を作るため、Mac の画面のロックを解除しておく必要があります。ロックを解除してから、もう一度休止してください。 ／ Saving was refused. The first time you hibernate on this Mac, its screen must be unlocked so the key for the saved state can be made. Unlock the Mac and hibernate again.
+- 86　文字列　保存した状態を削除できませんでした ／ Couldn’t delete the saved state
+- 106　文字列　保存した状態から再開できませんでした。休止したあとに設定やディスクを変えた場合は、元に戻すと再開できることがあります。保存した状態を捨てて起動すると、休止したときのメモリの内容（動いていたプログラムなど）は失われます。 ／ The VM couldn’t resume from its saved state. If you changed its settings or disks after hibernating, changing them back may let it resume. If you discard the saved state and start, the memory at the time of hibernation (running programs and so on) is lost.
+- 114　文字列　休止したときのメモリの内容（動いていたプログラムなど）は失われます。ディスクはそのままで、次の起動は電源を切ったあとの起動と同じになります。 ／ The memory at the time of hibernation (running programs and so on) is lost. The disk stays as it is, and the next start is like a start after a power cut.
 
 ## MapCheckBlock（Sources/HanaLima/AppModel+MapChecks.swift:55）
 
@@ -413,6 +413,18 @@
 - 55　文字列　名前が長すぎます。 ／ The name is too long.
 - 84　文字列　「…」を「…」に変更しましたが、残りの処理に失敗しました ／ Renamed “…” to “…”, but the rest failed
 - 90　文字列　「…」の名前を変更できませんでした ／ Couldn’t rename “…”
+
+## AppModel（Sources/HanaLima/AppModel+SlowClock.swift:5）
+
+- 13　文字列　… 倍 ／ …×
+- 20　文字列　一度起動して、最初の起動の準備が終わってから選んでください。 ／ Start the virtual machine once and let its first boot finish before you change this.
+- 23　文字列　時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。 ／ Only Ubuntu and Fedora virtual machines can have a slow clock.
+- 26　文字列　休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。 ／ This virtual machine is hibernated. Resume it or discard the saved state before you change this.
+
+## SlowClockLimit（Sources/HanaLima/AppModel+SlowClock.swift:33）
+
+- 38　文字列　時計を遅くした仮想マシンは休止できません。 ／ A virtual machine with a slow clock can’t hibernate.
+- 39　文字列　仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。 ／ To change the virtualization type, set Clock Speed back to “Same as the Mac”.
 
 ## AppModel（Sources/HanaLima/AppModel+Storage.swift:5）
 
@@ -525,42 +537,43 @@
 - 75　文字列　書き出し中 ／ Exporting
 - 76　文字列　読み込み中 ／ Importing
 
-## AppModel（Sources/HanaLima/AppModel.swift:121）
+## AppModel（Sources/HanaLima/AppModel.swift:128）
 
-- 515　文字列　一時停止中 ／ Paused
-- 516　文字列　休止中 ／ Hibernated
-- 517　文字列　起動処理中 ／ Booting
-- 518　文字列　作成中 ／ Creating
-- 687　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
-- 723　文字列　共有フォルダ: … ／ Shared folder: …
-- 724　文字列　NIC: …
-- 725　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
-- 726　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
-- 729　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
-- 730　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
-- 769　文字列　「…」を再起動できません ／ Can’t Restart “…”
-- 813　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
-- 814　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
-- 838　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
-- 844　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 854　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
-- 855　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
-- 865　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
-- 876　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
-- 877　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
-- 948　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 954　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 959　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 964　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 968　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
-- 976　文字列　ディスク「…」の作成 ／ Creating disk “…”
-- 981　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
-- 986　文字列　ディスク「…」の削除 ／ Deleting disk “…”
-- 997　文字列　…に失敗しました ／ … failed
-- 1039　文字列　処理中です。 ／ Busy.
-- 1079　文字列　起動の途中で仮想マシンが止まりました。 ／ The virtual machine stopped while it was starting.
-- 1082　文字列　利用者が起動を中止しました。 ／ The start was ended by the user.
-- 1089　文字列　… の…に失敗しました ／ …: … failed
+- 522　文字列　一時停止中 ／ Paused
+- 523　文字列　休止中 ／ Hibernated
+- 524　文字列　起動処理中 ／ Booting
+- 525　文字列　作成中 ／ Creating
+- 694　文字列　作成の準備ができませんでした ／ Couldn’t Prepare the Creation
+- 730　文字列　共有フォルダ: … ／ Shared folder: …
+- 731　文字列　NIC: …
+- 732　文字列　NIC 0（Mac の 127.0.0.1、LAN、インターネットに届きます） ／ NIC 0 (reaches the Mac’s 127.0.0.1, the LAN and the internet)
+- 733　文字列　設定を読めないので、確かめられません ／ its settings can’t be read, so this couldn’t be checked
+- 736　文字列　「…」は、選んだとおりに切り離されていません ／ “…” Isn’t as Isolated as You Chose
+- 737　文字列　作成画面で外したものが付いているので、起動しませんでした。 … Lima の共通設定（_config の default.yaml と override.yaml）を確かめ、設定タブで外してから起動してください。 ／ Things you left out when creating it are attached, so it wasn’t started. … Check Lima’s shared settings (default.yaml and override.yaml in _config), remove them in the Settings tab, then start it.
+- 776　文字列　「…」を再起動できません ／ Can’t Restart “…”
+- 820　文字列　スナップショット「…」を作成できませんでした ／ Couldn't create snapshot “…”
+- 821　文字列　limactl はエラーを返しませんでしたが、一覧に見つかりません。ログタブの「コマンド出力」を確認してください。 ／ limactl reported no error, but the snapshot isn't in the list. Check “Command Output” in the Log tab.
+- 845　文字列　HanaLima のドライバーで動く仮想マシンをログイン時に起動するには、HanaLima を「アプリケーション」フォルダに入れて開いてください。 ／ To start a virtual machine on HanaLima’s driver at login, move HanaLima to the Applications folder and open it.
+- 851　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 861　文字列　「…」の自動起動を有効にできませんでした ／ Couldn't turn on start at login for “…”
+- 862　文字列　「…」の自動起動を無効にできませんでした ／ Couldn't turn off start at login for “…”
+- 872　文字列　処理中は削除の禁止を切り替えられません。 ／ Deletion protection can’t be changed while an operation is in progress.
+- 883　文字列　「…」の削除を禁止できませんでした ／ Couldn’t prevent deleting “…”
+- 884　文字列　「…」の削除の禁止を外せませんでした ／ Couldn’t allow deleting “…”
+- 955　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 961　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 966　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 971　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 976　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 980　文字列　… の設定を保存できません ／ Can’t Save the Settings of …
+- 988　文字列　ディスク「…」の作成 ／ Creating disk “…”
+- 993　文字列　ディスク「…」のサイズ変更 ／ Resizing disk “…”
+- 998　文字列　ディスク「…」の削除 ／ Deleting disk “…”
+- 1009　文字列　…に失敗しました ／ … failed
+- 1051　文字列　処理中です。 ／ Busy.
+- 1091　文字列　起動の途中で仮想マシンが止まりました。 ／ The virtual machine stopped while it was starting.
+- 1095　文字列　利用者が起動を中止しました。 ／ The start was ended by the user.
+- 1102　文字列　… の…に失敗しました ／ …: … failed
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
@@ -744,10 +757,10 @@
 
 - 96　文字列　lima.yaml の外で定義したネットワークがあるため、名前を変更できません。 ／ Can’t rename: some networks are defined outside lima.yaml.
 
-## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:344）
+## ProvisionConfig（Sources/LimaKit/Models/InstanceConfig.swift:351）
 
-- 418　文字列　（パス未設定） ／ (no path)
-- 423　文字列　（空のスクリプト） ／ (empty script)
+- 425　文字列　（パス未設定） ／ (no path)
+- 430　文字列　（空のスクリプト） ／ (empty script)
 
 ## LimaTemplate（Sources/LimaKit/Models/LimaTemplate.swift:9）
 

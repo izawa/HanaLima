@@ -1,4 +1,5 @@
 import Foundation
+import LimaKit
 import NetworkKit
 
 /// Boot scripts the driver adds to Lima's cidata (`BootScripts` RPC; Lima runs `boot.Linux/*.sh`
@@ -9,6 +10,7 @@ enum BootScripts {
             "boot.Linux/35-hanalima-vsock-ssh.sh": dedent(vsockSSH),
             "boot.Linux/05-rosetta-volume.sh": dedent(rosettaVolume),
         ]
+        if let spec, spec.clockDivisor != 1 { scripts["boot.Linux/24-hanalima-slow-clock.sh"] = dedent(slowClock) }
         if let mac = spec?.wireless?.mac { scripts["boot.Linux/34-hanalima-wireless.sh"] = dedent(wirelessAddress(mac)) }
         return scripts
     }
@@ -43,6 +45,28 @@ enum BootScripts {
       [ "$up" = 0 ] || ip link set "$name" up
     done
     """# }
+
+    /// With a slow clock nothing in the guest may set the time by the Mac's or a server's. Before
+    /// Lima's 25-guestagent; all of it is in /run, so a boot at the Mac's speed has its time
+    /// services back. Lima's agent goes on trying every 10 s, and its host side logs that.
+    static let slowClock = #"""
+    #!/bin/sh
+    # HanaLima: keep the guest's clock slow (docs/36).
+    set -eu
+    [ "$(tr -d '\0' 2>/dev/null </proc/device-tree/model)" = "\#(SlowClock.model)" ] || { echo "hanalima: the clock isn't slow" >&2; exit 1; }
+    [ -d /run/systemd/system ] || { echo "hanalima: the slow clock needs a guest with systemd" >&2; exit 1; }
+    dropin=/run/systemd/system/lima-guestagent.service.d
+    mkdir -p "$dropin"
+    printf '[Service]\nCapabilityBoundingSet=~CAP_SYS_TIME\n' > "$dropin/50-hanalima-slow-clock.conf"
+    for service in chrony chronyd systemd-timesyncd ntpd ntpsec; do
+      systemctl mask --runtime --now "$service.service" 2>/dev/null || true
+    done
+    systemctl daemon-reload
+    systemctl try-restart lima-guestagent.service
+    if systemctl is-active --quiet chrony chronyd systemd-timesyncd ntpd ntpsec; then
+      echo "hanalima: a time service is still running" >&2; exit 1
+    fi
+    """#
 
     /// The scripts are written indented inside this file; the guest gets them flush left.
     static func dedent(_ text: String) -> String {

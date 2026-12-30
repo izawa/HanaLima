@@ -24,6 +24,9 @@ public struct InstanceConfig: Hashable, Sendable {
     /// `vmOpts.hanalima.clipboard`: HanaLima's driver only. true = share the Mac's clipboard
     /// with the guest's spice-vdagent (needs a display); nil/false = off.
     public var clipboard: Bool?
+    /// `vmOpts.hanalima.clockDivisor`: HanaLima's driver only. How many times slower than the
+    /// Mac's the guest's clock runs (`SlowClock`); nil/1 = as the Mac's.
+    public var clockDivisor: Int?
     public var faultDiskID: UUID?
     /// `vmOpts.hanalima.board` as it is, also when it isn't a UUID (`BoardSetup`).
     public var board: JSONValue?
@@ -71,6 +74,7 @@ public struct InstanceConfig: Hashable, Sendable {
         usernet = driverOpts?["usernet"]?.boolValue
         disposable = driverOpts?["disposable"]?.boolValue
         clipboard = driverOpts?["clipboard"]?.boolValue
+        clockDivisor = driverOpts?["clockDivisor"]?.intValue
         faultDiskID = FaultDiskImage.parseID(driverOpts?["faultDisk"]?.stringValue)
         board = driverOpts?["board"]
         wireless = driverOpts?["wireless"]
@@ -114,6 +118,9 @@ public struct InstanceConfig: Hashable, Sendable {
         }
         if (clipboard == true) != (original.clipboard == true) {
             exprs.append(".vmOpts.hanalima.clipboard = \(clipboard == true)")
+        }
+        if (clockDivisor ?? 1) != (original.clockDivisor ?? 1) {
+            exprs.append("\(SlowClock.setExpression) = \(clockDivisor ?? 1)")
         }
         if faultDiskID != original.faultDiskID {
             let key = ".vmOpts.hanalima.faultDisk"

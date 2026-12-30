@@ -69,13 +69,19 @@ public struct StallWatch: Sendable {
     public private(set) var isStalled = false
 
     private let tellsBootMenu: Bool
+    private let clockDivisor: Int
 
-    public init(tellsBootMenu: Bool) { self.tellsBootMenu = tellsBootMenu }
+    /// `clockDivisor`: the guest's clock runs that many times slower (`SlowClock`), and so do the
+    /// loops in which it only waits.
+    public init(tellsBootMenu: Bool, clockDivisor: Int = 1) {
+        self.tellsBootMenu = tellsBootMenu
+        self.clockDivisor = clockDivisor
+    }
 
     public mutating func add(_ sample: Sample?, at time: Date) {
         guard let sample, sample.cpus.count > 1, sample.cpus.dropFirst().allSatisfy({ $0 < Self.idleSeconds }),
               !tellsBootMenu || sample.process.diskRead >= Self.bootMenuBytes else {
-            return self = StallWatch(tellsBootMenu: tellsBootMenu)
+            return self = StallWatch(tellsBootMenu: tellsBootMenu, clockDivisor: clockDivisor)
         }
         guard let first, let last, sample.process.pid == first.sample.process.pid, sample.process.start == first.sample.process.start,
               time >= last.time, sample.process.diskRead <= first.sample.process.diskRead + Self.slackBytes else { return begin(sample, at: time) }
@@ -84,7 +90,7 @@ public struct StallWatch: Sendable {
         // Falls short too when the Mac slept or was too busy to run the guest.
         guard sample.cpus[0] - last.sample.cpus[0] >= 0.9 * elapsed else { return begin(sample, at: time) }
         self.last = (time, sample)
-        isStalled = time.timeIntervalSince(first.time) >= Self.lasting
+        isStalled = time.timeIntervalSince(first.time) >= Self.lasting * Double(clockDivisor)
     }
 
     private mutating func begin(_ sample: Sample, at time: Date) {

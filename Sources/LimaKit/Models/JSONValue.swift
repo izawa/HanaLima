@@ -28,7 +28,7 @@ public enum JSONValue: Hashable, Sendable {
     public var intValue: Int? {
         switch self {
         case .int(let i): i
-        case .double(let d) where d.rounded() == d: Int(d)
+        case .double(let d): Int(exactly: d)
         default: nil
         }
     }

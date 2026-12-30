@@ -37,7 +37,7 @@ struct PerformanceEndToEndTests {
         // The memory script: two readings, a few seconds apart, then the stream is dropped
         // and limactl must go away with it.
         var readings: [GuestMemory.Reading] = []
-        for try await line in client.runScript(in: vm, script: GuestMemory.script, asRoot: false) {
+        for try await line in client.runScript(in: vm, script: GuestMemory.script(), asRoot: false) {
             if case .stdout(let text) = line, let reading = GuestMemory.reading(fromLine: text) { readings.append(reading) }
             if readings.count == 2 { break }
         }

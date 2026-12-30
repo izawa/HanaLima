@@ -23,11 +23,13 @@ public struct GroupMemberFacts: Equatable, Sendable {
     public var faultDiskID: UUID?
     public var hasBoard: Bool
     public var hasRadio: Bool
+    public var hasSlowClock: Bool
 
     public init(name: String, id: UUID, running: Bool, busy: Bool, hibernated: Bool,
                 ready: Bool, hanaLimaDriver: Bool, memory: Int64, refusal: String?,
                 deletedNetworks: [String], networkConflict: String?, inOtherRun: Bool,
-                disposable: Bool = false, faultDiskID: UUID? = nil, hasBoard: Bool = false, hasRadio: Bool = false) {
+                disposable: Bool = false, faultDiskID: UUID? = nil, hasBoard: Bool = false, hasRadio: Bool = false,
+                hasSlowClock: Bool = false) {
         self.name = name
         self.id = id
         self.running = running
@@ -44,6 +46,7 @@ public struct GroupMemberFacts: Equatable, Sendable {
         self.faultDiskID = faultDiskID
         self.hasBoard = hasBoard
         self.hasRadio = hasRadio
+        self.hasSlowClock = hasSlowClock
     }
 }
 
@@ -52,7 +55,7 @@ public enum GroupConfirmation: String, Sendable, Hashable, CaseIterable {
 }
 
 public enum GroupSkipReason: Equatable, Sendable {
-    case alreadyRunning, alreadyStopped, hibernated, busy, notHanaLimaDriver, notReady, inOtherRun, disposable, faultDisk, board, radio
+    case alreadyRunning, alreadyStopped, hibernated, busy, notHanaLimaDriver, notReady, inOtherRun, disposable, faultDisk, board, radio, slowClock
     case refused(String)
     case deletedNetworksWhileHibernated
 }
@@ -125,6 +128,7 @@ public struct GroupPlan: Equatable, Sendable {
                 else if action == .hibernate && FaultDiskPolicy.hibernate.refused(with: member.faultDiskID) { reason = .faultDisk }
                 else if action == .hibernate && member.hasBoard { reason = .board }
                 else if action == .hibernate && member.hasRadio { reason = .radio }
+                else if action == .hibernate && member.hasSlowClock { reason = .slowClock }
                 else { reason = nil }
             }
             if let reason {

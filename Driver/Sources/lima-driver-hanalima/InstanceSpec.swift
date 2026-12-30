@@ -124,6 +124,11 @@ struct InstanceSpec: Sendable {
     /// `vmOpts.hanalima.disposable` (default false): boot on clones of `disk` and `vz-efi` and
     /// delete them when the VM stops (`Disposable`, docs/22 B).
     var disposable: Bool
+    /// `vmOpts.hanalima.clockDivisor` (default 1): the guest's clock runs that many times slower
+    /// than the Mac's (`SlowClock`, docs/36). A hosted boot always runs at the Mac's speed.
+    var clockDivisor = 1
+    /// This boot's files for a slow clock; set by Start before the VM is configured.
+    var slowClock: SlowClock.Files?
     /// `vmOpts.hanalima.clipboard` (default false): with a display, a SPICE agent port that
     /// shares the Mac's clipboard with the guest's spice-vdagent (docs/22 C).
     var clipboard: Bool
@@ -209,6 +214,14 @@ struct InstanceSpec: Sendable {
         let hanalimaOpts = (config["vmOpts"] as? [String: Any])?["hanalima"] as? [String: Any]
         usernet = hanalimaOpts?["usernet"] as? Bool ?? true
         disposable = try Self.strictBool(hanalimaOpts, "disposable")
+        if let value = hanalimaOpts?["clockDivisor"] {
+            // Not a YAML boolean, which is a number here.
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  number.doubleValue == Double(number.intValue), let divisor = SlowClock.divisor(.int(number.intValue)) else {
+                throw DriverError("hanalima: vmOpts.hanalima.clockDivisor must be 1, \(SlowClock.divisors.map(String.init).joined(separator: " or "))")
+            }
+            clockDivisor = divisor
+        }
         if let value = hanalimaOpts?["faultDisk"] {
             faultDisk = try FaultDisk(value, dir: self.dir)
         }
@@ -310,7 +323,8 @@ struct InstanceSpec: Sendable {
     var efiURL: URL { dir.appendingPathComponent("vz-efi") }
     /// What VZ boots from: the disposable clones, or `disk` and `vz-efi` themselves.
     var bootDiskURL: URL { working?.disk ?? diskURL }
-    var bootEFIURL: URL { working?.efi ?? efiURL }
+    var bootEFIURL: URL { slowClock?.store ?? guestEFIURL }
+    var guestEFIURL: URL { working?.efi ?? efiURL }
     var identifierURL: URL { dir.appendingPathComponent("vz-identifier") }
     var serialLogURL: URL { dir.appendingPathComponent(hosted?.serialLog ?? "serialv.log") }
     /// The console both ways (`SerialConsole`); Lima's QEMU driver uses the same name.

@@ -23,6 +23,15 @@ import Testing
         #expect(watch([sample([3, 0], readMB: 23.5), sample([8, 0], readMB: 23.5), sample([13, 0], readMB: 23.5)]) == [false, false, true])
     }
 
+    @Test func aSlowClockTakesLonger() {
+        var watch = StallWatch(tellsBootMenu: true, clockDivisor: 10)
+        let stalled = (0...20).map { i in
+            watch.add(sample([Double(i) * 5, 0], readMB: 23.5), at: t0 + Double(i) * 5)
+            return watch.isStalled
+        }
+        #expect(stalled.firstIndex(of: true) == 20)
+    }
+
     @Test func aBootMenuOrAGoodBootIsNot() {
         #expect(watch((0..<8).map { sample([Double($0) * 5, 0], readMB: 5.8) }).allSatisfy { !$0 })
         #expect(watch((0..<8).map { sample([Double($0) * 5, 0.4], readMB: 140) }).allSatisfy { !$0 })

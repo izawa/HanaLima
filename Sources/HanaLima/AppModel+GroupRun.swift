@@ -92,7 +92,8 @@ extension AppModel {
                 refusal: refusal,
                 deletedNetworks: deletedNetworkSockets(of: inst).map(Self.networkName(ofSocket:)),
                 networkConflict: conflict, inOtherRun: others.contains(id), disposable: isDisposable(name),
-                faultDiskID: inst.faultDiskID, hasBoard: inst.hasBoard, hasRadio: inst.wirelessOption != nil)
+                faultDiskID: inst.faultDiskID, hasBoard: inst.hasBoard, hasRadio: inst.wirelessOption != nil,
+                hasSlowClock: clockDivisor(name) != 1)
         }
     }
 

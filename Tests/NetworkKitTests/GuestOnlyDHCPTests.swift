@@ -584,6 +584,27 @@ import Testing
         #expect(rcode(expired) == 0 && expired[42 + 7] == 0)
     }
 
+    /// A VM whose clock is slow (docs/36) renews long after the lease has run out here.
+    @Test func aConnectedVMKeepsItsLeaseButNotTheClientsBehindIt() throws {
+        let clock = Clock()
+        let server = server(clock: clock)
+        server.connect(1, process: 100)
+        server.connect(2, process: 200)
+        let behind: [UInt8] = [0x02, 0, 0, 0, 0, 9]
+        try lease(server, mac: Self.first, name: "slow", port: 1)
+        try lease(server, mac: behind, name: "phone", port: 1)
+        try lease(server, mac: Self.second, name: "gone", port: 2)
+        server.disconnect(2)
+        let written = server.stateVersion
+        clock.advance(81)
+        #expect(server.stateVersion != written, "the helper writes the file again")
+        #expect(server.leases.map(\.name) == ["slow"])
+        #expect(server.leases.first?.expires == clock.read().addingTimeInterval(80))
+        server.disconnect(1)
+        clock.advance(81)
+        #expect(server.leases.isEmpty)
+    }
+
     private static func arp(target: [UInt8] = [192, 168, 233, 1]) -> [UInt8] {
         [UInt8](repeating: 255, count: 6) + first + [8, 6, 0, 1, 8, 0, 6, 4, 0, 1]
             + first + [192, 168, 233, 2] + [UInt8](repeating: 0, count: 6) + target

@@ -235,6 +235,7 @@ struct InspectTool {
             if inst.faultDiskID != nil { lines.append("fault_disk\tyes (topic faults)") }
             lines.append("protected\t\(inst.protected == true)")
             if inst.usesHanaLimaDriver { lines.append("disposable\t\(model.isDisposable(name))") }
+            if model.clockDivisor(name) != 1 { lines.append("clock_divisor\t\(model.clockDivisor(name))") }
             if let meta = model.metadata[name] {
                 lines.append("id\t\(meta.id.uuidString)")
                 if let template = meta.template { lines.append("template\t\(template)") }
@@ -555,7 +556,9 @@ struct InspectTool {
             ready, or when the user checks it in the app; a failed read keeps the last value). protected: Lima \
             refuses to delete it (only the user turns it off). disposable (HanaLima's driver only): every stop \
             discards what that boot wrote to the VM's disk and EFI store; writes to shared folders, USB devices \
-            or other machines stay.
+            or other machines stay. clock_divisor (only when not 1; HanaLima's driver only, set by the user in the app): the guest's clocks, timers \
+            and sleeps run that many times slower than the Mac's, so its CPU, disk and network look faster to it. Its date falls behind. Commands \
+            that wait take that much longer; the times of faults and captures are the Mac's.
             """,
             "isolation": """
             A VM without NIC 0 (usernet: false, vmType hanalima) reaches only the networks it is attached to; \

@@ -16,6 +16,7 @@ extension AppModel {
         if FaultDiskPolicy.hibernate.refused(with: instance.faultDiskID) { return FaultDiskPolicy.hibernate.reason }
         if instance.hasBoard { return BoardRefusal.hibernate.reason }
         if instance.wirelessOption != nil { return RadioLimit.hibernate.reason }
+        if clockDivisor(name) != 1 { return SlowClockLimit.hibernate.reason }
         if isDisposable(name) { return String(localized: "使い捨ての仮想マシンは休止できません（停止すると変更を捨てるため）。") }
         if !isReady(name) { return String(localized: "起動の完了を待っています。") }
         if isBusy(name) { return String(localized: "処理中は休止できません。") }
@@ -117,7 +118,7 @@ extension AppModel {
     private static func lastResumeFailure(instanceDir: URL) -> String? {
         guard let text = try? String(contentsOf: instanceDir.appending(path: "driver.stderr.log"), encoding: .utf8) else { return nil }
         guard let line = text.split(separator: "\n").last(where: {
-            $0.contains("can't resume the hibernated VM") || $0.contains("restoring the hibernated state failed")
+            $0.contains("can't resume the hibernated VM") || $0.contains("can't resume a hibernated state") || $0.contains("restoring the hibernated state failed")
                 || $0.contains("hibernated state has no readable record") || $0.contains("didn't resume")
         }) else { return nil }
         // "2026-…Z Start failed: can't resume …": the part after the time stamp.

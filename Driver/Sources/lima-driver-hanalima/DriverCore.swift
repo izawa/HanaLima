@@ -1,6 +1,7 @@
 import Foundation
 import LimaKit
 import NetworkKit
+import Virtualization
 
 /// The driver's state for one instance, behind Lima's RPCs (see DriverService): the config
 /// Lima sent, the usernet process, the VM, and the SSH forward on usernet.
@@ -53,10 +54,14 @@ actor DriverCore {
         var xhci = false
         /// Disposable mode's clones this boot runs on; deleted when it ends.
         var working: Disposable.WorkingFiles?
+        /// The files that boot this run with a slow clock; deleted when it ends.
+        var slowClock: SlowClock.Files?
     }
 
     private var run: Run?
     private var generation = 0
+    /// Why the last run's guest never booted, if its boot program said.
+    private var bootFailure: String?
     /// A start or a teardown in progress (they suspend); no other start or stop meanwhile.
     private var busy = false
 
@@ -204,7 +209,11 @@ actor DriverCore {
         if spec.disposable, savedState != nil {
             throw DriverError("disposable mode can't resume a hibernated state; discard it (delete \(SavedState.stateURL(instanceDir: spec.dir).path)) or turn disposable mode off")
         }
+        if spec.clockDivisor != 1, savedState != nil {
+            throw DriverError("a VM with a slow clock can't resume a hibernated state; discard it (delete \(SavedState.stateURL(instanceDir: spec.dir).path)) or set vmOpts.hanalima.clockDivisor to 1")
+        }
         generation += 1
+        bootFailure = nil
         var current = Run(generation: generation)
         // Every VM of this driver gets the controller on macOS 27, so choosing another USB target
         // doesn't change what VZ sees; a restore needs what the state was saved with.
@@ -219,6 +228,18 @@ actor DriverCore {
             } else {
                 // Clones from a disposable boot that crashed before the mode was turned off.
                 Disposable.removeLeftovers(instanceDir: spec.dir)
+            }
+            if spec.clockDivisor != 1 {
+                guard FileManager.default.fileExists(atPath: spec.guestEFIURL.path) else {
+                    throw DriverError("a slow clock needs a VM that has booted once (\(spec.efiURL.path) is missing)")
+                }
+                spec.slowClock = try SlowClock.prepare(instanceDir: spec.dir, disk: spec.bootDiskURL, divisor: spec.clockDivisor) {
+                    _ = try VZEFIVariableStore(creatingVariableStoreAt: $0)
+                }
+                current.slowClock = spec.slowClock
+                log("slow clock: the guest's runs \(spec.clockDivisor) times slower than the Mac's")
+            } else {
+                SlowClock.removeLeftovers(instanceDir: spec.dir)
             }
             try Data("\(ProcessInfo.processInfo.processIdentifier)".utf8).write(to: spec.pidURL)
             var handles: [FileHandle?] = [nil]
@@ -365,7 +386,9 @@ actor DriverCore {
     /// guest's port 22, once the guest has an address, and wait for sshd to answer.
     func waitForSSH() async throws {
         let spec = try requireSpec()
-        guard let gen = run?.generation, let vm = run?.machine else { throw DriverError("not started") }
+        guard let gen = run?.generation, let vm = run?.machine else {
+            throw bootFailure == nil ? DriverError("not started") : guestStoppedError()
+        }
         guard spec.sshLocalPort != 0 else { run?.sshSetUp = true; return }
         // Cancelled by Stop (a probe would otherwise keep going until its timeout).
         let task = Task { try await self.setUpSSH(spec: spec, vm: vm, generation: gen) }
@@ -374,14 +397,18 @@ actor DriverCore {
         do {
             try await task.value
         } catch {
-            guard run?.generation == gen else { throw DriverError(BootTrouble.guestStopped) }
+            guard run?.generation == gen else { throw guestStoppedError() }
             throw error
         }
-        guard run?.generation == gen else { throw DriverError(BootTrouble.guestStopped) }
+        guard run?.generation == gen else { throw guestStoppedError() }
         run?.sshSetUp = true
         if run?.restored == true {
             Task.detached { await Self.handOverInstanceID(spec: spec) }
         }
+    }
+
+    private func guestStoppedError() -> DriverError {
+        DriverError([BootTrouble.guestStopped, bootFailure].compactMap(\.self).joined(separator: ": "))
     }
 
     /// SSH over vsock (stage 4): a guest with systemd 256+ has sshd on vsock port 22 from early
@@ -600,12 +627,14 @@ actor DriverCore {
 
     private func guestStopped(generation: Int, error: Error?) async {
         guard let current = run, current.generation == generation else { return }
+        bootFailure = current.slowClock.flatMap(SlowClock.failure)
         // Lima's host agent hears that the guest is gone only once its SSH setup has returned.
         current.sshWait?.cancel()
         current.faultDisk?.finish()
         run = nil
         busy = true
         await current.machine?.closeUSB()
+        if let bootFailure { log(bootFailure) }
         log(error.map { "guest stopped with error: \($0)" } ?? "guest stopped")
         await tearDown(current)
         busy = false
@@ -628,6 +657,7 @@ actor DriverCore {
             for disk in run.lockedDisks { try? FileManager.default.removeItem(at: disk.lock) }
             if let usernet = run.usernet { Usernet.terminate(usernet) }
             if let working = run.working { Disposable.discard(working) }
+            if let slowClock = run.slowClock { SlowClock.discard(slowClock) }
             if let spec {
                 try? FileManager.default.removeItem(at: spec.pidURL)
                 try? FileManager.default.removeItem(at: spec.usernetPIDURL)
@@ -802,6 +832,7 @@ actor DriverCore {
         guard current.faultDisk == nil else { return .failure("a VM with a fault disk can't be hibernated") }
         guard current.board == nil else { return .failure("a VM with a virtual board can't be hibernated") }
         guard current.wireless == nil else { return .failure("a VM in a wireless network can't be hibernated") }
+        guard current.slowClock == nil else { return .failure("a VM with a slow clock can't be hibernated") }
         guard !busy, !current.stopping else { return .failure("the VM is starting or stopping") }
         guard current.sshSetUp else { return .failure("the VM is still booting") }
         guard vm.state == .running || vm.state == .paused else { return .failure("the VM is \(vm.stateName)") }

@@ -38,6 +38,10 @@ scripts/make-ui-map.py --check \
 scripts/build-firmware.sh --check \
     || { echo "✗ 同梱するファームウェアを確かめられませんでした（理由は上の表示）。古いときは scripts/build-firmware.sh --update で作り直してコミットしてください。" >&2; exit 1; }
 
+# So must the program that boots a guest with a slow clock (docs/36). Needs an LLD.
+scripts/build-clockboot.sh --check \
+    || { echo "✗ 時計を遅くするプログラムを確かめられませんでした（理由は上の表示）。古いときは scripts/build-clockboot.sh で作り直し、E2E で確かめてからコミットしてください。" >&2; exit 1; }
+
 # The driver's provisioning profile (docs/19): without it the release couldn't pass USB
 # accessories to VMs. It lives outside the repository.
 DRIVER_PROFILE="${HANALIMA_DRIVER_PROFILE:-$HOME/Library/Developer/HanaLima/HanaLima_Driver_Developer_ID.provisionprofile}"

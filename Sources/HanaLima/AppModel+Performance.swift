@@ -68,7 +68,7 @@ extension AppModel {
     /// One run of the memory script; true when it printed all its readings and ended by itself.
     private func readGuestMemory(_ name: String, client: LimaClient) async -> Bool {
         let run = MemoryRun()
-        let stream = client.runScript(in: name, script: GuestMemory.script, asRoot: false, background: true)
+        let stream = client.runScript(in: name, script: GuestMemory.script(clockDivisor: clockDivisor(name)), asRoot: false, background: true)
         let reader = Task {
             do {
                 for try await line in stream {

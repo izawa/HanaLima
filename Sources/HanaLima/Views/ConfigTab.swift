@@ -129,7 +129,7 @@ struct ConfigTab: View {
             Button("保存") { save() }
                 .keyboardShortcut("s")
                 .buttonStyle(.borderedProminent)
-                .disabled(!isDirty || isLocked || disposableBlocked)
+                .disabled(!isDirty || isLocked || disposableBlocked || slowClockBlocked)
         }
         .padding(12)
     }
@@ -166,6 +166,12 @@ struct ConfigTab: View {
     private var disposableBlocked: Bool {
         guard mode == .form, let draft, draft.disposable == true, original?.disposable != true else { return false }
         return model.disposableBlocker(instance.name, config: draft) != nil
+    }
+
+    /// As above, for the slow clock.
+    private var slowClockBlocked: Bool {
+        guard mode == .form, let draft, (draft.clockDivisor ?? 1) != 1, (original?.clockDivisor ?? 1) == 1 else { return false }
+        return model.slowClockBlocker(instance.name) != nil
     }
 
     private func revert() {
@@ -250,6 +256,8 @@ private struct ConfigForm: View {
                     .disabled(isLocked)
                 ClipboardSection(config: $config, original: original, instance: instance)
                     .disabled(isLocked)
+                SlowClockSection(config: $config, wasSlow: (original.clockDivisor ?? 1) != 1, instance: instance)
+                    .disabled(isLocked)
             }
             if #available(macOS 27, *), instance.usesHanaLimaDriver {
                 FaultDiskSection(instance: instance, detached: detachedFaultDisks, isDirty: config != original)
@@ -305,6 +313,7 @@ private struct HardwareSection: View {
                 let reasons = [FaultDiskPolicy.switchDriver.refused(with: original.faultDiskID) ? FaultDiskPolicy.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.board != nil ? BoardRefusal.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && original.wireless != nil ? RadioLimit.switchDriver.reason : nil,
+                               (config.clockDivisor ?? 1) != 1 ? SlowClockLimit.switchDriver.reason : nil,
                                original.vmType?.lowercased() == "hanalima" && (original.usernet == false || config.usernet == false || isolationPending) ? AppModel.isolatedDriverReason(pending: isolationPending) : nil].compactMap(\.self)
                 Picker("仮想化方式", selection: Binding(get: { config.vmType?.lowercased() ?? "vz" },
                                                    set: {
@@ -366,6 +375,36 @@ private struct DisposableSection: View {
             Button("使い捨てにする") { config.disposable = true }
         } message: {
             Text("停止と再起動のたびに、ゲストで変えた起動ディスクと EFI の内容を捨てます。残したいファイルは、止める前に Mac へ取り出してください。\n\n止めても残るもの: 書き込みを許した共有フォルダへの書き込み、VM に渡した USB 機器への書き込み、Mac へ取り出したファイル、ネットワークの先に送ったもの。\n\n使い捨ての仮想マシンでは、休止、救出起動、スナップショットを戻す操作、ディスクの移動は使えません。変更を残したい回は、起動する前にオフにします。\n\n設定を保存すると有効になります。")
+        }
+    }
+}
+
+/// A guest whose clock runs slower than the Mac's (docs/36).
+private struct SlowClockSection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var config: InstanceConfig
+    /// Saved as slow: then nothing rules it out.
+    let wasSlow: Bool
+    let instance: LimaInstance
+
+    var body: some View {
+        let isSlow = (config.clockDivisor ?? 1) != 1
+        let blocker = wasSlow ? nil : model.slowClockBlocker(instance.name)
+        Section {
+            Picker(selection: Binding(get: { config.clockDivisor ?? 1 }, set: { config.clockDivisor = $0 })) {
+                Text("Mac と同じ").tag(1)
+                ForEach(SlowClock.divisors, id: \.self) { Text(AppModel.clockSpeedText($0)).tag($0) }
+            } label: {
+                Text("時計の速さ")
+                Text("ゲストの時計だけを遅くします。計算やディスク、ネットワークの速さは変わらないので、ゲストからは速く見えます。")
+            }
+            .disabled(blocker != nil && !isSlow)
+            if let blocker {
+                Text(blocker).font(.caption).foregroundStyle(.secondary)
+            } else if isSlow {
+                Label("起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。", systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

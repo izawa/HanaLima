@@ -141,7 +141,7 @@ extension AppModel {
             guard let boot = boots[name] else { continue }
             var watch = stallWatches[name].flatMap { $0.startedAt == boot.startedAt ? $0 : nil }
                 ?? BootWatch(startedAt: boot.startedAt, resumed: isHibernated(name),
-                             stall: StallWatch(tellsBootMenu: list.first { $0.name == name }?.usesHanaLimaDriver == true))
+                             stall: StallWatch(tellsBootMenu: list.first { $0.name == name }?.usesHanaLimaDriver == true, clockDivisor: clockDivisor(name)))
             switch now {
             case .died: troubles[name] = .died
             case .sample(let sample):

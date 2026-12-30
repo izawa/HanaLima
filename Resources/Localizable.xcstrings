@@ -1160,6 +1160,22 @@
         }
       }
     },
+    "%@ 倍": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 倍"
+          }
+        }
+      }
+    },
     "%@ 固定": {
       "localizations": {
         "en": {
@@ -1259,16 +1275,16 @@
     },
     "%@、測定時間の設定 %lld": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@、測定時間の設定 %2$lld"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, integration time set to %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@、測定時間の設定 %2$lld"
           }
         }
       }
@@ -2054,32 +2070,32 @@
     },
     "%lld バイトをまとめて書く": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld バイトをまとめて書く"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Write %lld bytes at once"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld バイトをまとめて書く"
           }
         }
       }
     },
     "%lld バイト読む": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld バイト読む"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Read %lld bytes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld バイト読む"
           }
         }
       }
@@ -5618,6 +5634,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac と共有しているフォルダが関わるので、ここでは扱いません。共有フォルダの中身は Finder で直接コピーしてください。"
+          }
+        }
+      }
+    },
+    "Mac と同じ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac と同じ"
           }
         }
       }
@@ -10116,16 +10148,16 @@
     },
     "この HanaLima で使えるのは 1（レジスター）と 2（命令）です。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この HanaLima で使えるのは 1（レジスター）と 2（命令）です。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This HanaLima only takes 1 (registers) and 2 (commands)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この HanaLima で使えるのは 1（レジスター）と 2（命令）です。"
           }
         }
       }
@@ -11046,16 +11078,16 @@
     },
     "この命令には使えないか、必要な値がありません。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この命令には使えないか、必要な値がありません。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It can’t be used with this command, or a value the command needs is missing or not allowed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この命令には使えないか、必要な値がありません。"
           }
         }
       }
@@ -12651,16 +12683,16 @@
     },
     "まだ測定していません": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まだ測定していません"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing measured yet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ測定していません"
           }
         }
       }
@@ -14456,6 +14488,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ゲストの操作"
+          }
+        }
+      }
+    },
+    "ゲストの時計だけを遅くします。計算やディスク、ネットワークの速さは変わらないので、ゲストからは速く見えます。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slows down only the guest’s clock. Its CPU, disk and network run as fast as before, so they look faster from inside the guest."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲストの時計だけを遅くします。計算やディスク、ネットワークの速さは変わらないので、ゲストからは速く見えます。"
           }
         }
       }
@@ -20020,6 +20068,22 @@
         }
       }
     },
+    "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。"
+          }
+        }
+      }
+    },
     "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。": {
       "extractionState": "stale",
       "localizations": {
@@ -20038,6 +20102,7 @@
       }
     },
     "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -20049,22 +20114,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "レジスターと測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。"
-          }
-        }
-      }
-    },
-    "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。"
           }
         }
       }
@@ -20274,6 +20323,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "一度起動して、最初の起動の準備が終わってからオンにしてください。"
+          }
+        }
+      }
+    },
+    "一度起動して、最初の起動の準備が終わってから選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the virtual machine once and let its first boot finish before you change this."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度起動して、最初の起動の準備が終わってから選んでください。"
           }
         }
       }
@@ -22314,6 +22379,22 @@
         }
       }
     },
+    "仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To change the virtualization type, set Clock Speed back to “Same as the Mac”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想化方式を変更するには、時計の速さを「Mac と同じ」に戻してください。"
+          }
+        }
+      }
+    },
     "仮想化方式を変更するには、無線 LAN から外してください。": {
       "localizations": {
         "en": {
@@ -22486,6 +22567,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "休止の状態が残っています。再開するか、保存した状態を捨ててからオンにしてください。"
+          }
+        }
+      }
+    },
+    "休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This virtual machine is hibernated. Resume it or discard the saved state before you change this."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休止の状態が残っています。再開するか、保存した状態を捨ててから選んでください。"
           }
         }
       }
@@ -26998,16 +27095,16 @@
     },
     "命令 %@ を送る": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "命令 %@ を送る"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Send the command %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "命令 %@ を送る"
           }
         }
       }
@@ -28218,16 +28315,16 @@
     },
     "定義に無い命令 %@": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "定義に無い命令 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Undefined command %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定義に無い命令 %@"
           }
         }
       }
@@ -28954,16 +29051,16 @@
     },
     "応答の %lld バイト目%@": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "応答の %1$lld バイト目%2$@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Byte %1$lld of the response%2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "応答の %1$lld バイト目%2$@"
           }
         }
       }
@@ -30331,6 +30428,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。"
+          }
+        }
+      }
+    },
+    "時計の速さ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clock Speed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計の速さ"
+          }
+        }
+      }
+    },
+    "時計を遅くした仮想マシンは休止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine with a slow clock can’t hibernate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計を遅くした仮想マシンは休止できません。"
+          }
+        }
+      }
+    },
+    "時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only Ubuntu and Fedora virtual machines can have a slow clock."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計を遅くできるのは、Ubuntu と Fedora の仮想マシンだけです。"
           }
         }
       }
@@ -32284,32 +32429,32 @@
     },
     "測定が終わる前に読みました": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "測定が終わる前に読みました"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Read before the measurement was finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定が終わる前に読みました"
           }
         }
       }
     },
     "測定が終わる前に読みました（前の値 %@）": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "測定が終わる前に読みました（前の値 %@）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Read before the measurement was finished (earlier value: %@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定が終わる前に読みました（前の値 %@）"
           }
         }
       }
@@ -32348,16 +32493,16 @@
     },
     "測定時間の設定 %lld は範囲の外です": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "測定時間の設定 %lld は範囲の外です"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The integration time setting %lld is out of range"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測定時間の設定 %lld は範囲の外です"
           }
         }
       }
@@ -36176,16 +36321,16 @@
     },
     "読めるのは %lld バイトだけです": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "読めるのは %lld バイトだけです"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Only %lld bytes can be read"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読めるのは %lld バイトだけです"
           }
         }
       }
@@ -36517,6 +36662,22 @@
           "stringUnit": {
             "state": "new",
             "value": "起動する仮想マシンのメモリの合計は %1$@ です（実行中の仮想マシンは %2$@、この Mac の物理メモリは %3$@）。"
+          }
+        }
+      }
+    },
+    "起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting and stopping take longer too. Time synchronization is off, so the guest’s date falls behind the Mac’s. HTTPS certificate checks can fail because of the wrong date."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動と停止にも時間がかかります。時刻合わせは止まり、ゲストの日時は Mac より遅れていきます。日時のずれで、HTTPS の証明書の確認に失敗することがあります。"
           }
         }
       }

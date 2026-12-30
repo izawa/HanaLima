@@ -59,7 +59,13 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     private var aliases: [String: String]
     /// Bumped on every change to the leases (grant, release, decline, expiry), so the caller
     /// knows when the lease file needs rewriting; ARP and ignored frames don't touch it.
-    public private(set) var stateVersion = 0
+    public var stateVersion: Int {
+        lock.withLock {
+            expire(at: now())
+            return changes
+        }
+    }
+    private var changes = 0
 
     static let offerTime: TimeInterval = 60
     static let declineTime: TimeInterval = 600
@@ -215,19 +221,19 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             lease.expires = time.addingTimeInterval(Double(leaseSeconds))
             lease.holder = holder(on: port)
             active[mac] = lease
-            stateVersion += 1
+            changes += 1
             return (5, candidate)
         case 4:
             if let requested, active[mac]?.ip == requested {
                 // Not a reserved one: nobody else gets it, and its client must be able to come back.
                 if reservations[mac] == nil { declined[requested] = (time.addingTimeInterval(Self.declineTime), port) }
                 active.removeValue(forKey: mac)
-                stateVersion += 1
+                changes += 1
             }
         case 7:
             if reservations[mac] == nil, let requested, active[mac]?.ip == requested {
                 active.removeValue(forKey: mac)
-                stateVersion += 1
+                changes += 1
             }
         case 8: return (5, nil)
         default: break
@@ -252,7 +258,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
         for (other, value) in active where value.holder == lease.holder && (other == mac || !isConnected(value)) {
             active[other]?.holder = holder
         }
-        stateVersion += 1
+        changes += 1
     }
 
     /// The first label of a hostname, if DNS may answer it; else "". Not those that clients look up
@@ -292,7 +298,7 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
             if let old = lease.holder { holders[old] = holder }
             active[mac] = Lease(ip: ip, name: Self.dnsLabel(lease.name), expires: min(expires, time.addingTimeInterval(Double(leaseSeconds))),
                                 isBound: true, holder: holder, named: lastNamed)
-            stateVersion += 1
+            changes += 1
         }
     }
 
@@ -325,11 +331,21 @@ public final class GuestOnlyDHCP: @unchecked Sendable {
     }
 
     private func expire(at time: Date) {
+        // A VM with a slow clock asks again long after the time is up here: while it is connected,
+        // its own address stays. Not those of the clients behind it, which may have left (a NIC
+        // with a MAC set by hand counts as one).
+        for (mac, lease) in active where lease.isBound && lease.expires <= time && isConnected(lease) && Self.isOwnAddress(mac) {
+            active[mac]?.expires = time.addingTimeInterval(Double(leaseSeconds))
+            changes += 1
+        }
         // An offer that ran out was in no file.
-        if active.values.contains(where: { $0.isBound && $0.expires <= time }) { stateVersion += 1 }
+        if active.values.contains(where: { $0.isBound && $0.expires <= time }) { changes += 1 }
         active = active.filter { $0.value.expires > time }
         declined = declined.filter { $0.value.until > time }
     }
+
+    /// Whether it has the prefix that Lima gives the NICs of its VMs.
+    private static func isOwnAddress(_ mac: String) -> Bool { mac.hasPrefix("52:55:55:") }
 
     private func assigned(to mac: String, requested: IPv4?, port: Int) -> IPv4? {
         if let fixed = reservations[mac] { return fixed }

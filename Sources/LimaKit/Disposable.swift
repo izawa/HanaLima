@@ -76,12 +76,12 @@ public enum Disposable {
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    private static func removeIfSame(_ url: URL, inode expected: UInt64) {
+    static func removeIfSame(_ url: URL, inode expected: UInt64) {
         guard inode(url) == expected else { return }
         try? FileManager.default.removeItem(at: url)
     }
 
-    private static func inode(_ url: URL) -> UInt64? {
+    static func inode(_ url: URL) -> UInt64? {
         var info = stat()
         return lstat(url.path, &info) == 0 ? UInt64(info.st_ino) : nil
     }
