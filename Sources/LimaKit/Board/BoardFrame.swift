@@ -1,7 +1,7 @@
 import Foundation
 
 /// How messages are cut out of the byte stream from and to the USB board (docs/30, chapter 5):
-/// COBS(body + CRC-32) and a zero byte. The firmware's side is Firmware/src/frame.c.
+/// COBS(body + CRC-32) and a zero byte. The firmware's side is Firmware/common/frame.c.
 enum BoardFrame {
     static let maxBody = 587
     private static let crcSize = 4

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The messages between the Mac and the USB board (docs/30, chapter 5), without their frames. The
-/// firmware's side is Firmware/src/protocol.c. Numbers are little-endian.
+/// firmware's side is Firmware/common/protocol.c. Numbers are little-endian.
 enum BoardProtocol {
     private static let major: UInt8 = 1
     private static let headerSize = 10

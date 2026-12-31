@@ -8,7 +8,7 @@ if(NOT PICO_SDK_PATH)
 endif()
 set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
 if(NOT EXISTS ${PICO_BOARD_HEADER_DIRS}/${PICO_BOARD}.h)
-    message(FATAL_ERROR "Pass one of the boards in Firmware/boards with -DPICO_BOARD=<name>")
+    message(FATAL_ERROR "Pass one of the boards in Firmware/rp2040/boards with -DPICO_BOARD=<name>")
 endif()
 
 include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)
@@ -20,20 +20,20 @@ pico_sdk_init()
 add_compile_definitions(PICO_NO_BI_PROGRAM_BUILD_DATE=1)
 
 add_executable(${PICO_BOARD}
-    src/frame.c
-    src/i2c.c
+    ../common/frame.c
+    ../common/i2c.c
     src/i2c_pins.c
-    src/inputs.c
-    src/led.c
+    ../common/inputs.c
+    ../common/led.c
     src/led_display.c
     src/line_pins.c
     src/main.c
-    src/protocol.c
-    src/status.c
+    ../common/protocol.c
+    ../common/status.c
     src/usb.c
 )
 target_compile_definitions(${PICO_BOARD} PRIVATE USB_PRODUCT_NAME="HanaLima Board")
-target_include_directories(${PICO_BOARD} PRIVATE src)
+target_include_directories(${PICO_BOARD} PRIVATE src ../common)
 target_compile_options(${PICO_BOARD} PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(${PICO_BOARD} PRIVATE
     hardware_clocks

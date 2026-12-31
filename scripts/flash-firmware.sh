@@ -31,7 +31,7 @@ if len(kinds) == 1: print(*kinds)
     if [[ $kind == part ]]; then
         board=hanalima_test_part
     else
-        header=$(grep -l "^#define BOARD_KIND $kind\$" Firmware/boards/*.h) || { echo "Unknown kind of board: $kind" >&2; exit 1 }
+        header=$(grep -l "^#define BOARD_KIND $kind\$" Firmware/rp2040/boards/*.h) || { echo "Unknown kind of board: $kind" >&2; exit 1 }
         board=${header:t:r}
     fi
 fi
