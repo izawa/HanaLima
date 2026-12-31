@@ -52,15 +52,24 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
         public var offset: Double
         public var enabledBy: Enable?
 
-        /// What the part counts for a value, before the shift.
-        private func count(_ value: Double, _ factor: Factor) -> Double { (factor.applied(to: value * scale) + offset).rounded() }
+        /// What there is room for, before the shift.
+        private var room: ClosedRange<Double> {
+            let bits = format.size * 8 - (shift ?? 0)
+            return format.isSigned ? -Double(1 << (bits - 1))...Double(1 << (bits - 1)) - 1 : 0...Double(1 << bits) - 1
+        }
 
-        /// Nil when it doesn't fit.
-        func bytes(_ value: Double, factor: Factor = Factor()) -> [UInt8]? {
-            let size = format.size, bits = size * 8
-            let raw = count(value, factor) * Double(1 << (shift ?? 0))
-            guard raw >= (format.isSigned ? -Double(1 << (bits - 1)) : 0), raw < Double(1 << (format.isSigned ? bits - 1 : bits)) else { return nil }
-            let bigEndian = (0..<size).reversed().map { UInt8(truncatingIfNeeded: Int(raw) >> ($0 * 8)) }
+        private func unlimited(_ value: Double, _ factor: Factor) -> Double { (factor.applied(to: value * scale) + offset).rounded() }
+
+        func fits(_ value: Double, factor: Factor) -> Bool { room.contains(unlimited(value, factor)) }
+
+        /// What the part counts for a value, before the shift. It stops at the end of the room, as a BH1750 does.
+        private func count(_ value: Double, _ factor: Factor) -> Double {
+            Swift.min(Swift.max(unlimited(value, factor), room.lowerBound), room.upperBound)
+        }
+
+        func bytes(_ value: Double, factor: Factor = Factor()) -> [UInt8] {
+            let raw = Int(count(value, factor)) << (shift ?? 0)
+            let bigEndian = (0..<format.size).reversed().map { UInt8(truncatingIfNeeded: raw >> ($0 * 8)) }
             return format.isLittleEndian ? bigEndian.reversed() : bigEndian
         }
 
@@ -149,8 +158,8 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
 
         try check((values ?? []).count <= Self.maxValues, "values", .badCount)
         if let commandSet { defined = Dictionary(uniqueKeysWithValues: commandSet.response.indices.map { (UInt8($0), 0) }) }
-        let factors = commandSet?.factors ?? [Factor()]
-        try check(values?.isEmpty != false || !factors.isEmpty, "commands", .badMeasure)
+        let factor = commandSet.map(\.smallestFactor) ?? Factor()
+        try check(values?.isEmpty != false || factor != nil, "commands", .badMeasure)
         var used: Set<UInt8> = [], names: Set<String> = []
         for (index, value) in (values ?? []).enumerated() {
             let place = "values[\(index)]"
@@ -163,8 +172,8 @@ public struct I2CPartDefinition: Codable, Equatable, Sendable {
             if let enable = value.enabledBy {
                 try check(registers.contains { $0.measure != nil } && enable.mask != 0 && enable.mask & ~(defined[enable.at] ?? 0) == 0, "\(place).enabledBy", .badMeasure)
             }
-            // It is a straight line, so what lies between the two fits too.
-            try check(factors.allSatisfy { value.bytes(value.min, factor: $0) != nil && value.bytes(value.max, factor: $0) != nil }, "\(place).format", .outOfRange)
+            // It is a straight line, so what lies between the two fits too. With a larger factor it may not.
+            try check([value.min, value.max].allSatisfy { value.fits($0, factor: factor ?? Factor()) }, "\(place).format", .outOfRange)
             for offset in 0..<value.format.size {
                 let number = UInt8(exactly: Int(value.at) + offset)
                 try check(number.map { defined[$0] != nil } ?? false, "\(place).at", .noSuchRegister)

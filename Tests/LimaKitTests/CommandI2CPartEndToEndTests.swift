@@ -35,11 +35,13 @@ struct CommandI2CPartEndToEndTests {
         }
         // 31, 69 and 254 times 1.74 ms, and a new light each time: an old value would show.
         for (time, setting) in [("0.053940", 31.0), ("0.120060", 69), ("0.441960", 254)] {
-            for lux in [0, 7000, 12.5, 321] {
+            for lux in [0, 54612, 12.5, 321] {
                 _ = try ask(.boardSet, .value(address: 0x23, name: "illuminance", lux), run: status.runID)
                 let got = try await read(time)
                 print("\(setting): \(lux) lx as \(got)")
                 // Half a step of the part, and the digits that Linux leaves out of the scale.
+                // At 254 the count of the bright light stops at 65535.
+                let lux = min(lux, 65535 / 1.2 * 69 / setting)
                 #expect(abs(got - lux) <= 0.5 / 1.2 * 69 / setting + lux * 1e-4, "\(got) for \(lux)")
             }
         }

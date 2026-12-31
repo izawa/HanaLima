@@ -2,8 +2,8 @@ version: 2
 name: BH1750
 address: 0x23
 notes: >-
-  測定時間は、実物 1 つの実測に近い値にした。測定が終わる前に読むと、実物と同じく前の値を返す。 /
-  Measures about as long as one real part did. Read too early, it returns the values from before, as the real part does.
+  測定時間は、実物 1 つの実測に近い値にした。測定が終わる前に読むと、実物と同じく前の値を返す。明るすぎると 0xFFFF で止まる。 /
+  Measures about as long as one real part did. Read too early, it returns the values from before, as the real part does. Too much light stops at 0xFFFF.
 
 response: [0x00, 0x00]
 integration: { initial: 69, min: 31, max: 254 }
@@ -23,4 +23,4 @@ commands:
 
 values:
   - { name: illuminance, unit: lx, at: 0x00, format: u16be,
-      min: 0, max: 7000, initial: 100, scale: 1.2, offset: 0 }
+      min: 0, max: 54612, initial: 100, scale: 1.2, offset: 0 }

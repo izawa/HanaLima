@@ -41,7 +41,7 @@ struct CommandI2CPart: Sendable {
     private mutating func advance(to time: UInt64) {
         guard state.advance(to: time), let factor = state.factor else { return }
         for (value, number) in zip(definition.values ?? [], measured) {
-            guard let bytes = value.bytes(number, factor: factor) else { continue }
+            let bytes = value.bytes(number, factor: factor)
             result.replaceSubrange(Int(value.at)..<Int(value.at) + bytes.count, with: bytes)
         }
     }

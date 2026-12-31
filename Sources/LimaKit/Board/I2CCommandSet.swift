@@ -51,7 +51,8 @@ extension I2CPartDefinition {
             let measures = action == .once || action == .always, sets = action == .setIntegration
             if measures != (timeMs != nil) { return ("timeMs", .badCommand) }
             if let timeMs, !(timeMs > 0 && timeMs <= 60_000) { return ("timeMs", .outOfRange) }
-            if let gain, !measures || !(gain.isFinite && gain > 0) { return ("gain", .badCommand) }
+            // With an endless one, 0 times it isn't a number.
+            if let gain, !measures || !(gain > 0 && gain <= 1e6) { return ("gain", .badCommand) }
             if shift != nil, !sets { return ("shift", .badCommand) }
             guard sets else { return mask == nil ? nil : ("mask", .badCommand) }
             if integration == nil { return ("action", .badCommand) }
@@ -86,10 +87,9 @@ extension I2CPartDefinition.CommandSet {
         return max(1, UInt64(factor.applied(to: (command.timeMs ?? 0) * 1e6).rounded(.up)))
     }
 
-    /// The factors that a measurement can have lie between these.
-    var factors: [I2CPartDefinition.Factor] {
-        let settings: [UInt8] = integration.map { [$0.min, $0.max] } ?? [0]
-        return commands.filter { $0.timeMs != nil }.flatMap { command in settings.map { factor(command, $0) } }
+    /// Of all that a measurement can have. Nil without a command that measures.
+    var smallestFactor: I2CPartDefinition.Factor? {
+        commands.filter { $0.timeMs != nil }.map { factor($0, integration?.min ?? 0) }.min { $0.applied(to: 1) < $1.applied(to: 1) }
     }
 
     func validate() throws(I2CPartDefinition.Problem) {

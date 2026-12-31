@@ -161,6 +161,44 @@ struct DriverUSBBoardEndToEndTests {
         #expect(zip(simulated, [25, 1013, 50]).allSatisfy { abs($0 - $1) <= 0.02 })
     }
 
+    /// A real BH1750 at the RP2040-Zero with the serial number `HANALIMA_ZERO_BH1750`, read by Linux's own driver, against
+    /// its definition. It needs a steady light of 10 to 14000 lx, where nothing stops at 0xFFFF, and the board for itself: no other test of a Zero with it.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HANALIMA_ZERO_BH1750"] != nil && BoardGuest.template != "alpine"), .timeLimit(.minutes(10)))
+    func comparesARealBH1750() async throws {
+        let serial = try #require(ProcessInfo.processInfo.environment["HANALIMA_ZERO_BH1750"])
+        let vm = "hanalima-e2e-reallight-\(BoardGuest.template)", folder = Self.folder()
+        defer {
+            BoardGuest.delete(vm)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let part = try I2CPartDefinition.load(BME280.file.deletingLastPathComponent().appending(path: "BH1750.yaml"))
+        let lab = try await Lab(vm, serial: serial, board: BoardDefinition(i2c: [], parts: [part], real: [0x23]), routes: folder)
+        #expect(try lab.status().parts == [])
+        _ = try lab.ask(.boardTape, tape: .record)
+        // lx at each integration time that the simulated part is read with too. The last one is what the part starts with: it stays.
+        let text = try await lab.guest.sh("""
+            modprobe bh1750
+            echo bh1750 0x23 > /sys/bus/i2c/devices/i2c-\(lab.bus)/new_device
+            udevadm settle
+            cd /sys/bus/i2c/devices/\(lab.bus)-0023/iio:device*
+            for time in 0.053940 0.441960 0.120060; do
+              echo $time > in_illuminance_integration_time
+              for n in 1 2 3; do echo $(cat in_illuminance_raw in_illuminance_scale); done
+            done
+            """)
+        _ = try lab.ask(.boardTape, tape: .save)
+        let lux = text.split(separator: "\n").map { $0.split(separator: " ").compactMap { Double($0) }.reduce(1, *) }
+        let recording = try BoardRecording.load(BoardRecording.url(instanceDir: lab.guest.dir))
+        let compared = try #require(recording.comparisons(with: BoardDefinition(parts: [part])).first)
+        for entry in recording.entries { print(Double(entry.time) / 1e6, entry.item) }
+        print("real: \(text)\n\(lux) lx\ncompared \(compared.compared) of \(compared.messages), expected \(compared.expected), other \(compared.rows)")
+        try #require(lux.count == 9)
+        // The light may flicker, but a wrong time or scale is a factor of 2 or 4.
+        #expect(lux.allSatisfy { $0 > 10 && $0 < lux[8] * 1.3 && $0 > lux[8] * 0.7 })
+        #expect(compared.compared == compared.messages && compared.rows.isEmpty)
+        #expect(try lab.status().hardware?.partAddresses.contains(0x23) == true)
+    }
+
     /// The board passes every address on: a fault can be about a part that has answered the
     /// guest, and ends when the board was away.
     @Test(.timeLimit(.minutes(10)))

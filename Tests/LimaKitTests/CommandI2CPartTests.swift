@@ -128,7 +128,7 @@ struct CommandI2CPartTests {
         var bench = Bench(try Self.definition())
         #expect(bench.write() == .ok([]) && bench.read(2) == [0, 0] && bench.read(0) == nil)
         #expect(bench.bus.parts.first?.values.map(\.value) == [100])
-        #expect(throws: BoardDefinition.Failure.self) { try bench.set(7001) }
+        #expect(throws: BoardDefinition.Failure.self) { try bench.set(54613) }
     }
 
     // MARK: - The definition
@@ -173,6 +173,7 @@ struct CommandI2CPartTests {
         ("shift: 5", "shift: 6", "commands[9].shift", .outOfRange),
         ("action: reset", "action: reset, timeMs: 5", "commands[2].timeMs", .badCommand),
         ("action: reset", "action: reset, gain: 2", "commands[2].gain", .badCommand),
+        ("timeMs: 122, gain: 2 }\n  - { write: [0x13]", "timeMs: 122, gain: 1e308 }\n  - { write: [0x13]", "commands[4].gain", .badCommand),
         ("action: reset", "action: explode", "commands[2].action", .outOfRange),
         ("action: always, timeMs: 17", "action: always", "commands[5].timeMs", .badCommand),
         ("action: always, timeMs: 17", "action: always, timeMs: 0", "commands[5].timeMs", .outOfRange),
@@ -180,7 +181,7 @@ struct CommandI2CPartTests {
         ("initial: 69", "initial: 30", "integration", .outOfRange),
         ("min: 31, max: 254", "min: 69, max: 68", "integration", .outOfRange),
         ("max: 254", "max: 256", "integration.max", .outOfRange),
-        ("max: 7000", "max: 8000", "values[0].format", .outOfRange),
+        ("max: 54612", "max: 122000", "values[0].format", .outOfRange),
         ("at: 0x00", "at: 0x01", "values[0].at", .noSuchRegister),
         ("response: [0x00, 0x00]", "response: []", "response", .badCount),
         ("offset: 0 }", "offset: 0, enabledBy: { at: 0x00, mask: 0x01 } }", "values[0].enabledBy", .badMeasure),
@@ -204,6 +205,20 @@ struct CommandI2CPartTests {
     @Test func valuesThatComeOutEvenAreExact() throws {
         let part = try Self.definition(), set = try #require(part.commandSet), value = try #require(part.values?.first)
         #expect(value.bytes(5.75, factor: set.factor(try #require(set.command(0x20)), 75)) == [0, 8])
+    }
+
+    /// As the real part did under a strong light, also at the settings that count more (docs/33, chapter 19).
+    @Test func stopsAtTheEndOfItsRoom() throws {
+        let part = try Self.definition(), set = try #require(part.commandSet), value = try #require(part.values?.first)
+        func bytes(_ lux: Double, _ command: UInt8, _ setting: UInt8) throws -> [UInt8] {
+            value.bytes(lux, factor: set.factor(try #require(set.command(command)), setting))
+        }
+        #expect(try bytes(54612, 0x20, 69) == [0xFF, 0xFE] && bytes(54612, 0x21, 69) == [0xFF, 0xFF] && bytes(8000, 0x21, 254) == [0xFF, 0xFF])
+        // 65535 ÷ 1.2 ÷ 2 × 69 ÷ 254: more light than this looks the same.
+        let factor = set.factor(try #require(set.command(0x21)), 254)
+        #expect(abs(try #require(value.value([0xFF, 0xFF], factor: factor)) - 7418) < 1)
+        let signed = I2CPartDefinition.Value(name: "t", unit: "", at: 0, format: .s16be, shift: 4, min: -10, max: 10, initial: 0, scale: 100, offset: 0)
+        #expect(signed.bytes(10, factor: .init(times: 9)) == [0x7F, 0xF0] && signed.bytes(-10, factor: .init(times: 9)) == [0x80, 0x00])
     }
 
     /// Refused as a whole, although the part has the command: it didn't get it.
@@ -247,7 +262,7 @@ struct CommandI2CPartTests {
             let messages = directions.map { I2CMessage(address: 0x23, $0) }, time = UInt64(ms * 1e6)
             return decoder.decode(I2CRecord(zip(messages, bus.transfer(messages, time: time)).map { ($0, $1) }, duration: 0, uptime: isKnown ? time : nil))
         }
-        func lux(_ value: Double) -> [I2CDecoder.Value] { [.init(name: "illuminance", value: value, unit: "lx", fractionDigits: 1)] }
+        func lux(_ value: Double) -> [I2CDecoder.Value] { [.init(name: "illuminance", value: value, unit: "lx", fractionDigits: 0)] }
         #expect(pass(.read(2), at: 0) == [.reading([], isEarly: false)])
         #expect(pass(.write([0x20]), .read(2), at: 1) == [.command("one-time high", setting: nil), .reading([], isEarly: true)])
         #expect(pass(.read(2), at: 130) == [.reading(lux(100), isEarly: false)])
