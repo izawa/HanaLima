@@ -779,21 +779,21 @@
   - 56　文　測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。 ／ If a part has a command to measure, the guest reads a new value after it measures again.
   - 61　区画　GPIO の線 ／ GPIO Lines
 
-## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:336）
+## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:335）
 
-- 339　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
-- 340　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
-- 341　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
-- 342　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
-- 343　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
-- 344　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
+- 338　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
+- 339　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
+- 340　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
+- 341　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
+- 342　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
+- 343　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
 
-## USBBoard（Sources/HanaLima/Views/BoardTab.swift:349）
+## USBBoard（Sources/HanaLima/Views/BoardTab.swift:348）
 
-- 352　文字列　接続中 ／ Connected
-- 353　文字列　見つかりません ／ Not found
-- 354　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
-- 355　文字列　使えません（この HanaLima が対応していない種類の基板） ／ Unusable (this version of HanaLima doesn’t support this kind of board)
+- 351　文字列　接続中 ／ Connected
+- 352　文字列　見つかりません ／ Not found
+- 353　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
+- 354　文字列　使えません（この HanaLima が対応していない種類の基板） ／ Unusable (this version of HanaLima doesn’t support this kind of board)
 
 ## BoardEventTable（Sources/HanaLima/Views/BoardEventTable.swift）
 中: Coordinator ／ 元: BoardTab
@@ -950,69 +950,73 @@
 - 260　文字列　この線を入力として使っているあいだだけ変わります。入れた時点と解除した時点で値が変われば、ゲストに割り込みが届きます。 ／ Only while the guest uses this line as an input. If the value changes when the fault is added or cleared, the guest gets an interrupt.
 - 261　文字列　押しボタンの接点のように、値が変わるたびに何度か行き来してから落ち着きます。 ／ As with the contacts of a push button, each change goes back and forth before it settles.
 
+## PartRows（Sources/HanaLima/Views/BoardTab.swift）
+中: NumberField ／ 元: BoardTab
+
+
 ## SensorRow（Sources/HanaLima/Views/BoardTab.swift:103）
-元: BoardTab
+中: NumberField ／ 元: BoardTab
 
 - `body`
   - 114　文字列　温度 ／ Temperature
   - 115　入力欄　温度 ／ Temperature
-  - 125　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
+  - 124　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
 
-## LineGrid（Sources/HanaLima/Views/BoardTab.swift:168）
+## LineGrid（Sources/HanaLima/Views/BoardTab.swift:167）
 元: BoardTab
 
 - `body`
-  - 175　文　名前 ／ Name
-  - 176　文　方向 ／ Direction
-  - 177　文　値 ／ Value
-  - 178　文　外からの値 ／ From Outside
-  - 179　文　割り込みの条件 ／ Interrupt
-  - 180　文　配線の相手 ／ Wired To
-  - 190　文　元の値 … ／ actual …
-  - 192　スイッチ　外からの値 ／ From Outside
-  - 197　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
-  - 198　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
-  - 204　ラベル　出力がぶつかっています ／ Two outputs disagree
+  - 174　文　名前 ／ Name
+  - 175　文　方向 ／ Direction
+  - 176　文　値 ／ Value
+  - 177　文　外からの値 ／ From Outside
+  - 178　文　割り込みの条件 ／ Interrupt
+  - 179　文　配線の相手 ／ Wired To
+  - 189　文　元の値 … ／ actual …
+  - 191　スイッチ　外からの値 ／ From Outside
+  - 196　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
+  - 197　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
+  - 203　ラベル　出力がぶつかっています ／ Two outputs disagree
 
-## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:214）
+## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:213）
 元: BoardTab
 
 - `body`
-  - 222　選択　表示する通信 ／ Events to Show
-  - 223　選択　すべて ／ All
-  - 224　文　失敗した通信 ／ Failed Transfers
-  - 225　文　障害が変えたもの ／ Changed by Faults
-  - 233　文　… 件 ／ …
-  - 235　スイッチ　止める ／ Freeze
-  - 237　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
-  - 238　ボタン　最新へ ／ Go to Latest
-  - 239　ボタン　消去 ／ Clear
-  - 240　メニュー　保存 ／ Save
-  - 241　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
-  - 242　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
-  - 252　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
+  - 221　選択　表示する通信 ／ Events to Show
+  - 222　選択　すべて ／ All
+  - 223　文　失敗した通信 ／ Failed Transfers
+  - 224　文　障害が変えたもの ／ Changed by Faults
+  - 232　文　… 件 ／ …
+  - 234　スイッチ　止める ／ Freeze
+  - 236　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
+  - 237　ボタン　最新へ ／ Go to Latest
+  - 238　ボタン　消去 ／ Clear
+  - 239　メニュー　保存 ／ Save
+  - 240　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
+  - 241　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
+  - 251　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
 
-## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:268）
+## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:267）
 元: BoardTab
 
 - `body`
-  - 276　文　選んだ 2 点の差: … ／ Between the two selected: …
-  - 278　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
-  - 282　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
-  - 285　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
-  - 287　選択　実物のバスの速さ ／ Speed of a Real Bus
-  - 292　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
-  - 293　ボタン　縮小 ／ Zoom Out
-  - 294　ボタン　拡大 ／ Zoom In
+  - 275　文　選んだ 2 点の差: … ／ Between the two selected: …
+  - 277　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
+  - 281　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
+  - 284　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
+  - 286　選択　実物のバスの速さ ／ Speed of a Real Bus
+  - 291　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
+  - 292　ボタン　縮小 ／ Zoom Out
+  - 293　ボタン　拡大 ／ Zoom In
 
-## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:306）
+## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:305）
 中: BoardWaveform ／ 元: BoardTab
 
 - `body`
-  - 317　文　計算した波形 ／ Computed Waveform
-  - 318　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
-  - 320　ボタン　VCD に保存… ／ Save as VCD…
-  - 331　文　波形は描けません。… ／ There is no waveform. …
+  - 316　文　計算した波形 ／ Computed Waveform
+  - 317　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
+  - 319　ボタン　VCD に保存… ／ Save as VCD…
+  - 330　文　波形は描けません。… ／ There is no waveform. …
 
 ## BoardWaveform（Sources/HanaLima/Views/BoardWaveform.swift）
 中: Canvas ／ 元: BoardWaveformPane
@@ -1234,7 +1238,7 @@
   - 188　メニュー　部品を追加 ／ Add Part
   - 193　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
   - 197　区画　定義した部品 ／ Defined Parts
-  - 199　文　レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。 ／ Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board.
+  - 199　文　レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。基板は、保存したあとに設定タブの「実物の I2C・GPIO（USB の基板）」で選びます。「基板」タブの一覧の「意味」は、実物の部品でも定義から読み取ります。 ／ Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board. After saving, choose the board in the Settings tab at “Real I2C and GPIO (USB Board)”. The “Meaning” column in the Board tab goes by the definition for real parts too.
   - 203　ボタン　線を追加 ／ Add Line
   - 206　区画　GPIO の線 ／ GPIO Lines
   - 208　文　配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. GP14, GP15, GP26 and GP27 are pins of the USB board. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
@@ -3225,7 +3229,7 @@
   - 140　ラベル　受け付けを始められませんでした: … ／ Couldn’t start accepting operations: …
 
 ## WirelessWindow（Sources/HanaLima/Wireless/WirelessWindow.swift:7）
-中: LossField、StationRow、WirelessClientsSection、WirelessRecordSection、WirelessScenarioSection、WirelessScenarioStatus、WirelessState ／ 元: HanaLimaApp
+中: NumberField、StationRow、WirelessClientsSection、WirelessRecordSection、WirelessScenarioSection、WirelessScenarioStatus、WirelessState ／ 元: HanaLimaApp
 
 - `body`
   - 28　文字列　この無線 LAN は、もうありません。 ／ This Wi-Fi network no longer exists.
@@ -3258,13 +3262,14 @@
   - 209　文　フレーム ／ Frames
   - 210　文　再送 ／ Retries
   - 211　文　失敗 ／ Failed
-  - 230　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
+  - 217　入力欄　減衰（dB） ／ Loss (dB)
+  - 234　文字列　端末どうしの電波も、ここで変えます。送信速度は電波の速度で、アプリの通信はこれより遅くなります。フレームなどの数は、ヘルパーが動き始めてからの合計です。 ／ Change the signal between clients here too. The rate is that of the radio; apps get less. The counts are totals since the helper started.
 - `footer`
-  - 251　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
-  - 253　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
-  - 255　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
-  - 260　ボタン　値を保存 ／ Save Values
-- 274　文字列　値を保存できませんでした ／ Couldn’t Save the Values
+  - 255　文　シナリオの実行中は、値を変更も保存もできません。終わると、始める前の値に戻ります。 ／ While the scenario is running, the values can’t be changed or saved. Afterwards, they go back to what they were.
+  - 257　文　次に動かすときも、この値で始まります。 ／ The network starts with these values next time too.
+  - 259　文　保存していない変更があります。つないだ仮想マシンをすべて止めて約 10 分たつと、保存した値に戻ります。 ／ There are unsaved changes. They go back to the saved values about 10 minutes after all connected VMs have stopped.
+  - 264　ボタン　値を保存 ／ Save Values
+- 278　文字列　値を保存できませんでした ／ Couldn’t Save the Values
 
 ## WirelessRecordSection（Sources/HanaLima/Wireless/WirelessRecordSection.swift:7）
 元: WirelessWindow
@@ -3314,22 +3319,16 @@
   - 233　ボタン　シナリオを中止 ／ Cancel Scenario
   - 235　ラベル　シナリオを実行中 ／ Scenario running
 
-## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:314）
+## StationRow（Sources/HanaLima/Wireless/WirelessWindow.swift:319）
 元: WirelessWindow
 
 - `body`
-  - 331　文　減衰 … dB ／ Loss … dB
-  - 333　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
-  - 336　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
-  - 342　文　近い ／ Near
-  - 342　文　遠い ／ Far
-  - 345　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
-
-## LossField（Sources/HanaLima/Wireless/WirelessWindow.swift:356）
-元: WirelessWindow
-
-- `body`
-  - 365　入力欄　減衰（dB） ／ Loss (dB)
+  - 336　文　減衰 … dB ／ Loss … dB
+  - 338　文　減衰 … dB（受信 …） ／ Loss … dB (signal …)
+  - 341　文　減衰 上り … dB・下り … dB ／ Loss … dB up, … dB down
+  - 347　文　近い ／ Near
+  - 347　文　遠い ／ Far
+  - 350　文　最後の送信速度（…）: 上り …・下り … ／ Last rate (…): … up, … down
 
 ## AppModel（Sources/HanaLima/Views/FaultWarnings.swift:5）
 

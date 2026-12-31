@@ -214,7 +214,11 @@ struct WirelessWindow: View {
                     ForEach(board.links) { link in
                         GridRow {
                             Text(verbatim: "\(link.from) → \(link.to)").lineLimit(1).truncationMode(.middle)
-                            LossField(link: link) { monitor.set([link.direction], dB: $0) }.disabled(isLocked(board))
+                            NumberField(title: Text("減衰（dB）"), value: link.loss, format: WirelessText.decimalFormat,
+                                        fit: { LossTable.range.contains($0) ? $0 : nil }, set: { monitor.set([link.direction], dB: $0) })
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 60)
+                                .disabled(isLocked(board))
                             traffic(link, link.traffic.first)
                         }
                         .font(.caption.monospacedDigit())
@@ -282,7 +286,8 @@ struct WirelessWindow: View {
 }
 
 enum WirelessText {
-    static func decimal(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) }
+    static let decimalFormat = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1)).grouping(.never)
+    static func decimal(_ value: Double) -> String { value.formatted(decimalFormat) }
 
     /// A time in a scenario: "12.5 秒" in one of less than a minute, "25:07" or "1:25:07" in a longer one.
     static func clock(_ seconds: Double, of duration: Double) -> String {
@@ -349,41 +354,5 @@ private struct StationRow: View {
 
     private func rate(_ link: WirelessBoard.Link, _ frequency: UInt32) -> String {
         link.traffic.first { $0.frequency == frequency }?.statistics.mbps.map { "\(WirelessText.decimal($0)) Mbit/s" } ?? "—"
-    }
-}
-
-/// Sends the number on Return or when the field is left, not while it is typed.
-private struct LossField: View {
-    let link: WirelessBoard.Link
-    let set: (Double) -> Void
-    @State private var text = ""
-    /// What the field said before anyone typed in it.
-    @State private var shown = ""
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        TextField("減衰（dB）", text: $text)
-            .labelsHidden()
-            .multilineTextAlignment(.trailing)
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 60)
-            .focused($isFocused)
-            .onSubmit(commit)
-            .onChange(of: isFocused) { if !isFocused { commit() } }
-            .onChange(of: link.loss, initial: true) { if text == shown { show() } }
-    }
-
-    private func commit() {
-        if text != shown, let value = try? Double(text, format: .number), LossTable.range.contains(value) {
-            set(value)
-            shown = text
-        } else {
-            show()
-        }
-    }
-
-    private func show() {
-        shown = WirelessText.decimal(link.loss)
-        text = shown
     }
 }

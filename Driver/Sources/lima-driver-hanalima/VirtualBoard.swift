@@ -64,7 +64,7 @@ final class VirtualBoard: BoardSession {
 
     @concurrent func control(_ request: DriverControl.Request) async -> DriverControl.Response {
         do {
-            if request.op == .boardTape { try run(request) }
+            if request.op == .boardTape { try await run(request) }
         } catch {
             return .failure("\(error)")
         }
@@ -91,7 +91,7 @@ final class VirtualBoard: BoardSession {
     }
 
     /// The file is read and written off the queue: the guest doesn't wait for it.
-    private func run(_ request: DriverControl.Request) throws {
+    private func run(_ request: DriverControl.Request) async throws {
         guard let command = request.boardTape else { throw DriverError("boardTape needs a command") }
         try queue.sync {
             try checkChangeable(request)
@@ -104,7 +104,7 @@ final class VirtualBoard: BoardSession {
             log("board: can't replay \(recordingURL.lastPathComponent): \(error)")
             throw (error as? BoardRecording.Unusable) == .missing ? BoardTape.Refusal.missing : .unusable
         }
-        let finished = try queue.sync { () throws -> BoardRecording? in
+        let finished = try await whenFree { () throws -> BoardRecording? in
             try checkChangeable(request)
             switch command {
             case .record:
@@ -130,6 +130,19 @@ final class VirtualBoard: BoardSession {
         if case .failure(let error) = result {
             log("board: can't save the recording: \(error)")
             throw BoardTape.Refusal.notSaved
+        }
+    }
+
+    /// A program that reads a sensor again and again is in the middle of a transfer now and then.
+    /// One that has a line keeps it: that is told at once.
+    private func whenFree<T>(_ body: () throws -> T) async throws -> T {
+        let deadline = ContinuousClock.now + .milliseconds(500)
+        while true {
+            do {
+                return try queue.sync { try body() }
+            } catch BoardTape.Refusal.inUse where ContinuousClock.now < deadline && queue.sync(execute: { gpio?.isFree != false }) {
+                try await Task.sleep(for: .milliseconds(5))
+            }
         }
     }
 

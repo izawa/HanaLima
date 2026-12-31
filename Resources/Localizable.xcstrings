@@ -20116,18 +20116,18 @@
         }
       }
     },
-    "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。": {
+    "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。基板は、保存したあとに設定タブの「実物の I2C・GPIO（USB の基板）」で選びます。「基板」タブの一覧の「意味」は、実物の部品でも定義から読み取ります。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board."
+            "value": "Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board. After saving, choose the board in the Settings tab at “Real I2C and GPIO (USB Board)”. The “Meaning” column in the Board tab goes by the definition for real parts too."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。"
+            "value": "レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。基板は、保存したあとに設定タブの「実物の I2C・GPIO（USB の基板）」で選びます。「基板」タブの一覧の「意味」は、実物の部品でも定義から読み取ります。"
           }
         }
       }

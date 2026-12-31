@@ -255,6 +255,42 @@ struct CommandI2CPartTests {
 
     // MARK: - The log
 
+    @Test func aRealPartIsReadByItsDefinition() throws {
+        var decoder = I2CDecoder(BoardDefinition(parts: [try Self.definition()], real: [0x23]), fromStart: true)
+        func pass(_ direction: I2CMessage.Direction, _ answer: I2CAnswer, at ms: UInt64) -> I2CDecoder.Meaning? {
+            decoder.decode(I2CRecord([(I2CMessage(address: 0x23, direction), answer)], duration: 0, uptime: ms * Self.ms))[0]
+        }
+        let lux = I2CDecoder.Meaning.reading([.init(name: "illuminance", value: 100, unit: "lx", fractionDigits: 0)], isEarly: false)
+        // It may have measured before the VM started.
+        #expect(pass(.read(2), .ok([0, 82]), at: 0) == nil)
+        #expect(pass(.write([0x20]), .ok([]), at: 1) == .command("one-time high", setting: nil))
+        #expect(pass(.read(2), .ok([0, 120]), at: 200) == lux)
+        // It isn't the definition that refuses: the part may be missing.
+        #expect(pass(.write([0x02]), .refused(byte: 0), at: 210) == nil && pass(.read(3), .refused(byte: 0), at: 211) == nil)
+        #expect(pass(.write([0x20]), .failed(.noBoard), at: 212) == nil && pass(.read(2), .ok([0, 120]), at: 213) == lux)
+        // It also measures with 5, which the definition doesn't have.
+        for byte: UInt8 in [0x40, 0x65] { _ = pass(.write([byte]), .ok([]), at: 220) }
+        #expect(pass(.write([0x20]), .ok([]), at: 221) == .command("one-time high", setting: nil))
+        #expect(pass(.read(2), .ok([0, 9]), at: 400) == nil)
+        for byte: UInt8 in [0x42, 0x65, 0x20] { _ = pass(.write([byte]), .ok([]), at: 410) }
+        #expect(pass(.read(2), .ok([0, 120]), at: 600) == lux)
+        // The same while it measures again and again.
+        _ = pass(.write([0x10]), .ok([]), at: 610)
+        #expect(pass(.read(2), .ok([0, 120]), at: 800) == lux)
+        _ = pass(.write([0x40]), .ok([]), at: 801)
+        #expect(pass(.read(2), .ok([0, 9]), at: 1200) == nil)
+        _ = pass(.write([0x42]), .ok([]), at: 1201)
+        #expect(pass(.read(2), .ok([0, 120]), at: 1600) == lux)
+        // A read changes nothing, whatever becomes of it.
+        #expect(pass(.read(2), .failed(.clockHeld), at: 1601) == nil && pass(.read(2), .ok([0, 120]), at: 1602) == lux)
+        // The part may have got these.
+        var other = decoder
+        let two = I2CRecord([(I2CMessage(address: 0x23, .write([0x40, 0])), .refused(byte: 2))], duration: 0, uptime: 1603 * Self.ms)
+        let read = I2CRecord([(I2CMessage(address: 0x23, .read(2)), .ok([0, 9]))], duration: 0, uptime: 2000 * Self.ms)
+        #expect(other.decode(two) == [nil] && other.decode(read) == [nil])
+        #expect(pass(.write([0x40]), .failed(.unknown), at: 1603) == nil && pass(.read(2), .ok([0, 9]), at: 2000) == nil)
+    }
+
     @Test func theLogTellsOfReadsThatCameTooEarly() throws {
         let part = try Self.definition(), board = BoardDefinition(parts: [part])
         var bus = SimulatedI2CBus(board), decoder = I2CDecoder(board, fromStart: true)

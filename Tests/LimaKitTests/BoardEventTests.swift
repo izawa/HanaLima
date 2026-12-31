@@ -223,6 +223,16 @@ struct I2CDecoderTests {
 
     @Test func saysSoWhenItMissedTheRegister() {
         var bus = SimulatedI2CBus([.init(address: 0x48, celsius: -10.5)])
+        // A real one also has registers that aren't simulated.
+        var real = I2CDecoder(BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)], real: [0x48]), fromStart: true)
+        func pass(_ direction: I2CMessage.Direction, _ bytes: [UInt8] = []) -> I2CDecoder.Meaning? {
+            real.decode(I2CRecord([(I2CMessage(address: 0x48, direction), .ok(bytes))], duration: 0))[0]
+        }
+        #expect(pass(.read(2), [0x0C, 0x80]) == .unknownRegister)
+        _ = pass(.write([0]))
+        #expect(pass(.read(2), [0x0C, 0x80]) == .temperature(25))
+        _ = pass(.write([5]))
+        #expect(pass(.read(2), [0x0C, 0x80]) == .unknownRegister)
         var decoder = I2CDecoder(BoardDefinition(i2c: [.init(address: 0x48, celsius: -10.5)]), fromStart: false)
         let read = I2CMessage(address: 0x48, .read(2))
         #expect(decoder.decode(record([read], &bus)) == [.unknownRegister])

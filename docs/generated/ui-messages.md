@@ -702,13 +702,13 @@
 - 278　文字列　interval には 0.1〜60 秒を、0.1 秒の単位で書いてください（いまは …）。 ／ interval must be from 0.1 to 60 seconds in steps of 0.1 (now …).
 - 279　文字列　interval を書くときは、variation も書いてください。 ／ interval needs a variation.
 
-## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:284）
+## WirelessText（Sources/HanaLima/Wireless/WirelessWindow.swift:288）
 
-- 289　文字列　… 秒 ／ … s
-- 294　文字列　… 秒 / … 秒 ／ … of … s
-- 305　文字列　…・規格は不明 ／ …, standard unknown
-- 306　文字列　…・… ／ …, …
-- 310　文字列　…・… MHz 幅 ／ …, … MHz wide
+- 294　文字列　… 秒 ／ … s
+- 299　文字列　… 秒 / … 秒 ／ … of … s
+- 310　文字列　…・規格は不明 ／ …, standard unknown
+- 311　文字列　…・… ／ …, …
+- 315　文字列　…・… MHz 幅 ／ …, … MHz wide
 
 ## DiskSnapshot（Sources/LimaKit/DiskSnapshot.swift:14）
 

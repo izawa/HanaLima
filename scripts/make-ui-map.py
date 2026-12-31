@@ -47,6 +47,7 @@ ROLES = [
     (r"\bLabeledContent\(\s*$", "項目"),
     (r"\bTextField\(\s*$", "入力欄"),
     (r"\bSecureField\(\s*$", "入力欄"),
+    (r"\bNumberField\(title:\s*Text\(\s*$", "入力欄"),
     (r"\bStepper\(\s*$", "増減"),
     (r"\bDisclosureGroup\(\s*$", "開閉"),
     (r"\bLabel\(\s*$", "ラベル"),

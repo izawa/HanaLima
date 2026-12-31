@@ -313,6 +313,23 @@ struct DefinedI2CPartTests {
         #expect(decoder.decode(I2CRecord(zip([read], bus.transfer([read])).map { ($0, $1) }, duration: 0)) == [.unknownRegister])
     }
 
+    /// Its calibration isn't the definition's: read by that, 37 % would be 84 %.
+    @Test func theLogNamesOnlyTheRegistersOfARealBME280() throws {
+        var decoder = I2CDecoder(BoardDefinition(parts: [try BME280.definition()], real: [0x76]), fromStart: true)
+        func pass(_ direction: I2CMessage.Direction, _ answer: I2CAnswer) -> I2CDecoder.Meaning? {
+            decoder.decode(I2CRecord([(I2CMessage(address: 0x76, direction), answer)], duration: 0))[0]
+        }
+        #expect(pass(.read(2), .ok([0x68, 0x6B])) == .unknownRegister)
+        _ = pass(.write([0xFD]), .ok([]))
+        #expect(pass(.read(2), .ok([0x68, 0x6B])) == .registers(["data"], []))
+        // It may have got the number before it failed.
+        _ = pass(.write([0xFD]), .ok([]))
+        #expect(pass(.write([0xF4, 1]), .refused(byte: 1)) == nil && pass(.read(2), .ok([0, 0])) == .unknownRegister)
+        // Several registers at once, which the simulated one refuses.
+        _ = pass(.write([0xF2, 1, 0xF4, 0x25]), .ok([]))
+        #expect(pass(.read(1), .ok([0])) == .unknownRegister)
+    }
+
     @Test func theLogDoesNotGuess() throws {
         let part = try I2CPartDefinition.parse(yaml: """
             version: 1

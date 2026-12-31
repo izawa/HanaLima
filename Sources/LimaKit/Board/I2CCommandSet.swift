@@ -128,14 +128,17 @@ struct I2CCommandState: Sendable {
     }
 
     private let set: I2CPartDefinition.CommandSet
+    private let isReal: Bool
     private var isOn = false
     private(set) var integration: UInt8
     private var measurement: Measurement?
     /// Of the values that the guest reads now. Nil: it reads `response`.
     private(set) var factor: I2CPartDefinition.Factor?
 
-    init(_ set: I2CPartDefinition.CommandSet) {
+    /// `isReal`: it also measures with a setting outside the range. Nothing is known of such values.
+    init(_ set: I2CPartDefinition.CommandSet, isReal: Bool = false) {
         self.set = set
+        self.isReal = isReal
         integration = set.integration?.initial ?? 0
     }
 
@@ -147,7 +150,7 @@ struct I2CCommandState: Sendable {
     /// Whether a measurement has given new values since.
     mutating func advance(to time: UInt64) -> Bool {
         guard let done = measurement, done.end <= time else { return false }
-        factor = done.factor ?? factor
+        factor = done.factor ?? (isReal ? nil : factor)
         guard done.command.action == .always else {
             (measurement, isOn) = (nil, false)
             return done.factor != nil
@@ -156,8 +159,8 @@ struct I2CCommandState: Sendable {
         let period = set.time(done.command, integration), missed = (time - done.end) / period
         let next = start(done.command, at: done.end + missed * period, isFirst: false)
         measurement = next
-        guard missed > 0, let latest = next.factor else { return done.factor != nil }
-        factor = latest
+        guard missed > 0, isReal || next.factor != nil else { return done.factor != nil }
+        factor = next.factor
         return true
     }
 
@@ -165,7 +168,10 @@ struct I2CCommandState: Sendable {
     mutating func perform(_ command: I2CPartDefinition.Command, byte: UInt8, at time: UInt64) -> Refusal? {
         switch command.action {
         case .once, .always:
-            guard isInRange else { return .integration(integration) }
+            guard isInRange else {
+                if isReal { (measurement, factor) = (nil, nil) }
+                return .integration(integration)
+            }
             (measurement, isOn) = (start(command, at: time, isFirst: true), true)
         case .powerDown: (measurement, isOn) = (nil, false)
         case .powerOn: (measurement, isOn) = (nil, true)

@@ -196,7 +196,7 @@ private struct BoardEditorSheet: View {
                 } header: {
                     Text("定義した部品")
                 } footer: {
-                    Text("レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。")
+                    Text("レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。基板は、保存したあとに設定タブの「実物の I2C・GPIO（USB の基板）」で選びます。「基板」タブの一覧の「意味」は、実物の部品でも定義から読み取ります。")
                 }
                 Section {
                     ForEach(Array(draft.lines.enumerated()), id: \.element.id) { LineEditorRow(draft: $draft, number: $0, line: $1) }

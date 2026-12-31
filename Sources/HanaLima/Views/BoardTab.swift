@@ -106,15 +106,14 @@ private struct SensorRow: View {
     private static let step = 0.5
 
     var body: some View {
-        let value = Binding(get: { monitor.temperature(sensor) }, set: { monitor.setTemperature(min(max($0, -55), 150), at: sensor.address) })
+        let value = Binding(get: { monitor.temperature(sensor) }, set: { monitor.setTemperature($0, at: sensor.address) })
         // A `step` would draw 411 tick marks.
         let coarse = Binding(get: { value.wrappedValue }, set: { value.wrappedValue = ($0 / Self.step).rounded() * Self.step })
         LabeledContent {
             HStack {
                 Slider(value: coarse, in: -55...150).accessibilityLabel("温度")
-                TextField("温度", value: value, format: .number.precision(.fractionLength(1...2)))
-                    .labelsHidden()
-                    .multilineTextAlignment(.trailing)
+                NumberField(title: Text("温度"), value: value.wrappedValue, format: .number.precision(.fractionLength(1...2)),
+                            fit: { min(max($0, -55), 150) }, set: { value.wrappedValue = $0 })
                     .monospacedDigit()
                     .frame(width: 64)
                 Text(verbatim: "°C")
@@ -151,9 +150,9 @@ private struct PartRows: View {
             LabeledContent {
                 HStack {
                     Slider(value: coarse, in: value.min...value.max).accessibilityLabel(Text(verbatim: value.name))
-                    TextField(value: binding, format: .number.precision(.fractionLength(0...I2CDecoder.fractionDigits(value.min...value.max)))) { Text(verbatim: value.name) }
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
+                    NumberField(title: Text(verbatim: value.name), value: binding.wrappedValue,
+                                format: .number.precision(.fractionLength(0...I2CDecoder.fractionDigits(value.min...value.max))),
+                                fit: { min(max($0, value.min), value.max) }, set: { binding.wrappedValue = $0 })
                         .monospacedDigit()
                         .frame(width: 72)
                     Text(verbatim: value.unit).frame(width: 40, alignment: .leading)
