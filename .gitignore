@@ -30,3 +30,8 @@ CLAUDE.local.md
 .claude/
 Prototypes/vz-installer/vz-installer
 Prototypes/dock-background-repro/bin/
+
+# What ESP-IDF downloads and writes next to the sources
+Firmware/esp32s3/managed_components/
+Firmware/esp32s3/sdkconfig*
+!Firmware/esp32s3/sdkconfig.defaults

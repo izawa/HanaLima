@@ -4,14 +4,22 @@ import Testing
 
 /// A real RP2040-Zero with HanaLima's firmware and nothing wired to it (docs/30, stage 6A):
 ///
-///     HANALIMA_ZERO_PORT=/dev/cu.usbmodem… swift test --filter ZeroHardwareTests
+///     HANALIMA_ZERO_PORT=/dev/cu.usbmodem… swift test --filter BoardHardwareTests
 ///
 /// With `HANALIMA_ZERO_WIRED=1` it has the circuit of chapter 4: the wire from GPIO 26 to 27, and
 /// the other board with the firmware of the test part.
-@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HANALIMA_ZERO_PORT"] != nil))
-struct ZeroHardwareTests {
-    private let path = ProcessInfo.processInfo.environment["HANALIMA_ZERO_PORT"] ?? ""
-    private static let isWired = ProcessInfo.processInfo.environment["HANALIMA_ZERO_WIRED"] != nil
+///
+/// Or an AtomS3 Lite (docs/32, stage 4), at `HANALIMA_ATOM_PORT`: with nothing in its socket and
+/// nobody at its button, or with a BH1750 there and `HANALIMA_ATOM_BH1750=1`.
+@Suite(.serialized, .enabled(if: ["HANALIMA_ZERO_PORT", "HANALIMA_ATOM_PORT"].contains { ProcessInfo.processInfo.environment[$0] != nil }))
+struct BoardHardwareTests {
+    private static let zero = ProcessInfo.processInfo.environment["HANALIMA_ZERO_PORT"]
+    private static let atom = ProcessInfo.processInfo.environment["HANALIMA_ATOM_PORT"]
+    private static let path = zero ?? atom
+    private static let isAtom = zero == nil
+    private static let isWired = !isAtom && ProcessInfo.processInfo.environment["HANALIMA_ZERO_WIRED"] != nil
+    private static let hasBH1750 = isAtom && ProcessInfo.processInfo.environment["HANALIMA_ATOM_BH1750"] != nil
+    private let path = Self.path ?? ""
     private let readID = [I2CMessage(address: 0x48, .write([0x0F])), I2CMessage(address: 0x48, .read(2))]
     private let nobody = [I2CMessage(address: 0x10, .read(1))]
 
@@ -21,12 +29,13 @@ struct ZeroHardwareTests {
     @Test(.enabled(if: !isWired)) func passesEveryAddressOn() throws {
         let port = try BoardSerialPort(path: path), hello = try port.hello()
         print("The board: \(hello)")
-        #expect(hello.kind == BoardProtocol.boardKind)
+        #expect(hello.kind == (Self.isAtom ? 3 : BoardProtocol.boardKind))
         #expect(hello.features == 0x17)
         // The pins' own resistors keep the empty bus high, so that it is one where nobody answers.
         for address in UInt8(0x08)...0x77 {
             let result = try port.transfer([I2CMessage(address: address, .write([]))])
-            #expect(result.status == .noAddress && result.byte == 0, "\(address): \(result)")
+            let isThere = Self.hasBH1750 && address == 0x23
+            #expect(isThere ? result.status == .ok : result.status == .noAddress && result.byte == 0, "\(address): \(result)")
         }
         for _ in 0..<1000 { #expect(try port.transfer(readID).status == .noAddress) }
         try port.goodbye()
@@ -82,6 +91,39 @@ struct ZeroHardwareTests {
         try port.goodbye()
     }
 
+    /// The longest transfer, while the Mac asks for nothing else, takes less than the 100 ms that the
+    /// board gives it. The clock is also the first line: what the board does to it isn't told as changes.
+    @Test(.enabled(if: hasBH1750)) func readsTheBH1750() throws {
+        let port = try BoardSerialPort(path: path)
+        var levels: [Bool] = [], edges = 0
+        port.onInputs = { inputs in
+            levels = inputs.map(\.isHigh)
+            edges += inputs.reduce(0) { $0 + $1.edges }
+        }
+        _ = try port.hello()
+        let light = { (message: I2CMessage.Direction) in try port.transfer([I2CMessage(address: 0x23, message)]) }
+        #expect(try light(.write([0x01])).status == .ok)
+        #expect(try light(.write([0x10])).status == .ok)
+        Thread.sleep(forTimeInterval: 0.2)
+        let answer = try #require(try light(.read(2)).answers.first)
+        print("The light: \(Double(Int(answer[0]) << 8 | Int(answer[1])) / 1.2) lx")
+        var times: [Duration] = []
+        for _ in 0..<300 {
+            let start = ContinuousClock.now
+            let long = try light(.read(512))
+            times.append(ContinuousClock.now - start)
+            #expect(long.status == .ok && long.answers.first?.count == 512, "\(long.status)")
+            #expect(try port.ping())
+        }
+        times.sort()
+        print("512 bytes: \(times[times.count / 2]), at most \(times.last!)")
+        #expect(times.last! < .milliseconds(100))
+        for _ in 0..<5000 { #expect(try light(.read(2)).status == .ok) }
+        #expect(try port.ping())
+        #expect(levels.first == true && edges == 0, "\(levels), \(edges)")
+        try port.goodbye()
+    }
+
     /// What the Mac's faults did to transfers is for the LED. That it shows them, a person has to
     /// see: `showsItsStates`.
     @Test func takesWordOfFaults() throws {
@@ -108,6 +150,21 @@ struct ZeroHardwareTests {
         _ = try port.hello()
         try port.goodbye()
         #expect(try port.transfer(readID).status == .wrongSession)
+    }
+
+    /// The lines are told of also while one request follows the other.
+    @Test func tellsOfTheLinesBetweenRequests() throws {
+        let port = try BoardSerialPort(path: path)
+        var told = 0
+        port.onInputs = { _ in told += 1 }
+        _ = try port.hello()
+        for _ in 0..<200 {
+            told = 0
+            #expect(try port.ping())  // After this it tells of them in any case.
+            for _ in 0..<5 { #expect(try port.transfer(nobody).status == .noAddress) }
+            #expect(told > 0)
+        }
+        try port.goodbye()
     }
 
     @Test func startsOverAfterAnotherConnection() throws {
@@ -147,9 +204,34 @@ struct ZeroHardwareTests {
             #expect(try port.drive(line, high: high) == true)
             #expect(levels == expected, "line \(line), \(String(describing: high))")
         }
-        let low = [false, false, false, false]
+        let low = Self.isAtom ? [true, true, false, false] : [false, false, false, false]
         #expect(try port.drive(2, high: nil) == true)
-        try #require(levels == low, "is something wired to GPIO 14, 15 or 26?")
+        try #require(levels == low, "is something wired to the pins?")
+        guard !Self.isAtom else {
+            edges = 0
+            for _ in 0..<2000 {
+                try drive(2, true, leaves: [true, true, true, false])
+                try drive(2, false, leaves: low)
+            }
+            #expect(edges == 4000)
+            for line: UInt8 in [0, 1, 3, 4] { #expect(try port.drive(line, high: true) == false) }
+            for end in 0..<3 {
+                try drive(2, true, leaves: [true, true, true, false])
+                switch end {
+                case 0: try port.goodbye()
+                case 1: Thread.sleep(forTimeInterval: 1.2)
+                default: break
+                }
+                try reopen()
+                // What it says after HELLO may come after the answer to the first of these.
+                for _ in 0..<2 {
+                    #expect(try port.ping())
+                    Thread.sleep(forTimeInterval: 0.02)
+                }
+                #expect(levels == low, "ending \(end)")
+            }
+            return try port.goodbye()
+        }
         edges = 0
         for _ in 0..<1000 {
             try drive(2, true, leaves: [false, false, true, isWired])

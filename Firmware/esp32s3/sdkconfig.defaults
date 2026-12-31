@@ -1,0 +1,28 @@
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# The same sources and tools give the same bytes.
+CONFIG_APP_REPRODUCIBLE_BUILD=y
+
+# The USB port speaks the protocol and nothing else.
+CONFIG_ESP_CONSOLE_NONE=y
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
+CONFIG_ESP_SYSTEM_PANIC_SILENT_REBOOT=y
+
+# A tick is a millisecond: that is how often the Mac may hear of the lines.
+CONFIG_FREERTOS_HZ=1000
+# main.c starts it, for less than a second.
+CONFIG_ESP_TASK_WDT_INIT=n
+
+# 303A:4001, a serial port. The high byte of the version is the kind of the board.
+CONFIG_TINYUSB_DESC_USE_ESPRESSIF_VID=y
+CONFIG_TINYUSB_DESC_USE_DEFAULT_PID=y
+CONFIG_TINYUSB_DESC_BCD_DEVICE=0x0300
+CONFIG_TINYUSB_CDC_ENABLED=y
+# Each has room for the longest frame, so that nothing has to wait for the other side.
+CONFIG_TINYUSB_CDC_RX_BUFSIZE=1024
+CONFIG_TINYUSB_CDC_TX_BUFSIZE=1024
+# A packet: with more, a request that fills its last packet would wait for the next one.
+CONFIG_TINYUSB_CDC_EP_BUFSIZE=64

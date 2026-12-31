@@ -792,7 +792,7 @@ RP2040-Zero のふりをする疑似端末と、ゲスト（Alpine、Ubuntu LTS�
 | 部品の役の 4 種類の故障（応答しない、2 バイト目を断る、クロックを保つ、SDA を固定する） | どれもゲストに失敗として届き、原因の記録が正しく、そのあとの読み取りは成功した |
 | 出力のままドライバーを強制終了する | GP14 につないだ LED が約 1 秒以内に消え、基板の LED が赤く点滅した（作者が見た） |
 
-Mac からの確認は `ZeroHardwareTests`（`HANALIMA_ZERO_PORT` に基板のポートを渡し、`HANALIMA_ZERO_WIRED=1` を付ける）、ゲストからの確認は `DriverUSBBoardEndToEndTests` の `usesWiredParts`（`HANALIMA_E2E=1` を付け、`HANALIMA_ZERO_SERIAL` に橋渡しの基板のシリアル番号を渡す）で行う。`HANALIMA_ZERO_SHOW=1` を足すと、LED を見られる速さで進む。4 種類の故障で赤が光ることも、これで作者が見た。
+Mac からの確認は `BoardHardwareTests`（`HANALIMA_ZERO_PORT` に基板のポートを渡し、`HANALIMA_ZERO_WIRED=1` を付ける）、ゲストからの確認は `DriverUSBBoardEndToEndTests` の `usesWiredParts`（`HANALIMA_E2E=1` を付け、`HANALIMA_ZERO_SERIAL` に橋渡しの基板のシリアル番号を渡す）で行う。`HANALIMA_ZERO_SHOW=1` を足すと、LED を見られる速さで進む。4 種類の故障で赤が光ることも、これで作者が見た。
 
 確かめていないのは、部品の役が線を見る間隔の実機の値、Mac のスリープからの復帰、長い時間の使用である。
 
@@ -808,7 +808,7 @@ Mac からの確認は `ZeroHardwareTests`（`HANALIMA_ZERO_PORT` に基板の�
 
 | 試したこと | 結果 |
 |---|---|
-| Mac から直接（`ZeroHardwareTests`、配線あり） | 通った。接続の期限、つなぎ直し、512 バイトの通信、途中で失敗した通信の試験も、RP2040-Zero で行うようにした |
+| Mac から直接（`BoardHardwareTests`、配線あり） | 通った。接続の期限、つなぎ直し、512 バイトの通信、途中で失敗した通信の試験も、RP2040-Zero で行うようにした |
 | 2 枚をつないだゲストからの試験（`usesWiredParts`、Alpine、Ubuntu LTS） | 通った。部品への障害が、部品のレジスターを変えないことも確かめるようにした |
 | 疑似端末の基板と、模擬の部品だけのボードの E2E | 通った |
 
