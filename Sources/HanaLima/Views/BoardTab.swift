@@ -351,7 +351,7 @@ extension USBBoard.State {
         case .connected: String(localized: "接続中")
         case .missing: String(localized: "見つかりません")
         case .unusable: String(localized: "使えません（ほかのプログラムが使用中か、応答なし）")
-        case .otherKind: String(localized: "使えません（この HanaLima が対応していない種類の基板）")
+        case .otherKind: String(localized: "使えません（対応していない種類の基板か、GPIO の線につないだ端子が別の種類の基板のもの）")
         }
     }
 }

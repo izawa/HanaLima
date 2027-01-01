@@ -70,7 +70,7 @@ enum BoardProtocol {
     /// What the board says about itself.
     struct Hello: Equatable {
         let minor: UInt8
-        /// `boardKind`, or that of a board for the development.
+        /// `USBBoard.Kind`, or that of a board for the development.
         let kind: UInt8
         /// The same as the USB serial number.
         let id: String
@@ -83,8 +83,6 @@ enum BoardProtocol {
         let sessionTimeout: Duration
     }
 
-    /// RP2040-Zero, for parts that are wired to it.
-    static let boardKind: UInt8 = 2
     static let i2cFeature: UInt16 = 1 << 0
     /// It takes `Request.strike`.
     static let strikeFeature: UInt16 = 1 << 2

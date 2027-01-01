@@ -33,7 +33,8 @@ final class VirtualBoard: BoardSession {
 
     private var devices: [BoardDevice] { [i2c, gpio].compactMap(\.self) }
 
-    /// With a USB board there is a bus even if the definition has none.
+    /// With a USB board there is a bus even if the definition has none, unless the board's own is
+    /// used for a line: then nothing is sent there.
     init(_ definition: BoardDefinition, instanceDir: URL, serial: String?) {
         self.definition = definition
         self.serial = serial
@@ -45,7 +46,7 @@ final class VirtualBoard: BoardSession {
             // The tests put something else in place of the board's serial port.
             var path: (@Sendable () -> String?)?
             if let port = ProcessInfo.processInfo.environment["HANALIMA_BOARD_PORT"] { path = { port } }
-            return USBBoard(serial: serial, path: path) { inputs in
+            return USBBoard(serial: serial, kind: definition.gpio?.board, path: path) { inputs in
                 queue.async { [weak gpio] in gpio?.receive(inputs) }
             } onChange: {
                 log("board: the USB board \(serial) is \($0)")
@@ -53,8 +54,9 @@ final class VirtualBoard: BoardSession {
         }
         gpio?.board = usbBoard
         recordingURL = BoardRecording.url(instanceDir: instanceDir)
-        i2c = definition.hasBus || serial != nil
-            ? VirtioI2CDevice(definition, board: usbBoard, queue: queue, trace: trace, tape: tape, faults: faults) : nil
+        let realBus = definition.clockLine == nil ? usbBoard : nil
+        i2c = definition.hasBus || realBus != nil
+            ? VirtioI2CDevice(definition, board: realBus, queue: queue, trace: trace, tape: tape, faults: faults) : nil
     }
 
     var hasHardware: Bool { usbBoard != nil }

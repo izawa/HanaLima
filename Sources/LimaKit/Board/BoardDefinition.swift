@@ -34,7 +34,9 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         case part(name: String, I2CPartDefinition.Problem)
         /// `real` must name parts of the definition, each once.
         case badReal
-        case wireEnds, twoWires(String), unknownLine(String), sharedPin(Pin)
+        case wireEnds, twoWires(String), unknownLine(String), sharedPin(Pin), pinsOfTwoBoards
+        /// The same pin can't be a line and the clock of the parts in `real`.
+        case clockIsLine(Pin)
 
         public var description: String {
             switch self {
@@ -53,6 +55,8 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
             case .twoWires(let name): "the gpio line \(name.debugDescription) can have only one wire"
             case .unknownLine(let name): "there is no gpio line \(name.debugDescription) for a wire"
             case .sharedPin(let pin): "two gpio lines are connected to \(pin.rawValue)"
+            case .pinsOfTwoBoards: "the pins are of two kinds of boards"
+            case .clockIsLine(let pin): "\(pin.rawValue) is a gpio line, so there can't be parts in real"
             }
         }
     }
@@ -74,15 +78,18 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
     public static let sensorCelsius = TMP117.celsius
     public static let maxLines = 64
 
-    /// Where a line meets the real parts: the pins of the USB board, in the order in which it tells
-    /// of them.
+    /// Where a line meets the real parts: a pin of a USB board.
     public enum Pin: String, CaseIterable, Codable, Sendable {
         case gp14, gp15, gp26, gp27
+        case atomG1, atomG41, atomG5, atomG6
 
-        /// Of the others only a part may decide the value.
-        public var canBeOutput: Bool { self == .gp14 || self == .gp26 }
+        public var board: USBBoard.Kind { USBBoard.Kind.allCases.first { $0.pins.contains(self) }! }
         /// Its place in what the board tells.
-        public var index: Int { Self.allCases.firstIndex(of: self)! }
+        public var index: Int { board.pins.firstIndex(of: self)! }
+        /// Of the others only a part may decide the value.
+        public var canBeOutput: Bool { [.gp14, .gp26, .atomG5].contains(self) }
+        /// Also the clock of the board's I2C bus: a VM has one of the two.
+        public var isClock: Bool { self == .atomG1 }
     }
 
     public struct GPIO: Codable, Equatable, Sendable {
@@ -92,6 +99,9 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         public var wires: [[String]]?
         /// By line name: the pin that the line is while the VM uses a USB board.
         public var pins: [String: Pin]?
+
+        /// The only kind of board that has these pins.
+        public var board: USBBoard.Kind? { pins?.values.first?.board }
 
         /// For each line, the one at the other end of its wire.
         var peers: [Int?] {
@@ -131,6 +141,8 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
     }
 
     public var hasBus: Bool { i2c != nil || parts != nil }
+    /// The line that is the clock of the USB board's bus: the VM has no use of that bus then.
+    public var clockLine: Pin? { gpio?.pins?.values.first(where: \.isClock) }
     public var simulatedSensors: [Sensor] { (i2c ?? []).filter { real?.contains($0.address) != true } }
     public var simulatedParts: [I2CPartDefinition] { (parts ?? []).filter { real?.contains($0.address) != true } }
     /// Of the simulated parts.
@@ -186,6 +198,7 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
         }
         if let real {
             guard !real.isEmpty, Set(real).count == real.count, addresses.isSuperset(of: real) else { throw .badReal }
+            if let clockLine { throw .clockIsLine(clockLine) }
         }
     }
 }
@@ -213,5 +226,6 @@ extension BoardDefinition.GPIO {
             guard wired.insert(name).inserted else { throw .twoWires(name) }
             guard used.insert(pin).inserted else { throw .sharedPin(pin) }
         }
+        guard Set(used.map(\.board)).count <= 1 else { throw .pinsOfTwoBoards }
     }
 }

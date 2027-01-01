@@ -157,6 +157,22 @@
         }
       }
     },
+    "%@ %@（「%@」が使用）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ (used by “%3$@”)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ %2$@（「%3$@」が使用）"
+          }
+        }
+      }
+    },
     "%@ %lld セクタ · 表のリビジョン %lld": {
       "localizations": {
         "en": {
@@ -840,6 +856,22 @@
         }
       }
     },
+    "%@ の端子": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pins of the %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の端子"
+          }
+        }
+      }
+    },
     "%@ の複製に失敗しました": {
       "localizations": {
         "en": {
@@ -1092,6 +1124,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ を書き出しました"
+          }
+        }
+      }
+    },
+    "%@ を線に使うと、実物の I2C は使えません。部品の「実物を使う」を外すか、線をほかの端子につないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With %@ as a line, real I2C parts can’t be used. Turn off “Use Real Part” for the parts, or connect the line to another pin."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を線に使うと、実物の I2C は使えません。部品の「実物を使う」を外すか、線をほかの端子につないでください。"
+          }
+        }
+      }
+    },
+    "%@ を線に使っているので、I2C の通信は基板に届きません。基板を使う仮想マシンは一時停止できません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is used as a line, so I2C transfers don’t reach the board. A virtual machine that uses a board can’t be paused."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を線に使っているので、I2C の通信は基板に届きません。基板を使う仮想マシンは一時停止できません。"
           }
         }
       }
@@ -1594,6 +1658,7 @@
       }
     },
     "%@（「%@」が使用）": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1801,6 +1866,22 @@
         }
       }
     },
+    "%@（差し込み口、入力のみ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (socket, input only)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（差し込み口、入力のみ）"
+          }
+        }
+      }
+    },
     "%@（接続 %lld）": {
       "localizations": {
         "en": {
@@ -1845,6 +1926,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@（最新）"
+          }
+        }
+      }
+    },
+    "%@（本体のボタン、入力のみ）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (the board’s own button, input only)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（本体のボタン、入力のみ）"
           }
         }
       }
@@ -4132,6 +4229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPIO の線"
+          }
+        }
+      }
+    },
+    "GPIO の線が %@ の端子につながっていますが、選んだ基板は %@ です。端子を選び直すまで、この基板は使えません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GPIO lines are connected to pins of the %1$@, but the chosen board is of another kind (%2$@). It can’t be used until you choose other pins."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "GPIO の線が %1$@ の端子につながっていますが、選んだ基板は %2$@ です。端子を選び直すまで、この基板は使えません。"
           }
         }
       }
@@ -6590,6 +6703,7 @@
       }
     },
     "USB の基板の端子": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -23293,6 +23407,7 @@
       }
     },
     "使えません（この HanaLima が対応していない種類の基板）": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -23320,6 +23435,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "使えません（ほかのプログラムが使用中か、応答なし）"
+          }
+        }
+      }
+    },
+    "使えません（対応していない種類の基板か、GPIO の線につないだ端子が別の種類の基板のもの）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unusable (a kind of board that isn’t supported, or the GPIO lines are connected to pins of another kind)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使えません（対応していない種類の基板か、GPIO の線につないだ端子が別の種類の基板のもの）"
           }
         }
       }
@@ -34496,6 +34627,22 @@
         }
       }
     },
+    "線につなぐ端子は、1 種類の基板から選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the pins for the lines from one kind of board."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線につなぐ端子は、1 種類の基板から選んでください。"
+          }
+        }
+      }
+    },
     "線を削除": {
       "localizations": {
         "en": {
@@ -36897,16 +37044,16 @@
     },
     "起動と停止にも時間がかかります。": {
       "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "起動と停止にも時間がかかります。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Starting and stopping take longer too."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動と停止にも時間がかかります。"
           }
         }
       }
@@ -38097,6 +38244,7 @@
       }
     },
     "配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -38108,6 +38256,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。"
+          }
+        }
+      }
+    },
+    "配線した 2 本の線は、片方の出力をもう片方で読めます。線を USB の基板の端子につなぐと、実物の部品とやり取りできます。端子は 1 種類の基板から選びます。AtomS3 Lite の G1 を選ぶと、差し込み口を GPIO に使うので、実物の I2C は使えなくなります。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When two lines are wired together, the output of one can be read on the other. A line that is connected to a pin of the USB board works with real parts. Choose the pins from one kind of board. G1 of the AtomS3 Lite makes its socket a GPIO input, so real I2C parts can’t be used then. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配線した 2 本の線は、片方の出力をもう片方で読めます。線を USB の基板の端子につなぐと、実物の部品とやり取りできます。端子は 1 種類の基板から選びます。AtomS3 Lite の G1 を選ぶと、差し込み口を GPIO に使うので、実物の I2C は使えなくなります。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。"
           }
         }
       }

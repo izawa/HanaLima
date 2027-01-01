@@ -48,6 +48,29 @@ struct BoardDraftTests {
         #expect(try draft.definition().gpio?.pins == nil)
     }
 
+    @Test func thePinsAreOfOneBoard() throws {
+        #expect(USBBoard.Kind.allCases.flatMap(\.pins) == BoardDefinition.Pin.allCases)
+        #expect(BoardDefinition.Pin.allCases.map(\.index) == [0, 1, 2, 3, 0, 1, 2, 3])
+        #expect(BoardDefinition.Pin.allCases.filter(\.canBeOutput) == [.gp14, .gp26, .atomG5])
+        func definition(_ pins: [String: BoardDefinition.Pin], real: [UInt8]? = nil) -> BoardDefinition {
+            BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)], real: real, gpio: .init(lines: ["A", "B"], pins: pins))
+        }
+        #expect(throws: BoardDefinition.Problem.pinsOfTwoBoards) { try definition(["A": .gp14, "B": .atomG5]).validate() }
+        #expect(throws: BoardDefinition.Problem.clockIsLine(.atomG1)) { try definition(["A": .atomG1], real: [0x48]).validate() }
+        try definition(["A": .atomG41, "B": .atomG6], real: [0x48]).validate()
+        let socket = definition(["A": .atomG1, "B": .atomG41])
+        try socket.validate()
+        #expect(socket.clockLine == .atomG1 && socket.gpio?.board == .atomS3Lite)
+        #expect(definition(["A": .gp14]).gpio?.board == .rp2040Zero && definition([:]).gpio?.board == nil)
+        // The names are in the files. An older version refuses one that it doesn't know, as this one does.
+        let data = try JSONEncoder().encode(socket), text = String(decoding: data, as: UTF8.self)
+        #expect(text.contains(#""A":"atomG1""#))
+        #expect(try JSONDecoder().decode(BoardDefinition.self, from: data) == socket)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(BoardDefinition.self, from: Data(text.replacing("atomG41", with: "atomG99").utf8))
+        }
+    }
+
     @Test func newRowsAreUsableAsTheyAre() throws {
         var draft = draft(["GPIO1"])
         draft.addLine()

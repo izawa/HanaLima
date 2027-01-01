@@ -62,7 +62,7 @@ struct BoardFaultSection: View {
     var body: some View {
         Section {
             if !status.faultableParts.isEmpty || status.faults.contains(where: \.fault.isI2C) { row(.i2c) }
-            if status.hardware?.state == .connected, status.hardware?.partAddresses.isEmpty == true {
+            if status.hardware?.state == .connected, status.hardware?.partAddresses.isEmpty == true, !status.lines.contains(where: { $0.pin?.isClock == true }) {
                 Text("実物の部品には、仮想マシンから一度通信すると障害を入れられます。").foregroundStyle(.secondary)
             }
             if !status.lines.isEmpty { row(.gpio) }

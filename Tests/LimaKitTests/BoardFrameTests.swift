@@ -115,7 +115,7 @@ struct BoardFrameTests {
     @Test func repliesAreTheFirmwares() throws {
         let hello = try payload("hello-reply", to: .hello, sequence: 1)
         #expect(BoardProtocol.hello(hello)
-            == .init(minor: 3, kind: BoardProtocol.boardKind, id: "1112131415161718", features: 5, maxMessages: 16, maxBytes: 512, i2cHz: 100_000,
+            == .init(minor: 3, kind: 2, id: "1112131415161718", features: 5, maxMessages: 16, maxBytes: 512, i2cHz: 100_000,
                      sessionTimeout: .seconds(1)))
         // The last byte is new in minor version 1, and a later one may add more.
         #expect(BoardProtocol.hello(hello + [0xFF]) == BoardProtocol.hello(hello))

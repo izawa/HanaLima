@@ -335,6 +335,23 @@ import Testing
         #expect(fake.transfers.withLock(\.self) == 0 && fake.drives.withLock(\.self) == 0)
     }
 
+    /// Lines that are pins of one kind must not become those of the other.
+    @Test(arguments: [nil, USBBoard.Kind.rp2040Zero, .atomS3Lite], USBBoard.Kind.allCases)
+    func takesTheKindThatThePinsAreOf(_ wanted: USBBoard.Kind?, _ kind: USBBoard.Kind) async throws {
+        let fake = try FakeUSBBoard(kind: kind.rawValue)
+        defer { fake.close() }
+        let board = USBBoard(serial: FakeUSBBoard.serial, kind: wanted, path: { fake.path }) { _ in }
+        defer { board.close() }
+        let fits = wanted == nil || wanted == kind
+        try await Self.wait(board, for: fits ? .connected : .otherKind)
+        let output = kind.pins.first { $0.canBeOutput }!
+        // The other kind has a pin in the same place.
+        let other = BoardDefinition.Pin.allCases.first { $0.board != kind && $0.index == output.index }!
+        #expect(await !Self.change(board, other, .begin(high: true)))
+        #expect(await Self.change(board, output, .begin(high: true)) == fits)
+        #expect(fake.outputs.withLock(\.self) == (fits ? [output.index: true] : [:]))
+    }
+
     @Test func refusesAnotherBoard() async throws {
         let fake = try FakeUSBBoard()
         defer { fake.close() }

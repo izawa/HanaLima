@@ -161,7 +161,7 @@ struct DriverUSBBoardEndToEndTests {
         #expect(zip(simulated, [25, 1013, 50]).allSatisfy { abs($0 - $1) <= 0.02 })
     }
 
-    /// A real BH1750 at the RP2040-Zero with the serial number `HANALIMA_ZERO_BH1750`, read by Linux's own driver, against
+    /// A real BH1750 at the board (of either kind) with the serial number `HANALIMA_ZERO_BH1750`, read by Linux's own driver, against
     /// its definition. It needs a steady light of 10 to 14000 lx, where nothing stops at 0xFFFF, and the board for itself: no other test of a Zero with it.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["HANALIMA_ZERO_BH1750"] != nil && BoardGuest.template != "alpine"), .timeLimit(.minutes(10)))
     func comparesARealBH1750() async throws {
@@ -449,6 +449,78 @@ struct DriverUSBBoardEndToEndTests {
         let driver = try #require(DriverControl.driverPID(instanceDir: lab.guest.dir))
         #expect(kill(driver, SIGKILL) == 0)
         try await show("The driver is gone")
+    }
+
+    /// A line that is the clock of the board's bus: nothing for the bus may get to the board.
+    @Test(.timeLimit(.minutes(10)))
+    func keepsTheBusOffALine() async throws {
+        let vm = "hanalima-e2e-clockline-\(BoardGuest.template)"
+        let fake = try FakeUSBBoard(kind: USBBoard.Kind.atomS3Lite.rawValue), folder = Self.folder()
+        defer {
+            BoardGuest.delete(vm)
+            fake.close()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let board = BoardDefinition(i2c: [.init(address: 0x48, celsius: 25)], gpio: .init(lines: ["KEY", "OUT"], pins: ["KEY": .atomG1, "OUT": .atomG5]))
+        let lab = try await Lab(vm, serial: FakeUSBBoard.serial, board: board, routes: folder, environment: ["HANALIMA_BOARD_PORT": fake.path])
+        #expect(try await lab.transfer("w1@0x6b 0x00 r1").contains("only 0/2"))
+        #expect(try await lab.transfer("w1@0x48 0x0f r2") == "0x01 0x17")
+        #expect(fake.transfers.withLock(\.self) == 0)
+        // The lines are the board's all the same.
+        fake.change(0)
+        try await lab.holding("OUT=1") {
+            let lines = try lab.status().lines
+            #expect(lines[0].outside && fake.outputs.withLock(\.self) == [2: true])
+        }
+    }
+
+    /// The AtomS3 Lite with the serial number `HANALIMA_ATOM_SERIAL` (docs/32, stage 5), and a
+    /// person who presses a button five times each time the test says so. In its socket is a BH1750,
+    /// or with `HANALIMA_ATOM_KEY=1` a button, which makes a line of the bus's clock.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HANALIMA_ATOM_SERIAL"] != nil), .timeLimit(.minutes(30)))
+    func usesAnAtomS3Lite() async throws {
+        let serial = try #require(ProcessInfo.processInfo.environment["HANALIMA_ATOM_SERIAL"])
+        let hasKey = ProcessInfo.processInfo.environment["HANALIMA_ATOM_KEY"] != nil
+        let vm = "hanalima-e2e-atom-\(BoardGuest.template)", folder = Self.folder()
+        defer {
+            BoardGuest.delete(vm)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let socket: [(String, BoardDefinition.Pin)] = hasKey ? [("KEY", .atomG1)] : []
+        let pins = Dictionary(uniqueKeysWithValues: [("BUTTON", .atomG41), ("OUT", .atomG5), ("IN", .atomG6)] + socket)
+        let lab = try await Lab(vm, serial: serial, board: .init(i2c: [.init(address: 0x48, celsius: 25)], gpio: .init(lines: pins.keys.sorted(), pins: pins)), routes: folder)
+        func outside(_ name: String) throws -> Bool? { try lab.status().lines.first { $0.name == name }?.outside }
+
+        // At rest, and with the one output.
+        #expect(try outside("BUTTON") == true && outside("IN") == false)
+        for value in ["1", "0", "1"] {
+            try await lab.holding("OUT=\(value)") {
+                let isHigh = try lab.status().lines.first { $0.name == "OUT" }?.high
+                #expect(isHigh == (value == "1"))
+            }
+        }
+        #expect(try await lab.guest.sh("gpioset -t 0 -c $(gpiodetect | awk '/virtio/{print $1}') IN=1 2>&1 || echo refused").contains("refused"))
+
+        // The simulated part is there in any case, and the socket's only without the button.
+        #expect(try await lab.transfer("w1@0x48 0x0f r2") == "0x01 0x17")
+        let found = try await lab.transfer("w1@0x23 0x01")
+        #expect(hasKey ? found.contains("only 0/1") : found == "", "\(found)")
+
+        for name in hasKey ? ["BUTTON", "KEY"] : ["BUTTON"] {
+            // Linux takes out the bounces of the contacts.
+            let edges = try await lab.edges(of: name, "-p 20ms") {
+                print("PRESS \(name) five times")
+                fflush(nil)
+                let end = ContinuousClock.now + .seconds(600)
+                while ContinuousClock.now < end, try await Int(lab.guest.sh("wc -l < /run/edges")) ?? 0 < 10 {
+                    // Transfers at the same time.
+                    if !hasKey { #expect(try await lab.transfer("w1@0x23 0x10") == "") }
+                    try await Task.sleep(for: .milliseconds(200))
+                }
+            }
+            print("\(name): \(edges)")
+            #expect(edges == Array(repeating: ["2", "1"], count: 5).flatMap(\.self))
+        }
     }
 
     private static func drivesWiredPins(_ lab: Lab) async throws {

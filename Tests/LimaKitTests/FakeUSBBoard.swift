@@ -39,7 +39,7 @@ final class FakeUSBBoard: Sendable {
     /// The lines that the Mac drives now, and how often it asked for a change of one.
     let outputs = Mutex<[Int: Bool]>([:]), drives = Mutex(0)
 
-    init(isOld: Bool = false, kind: UInt8 = BoardProtocol.boardKind) throws {
+    init(isOld: Bool = false, kind: UInt8 = USBBoard.Kind.rp2040Zero.rawValue) throws {
         self.isOld = isOld
         self.kind = kind
         // While other tests open and close theirs, macOS now and then fails this with an errno of -6:

@@ -25,7 +25,7 @@ import LimaKit
 /// `HANALIMA_SNAPSHOT_WIRELESS_LOSS=<dB>` (drag all of its sliders there; changes the running network),
 /// `HANALIMA_SNAPSHOT_WIRELESS_SCENARIO=<YAML file>` (open the scenario there with this text; with another value, the example)
 /// `HANALIMA_SNAPSHOT_WIRELESS_RUN=1` (start it) and `HANALIMA_SNAPSHOT_WIRELESS_RECORD=1` (open the records of the runs),
-/// `HANALIMA_SNAPSHOT_SCROLL=bottom` (scroll every window to the end before capturing, for long forms).
+/// `HANALIMA_SNAPSHOT_SCROLL=bottom` (scroll every window to the end before capturing, for long forms; a number from 0 to 1 is a part of the way).
 /// `HANALIMA_SNAPSHOT_ANSIBLE_RUN=1` (run the selected, ready instance's recorded playbook; Settings tab).
 /// `HANALIMA_SNAPSHOT_RESCUE=<instance>` (open the rescue window for it; without `HANALIMA_SNAPSHOT` the app
 /// stays open, which is how to hold a VM in a rescue boot from the shell).
@@ -63,8 +63,8 @@ enum DebugSnapshot {
 
     private static func capture(prefix: String) {
         let windows = NSApp.windows.filter { $0.isVisible && $0.contentView != nil }
-        if env["HANALIMA_SNAPSHOT_SCROLL"] == "bottom" {
-            for w in windows { scrollToBottom(w.contentView) }
+        if let to = env["HANALIMA_SNAPSHOT_SCROLL"] {
+            for w in windows { scroll(w.contentView, to: Double(to) ?? 1) }
             windows.forEach { $0.contentView?.layoutSubtreeIfNeeded(); $0.displayIfNeeded() }
         }
         if env["HANALIMA_SNAPSHOT_DUMP"] == "1" {
@@ -84,14 +84,14 @@ enum DebugSnapshot {
         }
     }
 
-    /// Scrolls every vertical scroll view to its end, so the bottom of a long form can be captured.
-    private static func scrollToBottom(_ view: NSView?) {
+    /// Scrolls every vertical scroll view that part of its way, so the rest of a long form can be captured.
+    private static func scroll(_ view: NSView?, to part: Double) {
         guard let view else { return }
         if let scroll = view as? NSScrollView, let doc = scroll.documentView, doc.frame.height > scroll.contentSize.height {
-            scroll.contentView.scroll(to: NSPoint(x: 0, y: doc.frame.height - scroll.contentSize.height))
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: (doc.frame.height - scroll.contentSize.height) * part))
             scroll.reflectScrolledClipView(scroll.contentView)
         }
-        view.subviews.forEach(scrollToBottom)
+        view.subviews.forEach { self.scroll($0, to: part) }
     }
 
     /// Prints table/outline views and their visible text, to tell rendering artifacts from real bugs.

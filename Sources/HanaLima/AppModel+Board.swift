@@ -1,5 +1,6 @@
 import AppKit
 import LimaKit
+import SwiftUI
 import UniformTypeIdentifiers
 
 extension AppModel {
@@ -170,6 +171,8 @@ extension BoardDefinition.Problem {
         case .wireEnds: String(localized: "配線には両端の線の名前が要ります。")
         case .twoWires(let name): String(localized: "「\(name)」に 2 つの配線があります。")
         case .sharedPin(let pin): String(localized: "2 本の線が \(pin.label) につながっています。")
+        case .pinsOfTwoBoards: String(localized: "線につなぐ端子は、1 種類の基板から選んでください。")
+        case .clockIsLine(let pin): String(localized: "\(pin.label) を線に使うと、実物の I2C は使えません。部品の「実物を使う」を外すか、線をほかの端子につないでください。")
         case .unknownLine(let name): String(localized: "配線の相手の「\(name)」という線がありません。")
         }
     }
@@ -204,7 +207,27 @@ extension BoardTape.Refusal {
 
 extension BoardDefinition.Pin {
     /// As the data sheets have it.
-    var label: String { rawValue.uppercased() }
+    var label: String {
+        switch self {
+        case .gp14: "GP14"
+        case .gp15: "GP15"
+        case .gp26: "GP26"
+        case .gp27: "GP27"
+        case .atomG1: "G1"
+        case .atomG41: "G41"
+        case .atomG5: "G5"
+        case .atomG6: "G6"
+        }
+    }
+
+    /// With what there is to know before it is chosen.
+    var choice: Text {
+        switch self {
+        case .atomG1: Text("\(label)（差し込み口、入力のみ）")
+        case .atomG41: Text("\(label)（本体のボタン、入力のみ）")
+        default: canBeOutput ? Text(verbatim: label) : Text("\(label)（入力のみ）")
+        }
+    }
 }
 
 extension I2CPartDefinition.Problem {

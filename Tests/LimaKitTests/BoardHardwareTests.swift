@@ -29,7 +29,7 @@ struct BoardHardwareTests {
     @Test(.enabled(if: !isWired)) func passesEveryAddressOn() throws {
         let port = try BoardSerialPort(path: path), hello = try port.hello()
         print("The board: \(hello)")
-        #expect(hello.kind == (Self.isAtom ? 3 : BoardProtocol.boardKind))
+        #expect(hello.kind == (Self.isAtom ? USBBoard.Kind.atomS3Lite : .rp2040Zero).rawValue)
         #expect(hello.features == 0x17)
         // The pins' own resistors keep the empty bus high, so that it is one where nobody answers.
         for address in UInt8(0x08)...0x77 {

@@ -14,8 +14,8 @@ struct BoardSection: View {
     @State private var file: Result<(definition: BoardDefinition, isComplete: Bool), any Error>?
     @State private var editing: Editing?
     @State private var confirmsRemoval = false
-    /// The serial numbers of the boards on this Mac.
-    @State private var connected: [String] = []
+    /// The boards on this Mac, by serial number.
+    @State private var connected: [String: USBBoard.Kind] = [:]
 
     private struct Editing: Identifiable {
         let id = UUID()
@@ -70,7 +70,9 @@ struct BoardSection: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
-        .sheet(item: $editing) { BoardEditorSheet(instance: $0.instance, draft: $0.draft, isNew: $0.isNew) }
+        .sheet(item: $editing) {
+            BoardEditorSheet(instance: $0.instance, draft: $0.draft, isNew: $0.isNew, board: model.usbBoards[instance.name].flatMap { connected[$0] })
+        }
         .alert("「\(instance.name)」から仮想 I2C・GPIO を外しますか？", isPresented: $confirmsRemoval) {
             Button("キャンセル", role: .cancel) {}
             Button("外す", role: .destructive) {
@@ -82,25 +84,25 @@ struct BoardSection: View {
         }
     }
 
-    @concurrent private nonisolated static func findBoards() async -> [String] { USBBoard.connected().keys.sorted() }
+    @concurrent private nonisolated static func findBoards() async -> [String: USBBoard.Kind] { USBBoard.connected().mapValues(\.kind) }
 
     @ViewBuilder private func hardware(_ blocker: String?) -> some View {
         let chosen = model.usbBoards[instance.name]
-        let real = (try? file?.get())?.definition.real ?? []
+        let definition = (try? file?.get())?.definition, real = definition?.real ?? []
         let hasStarted = USBTarget(instanceDir: instance.instanceDir) != nil
         LabeledContent("実物の I2C・GPIO（USB の基板）") {
             Menu {
                 Button("なし") { choose(nil) }
                 Divider()
-                ForEach(connected, id: \.self) { serial in
+                ForEach(connected.sorted { $0.key < $1.key }, id: \.key) { serial, kind in
                     let user = model.usbBoards.first { $0.value == serial && $0.key != instance.name }?.key
                     Button { choose(serial) } label: {
-                        if let user { Text("\(serial)（「\(user)」が使用）") } else { Text(verbatim: serial) }
+                        if let user { Text("\(kind.name) \(serial)（「\(user)」が使用）") } else { Text(verbatim: "\(kind.name) \(serial)") }
                     }
                     .disabled(user != nil)
                 }
             } label: {
-                if let chosen { Text(verbatim: chosen) } else { Text("なし") }
+                if let chosen { Text(verbatim: [connected[chosen]?.name, chosen].compactMap(\.self).joined(separator: " ")) } else { Text("なし") }
             }
             .fixedSize()
             .disabled(blocker != nil || !hasStarted)
@@ -115,13 +117,21 @@ struct BoardSection: View {
             note(Text("RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。"))
         }
         if let chosen {
-            if !connected.contains(chosen) {
+            if let kind = connected[chosen] {
+                PinMismatch(gpio: definition?.gpio, board: kind)
+            } else {
                 Label("この基板は、いま Mac につながっていません。", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
             }
-            note(Text("「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
-            Label("Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。",
-                  systemImage: "exclamationmark.triangle")
-                .font(.caption).foregroundStyle(.orange)
+            if let pins = definition?.gpio?.board, let board = connected[chosen], pins != board {
+                EmptyView()  // PinMismatch says that nothing gets there.
+            } else if let pin = definition?.clockLine {
+                note(Text("\(pin.label) を線に使っているので、I2C の通信は基板に届きません。基板を使う仮想マシンは一時停止できません。"))
+            } else {
+                note(Text("「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。"))
+                Label("Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。",
+                      systemImage: "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.orange)
+            }
         } else if !real.isEmpty {
             Label("「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。", systemImage: "exclamationmark.triangle")
                 .font(.caption).foregroundStyle(.orange)
@@ -158,12 +168,28 @@ struct BoardSection: View {
     }
 }
 
+/// Says so when the lines' pins aren't those of the VM's board, which the driver doesn't use then.
+private struct PinMismatch: View {
+    let gpio: BoardDefinition.GPIO?
+    let board: USBBoard.Kind
+
+    var body: some View {
+        if let pins = gpio?.board, pins != board {
+            Label("GPIO の線が \(pins.name) の端子につながっていますが、選んだ基板は \(board.name) です。端子を選び直すまで、この基板は使えません。",
+                  systemImage: "exclamationmark.triangle")
+                .font(.caption).foregroundStyle(.orange)
+        }
+    }
+}
+
 private struct BoardEditorSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let instance: LimaInstance
     @State var draft: BoardDraft
     let isNew: Bool
+    /// The VM's USB board, when it is connected.
+    let board: USBBoard.Kind?
     @State private var isSaving = false
     @State private var failure: String?
     @State private var isImporting = false
@@ -202,10 +228,11 @@ private struct BoardEditorSheet: View {
                     ForEach(Array(draft.lines.enumerated()), id: \.element.id) { LineEditorRow(draft: $draft, number: $0, line: $1) }
                     Button("線を追加", systemImage: "plus") { draft.addLine() }
                         .disabled(draft.lines.count >= BoardDefinition.maxLines)
+                    if let board { PinMismatch(gpio: try? result.get().gpio, board: board) }
                 } header: {
                     Text("GPIO の線")
                 } footer: {
-                    Text("配線した 2 本の線は、片方の出力をもう片方で読めます。GP14・GP15・GP26・GP27 は、USB の基板の端子です。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。")
+                    Text("配線した 2 本の線は、片方の出力をもう片方で読めます。線を USB の基板の端子につなぐと、実物の部品とやり取りできます。端子は 1 種類の基板から選びます。AtomS3 Lite の G1 を選ぶと、差し込み口を GPIO に使うので、実物の I2C は使えなくなります。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。")
                 }
             }
             .formStyle(.grouped)
@@ -382,12 +409,12 @@ private struct LineEditorRow: View {
                 ForEach(draft.lines.filter { $0.id != line.id && ($0.peer == nil && $0.pin == nil || $0.id == line.peer) }) { other in
                     Button { draft.connect(line.id, to: other.id) } label: { Text(verbatim: other.name) }
                 }
-                Section("USB の基板の端子") {
-                    ForEach(BoardDefinition.Pin.allCases, id: \.self) { pin in
-                        Button { draft.connect(line.id, to: pin) } label: {
-                            if pin.canBeOutput { Text(verbatim: pin.label) } else { Text("\(pin.label)（入力のみ）") }
+                ForEach(USBBoard.Kind.allCases, id: \.self) { board in
+                    Section("\(board.name) の端子") {
+                        ForEach(board.pins, id: \.self) { pin in
+                            Button { draft.connect(line.id, to: pin) } label: { pin.choice }
+                                .disabled(draft.lines.contains { $0.pin == pin && $0.id != line.id })
                         }
-                        .disabled(draft.lines.contains { $0.pin == pin && $0.id != line.id })
                     }
                 }
             } label: {
