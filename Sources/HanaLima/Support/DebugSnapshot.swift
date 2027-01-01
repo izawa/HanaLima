@@ -18,7 +18,7 @@ import LimaKit
 /// `HANALIMA_SNAPSHOT_MOVEDISK=<folder>` (open the move-disk sheet with that destination; use
 /// with `_SELECT=<instance>` and `_TAB=設定`), `HANALIMA_SNAPSHOT_RUNNOW=<example id, e.g. basicTools>` (run
 /// that provisioning example in the selected, ready instance and show the output sheet),
-/// `HANALIMA_SNAPSHOT_BOARD=1` (open the virtual board's edit sheet; use with `_SELECT=<instance>` and `_TAB=設定`),
+/// `HANALIMA_SNAPSHOT_BOARD=1` (open the virtual board's edit sheet; use with `_SELECT=<instance>` and `_TAB=設定`), `firmware` opens the sheet that writes an AtomS3 Lite instead,
 /// `HANALIMA_SNAPSHOT_BOARD_IMPORT=<YAML file>` (import a defined part into that sheet),
 /// `HANALIMA_SNAPSHOT_BOARD_COMPARE=1` (compare the saved recording with the defined parts; use with `_TAB=基板`),
 /// `HANALIMA_SNAPSHOT_WIRELESS=<name>` (open the window of that simulated Wi-Fi network; use with `_SELECT=networks`),

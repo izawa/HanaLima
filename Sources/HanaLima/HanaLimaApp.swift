@@ -156,6 +156,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The limactl it started may run on to its end; the job is marked interrupted.
     @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // A matter of seconds, and without it the board would have to be written again.
+        guard !AtomS3WriterSheet.isWriting else {
+            NSSound.beep()
+            return .terminateCancel
+        }
         guard askAboutJobs() else { return .terminateCancel }
         // The quit is certain now: an update swaps the app in, or cancels the quit (the update
         // window shows why).

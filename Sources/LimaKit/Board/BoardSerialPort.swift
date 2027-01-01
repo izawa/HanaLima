@@ -3,11 +3,10 @@ import Foundation
 
 /// The USB board's serial port, one request at a time. Every call but `receive` blocks.
 final class BoardSerialPort {
-    struct Failure: Error, CustomStringConvertible {
-        let description: String
-    }
+    typealias Failure = SerialPort.Failure
 
-    let descriptor: Int32
+    private let port: SerialPort
+    var descriptor: Int32 { port.descriptor }
     /// Called from within any of the calls.
     var onInputs: ([BoardInput]) -> Void = { _ in }
     private var decoder = BoardFrame.Decoder()
@@ -16,23 +15,7 @@ final class BoardSerialPort {
     private let session = UInt32.random(in: 1 ... .max)
     private var sequence: UInt32 = 0
 
-    /// `/dev/cu.usbmodem…`
-    init(path: String) throws {
-        descriptor = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC)
-        // `deinit` runs, and closes it, also when this throws.
-        guard descriptor >= 0 else { throw Self.failure("can't open \(path)") }
-        var settings = termios()
-        guard ioctl(descriptor, TIOCEXCL) == 0, tcgetattr(descriptor, &settings) == 0 else { throw Self.failure("can't use \(path)") }
-        cfmakeraw(&settings)
-        settings.c_cflag |= tcflag_t(CLOCAL | CREAD)
-        // Never 1200: that restarts the board for a new firmware.
-        cfsetspeed(&settings, speed_t(B115200))
-        guard tcsetattr(descriptor, TCSANOW, &settings) == 0, tcflush(descriptor, TCIOFLUSH) == 0 else { throw Self.failure("can't set up \(path)") }
-    }
-
-    deinit {
-        if descriptor >= 0 { close(descriptor) }
-    }
+    init(path: String) throws { port = try SerialPort(path: path) }
 
     /// First, before any transfer.
     func hello(timeout: Duration = .seconds(1)) throws -> BoardProtocol.Hello {
@@ -75,9 +58,9 @@ final class BoardSerialPort {
         let deadline = ContinuousClock.now + timeout
         sequence += 1
         // The zero ends whatever the board got before.
-        try write([0] + BoardFrame.encode(BoardProtocol.body(request, session: session, sequence: sequence)), until: deadline)
+        try port.write([0] + BoardFrame.encode(BoardProtocol.body(request, session: session, sequence: sequence)), until: deadline)
         while true {
-            try wait(for: POLLIN, until: deadline)
+            try port.wait(for: POLLIN, until: deadline)
             // All of them: another may follow the reply.
             let payloads = try bodies().compactMap { BoardProtocol.reply($0, to: request, session: session, sequence: sequence) }
             if let payload = payloads.first { return payload }
@@ -89,41 +72,10 @@ final class BoardSerialPort {
 
     /// What has arrived, after telling `onInputs` of its part.
     private func bodies() throws -> [[UInt8]] {
-        var buffer = [UInt8](repeating: 0, count: 1024)
-        let count = read(descriptor, &buffer, buffer.count)
-        if count < 0, errno == EAGAIN || errno == EINTR { return [] }
-        guard count > 0 else { throw count == 0 ? Failure(description: "the board is gone") : Self.failure("can't read from the board") }
-        return decoder.receive(buffer.prefix(count)).filter { body in
+        return decoder.receive(try port.read()).filter { body in
             guard let inputs = BoardProtocol.inputs(body, session: session) else { return true }
             onInputs(inputs)  // In the order they came: a notice may follow a reply at once.
             return body[1] != 0xA0
         }
     }
-
-    private func write(_ bytes: [UInt8], until deadline: ContinuousClock.Instant) throws {
-        var rest = bytes[...]
-        while !rest.isEmpty {
-            try wait(for: POLLOUT, until: deadline)
-            let count = rest.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress, $0.count) }
-            if count < 0, errno == EAGAIN || errno == EINTR { continue }
-            guard count >= 0 else { throw Self.failure("can't write to the board") }
-            rest = rest.dropFirst(count)
-        }
-    }
-
-    private func wait(for event: Int32, until deadline: ContinuousClock.Instant) throws {
-        while true {
-            let left = (deadline - .now) / .milliseconds(1)
-            guard left > 0 else { throw Failure(description: "the board doesn't answer") }
-            var entry = pollfd(fd: descriptor, events: Int16(event), revents: 0)
-            let ready = poll(&entry, 1, Int32(left.rounded(.up)))
-            if ready > 0, .now < deadline {
-                guard entry.revents & Int16(event) != 0 else { throw Failure(description: "the board is gone") }
-                return
-            }
-            guard ready >= 0 || errno == EINTR else { throw Self.failure("can't wait for the board") }
-        }
-    }
-
-    private static func failure(_ what: String) -> Failure { Failure(description: "\(what): \(String(cString: strerror(errno)))") }
 }

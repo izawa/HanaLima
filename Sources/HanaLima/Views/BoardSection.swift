@@ -14,6 +14,7 @@ struct BoardSection: View {
     @State private var file: Result<(definition: BoardDefinition, isComplete: Bool), any Error>?
     @State private var editing: Editing?
     @State private var confirmsRemoval = false
+    @State private var writesFirmware = false
     /// The boards on this Mac, by serial number.
     @State private var connected: [String: USBBoard.Kind] = [:]
 
@@ -57,6 +58,7 @@ struct BoardSection: View {
         .onAppear {
             load()
             #if DEBUG
+            if DebugSnapshot.env["HANALIMA_SNAPSHOT_BOARD"] == "firmware" { writesFirmware = true }
             if DebugSnapshot.env["HANALIMA_SNAPSHOT_BOARD"] == "1" {
                 editing = Editing(instance: instance, draft: (try? file?.get()).map { BoardDraft($0.definition) } ?? .first, isNew: !instance.hasBoard)
             }
@@ -73,6 +75,7 @@ struct BoardSection: View {
         .sheet(item: $editing) {
             BoardEditorSheet(instance: $0.instance, draft: $0.draft, isNew: $0.isNew, board: model.usbBoards[instance.name].flatMap { connected[$0] })
         }
+        .sheet(isPresented: $writesFirmware) { AtomS3WriterSheet() }
         .alert("「\(instance.name)」から仮想 I2C・GPIO を外しますか？", isPresented: $confirmsRemoval) {
             Button("キャンセル", role: .cancel) {}
             Button("外す", role: .destructive) {
@@ -113,8 +116,11 @@ struct BoardSection: View {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
         }
+        LabeledContent("基板（AtomS3 Lite）のファームウェア") {
+            Button("書き込む…") { writesFirmware = true }
+        }
         if connected.isEmpty {
-            note(Text("RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。"))
+            note(Text("RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、「Finder で表示」のファイルをコピーしてください。"))
         }
         if let chosen {
             if let kind = connected[chosen] {

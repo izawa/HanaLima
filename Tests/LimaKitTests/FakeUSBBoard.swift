@@ -22,6 +22,7 @@ final class FakeUSBBoard: Sendable {
     private let isOld: Bool
     /// What it says of its kind.
     private let kind: UInt8
+    private let id: [UInt8]
     let behavior = Mutex(Behavior.answers)
     /// Sessions that began, transfers that came, sessions that the Mac ended.
     let hellos = Mutex(0), transfers = Mutex(0), goodbyes = Mutex(0)
@@ -39,9 +40,17 @@ final class FakeUSBBoard: Sendable {
     /// The lines that the Mac drives now, and how often it asked for a change of one.
     let outputs = Mutex<[Int: Bool]>([:]), drives = Mutex(0)
 
-    init(isOld: Bool = false, kind: UInt8 = USBBoard.Kind.rp2040Zero.rawValue) throws {
+    init(isOld: Bool = false, kind: UInt8 = USBBoard.Kind.rp2040Zero.rawValue, id: [UInt8] = (0..<8).map { $0 * 0x11 }) throws {
         self.isOld = isOld
         self.kind = kind
+        self.id = id
+        (master, path) = try Self.terminal()
+        _ = fcntl(master, F_SETFL, O_NONBLOCK)
+        Thread.detachNewThread { [self] in run() }
+    }
+
+    /// A pseudo-terminal: our end, and the path of the other.
+    static func terminal() throws -> (master: Int32, path: String) {
         // While other tests open and close theirs, macOS now and then fails this with an errno of -6:
         // the kernel's own word for "open it again".
         var master = posix_openpt(O_RDWR | O_NOCTTY)
@@ -49,15 +58,12 @@ final class FakeUSBBoard: Sendable {
             usleep(5000)
             master = posix_openpt(O_RDWR | O_NOCTTY)
         }
-        self.master = master
         // Not `ptsname`: tests that run at the same time would share its buffer.
         var name = [CChar](repeating: 0, count: 128)
         guard master >= 0, grantpt(master) == 0, unlockpt(master) == 0, ptsname_r(master, &name, name.count) == 0 else {
             throw POSIXError(.init(rawValue: errno) ?? .EIO)
         }
-        path = String(cString: name)
-        _ = fcntl(master, F_SETFL, O_NONBLOCK)
-        Thread.detachNewThread { [self] in run() }
+        return (master, String(cString: name))
     }
 
     /// Until it has a transfer that waits for its answer.
@@ -127,7 +133,7 @@ final class FakeUSBBoard: Sendable {
                     session = asked
                     isNew = true
                     inputs.withLock { $0.edges = $0.edges.map { _ in 0 } }
-                    payload = [0, isOld ? 0 : 3, kind] + (0..<8).map { UInt8($0 * 0x11) } + [isOld ? 3 : 0x17, 0, 16, 0, 2] + [0xA0, 0x86, 1, 0] + [0xE8, 3]
+                    payload = [0, isOld ? 0 : 3, kind] + id + [isOld ? 3 : 0x17, 0, 16, 0, 2] + [0xA0, 0x86, 1, 0] + [0xE8, 3]
                         + (isOld ? [] : [0])
                 } else if asked != session {
                     payload = type == 0x10 ? [9, 0xFF, 0xFF, 0xFF] : [9]

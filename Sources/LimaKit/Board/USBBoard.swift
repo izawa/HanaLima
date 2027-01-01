@@ -26,7 +26,7 @@ public final class USBBoard: @unchecked Sendable {
         }
 
         /// Other devices have it too: `connected` also goes by the product name.
-        fileprivate var usbID: (vendor: Int, product: Int) {
+        var usbID: (vendor: Int, product: Int) {
             switch self {
             case .rp2040Zero: (0x2E8A, 0x000A)
             case .atomS3Lite: (0x303A, 0x4001)
@@ -335,22 +335,38 @@ public final class USBBoard: @unchecked Sendable {
 
     /// The boards on this Mac with their serial ports, by serial number. Opens none of them.
     public static func connected() -> [String: (kind: Kind, path: String)] {
-        var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOSerialBSDClient"), &iterator) == KERN_SUCCESS else { return [:] }
-        defer { IOObjectRelease(iterator) }
         var boards: [String: (kind: Kind, path: String)] = [:]
+        for port in USBSerialPort.connected() {
+            guard let kind = Kind.allCases.first(where: { $0.usbID == port.usbID }), port.product == "HanaLima Board" else { continue }
+            boards[port.serial] = (kind, port.path)
+        }
+        return boards
+    }
+}
+
+/// What macOS says of a serial port on USB.
+struct USBSerialPort {
+    var usbID: (vendor: Int, product: Int)
+    var product: String
+    var serial: String
+    var path: String
+
+    /// Opens none of them.
+    static func connected() -> [USBSerialPort] {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOSerialBSDClient"), &iterator) == KERN_SUCCESS else { return [] }
+        defer { IOObjectRelease(iterator) }
+        var ports: [USBSerialPort] = []
         while case let service = IOIteratorNext(iterator), service != 0 {
             defer { IOObjectRelease(service) }
             func property(_ key: String) -> Any? {
                 IORegistryEntrySearchCFProperty(service, kIOServicePlane, key as CFString, kCFAllocatorDefault,
                                                 IOOptionBits(kIORegistryIterateRecursively | kIORegistryIterateParents))
             }
-            let id = (property("idVendor") as? Int ?? 0, property("idProduct") as? Int ?? 0)
-            guard let kind = Kind.allCases.first(where: { $0.usbID == id }),
-                  property("USB Product Name") as? String == "HanaLima Board",
+            guard let vendor = property("idVendor") as? Int, let id = property("idProduct") as? Int, let product = property("USB Product Name") as? String,
                   let serial = property("USB Serial Number") as? String, let path = property("IOCalloutDevice") as? String else { continue }
-            boards[serial] = (kind, path)
+            ports.append(.init(usbID: (vendor, id), product: product, serial: serial, path: path))
         }
-        return boards
+        return ports
     }
 }

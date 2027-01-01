@@ -38,6 +38,10 @@ scripts/make-ui-map.py --check \
 scripts/build-firmware.sh --check \
     || { echo "✗ 同梱するファームウェアを確かめられませんでした（理由は上の表示）。古いときは scripts/build-firmware.sh --update で作り直してコミットしてください。" >&2; exit 1; }
 
+# The same for the AtomS3 Lite. Needs the environment of ESP-IDF.
+scripts/build-firmware-atoms3.sh --check \
+    || { echo "✗ 同梱する AtomS3 Lite のファームウェアを確かめられませんでした（理由は上の表示）。ESP-IDF 6.1.1 の環境を設定していないときは、docs/13 の手順で設定してください。古いときは scripts/build-firmware-atoms3.sh --update で作り直してコミットしてください。" >&2; exit 1; }
+
 # So must the program that boots a guest with a slow clock (docs/36). Needs an LLD.
 scripts/build-clockboot.sh --check \
     || { echo "✗ 時計を遅くするプログラムを確かめられませんでした（理由は上の表示）。古いときは scripts/build-clockboot.sh で作り直し、E2E で確かめてからコミットしてください。" >&2; exit 1; }

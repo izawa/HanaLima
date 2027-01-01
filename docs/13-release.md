@@ -13,6 +13,7 @@
 | 公証の認証情報 | プロファイル名 `developer-id-notary`(Apple ID と App 用パスワードとチーム ID) | `xcrun notarytool history --keychain-profile developer-id-notary` が終了コード 0 |
 | ドライバーのプロビジョニングプロファイル | App ID `org.izawa.HanaLima.driver`（「Claim USB Accessory」を有効にしたもの）の Developer ID のプロファイル。キーチェーンではなく `~/Library/Developer/HanaLima/HanaLima_Driver_Developer_ID.provisionprofile` に置く（リポジトリには入れない） | `security cms -D -i <ファイル>` で、`com.apple.developer.accessory-access.usb` が true、期限が先 |
 | 基板のファームウェアを組み立てる道具 | Pico SDK 2.3.1（場所は `PICO_SDK_PATH`）、Arm の GNU ツールチェーン 15.3.Rel1、CMake、Ninja。同梱する UF2 が `Firmware/` のソースと一致するかを確かめるために使う | `scripts/build-firmware.sh --check` が終了コード 0。道具のバージョンを変えて一致しなくなったら、`--update` で作り直し、実物の基板で確かめてからコミットする |
+| AtomS3 Lite のファームウェアを組み立てる道具 | ESP-IDF 6.1.1。`export.sh` を読み込んだシェルで `release.sh` を実行する。同梱する `HanaLima-AtomS3-Lite.bin` がソースと一致するかを確かめるために使う | `. <ESP-IDF の場所>/export.sh && scripts/build-firmware-atoms3.sh --check` が終了コード 0。一致しなくなったときは、上と同じく作り直す |
 | 時計を遅くするプログラムを組み立てる道具 | Xcode の clang と、LLD（rustup に付属するもの、または `brew install lld`）。アプリに入れるプログラムが `Driver/ClockBoot/` のソースと一致するかを確かめるために使う | `scripts/build-clockboot.sh --check` が終了コード 0。道具のバージョンを変えて一致しなくなったら、引数なしで作り直し、`DriverGuestClockEndToEndTests` で確かめてからコミットする |
 
 - 証明書と秘密鍵の控えは、パスワード付きの `.p12` として、この Mac の外に保管してある。
@@ -36,6 +37,7 @@
    変更に関係するスイートがあれば、それも流す。`BridgeEndToEndTests` はホストのインターフェースを触るので、流すかどうかはそのつど決める。
 3. **DMG を作る。** 作業ツリーにコミットしていない変更があると止まる。画面の地図（`docs/generated/ui-map.md`、利用者の AI が `ASSISTANTS.md` から読む）が今の画面と合わないときも止まるので、`scripts/make-ui-map.py` で作り直してコミットする。
    ```sh
+   . <ESP-IDF の場所>/export.sh
    PICO_SDK_PATH=<Pico SDK の場所> scripts/release.sh
    ```
    ビルド・署名(Hardened Runtime とタイムスタンプ付き)・DMG の作成と署名・公証・staple・確かめを順に行う。

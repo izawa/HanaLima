@@ -589,10 +589,10 @@
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:144）
 
-- 169　文字列　AI のジョブが実行中です ／ AI Jobs Are Running
-- 170　文字列　終了すると、次のジョブは中断されます: …。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。 ／ Quitting interrupts these jobs: …. Work already under way (a virtual machine starting, say) may carry on, but the jobs won’t resume.
-- 171　文字列　終了しない ／ Don’t Quit
-- 172　文字列　終了する ／ Quit
+- 174　文字列　AI のジョブが実行中です ／ AI Jobs Are Running
+- 175　文字列　終了すると、次のジョブは中断されます: …。途中の作業（起動中の仮想マシンなど）は続くことがありますが、ジョブとしては再開しません。 ／ Quitting interrupts these jobs: …. Work already under way (a virtual machine starting, say) may carry on, but the jobs won’t resume.
+- 176　文字列　終了しない ／ Don’t Quit
+- 177　文字列　終了する ／ Quit
 
 ## AppModel（Sources/HanaLima/Install/AppModel+Install.swift:4）
 

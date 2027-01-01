@@ -1195,100 +1195,137 @@
 - 835　文字列　削除 ／ Delete
 
 ## BoardSection（Sources/HanaLima/Views/BoardSection.swift:7）
-中: BoardEditorSheet、PinMismatch ／ 元: ConfigForm
+中: AtomS3WriterSheet、BoardEditorSheet、PinMismatch ／ 元: ConfigForm
 
 - `body`
-  - 28　文字列　設定を保存するか、元に戻してから変更してください。 ／ Save or revert the settings before changing this.
-  - 29　区画　仮想 I2C・GPIO ／ Virtual I2C and GPIO
-  - 33　項目　構成 ／ Contents
-  - 35　文　定義のファイルに、この HanaLima では編集できない内容があります。 ／ The definition file has contents that this HanaLima can’t edit.
-  - 42　ボタン　編集… ／ Edit…
-  - 47　ボタン　外す… ／ Remove…
-  - 51　文　Linux の標準のドライバーで使える、模擬の I2C の部品と GPIO の線を付けます。 ／ Adds simulated I2C parts and GPIO lines that work with the standard Linux drivers.
-  - 52　ボタン　追加… ／ Add…
-  - 76　アラート　「…」から仮想 I2C・GPIO を外しますか？ ／ Remove the virtual I2C and GPIO from “…”?
-  - 77　ボタン　キャンセル ／ Cancel
-  - 78　ボタン　外す ／ Remove
-  - 83　文　部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。 ／ The definitions of the parts and GPIO lines and the recording for replay are deleted too. This can’t be undone.
+  - 29　文字列　設定を保存するか、元に戻してから変更してください。 ／ Save or revert the settings before changing this.
+  - 30　区画　仮想 I2C・GPIO ／ Virtual I2C and GPIO
+  - 34　項目　構成 ／ Contents
+  - 36　文　定義のファイルに、この HanaLima では編集できない内容があります。 ／ The definition file has contents that this HanaLima can’t edit.
+  - 43　ボタン　編集… ／ Edit…
+  - 48　ボタン　外す… ／ Remove…
+  - 52　文　Linux の標準のドライバーで使える、模擬の I2C の部品と GPIO の線を付けます。 ／ Adds simulated I2C parts and GPIO lines that work with the standard Linux drivers.
+  - 53　ボタン　追加… ／ Add…
+  - 79　アラート　「…」から仮想 I2C・GPIO を外しますか？ ／ Remove the virtual I2C and GPIO from “…”?
+  - 80　ボタン　キャンセル ／ Cancel
+  - 81　ボタン　外す ／ Remove
+  - 86　文　部品と GPIO の線の定義と、再生用の記録も削除されます。この操作は取り消せません。 ／ The definitions of the parts and GPIO lines and the recording for replay are deleted too. This can’t be undone.
 - `hardware`
-  - 93　項目　実物の I2C・GPIO（USB の基板） ／ Real I2C and GPIO (USB Board)
-  - 95　ボタン　なし ／ None
-  - 100　文　… …（「…」が使用） ／ … … (used by “…”)
-  - 105　文　なし ／ None
-  - 110　項目　基板（RP2040-Zero）のファームウェア ／ Board Firmware (RP2040-Zero)
-  - 111　ボタン　Finder で表示 ／ Show in Finder
-  - 117　文　RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。 ／ Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears.
-  - 123　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
-  - 128　文　… を線に使っているので、I2C の通信は基板に届きません。基板を使う仮想マシンは一時停止できません。 ／ … is used as a line, so I2C transfers don’t reach the board. A virtual machine that uses a board can’t be paused.
-  - 130　文　「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to parts set to “Use Real Part”, and to addresses without a part here, go to the real parts on the board. A virtual machine that uses a board can’t be paused.
-  - 131　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
-  - 136　ラベル　「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。 ／ Some parts are set to “Use Real Part”. Transfers to them fail until you choose a USB board.
-  - 140　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
-- 147　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
-- 167　文字列　I2C の部品：…、GPIO の線：…、配線：… ／ I2C parts: …, GPIO lines: …, wires: …
+  - 96　項目　実物の I2C・GPIO（USB の基板） ／ Real I2C and GPIO (USB Board)
+  - 98　ボタン　なし ／ None
+  - 103　文　… …（「…」が使用） ／ … … (used by “…”)
+  - 108　文　なし ／ None
+  - 113　項目　基板（RP2040-Zero）のファームウェア ／ Board Firmware (RP2040-Zero)
+  - 114　ボタン　Finder で表示 ／ Show in Finder
+  - 119　項目　基板（AtomS3 Lite）のファームウェア ／ Firmware for the Board (AtomS3 Lite)
+  - 120　ボタン　書き込む… ／ Write…
+  - 123　文　RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、「Finder で表示」のファイルをコピーしてください。 ／ Connect the RP2040-Zero to your Mac with USB while holding its BOOT button, then copy the file from “Show in Finder” to the disk “RPI-RP2” that appears.
+  - 129　ラベル　この基板は、いま Mac につながっていません。 ／ This board isn’t connected to the Mac now.
+  - 134　文　… を線に使っているので、I2C の通信は基板に届きません。基板を使う仮想マシンは一時停止できません。 ／ … is used as a line, so I2C transfers don’t reach the board. A virtual machine that uses a board can’t be paused.
+  - 136　文　「実物を使う」にした部品と、部品を追加していないアドレスへの通信は、基板の実物の部品に届きます。基板を使う仮想マシンは一時停止できません。 ／ Transfers to parts set to “Use Real Part”, and to addresses without a part here, go to the real parts on the board. A virtual machine that uses a board can’t be paused.
+  - 137　ラベル　Linux のバージョンによっては、部品の応答を待つプログラムを Ctrl-C や kill で止めると、ゲストのメモリが壊れることがあります。 ／ With some versions of Linux, stopping a program with Ctrl-C or kill while it waits for a part can corrupt the guest’s memory.
+  - 142　ラベル　「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。 ／ Some parts are set to “Use Real Part”. Transfers to them fail until you choose a USB board.
+  - 146　文　仮想マシンを一度起動すると、USB の基板を選べます。 ／ Start the virtual machine once to choose a USB board.
+- 153　文字列　USB の基板を変更できませんでした ／ Couldn’t Change the USB Board
+- 173　文字列　I2C の部品：…、GPIO の線：…、配線：… ／ I2C parts: …, GPIO lines: …, wires: …
 
-## PinMismatch（Sources/HanaLima/Views/BoardSection.swift:172）
+## AtomS3WriterSheet（Sources/HanaLima/Views/AtomS3WriterSheet.swift:5）
+元: BoardSection
+
+- `body`
+  - 21　文　AtomS3 Lite へのファームウェアの書き込み ／ Write Firmware to an AtomS3 Lite
+  - 26　文　書き込んでいます。終わるまで USB ケーブルを抜かないでください。 ／ Writing. Don’t disconnect the USB cable until it’s done.
+  - 29　ラベル　書き込みが完了し、基板が起動しました。 ／ The firmware was written, and the board has started.
+  - 30　文　「実物の I2C・GPIO（USB の基板）」で、AtomS3 Lite … を選べます。仮想マシンが動いているときは、停止してから選んでください。 ／ You can now choose the AtomS3 Lite … in “Real I2C and GPIO (USB Board)”. If the virtual machine is running, stop it first.
+  - 41　ボタン　キャンセル ／ Cancel
+  - 42　ボタン　書き込む ／ Write
+  - 44　ボタン　閉じる ／ Close
+  - 46　ボタン　閉じる ／ Close
+  - 47　ボタン　やり直す ／ Try Again
+  - 48　ボタン　閉じる ／ Close
+- `choice`
+  - 82　文　AtomS3 Lite … のファームウェアを、このアプリに入っているものに書き換えます。ボタンを押す必要はありません。 ／ Replaces the firmware of the AtomS3 Lite … with the one in this app. You don’t need to press a button.
+  - 83　文　まだファームウェアを書き込んでいない AtomS3 Lite に書き込むときは、USB で Mac につないでください。 ／ To write to an AtomS3 Lite that doesn’t have the firmware yet, connect it to your Mac with USB.
+  - 85　文　リセットボタンを、内部の緑の LED が点くまで長押ししてください。 ／ Hold down its reset button until the green LED inside lights up.
+  - 86　文　いまのプログラムは消えます。HanaLima は、元のプログラムを保存しません。 ／ The program on it now will be erased. HanaLima doesn’t keep a copy of it.
+  - 87　スイッチ　つないだ機器は AtomS3 Lite で、緑の LED が点いています ／ The connected device is an AtomS3 Lite, and its green LED is on
+  - 88　文　AtomS3 Lite とほかの機器は、自動では見分けられません。見つかった機器: … ／ HanaLima can’t tell an AtomS3 Lite from other devices. Device found: …
+  - 91　文　AtomS3 Lite を USB で Mac につないでください。 ／ Connect the AtomS3 Lite to your Mac with USB.
+  - 92　文　つないでも表示が変わらないときは、リセットボタンを、内部の緑の LED が点くまで長押ししてください。 ／ If nothing changes here when you connect it, hold down its reset button until the green LED inside lights up.
+
+## AtomS3Writer（Sources/HanaLima/Views/AtomS3WriterSheet.swift:125）
+
+- 128　文字列　この基板は、仮想マシンかほかのアプリが使っています。停止してから、やり直してください。 ／ A virtual machine or another app is using this board. Stop it, then try again.
+- 129　文字列　書き込み先を 1 台に決められません。書き込む AtomS3 Lite だけを残し、ほかの ESP32 の機器と基板を外してください。 ／ There is more than one device to write to. Leave only the AtomS3 Lite you want to write to, and disconnect other ESP32 devices and boards.
+- 130　文字列　書き込める状態になっていません。リセットボタンを、内部の緑の LED が点くまで長押ししてから、やり直してください。 ／ The device isn’t ready for writing. Hold down its reset button until the green LED inside lights up, then try again.
+- 131　文字列　つないだ機器は AtomS3 Lite ではないので、書き込みませんでした。元のプログラムは残っています。 ／ Nothing was written because the connected device isn’t an AtomS3 Lite. Its program is still there.
+- 132　文字列　つないだ機器は、ほかのプログラムを書き込めないように設定されています。書き込みませんでした。 ／ The connected device is set up to refuse other programs. Nothing was written.
+- 133　文字列　書き込みを始められませんでした。USB ケーブルを挿し直してから、やり直してください。 ／ Couldn’t start writing. Reconnect the USB cable, then try again.
+- 134　文字列　書き込みが途中で止まりました。USB ケーブルを挿し直し、リセットボタンを内部の緑の LED が点くまで長押ししてから、やり直してください。 ／ Writing stopped partway. Reconnect the USB cable, hold down the reset button until the green LED inside lights up, then try again.
+- 135　文字列　書き込みは完了しましたが、基板の起動を確かめられませんでした。USB ケーブルを挿し直してください。 ／ The firmware was written, but HanaLima couldn’t confirm that the board has started. Reconnect the USB cable.
+
+## PinMismatch（Sources/HanaLima/Views/BoardSection.swift:178）
 元: BoardEditorSheet、BoardSection
 
 - `body`
-  - 178　ラベル　GPIO の線が … の端子につながっていますが、選んだ基板は … です。端子を選び直すまで、この基板は使えません。 ／ The GPIO lines are connected to pins of the …, but the chosen board is of another kind (…). It can’t be used until you choose other pins.
+  - 184　ラベル　GPIO の線が … の端子につながっていますが、選んだ基板は … です。端子を選び直すまで、この基板は使えません。 ／ The GPIO lines are connected to pins of the …, but the chosen board is of another kind (…). It can’t be used until you choose other pins.
 
-## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:185）
+## BoardEditorSheet（Sources/HanaLima/Views/BoardSection.swift:191）
 中: LineEditorRow、PartEditorRows、PinMismatch、SensorEditorRow ／ 元: BoardSection
 
 - `body`
-  - 200　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
-  - 200　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
-  - 205　ボタン　センサーを追加 ／ Add Sensor
-  - 208　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
-  - 210　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
-  - 214　メニュー　部品を追加 ／ Add Part
-  - 219　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
-  - 223　区画　定義した部品 ／ Defined Parts
-  - 225　文　レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。基板は、保存したあとに設定タブの「実物の I2C・GPIO（USB の基板）」で選びます。「基板」タブの一覧の「意味」は、実物の部品でも定義から読み取ります。 ／ Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board. After saving, choose the board in the Settings tab at “Real I2C and GPIO (USB Board)”. The “Meaning” column in the Board tab goes by the definition for real parts too.
-  - 229　ボタン　線を追加 ／ Add Line
-  - 233　区画　GPIO の線 ／ GPIO Lines
-  - 235　文　配線した 2 本の線は、片方の出力をもう片方で読めます。線を USB の基板の端子につなぐと、実物の部品とやり取りできます。端子は 1 種類の基板から選びます。AtomS3 Lite の G1 を選ぶと、差し込み口を GPIO に使うので、実物の I2C は使えなくなります。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. A line that is connected to a pin of the USB board works with real parts. Choose the pins from one kind of board. G1 of the AtomS3 Lite makes its socket a GPIO input, so real I2C parts can’t be used then. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
-  - 247　ボタン　キャンセル ／ Cancel
-  - 250　文字列　追加 ／ Add
-  - 250　文字列　保存 ／ Save
-- 281　文字列　「…」を読み込めません。… ／ “…” can’t be imported. …
-- 297　文字列　「…」を書き出せません。… ／ “…” can’t be exported. …
+  - 206　文字列　仮想 I2C・GPIO の追加 ／ Add Virtual I2C and GPIO
+  - 206　文字列　仮想 I2C・GPIO の編集 ／ Edit Virtual I2C and GPIO
+  - 211　ボタン　センサーを追加 ／ Add Sensor
+  - 214　区画　温度センサー（TMP117） ／ Temperature Sensors (TMP117)
+  - 216　文　温度は起動したときの値です。実行中は「基板」タブで変えられます。 ／ The temperature is the value at startup. While the virtual machine is running, you can change it in the Board tab.
+  - 220　メニュー　部品を追加 ／ Add Part
+  - 225　ボタン　YAML のファイルから読み込む… ／ Import from YAML File…
+  - 229　区画　定義した部品 ／ Defined Parts
+  - 231　文　レジスターか命令の表と、測定値を YAML のファイルに書いた部品です。ファイルの中身を写すので、元のファイルを変えたときは読み込み直してください。「実物を使う」にすると、定義を残したまま、そのアドレスへの通信を USB の基板の部品に渡します。基板は、保存したあとに設定タブの「実物の I2C・GPIO（USB の基板）」で選びます。「基板」タブの一覧の「意味」は、実物の部品でも定義から読み取ります。 ／ Parts whose registers or commands, and values, are written in a YAML file. The contents are copied, so import the file again after you change it. “Use Real Part” keeps the definition and sends transfers for that address to the part on the USB board. After saving, choose the board in the Settings tab at “Real I2C and GPIO (USB Board)”. The “Meaning” column in the Board tab goes by the definition for real parts too.
+  - 235　ボタン　線を追加 ／ Add Line
+  - 239　区画　GPIO の線 ／ GPIO Lines
+  - 241　文　配線した 2 本の線は、片方の出力をもう片方で読めます。線を USB の基板の端子につなぐと、実物の部品とやり取りできます。端子は 1 種類の基板から選びます。AtomS3 Lite の G1 を選ぶと、差し込み口を GPIO に使うので、実物の I2C は使えなくなります。基板との接続が切れると、端子の出力は解除されます。並べ替えると、ゲストで使う線の番号が変わります。 ／ When two lines are wired together, the output of one can be read on the other. A line that is connected to a pin of the USB board works with real parts. Choose the pins from one kind of board. G1 of the AtomS3 Lite makes its socket a GPIO input, so real I2C parts can’t be used then. When the connection to the board is lost, its pins stop being outputs. Reordering the lines changes the line numbers that the guest uses.
+  - 253　ボタン　キャンセル ／ Cancel
+  - 256　文字列　追加 ／ Add
+  - 256　文字列　保存 ／ Save
+- 287　文字列　「…」を読み込めません。… ／ “…” can’t be imported. …
+- 303　文字列　「…」を書き出せません。… ／ “…” can’t be exported. …
 
-## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:315）
+## SensorEditorRow（Sources/HanaLima/Views/BoardSection.swift:321）
 元: BoardEditorSheet
 
 - `body`
-  - 321　文　アドレス ／ Address
-  - 322　選択　アドレス ／ Address
-  - 329　スイッチ　実物を使う ／ Use Real Part
-  - 331　文　温度 ／ Temperature
-  - 332　入力欄　温度 ／ Temperature
-  - 338　ボタン　センサーを削除 ／ Delete Sensor
+  - 327　文　アドレス ／ Address
+  - 328　選択　アドレス ／ Address
+  - 335　スイッチ　実物を使う ／ Use Real Part
+  - 337　文　温度 ／ Temperature
+  - 338　入力欄　温度 ／ Temperature
+  - 344　ボタン　センサーを削除 ／ Delete Sensor
 
-## PartEditorRows（Sources/HanaLima/Views/BoardSection.swift:344）
+## PartEditorRows（Sources/HanaLima/Views/BoardSection.swift:350）
 元: BoardEditorSheet
 
 - `body`
-  - 364　文　アドレス ／ Address
-  - 365　入力欄　アドレス ／ Address
-  - 369　ボタン　部品を削除 ／ Remove Part
-  - 373　スイッチ　実物を使う ／ Use Real Part
-  - 375　ボタン　YAML に書き出す… ／ Export as YAML…
+  - 370　文　アドレス ／ Address
+  - 371　入力欄　アドレス ／ Address
+  - 375　ボタン　部品を削除 ／ Remove Part
+  - 379　スイッチ　実物を使う ／ Use Real Part
+  - 381　ボタン　YAML に書き出す… ／ Export as YAML…
 
-## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:394）
+## LineEditorRow（Sources/HanaLima/Views/BoardSection.swift:400）
 元: BoardEditorSheet
 
 - `body`
-  - 402　入力欄　名前 ／ Name
-  - 405　文　配線の相手 ／ Wired To
-  - 407　ボタン　なし ／ None
-  - 413　区画　… の端子 ／ Pins of the …
-  - 426　文　なし ／ None
-  - 430　文字列　配線の相手 ／ Wired To
-  - 432　ボタン　上へ移動 ／ Move Up
-  - 433　ボタン　下へ移動 ／ Move Down
-  - 434　ボタン　線を削除 ／ Delete Line
+  - 408　入力欄　名前 ／ Name
+  - 411　文　配線の相手 ／ Wired To
+  - 413　ボタン　なし ／ None
+  - 419　区画　… の端子 ／ Pins of the …
+  - 432　文　なし ／ None
+  - 436　文字列　配線の相手 ／ Wired To
+  - 438　ボタン　上へ移動 ／ Move Up
+  - 439　ボタン　下へ移動 ／ Move Down
+  - 440　ボタン　線を削除 ／ Delete Line
 
 ## HardwareSection（Sources/HanaLima/Views/ConfigTab.swift:291）
 元: ConfigForm

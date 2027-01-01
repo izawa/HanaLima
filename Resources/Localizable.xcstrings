@@ -3776,6 +3776,70 @@
         }
       }
     },
+    "AtomS3 Lite %@ のファームウェアを、このアプリに入っているものに書き換えます。ボタンを押す必要はありません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces the firmware of the AtomS3 Lite %@ with the one in this app. You don’t need to press a button."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AtomS3 Lite %@ のファームウェアを、このアプリに入っているものに書き換えます。ボタンを押す必要はありません。"
+          }
+        }
+      }
+    },
+    "AtomS3 Lite とほかの機器は、自動では見分けられません。見つかった機器: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HanaLima can’t tell an AtomS3 Lite from other devices. Device found: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AtomS3 Lite とほかの機器は、自動では見分けられません。見つかった機器: %@"
+          }
+        }
+      }
+    },
+    "AtomS3 Lite へのファームウェアの書き込み": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write Firmware to an AtomS3 Lite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AtomS3 Lite へのファームウェアの書き込み"
+          }
+        }
+      }
+    },
+    "AtomS3 Lite を USB で Mac につないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the AtomS3 Lite to your Mac with USB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AtomS3 Lite を USB で Mac につないでください。"
+          }
+        }
+      }
+    },
     "B: %@": {
       "localizations": {
         "ja": {
@@ -6534,18 +6598,18 @@
         }
       }
     },
-    "RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。": {
+    "RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、「Finder で表示」のファイルをコピーしてください。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold down the BOOT button of an RP2040-Zero while you connect it to your Mac with USB, then copy this file to the disk “RPI-RP2” that appears."
+            "value": "Connect the RP2040-Zero to your Mac with USB while holding its BOOT button, then copy the file from “Show in Finder” to the disk “RPI-RP2” that appears."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、このファイルをコピーしてください。"
+            "value": "RP2040-Zero の BOOT ボタンを押しながら USB で Mac につなぎ、現れたディスク「RPI-RP2」に、「Finder で表示」のファイルをコピーしてください。"
           }
         }
       }
@@ -9904,6 +9968,16 @@
         }
       }
     },
+    "「実物の I2C・GPIO（USB の基板）」で、AtomS3 Lite %@ を選べます。仮想マシンが動いているときは、停止してから選んでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can now choose the AtomS3 Lite %@ in “Real I2C and GPIO (USB Board)”. If the virtual machine is running, stop it first."
+          }
+        }
+      }
+    },
     "「実物を使う」にした部品があります。USB の基板を選ぶまで、その部品への通信は失敗します。": {
       "localizations": {
         "en": {
@@ -10044,6 +10118,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "いまつながっていない機器の規則"
+          }
+        }
+      }
+    },
+    "いまのプログラムは消えます。HanaLima は、元のプログラムを保存しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The program on it now will be erased. HanaLima doesn’t keep a copy of it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまのプログラムは消えます。HanaLima は、元のプログラムを保存しません。"
           }
         }
       }
@@ -11254,6 +11344,22 @@
         }
       }
     },
+    "この基板は、仮想マシンかほかのアプリが使っています。停止してから、やり直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A virtual machine or another app is using this board. Stop it, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この基板は、仮想マシンかほかのアプリが使っています。停止してから、やり直してください。"
+          }
+        }
+      }
+    },
     "この場所には書き込めません。": {
       "localizations": {
         "en": {
@@ -12150,6 +12256,70 @@
         }
       }
     },
+    "つないだ機器は AtomS3 Lite で、緑の LED が点いています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connected device is an AtomS3 Lite, and its green LED is on"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つないだ機器は AtomS3 Lite で、緑の LED が点いています"
+          }
+        }
+      }
+    },
+    "つないだ機器は AtomS3 Lite ではないので、書き込みませんでした。元のプログラムは残っています。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was written because the connected device isn’t an AtomS3 Lite. Its program is still there."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つないだ機器は AtomS3 Lite ではないので、書き込みませんでした。元のプログラムは残っています。"
+          }
+        }
+      }
+    },
+    "つないだ機器は、ほかのプログラムを書き込めないように設定されています。書き込みませんでした。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connected device is set up to refuse other programs. Nothing was written."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つないだ機器は、ほかのプログラムを書き込めないように設定されています。書き込みませんでした。"
+          }
+        }
+      }
+    },
+    "つないでも表示が変わらないときは、リセットボタンを、内部の緑の LED が点くまで長押ししてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If nothing changes here when you connect it, hold down its reset button until the green LED inside lights up."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つないでも表示が変わらないときは、リセットボタンを、内部の緑の LED が点くまで長押ししてください。"
+          }
+        }
+      }
+    },
     "つながっていない仮想マシン": {
       "localizations": {
         "en": {
@@ -12779,6 +12949,22 @@
         }
       }
     },
+    "まだファームウェアを書き込んでいない AtomS3 Lite に書き込むときは、USB で Mac につないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To write to an AtomS3 Lite that doesn’t have the firmware yet, connect it to your Mac with USB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだファームウェアを書き込んでいない AtomS3 Lite に書き込むときは、USB で Mac につないでください。"
+          }
+        }
+      }
+    },
     "まだ何も記録していません。": {
       "localizations": {
         "en": {
@@ -12887,6 +13073,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "もう一度確認"
+          }
+        }
+      }
+    },
+    "やり直す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やり直す"
           }
         }
       }
@@ -20098,6 +20300,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "リセットで終了"
+          }
+        }
+      }
+    },
+    "リセットボタンを、内部の緑の LED が点くまで長押ししてください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold down its reset button until the green LED inside lights up."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットボタンを、内部の緑の LED が点くまで長押ししてください。"
           }
         }
       }
@@ -27513,6 +27731,22 @@
         }
       }
     },
+    "基板（AtomS3 Lite）のファームウェア": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware for the Board (AtomS3 Lite)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基板（AtomS3 Lite）のファームウェア"
+          }
+        }
+      }
+    },
     "基板（RP2040-Zero）のファームウェア": {
       "localizations": {
         "en": {
@@ -31288,6 +31522,22 @@
         }
       }
     },
+    "書き込みが完了し、基板が起動しました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The firmware was written, and the board has started."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みが完了し、基板が起動しました。"
+          }
+        }
+      }
+    },
     "書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。": {
       "extractionState": "stale",
       "localizations": {
@@ -31301,6 +31551,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "書き込みが成功すると、そのセクタの設定は削除されます。フラッシュの前に電源が切れると、設定は戻らず、書き込んだデータは失われます。"
+          }
+        }
+      }
+    },
+    "書き込みが途中で止まりました。USB ケーブルを挿し直し、リセットボタンを内部の緑の LED が点くまで長押ししてから、やり直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing stopped partway. Reconnect the USB cable, hold down the reset button until the green LED inside lights up, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みが途中で止まりました。USB ケーブルを挿し直し、リセットボタンを内部の緑の LED が点くまで長押ししてから、やり直してください。"
           }
         }
       }
@@ -31321,6 +31587,38 @@
         }
       }
     },
+    "書き込みは完了しましたが、基板の起動を確かめられませんでした。USB ケーブルを挿し直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The firmware was written, but HanaLima couldn’t confirm that the board has started. Reconnect the USB cable."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みは完了しましたが、基板の起動を確かめられませんでした。USB ケーブルを挿し直してください。"
+          }
+        }
+      }
+    },
+    "書き込みを始められませんでした。USB ケーブルを挿し直してから、やり直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t start writing. Reconnect the USB cable, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込みを始められませんでした。USB ケーブルを挿し直してから、やり直してください。"
+          }
+        }
+      }
+    },
     "書き込みを許した共有フォルダと、VM に渡した USB 機器に書いたものは残ります。変更を残したい回は、起動する前にオフにします。": {
       "localizations": {
         "en": {
@@ -31337,6 +31635,54 @@
         }
       }
     },
+    "書き込み先を 1 台に決められません。書き込む AtomS3 Lite だけを残し、ほかの ESP32 の機器と基板を外してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is more than one device to write to. Leave only the AtomS3 Lite you want to write to, and disconnect other ESP32 devices and boards."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み先を 1 台に決められません。書き込む AtomS3 Lite だけを残し、ほかの ESP32 の機器と基板を外してください。"
+          }
+        }
+      }
+    },
+    "書き込む": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込む"
+          }
+        }
+      }
+    },
+    "書き込む…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込む…"
+          }
+        }
+      }
+    },
     "書き込めるレジスターには置けません。": {
       "localizations": {
         "en": {
@@ -31349,6 +31695,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "書き込めるレジスターには置けません。"
+          }
+        }
+      }
+    },
+    "書き込める状態になっていません。リセットボタンを、内部の緑の LED が点くまで長押ししてから、やり直してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The device isn’t ready for writing. Hold down its reset button until the green LED inside lights up, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込める状態になっていません。リセットボタンを、内部の緑の LED が点くまで長押ししてから、やり直してください。"
+          }
+        }
+      }
+    },
+    "書き込んでいます。終わるまで USB ケーブルを抜かないでください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing. Don’t disconnect the USB cable until it’s done."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込んでいます。終わるまで USB ケーブルを抜かないでください。"
           }
         }
       }
