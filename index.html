@@ -64,7 +64,7 @@
   <div class="wrap hero-grid">
     <div>
       <img class="hero-icon" src="assets/img/icon-512.png" width="96" height="96" alt="HanaLima icon">
-      <span class="eyebrow">● v0.33.0 · macOS 26+ · Lima 2.3+ · MIT</span>
+      <span class="eyebrow">● v0.34.0 · macOS 26+ · Lima 2.3+ · MIT</span>
       <h1>
         <span class="en">VMs and networks,<br>point and click.<br><span class="grad">Bridges without sudo.</span></span>
         <span class="ja"><span class="nb">VM と</span><span class="nb">ネットワークを</span><br><span class="nb">GUI で</span><span class="nb">管理できます。</span><br><span class="grad"><span class="nb">ブリッジにも</span><span class="nb">sudo は要りません。</span></span></span>
@@ -735,7 +735,7 @@ lima1  UP      <span class="h">192.168.100.13</span>/24 <span class="c"># LAN</s
         <h3><span class="en">See why a VM isn't ready</span><span class="ja">準備が終わらない VM の様子を知らせる</span></h3>
         <p><span class="en">When a VM stops while it boots, or its boot doesn't seem to move, HanaLima tells you and offers to start over, instead of leaving you to wait up to 10 minutes. When a VM just takes long, you see that it is still getting ready and what it is waiting for, not an error.</span><span class="ja">起動の途中で VM が止まったときや、起動が進んでいないように見えるときに、HanaLima が知らせます。最長 10 分待たなくても、「起動し直す」でやり直せます。時間がかかっているだけの VM では、エラーにせず、準備が続いていることと、いま待っている項目を表示します。</span></p>
       </div>
-      <div class="card reveal wide"><span class="status next">v0.34</span>
+      <div class="card reveal wide"><span class="status done">v0.34</span>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="3"/><circle cx="12" cy="11" r="3"/><path d="M9 19v3h6v-3"/></svg></div>
         <h3><span class="en">Plug in a real sensor, no soldering</span><span class="ja">はんだ付けなしで実物のセンサーをつなぐ</span></h3>
         <p><span class="en">An M5Stack AtomS3 Lite now works as the board between a VM and real parts. HanaLima writes its firmware: hold the reset button until the green LED lights up, and click Write. Plug an I2C part into the socket with a cable, and choose the board in the VM's settings. The button on the board can be a GPIO input, and two more pins are on its underside. Use parts with 3.3 V signals only. Writing the firmware erases the program on the board. Verified on Ubuntu LTS with buttons and a BH1750 light sensor, which plugs straight into the socket. The RP2040-Zero is still supported.</span><span class="ja">VM と実物の部品をつなぐ基板に、M5Stack の AtomS3 Lite を使えます。ファームウェアは HanaLima から書き込みます。リセットボタンを緑の LED が点くまで長押しし、「書き込む」を押します。I2C の部品は、ケーブルを差し込み口に挿すだけでつなげます。あとは、VM の設定で基板を選びます。本体のボタンは GPIO の入力に使え、底面にも使える端子が 2 つあります。つなげるのは、信号が 3.3 V の部品だけです。書き込むと、基板に入っていたプログラムは消えます。Ubuntu LTS で、差し込み口にそのままつなげる照度センサーの BH1750 と、ボタンを使って確認しました。RP2040-Zero も引き続き使えます。</span></p>
@@ -1002,7 +1002,7 @@ scripts/make-app.sh --install --open</pre>
         <ul><li><span class="en">MCP: simulated Wi-Fi labs, signal and roaming</span><span class="ja">MCP で模擬の無線 LAN の構築、電波の変更、ローミング</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3>v0.33</h3>
         <ul><li><span class="en">Slower clocks and later dates for guests, also through MCP</span><span class="ja">ゲストの時計を遅くする機能と、先の日時で起動する機能（MCP にも対応）</span></li><li><span class="en">Notices for boots that stop or don't move</span><span class="ja">止まった起動や進まない起動の通知</span></li><li><span class="en">I2C parts that take commands</span><span class="ja">命令で動く I2C の部品</span></li></ul></div>
-      <div class="milestone next"><div class="bar"></div><h3>v0.34</h3>
+      <div class="milestone done"><div class="bar"></div><h3>v0.34</h3>
         <ul><li><span class="en">Real parts through an AtomS3 Lite, without soldering</span><span class="ja">はんだ付けなしで、AtomS3 Lite で実物の部品を接続</span></li></ul></div>
       <div class="milestone done"><div class="bar"></div><h3><span class="en">Tried on hardware</span><span class="ja">実機で確認した構成</span></h3>
         <ul><li><span class="en">A USB Ethernet adapter straight into a VM</span><span class="ja">USB の有線 LAN アダプターを VM に直結</span></li><li><span class="en">A USB Wi-Fi adapter turning a VM into an access point</span><span class="ja">USB の Wi-Fi アダプターで VM を AP として動作</span></li><li><span class="en">A wired LAN bridged to a guest-only network</span><span class="ja">有線 LAN とゲスト専用ネットワークのブリッジ</span></li></ul></div>
