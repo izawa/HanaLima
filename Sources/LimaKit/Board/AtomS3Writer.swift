@@ -76,7 +76,9 @@ public struct AtomS3Writer: Sendable {
         let starts = wait { () -> Bool? in
             guard let path = self.path(of: .board(serial)) else { return nil }
             do {
-                let hello = try BoardSerialPort(path: path).hello()
+                let port = try BoardSerialPort(path: path), hello = try port.hello()
+                // Without it, its LED would show a lost connection.
+                try? port.goodbye()
                 return hello.id == serial && hello.kind == USBBoard.Kind.atomS3Lite.rawValue
             } catch {
                 // A running VM that uses this board was faster. It only finds one that started.

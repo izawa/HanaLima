@@ -21,7 +21,7 @@ HanaLima は、利用者が Homebrew などで別に入れた Lima（`limactl`�
 
 Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあります。VM に Playbook を当てる機能は `ansible-playbook` を、パケットの記録を記録しながら見る機能（ボタンは「Wireshark で見る」）は Wireshark.app を使います。どちらもアプリに入っておらず、入っていなければ、その機能だけが使えません。HanaLima は、どちらにもバージョンの条件を決めていません。`ansible-playbook` が見つからないときは、VM の設定タブの「Ansible」の区画に「ansible-playbook が見つかりません。」と出ます。見つかっても実行に失敗する場合が、タグの `docs/08-ansible-support.md` の「注意」にあります。
 
-実物の I2C・GPIO を VM につなぐ機能だけは、RP2040-Zero という基板が要ります。基板に書き込むファームウェアはアプリに入っていて、利用者のバージョンのアプリから取り出したものを使います。模擬の I2C・GPIO に、基板は要りません。
+実物の I2C・GPIO を VM につなぐ機能だけは、AtomS3 Lite（v0.34 から）か RP2040-Zero という基板が要ります。基板に書き込むファームウェアはアプリに入っていて、利用者のバージョンのアプリに入っているものを使います。模擬の I2C・GPIO に、基板は要りません。
 
 ## 2. 読むファイル
 
@@ -71,7 +71,7 @@ Mac に入れた別のソフトウェアを使う機能が、ほかに 2 つあ�
 | ディスクの故障（I/O エラー、応答の停止、遅延、電源断、フラッシュに成功と答えて保存しないディスク、壊れたセクタ。ゲストのファイルから選ぶ。障害を順に流すシナリオ）を試す | 障害を入れられるディスク（詳しくは `docs/27-fault-disk-design.md`） | FaultDiskSection、FaultTab |
 | 電源断で失われたブロックを記録する、比べる、同じ条件で再試験する、電源断直後のディスクを残す、ファイル内の位置で判定する（制御ソケットだけ） | 電源断の記録と再試験（詳しくは `docs/28-fault-disk-replay-design.md`） | FaultTab、FaultCutSection、FaultImageSection |
 | I2C のセンサーや GPIO を使うプログラムを、ハードウェアなしで試す（模擬の温度センサー、線の値、通信の一覧と波形、記録と再生、障害） | 仮想 I2C・GPIO（詳しくは `docs/30-virtual-i2c-gpio-design.md`） | BoardSection、BoardEditorSheet、BoardTab、BoardFaultSection、BoardTapeSection |
-| 実物の I2C・GPIO を VM につなぐ（RP2040-Zero に HanaLima のファームウェアを書き込む。USB 機器を VM に渡す機能とは別） | 仮想 I2C・GPIO（手順は `docs/31-usb-board-guide.md`） | BoardSection |
+| 実物の I2C・GPIO を VM につなぐ（AtomS3 Lite か RP2040-Zero に HanaLima のファームウェアを書き込む。USB 機器を VM に渡す機能とは別） | 仮想 I2C・GPIO（手順は `docs/31-usb-board-guide.md`） | BoardSection、AtomS3WriterSheet |
 | 使いたい I2C の部品を YAML のファイルで定義して模擬する、実物の部品に切り替える、実物の記録と比べる | YAML で定義した I2C の部品（書き方は `docs/33-defined-i2c-parts-design.md`。命令で動く部品は、その 18 章） | BoardEditorSheet、PartEditorRows、BoardComparisonSheet |
 | 弱い電波や混んだ電波を、無線の機器なしで試す（模擬の無線 LAN。規格と周波数帯、端末の一覧。コマンドは `hanalima-wireless`） | 模擬の無線 LAN（詳しくは `docs/35-wireless-design.md`） | WirelessListSection、WirelessSection、WirelessWindow、WirelessReceptionSection、ProvisionExamplesSheet |
 | 電波の強さを時間に沿って変える（シナリオ）、端末が別のアクセスポイントへ移る様子を試す（ローミング）、移るときの途切れの長さを見る | 模擬の無線 LAN（詳しくは `docs/35-wireless-design.md` の「時系列シナリオ」「複数のアクセスポイントとローミング」） | WirelessScenarioSection、WirelessRecordSection |

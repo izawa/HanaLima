@@ -46,6 +46,8 @@ struct AtomS3WriterTests {
         let serial = try device.writer.write(Self.image, to: target) { progress.append($0) }
         #expect(serial == "41532884857872B8")
         #expect(progress == [1 / 3, 2 / 3, 1])
+        let goodbyes = device.firmware.goodbyes.withLock(\.self)
+        #expect(goodbyes == 1)
         // The last block is filled up.
         let flash = device.rom.flash.withLock(\.self)
         #expect(flash == Array(Self.image) + [UInt8](repeating: 0xFF, count: 3 * 1024 - 2500))

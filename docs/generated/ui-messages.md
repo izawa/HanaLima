@@ -582,10 +582,10 @@
 
 ## BoardMonitor（Sources/HanaLima/Board/BoardMonitor.swift:7）
 
-- 122　文字列　できませんでした。仮想マシンの状態が変わっています。 ／ That didn’t work. The virtual machine’s state has changed.
-- 124　文字列　操作が届いたか確かめられませんでした。いまの状態を見てください。 ／ Couldn’t confirm that the command arrived. Check the current state.
-- 171　文字列　変更できませんでした。仮想マシンか線の状態が変わっています。 ／ The value couldn’t be changed. The state of the virtual machine or the line has changed.
-- 173　文字列　変更が届いたか確かめられませんでした。いまの値を見てください。 ／ It’s not clear whether the change arrived. Check the current value.
+- 124　文字列　できませんでした。仮想マシンの状態が変わっています。 ／ That didn’t work. The virtual machine’s state has changed.
+- 126　文字列　操作が届いたか確かめられませんでした。いまの状態を見てください。 ／ Couldn’t confirm that the command arrived. Check the current state.
+- 173　文字列　変更できませんでした。仮想マシンか線の状態が変わっています。 ／ The value couldn’t be changed. The state of the virtual machine or the line has changed.
+- 175　文字列　変更が届いたか確かめられませんでした。いまの値を見てください。 ／ It’s not clear whether the change arrived. Check the current value.
 
 ## AppDelegate（Sources/HanaLima/HanaLimaApp.swift:144）
 

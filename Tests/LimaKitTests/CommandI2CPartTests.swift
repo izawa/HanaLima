@@ -255,6 +255,15 @@ struct CommandI2CPartTests {
 
     // MARK: - The log
 
+    /// Both kinds of parts can be real. Simulated ones aren't named.
+    @Test func namesTheRealParts() throws {
+        var part = try Self.definition()
+        part.address = 0x23
+        let sensors = [BoardDefinition.Sensor(address: 0x48, celsius: 25), .init(address: 0x49, celsius: 25)]
+        #expect(BoardDefinition(i2c: sensors, parts: [part], real: [0x23, 0x49]).realPartNames == [0x23: part.name, 0x49: "TMP117"])
+        #expect(BoardDefinition(i2c: sensors, parts: [part]).realPartNames.isEmpty)
+    }
+
     @Test func aRealPartIsReadByItsDefinition() throws {
         var decoder = I2CDecoder(BoardDefinition(parts: [try Self.definition()], real: [0x23]), fromStart: true)
         func pass(_ direction: I2CMessage.Direction, _ answer: I2CAnswer, at ms: UInt64) -> I2CDecoder.Meaning? {

@@ -34,10 +34,25 @@ struct BoardTab: View {
                         Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                     }
                     if let hardware = status.hardware {
-                        Section("USB の基板") {
+                        // A replay answers instead of the real parts.
+                        let parts = status.tape.state == .replaying ? [:] : monitor.realParts
+                        Section {
                             LabeledContent(hardware.serial) {
                                 Label(hardware.state.label, systemImage: hardware.state == .connected ? "checkmark.circle" : "exclamationmark.triangle")
                                     .foregroundStyle(hardware.state == .connected ? .green : .orange)
+                            }
+                            ForEach(parts.keys.sorted(), id: \.self) { address in
+                                LabeledContent {
+                                    Text(hardware.partAddresses.contains(address) ? "接続後に応答あり" : "まだ応答がありません")
+                                } label: {
+                                    Text(verbatim: "\(parts[address] ?? "") \(BoardRowText.hex(address))")
+                                }
+                            }
+                        } header: {
+                            Text("USB の基板")
+                        } footer: {
+                            if parts.keys.contains(where: { !hardware.partAddresses.contains($0) }) {
+                                Text("実物の部品は、仮想マシンのプログラムが通信したときに応答します。HanaLima からは呼び出しません。")
                             }
                         }
                     }

@@ -84,7 +84,7 @@ struct AtomS3WriterSheet: View {
             case .chip(let address):
                 Text("リセットボタンを、内部の緑の LED が点くまで長押ししてください。")
                 Text("いまのプログラムは消えます。HanaLima は、元のプログラムを保存しません。")
-                Toggle("つないだ機器は AtomS3 Lite で、緑の LED が点いています", isOn: $isSure)
+                Toggle("つないだ機器は AtomS3 Lite で、緑の LED が点くまで長押ししました", isOn: $isSure)
                 Text("AtomS3 Lite とほかの機器は、自動では見分けられません。見つかった機器: \(address)").font(.callout).foregroundStyle(.secondary)
             }
         } else if targets.isEmpty {

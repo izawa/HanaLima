@@ -12,6 +12,8 @@ final class BoardMonitor {
     }
 
     private(set) var status: BoardStatus?
+    /// The parts that the USB board is asked for, by address. The status doesn't name them.
+    private(set) var realParts: [UInt8: String] = [:]
     private(set) var problem: Problem?
     /// Why the last change may not have been made.
     private(set) var changeError: String?
@@ -185,6 +187,7 @@ final class BoardMonitor {
                 selection = nil
                 let revision = log.revision
                 log = BoardLog(after: revision, board: definition ?? .init())
+                realParts = definition?.realPartNames ?? [:]
                 log.isFrozen = isFrozen
                 changeError = nil
                 tapeError = nil

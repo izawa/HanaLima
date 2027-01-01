@@ -145,6 +145,11 @@ public struct BoardDefinition: Codable, Equatable, Sendable {
     public var clockLine: Pin? { gpio?.pins?.values.first(where: \.isClock) }
     public var simulatedSensors: [Sensor] { (i2c ?? []).filter { real?.contains($0.address) != true } }
     public var simulatedParts: [I2CPartDefinition] { (parts ?? []).filter { real?.contains($0.address) != true } }
+    /// The names of the parts that the USB board is asked for, by address.
+    public var realPartNames: [UInt8: String] {
+        let names = (i2c ?? []).map { ($0.address, "TMP117") } + (parts ?? []).map { ($0.address, $0.name) }
+        return Dictionary(names.filter { real?.contains($0.0) == true }) { first, _ in first }
+    }
     /// Of the simulated parts.
     var addresses: [UInt8] { simulatedSensors.map(\.address) + simulatedParts.map(\.address) }
 

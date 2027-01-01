@@ -773,27 +773,30 @@
   - 23　文　ドライバーから応答がありません。 ／ The driver isn’t answering.
   - 26　文字列　基板の状態を確認しています… ／ Checking the board…
   - 31　文　一時停止中は値を変えられません。 ／ Values can’t be changed while the virtual machine is paused.
-  - 37　区画　USB の基板 ／ USB Board
-  - 45　区画　温度センサー ／ Temperature Sensors
-  - 54　区画　定義した部品 ／ Defined Parts
-  - 56　文　測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。 ／ If a part has a command to measure, the guest reads a new value after it measures again.
-  - 61　区画　GPIO の線 ／ GPIO Lines
+  - 46　文字列　接続後に応答あり ／ Has responded since connecting
+  - 46　文字列　まだ応答がありません ／ No response yet
+  - 52　区画　USB の基板 ／ USB Board
+  - 55　文　実物の部品は、仮想マシンのプログラムが通信したときに応答します。HanaLima からは呼び出しません。 ／ A real part responds when a program in the virtual machine talks to it. HanaLima doesn’t contact it by itself.
+  - 60　区画　温度センサー ／ Temperature Sensors
+  - 69　区画　定義した部品 ／ Defined Parts
+  - 71　文　測定の命令がある部品では、ゲストが次に測定したときに新しい値を読めます。 ／ If a part has a command to measure, the guest reads a new value after it measures again.
+  - 76　区画　GPIO の線 ／ GPIO Lines
 
-## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:335）
+## I2CWaveform（Sources/HanaLima/Views/BoardTab.swift:350）
 
-- 338　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
-- 339　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
-- 340　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
-- 341　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
-- 342　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
-- 343　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
+- 353　文字列　長いので、一部を省いて記録しました。 ／ It was too long to be recorded in full.
+- 354　文字列　理解できない要求を含みます。 ／ It contains a request that can’t be understood.
+- 355　文字列　通信の続きが来ませんでした。 ／ The rest of the transfer never came.
+- 356　文字列　長さ 0 の読み取りは、実物の信号では表せません。 ／ A read of no bytes can’t be expressed on a real bus.
+- 357　文字列　基板で最後まで実行できなかったか、結果が分からないので、対応する信号がありません。 ／ There is no signal to show: the board didn’t carry it out to the end, or the result isn’t known.
+- 358　文字列　模擬の部品が長さを理由に断ったので、対応する信号がありません。 ／ The simulated part refused the length, for which there is no signal.
 
-## USBBoard（Sources/HanaLima/Views/BoardTab.swift:348）
+## USBBoard（Sources/HanaLima/Views/BoardTab.swift:363）
 
-- 351　文字列　接続中 ／ Connected
-- 352　文字列　見つかりません ／ Not found
-- 353　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
-- 354　文字列　使えません（対応していない種類の基板か、GPIO の線につないだ端子が別の種類の基板のもの） ／ Unusable (a kind of board that isn’t supported, or the GPIO lines are connected to pins of another kind)
+- 366　文字列　接続中 ／ Connected
+- 367　文字列　見つかりません ／ Not found
+- 368　文字列　使えません（ほかのプログラムが使用中か、応答なし） ／ Unusable (in use by another program, or not answering)
+- 369　文字列　使えません（対応していない種類の基板か、GPIO の線につないだ端子が別の種類の基板のもの） ／ Unusable (a kind of board that isn’t supported, or the GPIO lines are connected to pins of another kind)
 
 ## BoardEventTable（Sources/HanaLima/Views/BoardEventTable.swift）
 中: Coordinator ／ 元: BoardTab
@@ -954,69 +957,69 @@
 中: NumberField ／ 元: BoardTab
 
 
-## SensorRow（Sources/HanaLima/Views/BoardTab.swift:103）
+## SensorRow（Sources/HanaLima/Views/BoardTab.swift:118）
 中: NumberField ／ 元: BoardTab
 
 - `body`
-  - 114　文字列　温度 ／ Temperature
-  - 115　入力欄　温度 ／ Temperature
-  - 124　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
+  - 129　文字列　温度 ／ Temperature
+  - 130　入力欄　温度 ／ Temperature
+  - 139　文　ゲストが書いた補正値 … を足して、… と読めます。 ／ With the offset of … the guest wrote, it reads ….
 
-## LineGrid（Sources/HanaLima/Views/BoardTab.swift:167）
+## LineGrid（Sources/HanaLima/Views/BoardTab.swift:182）
 元: BoardTab
 
 - `body`
-  - 174　文　名前 ／ Name
-  - 175　文　方向 ／ Direction
-  - 176　文　値 ／ Value
-  - 177　文　外からの値 ／ From Outside
-  - 178　文　割り込みの条件 ／ Interrupt
-  - 179　文　配線の相手 ／ Wired To
-  - 189　文　元の値 … ／ actual …
-  - 191　スイッチ　外からの値 ／ From Outside
-  - 196　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
-  - 197　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
-  - 203　ラベル　出力がぶつかっています ／ Two outputs disagree
+  - 189　文　名前 ／ Name
+  - 190　文　方向 ／ Direction
+  - 191　文　値 ／ Value
+  - 192　文　外からの値 ／ From Outside
+  - 193　文　割り込みの条件 ／ Interrupt
+  - 194　文　配線の相手 ／ Wired To
+  - 204　文　元の値 … ／ actual …
+  - 206　スイッチ　外からの値 ／ From Outside
+  - 211　文字列　USB の基板の端子なので、ここからは変えられません。 ／ This line is a pin of the USB board, so it can’t be changed here.
+  - 212　文字列　出力が値を決めているので、外からは変えられません。 ／ An output sets the value, so it can’t be changed from outside.
+  - 218　ラベル　出力がぶつかっています ／ Two outputs disagree
 
-## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:213）
+## BoardEventBar（Sources/HanaLima/Views/BoardTab.swift:228）
 元: BoardTab
 
 - `body`
-  - 221　選択　表示する通信 ／ Events to Show
-  - 222　選択　すべて ／ All
-  - 223　文　失敗した通信 ／ Failed Transfers
-  - 224　文　障害が変えたもの ／ Changed by Faults
-  - 232　文　… 件 ／ …
-  - 234　スイッチ　止める ／ Freeze
-  - 236　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
-  - 237　ボタン　最新へ ／ Go to Latest
-  - 238　ボタン　消去 ／ Clear
-  - 239　メニュー　保存 ／ Save
-  - 240　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
-  - 241　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
-  - 251　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
+  - 236　選択　表示する通信 ／ Events to Show
+  - 237　選択　すべて ／ All
+  - 238　文　失敗した通信 ／ Failed Transfers
+  - 239　文　障害が変えたもの ／ Changed by Faults
+  - 247　文　… 件 ／ …
+  - 249　スイッチ　止める ／ Freeze
+  - 251　ヘルプ　一覧の表示だけを止めます。通信は記録され続けます。 ／ Stops only the list. Events are still collected.
+  - 252　ボタン　最新へ ／ Go to Latest
+  - 253　ボタン　消去 ／ Clear
+  - 254　メニュー　保存 ／ Save
+  - 255　ボタン　すべての出来事（JSON Lines）… ／ All Events (JSON Lines)…
+  - 256　ボタン　GPIO の値（VCD）… ／ GPIO Levels (VCD)…
+  - 266　ヘルプ　時刻は、起動からの経過時間です。ドライバーが処理した時刻で、ゲストが要求を出した時刻ではありません。 ／ Times count from the start of the virtual machine. They are when the driver handled a request, not when the guest made it.
 
-## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:267）
+## BoardTimeBar（Sources/HanaLima/Views/BoardTab.swift:282）
 元: BoardTab
 
 - `body`
-  - 275　文　選んだ 2 点の差: … ／ Between the two selected: …
-  - 277　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
-  - 281　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
-  - 284　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
-  - 286　選択　実物のバスの速さ ／ Speed of a Real Bus
-  - 291　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
-  - 292　ボタン　縮小 ／ Zoom Out
-  - 293　ボタン　拡大 ／ Zoom In
+  - 290　文　選んだ 2 点の差: … ／ Between the two selected: …
+  - 292　文　2 つの出来事を選ぶと、時間の差が出ます。 ／ Select two events to see the time between them.
+  - 296　文　実物のバスなら、見えている区間の … 以上を使用 ／ A real bus would be busy at least … of the time in view
+  - 299　ヘルプ　1 バイトを 9 クロックとして数えた下限です。通信が見えている時間を超えると、その速さの実物では間に合いません。絞り込みに関係なく、すべての通信を数えます。 ／ The least it can be, at 9 clocks a byte. If the transfers take longer than the time in view, a real bus of that speed couldn’t keep up. All transfers count, whatever the filter shows.
+  - 301　選択　実物のバスの速さ ／ Speed of a Real Bus
+  - 306　ヘルプ　計算に使う速さです。ゲストの通信の速さは変わりません。 ／ Used for the calculation only. The guest’s transfers don’t become faster or slower.
+  - 307　ボタン　縮小 ／ Zoom Out
+  - 308　ボタン　拡大 ／ Zoom In
 
-## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:305）
+## BoardWaveformPane（Sources/HanaLima/Views/BoardTab.swift:320）
 中: BoardWaveform ／ 元: BoardTab
 
 - `body`
-  - 316　文　計算した波形 ／ Computed Waveform
-  - 317　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
-  - 319　ボタン　VCD に保存… ／ Save as VCD…
-  - 330　文　波形は描けません。… ／ There is no waveform. …
+  - 331　文　計算した波形 ／ Computed Waveform
+  - 332　文　測った信号ではありません。実物なら … 以上かかります。 ／ Not a measured signal. A real bus would take at least ….
+  - 334　ボタン　VCD に保存… ／ Save as VCD…
+  - 345　文　波形は描けません。… ／ There is no waveform. …
 
 ## BoardWaveform（Sources/HanaLima/Views/BoardWaveform.swift）
 中: Canvas ／ 元: BoardWaveformPane
@@ -1248,7 +1251,7 @@
   - 83　文　まだファームウェアを書き込んでいない AtomS3 Lite に書き込むときは、USB で Mac につないでください。 ／ To write to an AtomS3 Lite that doesn’t have the firmware yet, connect it to your Mac with USB.
   - 85　文　リセットボタンを、内部の緑の LED が点くまで長押ししてください。 ／ Hold down its reset button until the green LED inside lights up.
   - 86　文　いまのプログラムは消えます。HanaLima は、元のプログラムを保存しません。 ／ The program on it now will be erased. HanaLima doesn’t keep a copy of it.
-  - 87　スイッチ　つないだ機器は AtomS3 Lite で、緑の LED が点いています ／ The connected device is an AtomS3 Lite, and its green LED is on
+  - 87　スイッチ　つないだ機器は AtomS3 Lite で、緑の LED が点くまで長押ししました ／ The connected device is an AtomS3 Lite, and I held its button down until the green LED lit up
   - 88　文　AtomS3 Lite とほかの機器は、自動では見分けられません。見つかった機器: … ／ HanaLima can’t tell an AtomS3 Lite from other devices. Device found: …
   - 91　文　AtomS3 Lite を USB で Mac につないでください。 ／ Connect the AtomS3 Lite to your Mac with USB.
   - 92　文　つないでも表示が変わらないときは、リセットボタンを、内部の緑の LED が点くまで長押ししてください。 ／ If nothing changes here when you connect it, hold down its reset button until the green LED inside lights up.

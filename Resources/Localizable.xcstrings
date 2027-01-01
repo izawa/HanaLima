@@ -9975,6 +9975,12 @@
             "state": "translated",
             "value": "You can now choose the AtomS3 Lite %@ in “Real I2C and GPIO (USB Board)”. If the virtual machine is running, stop it first."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「実物の I2C・GPIO（USB の基板）」で、AtomS3 Lite %@ を選べます。仮想マシンが動いているときは、停止してから選んでください。"
+          }
         }
       }
     },
@@ -12256,18 +12262,18 @@
         }
       }
     },
-    "つないだ機器は AtomS3 Lite で、緑の LED が点いています": {
+    "つないだ機器は AtomS3 Lite で、緑の LED が点くまで長押ししました": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The connected device is an AtomS3 Lite, and its green LED is on"
+            "value": "The connected device is an AtomS3 Lite, and I held its button down until the green LED lit up"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "つないだ機器は AtomS3 Lite で、緑の LED が点いています"
+            "value": "つないだ機器は AtomS3 Lite で、緑の LED が点くまで長押ししました"
           }
         }
       }
@@ -12993,6 +12999,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "まだ作成中です。"
+          }
+        }
+      }
+    },
+    "まだ応答がありません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No response yet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ応答がありません"
           }
         }
       }
@@ -28919,6 +28941,22 @@
         }
       }
     },
+    "実物の部品は、仮想マシンのプログラムが通信したときに応答します。HanaLima からは呼び出しません。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A real part responds when a program in the virtual machine talks to it. HanaLima doesn’t contact it by itself."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実物の部品は、仮想マシンのプログラムが通信したときに応答します。HanaLima からは呼び出しません。"
+          }
+        }
+      }
+    },
     "実物を使う": {
       "localizations": {
         "en": {
@@ -30191,6 +30229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続先のアクセスポイントの電波が止まっています"
+          }
+        }
+      }
+    },
+    "接続後に応答あり": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has responded since connecting"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続後に応答あり"
           }
         }
       }
